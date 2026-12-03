@@ -1,0 +1,166 @@
+enum Role { member, trainer, owner }
+
+enum GymStatus { active, grace, readOnly }
+
+enum Going { none, coming, rest }
+
+class Gym {
+  final String id, name, area, code;
+  GymStatus status;
+  final Map<String, int> plans;
+  Gym(this.id, this.name, this.area, this.code, this.plans, {this.status = GymStatus.active});
+}
+
+class Person {
+  final String id, gymId, name, phone;
+  bool isTrainer, approved;
+  String? trainerId;
+  String plan, note;
+  int fee;
+  DateTime due;
+  final List<DateTime> visits;
+  final Map<DateTime, int> goals;
+  final Set<DateTime> pausedWeeks;
+
+  /// Day -> what they told their buddies.
+  final Map<DateTime, (Going, String)> intents;
+  Person({
+    required this.id,
+    required this.gymId,
+    required this.name,
+    required this.phone,
+    required this.plan,
+    required this.fee,
+    required this.due,
+    this.isTrainer = false,
+    this.approved = true,
+    this.trainerId,
+    this.note = '',
+    List<DateTime>? visits,
+    Map<DateTime, int>? goals,
+    Set<DateTime>? pausedWeeks,
+    Map<DateTime, (Going, String)>? intents,
+  }) : visits = visits ?? [],
+       goals = goals ?? {},
+       pausedWeeks = pausedWeeks ?? {},
+       intents = intents ?? {};
+
+  String get first => name.split(' ').first;
+  String get initials => name.split(' ').where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join().toUpperCase();
+  DateTime? get lastVisit => visits.isEmpty ? null : visits.reduce((a, b) => a.isAfter(b) ? a : b);
+
+  Map<String, dynamic> toJson() => {
+    'id': id, 'gym': gymId, 'name': name, 'phone': phone, 'plan': plan, 'fee': fee, 'due': _d(due),
+    'tr': isTrainer, 'ok': approved, 'tid': trainerId, 'note': note,
+    'v': visits.map(_d).toList(),
+    'g': goals.map((k, v) => MapEntry(_d(k), v)),
+    'p': pausedWeeks.map(_d).toList(),
+    'i': intents.map((k, v) => MapEntry(_d(k), [v.$1.name, v.$2])),
+  };
+  factory Person.fromJson(Map<String, dynamic> j) => Person(
+    id: j['id'], gymId: j['gym'], name: j['name'], phone: j['phone'], plan: j['plan'], fee: j['fee'], due: _p(j['due']),
+    isTrainer: j['tr'], approved: j['ok'], trainerId: j['tid'], note: j['note'],
+    visits: [for (final v in j['v']) _p(v)],
+    goals: {for (final e in (j['g'] as Map).entries) _p(e.key): e.value as int},
+    pausedWeeks: {for (final v in j['p']) _p(v)},
+    intents: {for (final e in (j['i'] as Map).entries) _p(e.key): (Going.values.byName(e.value[0]), e.value[1] as String)},
+  );
+}
+
+String _d(DateTime d) => d.toIso8601String();
+DateTime _p(dynamic s) => DateTime.parse(s as String);
+
+class Message {
+  final String from, text;
+  final DateTime at;
+  const Message(this.from, this.text, this.at);
+  Map<String, dynamic> toJson() => {'f': from, 't': text, 'a': _d(at)};
+  factory Message.fromJson(Map<String, dynamic> j) => Message(j['f'], j['t'], _p(j['a']));
+}
+
+class Crew {
+  final String id, gymId, name;
+  final List<String> members;
+  final List<Message> chat;
+  Crew(this.id, this.gymId, this.name, this.members, this.chat);
+  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 'n': name, 'm': members, 'c': [for (final m in chat) m.toJson()]};
+  factory Crew.fromJson(Map<String, dynamic> j) =>
+      Crew(j['id'], j['g'], j['n'], List<String>.from(j['m']), [for (final m in j['c']) Message.fromJson(m)]);
+}
+
+class Announcement {
+  final String id, gymId, title, body, audience;
+  final DateTime at;
+  bool pinned;
+  final Set<String> readBy;
+  Announcement(this.id, this.gymId, this.title, this.body, this.audience, this.at, {this.pinned = false, Set<String>? readBy})
+    : readBy = readBy ?? {};
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'g': gymId, 't': title, 'b': body, 'u': audience, 'a': _d(at), 'p': pinned, 'r': readBy.toList()};
+  factory Announcement.fromJson(Map<String, dynamic> j) =>
+      Announcement(j['id'], j['g'], j['t'], j['b'], j['u'], _p(j['a']), pinned: j['p'], readBy: Set<String>.from(j['r']));
+}
+
+class Payment {
+  final String id, gymId, personId, method;
+  final int amount;
+  final DateTime at;
+  const Payment(this.id, this.gymId, this.personId, this.amount, this.method, this.at);
+  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 'p': personId, 'n': amount, 'm': method, 'a': _d(at)};
+  factory Payment.fromJson(Map<String, dynamic> j) => Payment(j['id'], j['g'], j['p'], j['n'], j['m'], _p(j['a']));
+}
+
+class Order {
+  final String id, buyer;
+  final Map<String, int> items;
+  final int total;
+  final DateTime at;
+  bool returnAsked;
+  Order(this.id, this.buyer, this.items, this.total, this.at, {this.returnAsked = false});
+  Map<String, dynamic> toJson() => {'id': id, 'b': buyer, 'i': items, 't': total, 'a': _d(at), 'r': returnAsked};
+  factory Order.fromJson(Map<String, dynamic> j) =>
+      Order(j['id'], j['b'], Map<String, int>.from(j['i']), j['t'], _p(j['a']), returnAsked: j['r']);
+}
+
+/// One logged set. Saved the moment it is tapped.
+class SetLog {
+  final String person, exercise, muscle;
+  final int reps;
+  final DateTime at;
+  const SetLog(this.person, this.exercise, this.muscle, this.reps, this.at);
+  Map<String, dynamic> toJson() => {'p': person, 'e': exercise, 'm': muscle, 'r': reps, 'a': _d(at)};
+  factory SetLog.fromJson(Map<String, dynamic> j) => SetLog(j['p'], j['e'], j['m'], j['r'], _p(j['a']));
+}
+
+class Exercise {
+  final String name, muscle, cue;
+  final int sets, reps, rest;
+  const Exercise(this.name, this.muscle, this.sets, this.reps, this.rest, this.cue);
+}
+
+class Workout {
+  final String id, title, level, blurb;
+  final int minutes, art;
+  final List<Exercise> exercises;
+  const Workout(this.id, this.title, this.level, this.minutes, this.art, this.blurb, this.exercises);
+}
+
+class Program {
+  final String title, level, blurb;
+  final int weeks, perWeek, art;
+  final List<String> workoutIds;
+  const Program(this.title, this.level, this.weeks, this.perWeek, this.art, this.blurb, this.workoutIds);
+}
+
+class Technique {
+  final String title, level, muscle;
+  final List<String> steps;
+  final String mistake;
+  const Technique(this.title, this.level, this.muscle, this.steps, this.mistake);
+}
+
+class Product {
+  final String id, name, brand, category, why, suits, avoid;
+  final int price;
+  const Product(this.id, this.name, this.brand, this.category, this.price, this.why, this.suits, this.avoid);
+}

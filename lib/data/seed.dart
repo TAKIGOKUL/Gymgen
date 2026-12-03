@@ -1,0 +1,92 @@
+import 'dart:math';
+
+import '../logic/streak.dart';
+import '../models/models.dart';
+
+List<Gym> seedGyms() => [
+  Gym('iron', 'Ironyard Fitness', 'Lakeside Road', 'IRON24', {'Monthly': 1200, 'Quarterly': 3200, 'Yearly': 11000}),
+  Gym('pulse', 'Pulse House', 'Station Street', 'PULSE7', {'Monthly': 1500, 'Quarterly': 4000}),
+];
+
+class Seed {
+  final List<Person> people = [];
+  final List<Crew> crews = [];
+  final List<Announcement> news = [];
+  final List<Payment> payments = [];
+  final List<SetLog> logs = [];
+
+  Seed(DateTime now) {
+    final today = dayOf(now), monday = weekOf(now);
+
+    /// [weeks] finished weeks at [goal] visits, plus visits earlier this week.
+    Person add(String id, String gym, String name, int goal, int weeks, int thisWeek, int dueIn,
+        {bool trainer = false, String? tid, int skipRecent = 0, bool approved = true, String plan = 'Monthly', int fee = 1200, (Going, String)? today_, (Going, String)? tomorrow, bool inNow = false}) {
+      final rnd = Random(id.hashCode);
+      final visits = <DateTime>[];
+      for (var w = weeks + skipRecent; w > skipRecent; w--) {
+        final days = [0, 1, 2, 3, 4, 5]..shuffle(rnd);
+        for (final d in days.take(goal)) {
+          visits.add(addDays(monday, -7 * w + d).add(Duration(hours: 17 + rnd.nextInt(3), minutes: rnd.nextInt(60))));
+        }
+      }
+      final passed = today.difference(monday).inDays;
+      for (var i = 0; i < min(thisWeek, passed); i++) {
+        visits.add(addDays(monday, i).add(Duration(hours: 18, minutes: rnd.nextInt(50))));
+      }
+      if (inNow) visits.add(now.subtract(Duration(minutes: 8 + rnd.nextInt(40))));
+      final p = Person(
+        id: id, gymId: gym, name: name, phone: '90000 ${10000 + people.length * 37}', plan: plan, fee: fee,
+        due: addDays(today, dueIn), isTrainer: trainer, trainerId: tid, approved: approved, visits: visits,
+        goals: {addDays(monday, -7 * (weeks + skipRecent + 1)): goal},
+        intents: {if (today_ != null) today: today_, if (tomorrow != null) addDays(today, 1): tomorrow},
+      );
+      people.add(p);
+      return p;
+    }
+
+    const go = Going.coming, rest = Going.rest;
+    add('me', 'iron', 'Dev Menon', 4, 10, 2, 4, tid: 't1');
+    add('t1', 'iron', 'Anita Rao', 5, 20, 3, 60, trainer: true, inNow: true, today_: (go, '5:00 PM'));
+    add('t2', 'iron', 'Joel Mathew', 5, 16, 2, 60, trainer: true);
+    add('a1', 'iron', 'Arun Das', 4, 11, 3, 12, tid: 't1', today_: (go, '6:30 PM'), tomorrow: (go, '6:30 PM'));
+    add('a2', 'iron', 'Neha Pillai', 3, 10, 2, 20, tid: 't1', today_: (go, '7:00 PM'), tomorrow: (rest, ''));
+    add('a3', 'iron', 'Vishnu Nair', 4, 10, 3, -3, today_: (rest, ''), tomorrow: (go, '6:00 AM'));
+    add('a4', 'iron', 'Sara Thomas', 3, 6, 1, 9, tid: 't2', inNow: true);
+    add('a5', 'iron', 'Imran Khan', 5, 8, 0, -6, skipRecent: 1);
+    add('a6', 'iron', 'Leela Iyer', 3, 5, 0, 2, skipRecent: 2, tid: 't2');
+    add('a7', 'iron', 'Rohit Shah', 4, 3, 1, 26, plan: 'Quarterly', fee: 3200, inNow: true);
+    add('a8', 'iron', 'Maya George', 3, 2, 1, 17);
+    add('r1', 'iron', 'Kiran Paul', 3, 0, 0, 0, approved: false);
+    add('b0', 'pulse', 'Tara Singh', 3, 7, 1, 5, fee: 1500, tid: 'bt');
+    add('bt', 'pulse', 'Omar Ali', 5, 12, 2, 60, trainer: true, fee: 1500);
+    add('b1', 'pulse', 'Nikhil Jose', 4, 6, 2, -2, fee: 1500);
+
+    // A plan missed and recovered last week, so the demo shows one bounce-back.
+    final me = people.first;
+    me.visits.removeWhere((v) => dayOf(v) == addDays(monday, -6));
+    me.intents[addDays(monday, -6)] = (go, '6:00 PM');
+    if (!me.visits.any((v) => dayOf(v) == addDays(monday, -5))) me.visits.add(addDays(monday, -5).add(const Duration(hours: 18)));
+
+    DateTime ago({int d = 0, int h = 0, int m = 0}) => now.subtract(Duration(days: d, hours: h, minutes: m));
+    crews
+      ..add(Crew('c1', 'iron', 'Evening crew', ['me', 'a1', 'a2', 'a3'], [
+        Message('a2', 'Legs today? I need company for lunges', ago(h: 5)),
+        Message('a1', 'In at 6:30. @Dev are you coming?', ago(h: 2)),
+        Message('a3', 'Resting today. See you all tomorrow', ago(h: 1)),
+      ]))
+      ..add(Crew('c2', 'iron', 'Morning lifters', ['a4', 'a7', 't1', 'me'], [Message('a7', 'Anyone for 6 AM on Saturday?', ago(d: 1))]))
+      ..add(Crew('c3', 'pulse', 'Pulse regulars', ['b0', 'b1'], [Message('b1', 'See you at seven', ago(h: 3))]));
+    news
+      ..add(Announcement('n1', 'iron', 'Closed this Sunday', 'We are servicing the cable machines. Open again Monday at 5:30 AM.', 'Everyone', ago(h: 6), pinned: true, readBy: {'a1', 'a2', 'a4', 't1'}))
+      ..add(Announcement('n2', 'iron', 'New squat rack', 'A second rack is ready near the mirrors. Please re-rack your plates.', 'Everyone', ago(d: 2), readBy: {'me', 'a1', 'a2', 'a3', 'a4', 't1', 't2'}))
+      ..add(Announcement('n3', 'pulse', 'Yoga on Friday', 'Free for all members at 7 AM.', 'Everyone', ago(d: 1)));
+    var n = 0;
+    for (final (id, amount, how, d) in [('a1', 1200, 'UPI', 1), ('a2', 1200, 'Cash', 2), ('a4', 1200, 'UPI', 2), ('a7', 3200, 'UPI', 4), ('a8', 1200, 'Cash', 13), ('me', 1200, 'UPI', 26)]) {
+      payments.add(Payment('p${n++}', 'iron', id, amount, how, ago(d: d)));
+    }
+    payments.add(Payment('p${n++}', 'pulse', 'b0', 1500, 'UPI', ago(d: 3)));
+    for (final (ex, mu, d) in [('Bench press', 'Chest', 1), ('Overhead press', 'Shoulders', 1), ('Seated cable row', 'Back', 3), ('Dumbbell curl', 'Arms', 3), ('Back squat', 'Legs', 6)]) {
+      logs.add(SetLog('me', ex, mu, 8, ago(d: d)));
+    }
+  }
+}

@@ -1,0 +1,45 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'features/auth/auth.dart';
+import 'features/shell.dart';
+import 'state/app_state.dart';
+import 'theme/app_theme.dart';
+
+/// Off by default. Turn on with --dart-define=DEMO=true.
+const demoBuild = bool.fromEnvironment('DEMO');
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  runApp(GymGenApp(AppState(demo: demoBuild, prefs: prefs)));
+}
+
+class GymGenApp extends StatelessWidget {
+  final AppState state;
+  const GymGenApp(this.state, {super.key});
+
+  @override
+  Widget build(BuildContext context) => ChangeNotifierProvider.value(
+    value: state,
+    child: Builder(
+      builder: (context) {
+        final (mode, signedIn) = context.select((AppState s) => (s.themeMode, s.signedIn));
+        return MaterialApp(
+          title: 'GymGen',
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(Brightness.light),
+          darkTheme: buildTheme(Brightness.dark),
+          themeMode: mode,
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+            child: child!,
+          ),
+          home: signedIn ? const Shell() : const WelcomeScreen(),
+        );
+      },
+    ),
+  );
+}

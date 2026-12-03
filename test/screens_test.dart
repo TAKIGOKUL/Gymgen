@@ -1,0 +1,186 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymgen/main.dart';
+import 'package:gymgen/models/models.dart';
+import 'package:gymgen/state/app_state.dart';
+
+/// Opens every tab for every role, at normal and large text, so a layout
+/// overflow or a crash fails the run. `--update-goldens` writes pictures to
+/// test/shots for review; they are not compared otherwise.
+final _shots = autoUpdateGoldenFiles;
+
+void main() {
+  final now = DateTime(2026, 12, 3, 18);
+
+  setUpAll(() async {
+    Future<ByteData> read(String p) async => ByteData.view(File(p).readAsBytesSync().buffer);
+    await (FontLoader('Archivo')..addFont(read('assets/fonts/Archivo.ttf'))).load();
+    final root = Platform.environment['FLUTTER_ROOT'] ?? '${Platform.environment['HOME']}/development/flutter';
+    await (FontLoader('MaterialIcons')..addFont(read('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'))).load();
+  });
+
+  Future<AppState> open(WidgetTester t, {Role? role, double text = 1, ThemeMode mode = ThemeMode.light, String gym = 'iron', Size size = const Size(360, 800)}) async {
+    t.view.physicalSize = size * 2;
+    t.view.devicePixelRatio = 2;
+    t.platformDispatcher.textScaleFactorTestValue = text;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    final s = AppState(demo: true, clock: () => now)..themeMode = mode;
+    if (role != null) s.enter(role, gym: gym);
+    await t.pumpWidget(GymGenApp(s));
+    await t.pump(const Duration(seconds: 1));
+    return s;
+  }
+
+  Future<void> shot(WidgetTester t, String name) async {
+    if (_shots) await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/$name.png'));
+  }
+
+  Future<void> tap(WidgetTester t, Finder f) async {
+    await t.pump(const Duration(milliseconds: 500));
+    await t.ensureVisible(f.first);
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(f.first);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 800));
+  }
+
+  testWidgets('welcome and join', (t) async {
+    await open(t);
+    await shot(t, 'welcome');
+    await tap(t, find.text('Join with a gym code'));
+    await tap(t, find.text('Send join request'));
+    expect(find.text('Enter your name'), findsOneWidget);
+    await t.enterText(find.byType(TextFormField).at(0), 'iron24');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.enterText(find.byType(TextFormField).at(1), 'Asha K');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.enterText(find.byType(TextFormField).at(2), '9000012345');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump();
+    await shot(t, 'join');
+    await tap(t, find.text('Send join request'));
+    expect(find.textContaining('Request sent'), findsOneWidget);
+    await tap(t, find.text('Demo: accept as the gym'));
+    expect(find.text('Hi Asha'), findsOneWidget);
+    await shot(t, 'newcomer');
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  for (final role in Role.values) {
+    for (final (text, mode, size) in [(1.0, ThemeMode.light, const Size(360, 800)), (1.5, ThemeMode.dark, const Size(320, 640))]) {
+      testWidgets('${role.name} tabs, text x$text', (t) async {
+        final s = await open(t, role: role, text: text, mode: mode, size: size);
+        for (var i = 0; i < 5; i++) {
+          s.go(i);
+          await t.pump();
+          await t.pump(const Duration(seconds: 1));
+          await shot(t, '${role.name}_${i}_${mode.name}');
+          await t.drag(find.byType(ListView).first, const Offset(0, -600));
+          await t.pump(const Duration(seconds: 1));
+          await shot(t, '${role.name}_${i}_${mode.name}_b');
+          await t.drag(find.byType(ListView).first, const Offset(0, -3000));
+          await t.pump(const Duration(seconds: 1));
+        }
+      });
+    }
+  }
+
+  testWidgets('check in once, with celebration', (t) async {
+    final s = await open(t, role: Role.member);
+    await tap(t, find.text('Check in'));
+    await shot(t, 'scan');
+    await tap(t, find.text('Demo: scan now'));
+    expect(find.text('You turned up.'), findsOneWidget);
+    await shot(t, 'checked');
+    await tap(t, find.text('Start training'));
+    expect(find.text('Checked in today'), findsOneWidget);
+    expect(s.visitedOn(s.me, now), isTrue);
+  });
+
+  testWidgets('crew page: join a buddy, mention, chat', (t) async {
+    final s = await open(t, role: Role.member);
+    s.go(1);
+    await t.pump();
+    await tap(t, find.text('Evening crew'));
+    await shot(t, 'crew');
+    await tap(t, find.text('Join'));
+    expect(s.intentOf(s.me, now), (Going.coming, '6:30 PM'));
+    await t.enterText(find.byType(TextField), 'See you @ne');
+    await t.pump();
+    await tap(t, find.text('@Neha'));
+    await tap(t, find.byTooltip('Send'));
+    expect(s.crews.first.chat.last.text, 'See you @Neha');
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('workout player saves each set', (t) async {
+    final s = await open(t, role: Role.member);
+    final before = s.logs.length;
+    s.go(2);
+    await t.pump();
+    await tap(t, find.textContaining('First week'));
+    await shot(t, 'workout');
+    await tap(t, find.text('Start workout'));
+    await shot(t, 'player');
+    await tap(t, find.text('Set done'));
+    expect(s.logs.length, before + 1);
+    await shot(t, 'rest');
+    await tap(t, find.text('Skip rest'));
+    expect(find.text('Set 2 of 4'), findsOneWidget);
+  });
+
+  testWidgets('shop to order', (t) async {
+    final s = await open(t, role: Role.member);
+    s.go(3);
+    await t.pump();
+    await tap(t, find.text('Training tee'));
+    await shot(t, 'product');
+    await tap(t, find.textContaining('Add to bag'));
+    await tap(t, find.text('Open bag'));
+    await tap(t, find.textContaining('Place demo order'));
+    expect(find.text('Ordered'), findsOneWidget);
+    expect(s.myOrders.single.total, 799);
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('owner: person page, payment, broadcast, desk code', (t) async {
+    final s = await open(t, role: Role.owner);
+    s.go(1);
+    await t.pump();
+    await tap(t, find.text('Arun Das'));
+    await shot(t, 'person');
+    await tap(t, find.text('Record payment'));
+    await tap(t, find.text('Got Cash'));
+    expect(s.gymPayments.first.personId, 'a1');
+    await tap(t, find.byType(BackButton));
+    s.go(3);
+    await t.pump();
+    await t.enterText(find.byType(TextField).at(0), 'Holiday');
+    await t.enterText(find.byType(TextField).at(1), 'Closed on Friday');
+    await t.pump();
+    await tap(t, find.textContaining('Send to'));
+    expect(s.gymNews.any((n) => n.title == 'Holiday'), isTrue);
+    s.go(0);
+    await t.pump();
+    await tap(t, find.byTooltip('Front desk code'));
+    await shot(t, 'desk_code');
+    await tap(t, find.byTooltip('Close'));
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('trainer writes a note the client sees', (t) async {
+    final s = await open(t, role: Role.trainer);
+    s.go(1);
+    await t.pump();
+    await tap(t, find.text('Dev Menon'));
+    await shot(t, 'client');
+    await t.enterText(find.byType(TextField), 'Slow down the lowering');
+    await tap(t, find.text('Save note'));
+    expect(s.person('me').note, 'Slow down the lowering');
+    await t.pump(const Duration(seconds: 3));
+  });
+}
