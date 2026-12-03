@@ -36,7 +36,7 @@ void main() {
     expect((a.move, a.time), (Move.planTomorrow, '6:00 PM'));
     expect(ask(days([0]), at: seven).time, '');
     expect(ask(days([0]), at: night, planned: '6:00 PM').title, 'Running late?');
-    final sunday = ask([], at: DateTime(2026, 12, 6, 21));
+    final sunday = ask([...days([0, 2], 1), ...days([0, 2], 2), ...days([0])], at: DateTime(2026, 12, 6, 21));
     expect((sunday.move, sunday.time), (Move.plan, ''), reason: 'tomorrow would be too late for this week');
   });
   test('passed times are only hidden for today', () {
