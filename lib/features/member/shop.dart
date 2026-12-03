@@ -157,7 +157,9 @@ class ProductPage extends StatelessWidget {
         const SizedBox(height: 8),
         Line(title: 'Good for', sub: p.suits),
         Line(title: 'Take care', sub: p.avoid),
-        if (p.category == 'Supplements' || p.category == 'Nutrition') const Line(title: 'Expiry and batch', sub: 'Shown here for each batch once real stock is added'),
+        if (p.category == 'Supplements' || p.category == 'Nutrition')
+          const Line(title: 'Checked before it goes on sale', sub: 'FSSAI licence, seal, batch, expiry and an authorised seller. Not done yet for this sample.'),
+        if (p.category == 'Recovery & relief') const Line(title: 'If pain lasts', sub: 'See a doctor before buying anything for it.'),
         const Line(title: 'Returns', sub: 'Unopened items within 7 days. Sample policy.', last: true),
       ],
     );
@@ -235,7 +237,7 @@ class OrdersPage extends StatelessWidget {
                 ]),
                 const SizedBox(height: 8),
                 Row(children: [
-                  Expanded(child: Text(o.returnAsked ? 'Return requested' : _steps[s.orderStep(o)], style: T.title(o.returnAsked ? c.accent : c.good))),
+                  Expanded(child: Text(o.returnAsked ? 'Return requested' : _steps[s.orderStep(o)], style: T.title(o.returnAsked ? c.warm : c.good))),
                   if (!o.returnAsked) AppButton('Return', small: true, kind: Btn.outline, onTap: () => s.askReturn(o)),
                 ]),
               ]),

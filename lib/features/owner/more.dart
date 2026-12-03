@@ -57,7 +57,7 @@ class MoreTab extends StatelessWidget {
                 GymStatus.active => 'Active. Every member has full access.',
                 GymStatus.grace => 'Payment missed. You have 7 days before the gym becomes read-only.',
                 GymStatus.readOnly => 'Read-only. Members keep their history and streaks.',
-              }, style: T.title(g.status == GymStatus.active ? c.good : c.accent)),
+              }, style: T.title(g.status == GymStatus.active ? c.good : c.bad)),
               const SizedBox(height: 10),
               Segments(options: const [(GymStatus.active, 'Active'), (GymStatus.grace, '7-day grace'), (GymStatus.readOnly, 'Read-only')], value: g.status, onChanged: s.setGymStatus),
               const SizedBox(height: 6),

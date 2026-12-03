@@ -74,46 +74,45 @@ class Shell extends StatelessWidget {
             ),
           ]),
         ),
-        bottomNavigationBar: Container(
-          padding: EdgeInsets.fromLTRB(6, 6, 6, MediaQuery.paddingOf(context).bottom + 6),
-          decoration: BoxDecoration(color: c.bg, border: Border(top: BorderSide(color: c.line))),
-          child: Row(
-            children: [
-              for (final (i, (label, icon, _)) in tabs.indexed)
-                Expanded(
-                  child: Semantics(
-                    selected: i == s.tab,
-                    button: true,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => s.go(i),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 5),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              width: i == s.tab ? 24 : 0,
-                              height: 3,
-                              margin: const EdgeInsets.only(bottom: 5),
-                              decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(2)),
-                            ),
-                            Badge(
-                              isLabelVisible: label == 'Crew' && s.unread > 0 || label == 'People' && s.requests.isNotEmpty,
-                              backgroundColor: accentFill,
-                              smallSize: 8,
-                              child: Icon(icon, size: 23, color: i == s.tab ? c.ink : c.muted),
-                            ),
-                            const SizedBox(height: 4),
-                            Fixed(max: 1.1, child: Text(label, maxLines: 1, style: T.label(i == s.tab ? c.ink : c.muted, size: 11.5))),
-                          ],
+        bottomNavigationBar: ColoredBox(
+          color: c.bg,
+          child: Container(
+            margin: EdgeInsets.fromLTRB(12, 4, 12, MediaQuery.paddingOf(context).bottom + 10),
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(28), boxShadow: softShadow),
+            child: Row(
+              children: [
+                for (final (i, (label, icon, _)) in tabs.indexed)
+                  Expanded(
+                    child: Semantics(
+                      selected: i == s.tab,
+                      button: true,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(22),
+                        onTap: () => s.go(i),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(color: i == s.tab ? c.goodBg : c.goodBg.withValues(alpha: 0), borderRadius: BorderRadius.circular(22)),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Badge(
+                                isLabelVisible: label == 'Crew' && s.unread > 0 || label == 'People' && s.requests.isNotEmpty,
+                                backgroundColor: c.warm,
+                                smallSize: 8,
+                                child: Icon(icon, size: 23, color: i == s.tab ? c.good : c.muted),
+                              ),
+                              const SizedBox(height: 3),
+                              Fixed(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: T.label(i == s.tab ? c.good : c.muted, size: 11.5)))),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

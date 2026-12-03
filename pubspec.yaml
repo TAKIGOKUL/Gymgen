@@ -1,7 +1,7 @@
 name: gymgen
 description: "GymGen - gym management, training and habit building."
 publish_to: 'none'
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ^3.14.0
@@ -24,3 +24,6 @@ flutter:
     - family: Archivo
       fonts:
         - asset: assets/fonts/Archivo.ttf
+    - family: Yellowtail
+      fonts:
+        - asset: assets/fonts/Yellowtail.ttf

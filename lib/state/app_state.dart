@@ -5,8 +5,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/catalog.dart';
 import '../data/seed.dart';
+import '../logic/insights.dart';
 import '../logic/streak.dart';
 import '../models/models.dart';
+
+enum Need { join, away, fee }
+
+typedef NeedItem = ({Person person, Need kind, String why, int rank});
 
 class AppState extends ChangeNotifier {
   static const _key = 'gymgen.v1';
@@ -39,6 +44,9 @@ class AppState extends ChangeNotifier {
   List<Order> orders = [];
   Map<String, int> cart = {};
   Set<String> savedWorkouts = {};
+
+  /// 'day|person' for everyone already nudged that day.
+  Set<String> nudges = {};
   ThemeMode themeMode = ThemeMode.light;
   bool buddyAlerts = true, gymAlerts = true, streakAlerts = true, inLeague = false;
 
@@ -171,6 +179,34 @@ class AppState extends ChangeNotifier {
       .where((v) => !dayOf(v).isBefore(weekOf(now)) && p.visits.any((o) => o.difference(v).inMinutes.abs() <= 90))
       .length;
 
+  /// The one thing worth suggesting right now.
+  Advice get advice {
+    final (going, time) = intentOf(me, today);
+    final buddies = <String, Buddy>{
+      for (final id in myCrews.expand((c) => c.members))
+        if (id != meId && intentOf(person(id), today).$1 == Going.coming && !visitedOn(person(id), today))
+          id: (id: id, name: person(id).first, time: intentOf(person(id), today).$2),
+    };
+    return nextMove(
+      st: streak(me), visits: me.visits, now: now, usual: usualTime, restToday: going == Going.rest,
+      plannedAt: going == Going.coming ? time : null, missedPlan: missedPlan(me), buddies: buddies.values.toList(),
+    );
+  }
+
+  String _nudgeKey(Person p) => '${today.toIso8601String()}|${p.id}';
+  bool nudged(Person p) => nudges.contains(_nudgeKey(p));
+
+  /// Only a crew mate with no plan, and only once a day from anyone.
+  bool canNudge(Person p) =>
+      p.id != meId && !nudged(p) && !visitedOn(p, today) && intentOf(p, today).$1 == Going.none && !streak(p).paused && myCrews.any((c) => c.members.contains(p.id));
+
+  void nudge(Person p) {
+    if (_denied(canNudge(p))) return;
+    nudges = {...nudges.where((k) => k.startsWith(today.toIso8601String())), _nudgeKey(p)};
+    say('${p.first} will see that you asked');
+    _commit();
+  }
+
   bool checkIn(Person p) {
     if (_denied(_isOwnerOf(p) || _isMe(p))) return false;
     if (visitedOn(p, now)) return false;
@@ -261,6 +297,24 @@ class AppState extends ChangeNotifier {
   }
 
   // ---- owner
+  Rush get rush => rushFor(roster.expand((p) => p.visits), now);
+  Person? get lightestTrainer => trainers.isEmpty ? null : (trainers..sort((a, b) => clientsOf(a.id).length - clientsOf(b.id).length)).first;
+
+  /// Everything waiting for the owner, most useful first, one line per person.
+  List<NeedItem> get needsYou {
+    final out = <NeedItem>[
+      for (final p in requests) (person: p, kind: Need.join, why: 'Wants to join', rank: 1000),
+      for (final p in slipping)
+        (
+          person: p, kind: Need.away, rank: (isNew(p) ? 500 : 300) - daysAway(p),
+          why: 'Away ${daysAway(p)} days${isNew(p) ? ', new member' : ''}${overdue(p) ? '. Fee is late too, say hello first' : ''}',
+        ),
+      for (final p in members.where((p) => overdue(p) && !isSlipping(p)))
+        (person: p, kind: Need.fee, why: '₹${money(p.fee)} is ${-dueIn(p)} days late', rank: 200 - dueIn(p)),
+    ];
+    return out..sort((a, b) => b.rank - a.rank);
+  }
+
   void approve(Person p, bool ok) {
     if (_denied(_isOwnerOf(p) && !p.approved)) return;
     _approve(p, ok);
@@ -397,6 +451,7 @@ class AppState extends ChangeNotifier {
     orders = [];
     cart = {};
     savedWorkouts = {};
+    nudges = {};
     role = null;
     tab = 0;
     _seed();
@@ -448,6 +503,7 @@ class AppState extends ChangeNotifier {
       'orders': [for (final x in orders) x.toJson()],
       'cart': cart,
       'saved': savedWorkouts.toList(),
+      'nudges': nudges.toList(),
       'status': {for (final g in gyms) g.id: g.status.name},
       'theme': themeMode.name,
       'alerts': [buddyAlerts, gymAlerts, streakAlerts, inLeague],
@@ -469,6 +525,7 @@ class AppState extends ChangeNotifier {
       orders = list('orders', Order.fromJson);
       cart = Map<String, int>.from(j['cart']);
       savedWorkouts = Set<String>.from(j['saved']);
+      nudges = Set<String>.from(j['nudges'] ?? const []);
       for (final g in gyms) {
         g.status = GymStatus.values.byName(j['status'][g.id] ?? 'active');
       }

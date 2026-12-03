@@ -133,7 +133,7 @@ class PersonPage extends StatelessWidget {
         }),
         if (!p.isTrainer) ...[
           const Head('Membership'),
-          Text(s.overdue(p) ? '₹${money(p.fee)} overdue since ${dateText(p.due)}' : 'Paid until ${dateText(p.due)}', style: T.title(s.overdue(p) ? c.accent : c.good)),
+          Text(s.overdue(p) ? '₹${money(p.fee)} overdue since ${dateText(p.due)}' : 'Paid until ${dateText(p.due)}', style: T.title(s.overdue(p) ? c.bad : c.good)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [for (final e in s.gym.plans.entries) Choice('${e.key} ₹${money(e.value)}', on: p.plan == e.key, onTap: () => s.setPlan(p, e.key))]),
           const SizedBox(height: 12),
@@ -141,8 +141,10 @@ class PersonPage extends StatelessWidget {
           const Head('Trainer'),
           Wrap(spacing: 8, runSpacing: 8, children: [
             Choice('No trainer', on: p.trainerId == null, onTap: () => s.assign(p, null)),
-            for (final t in s.trainers) Choice(t.name, on: p.trainerId == t.id, onTap: () => s.assign(p, t.id)),
+            for (final t in s.trainers) Choice('${t.name}, ${s.clientsOf(t.id).length}', on: p.trainerId == t.id, onTap: () => s.assign(p, t.id)),
           ]),
+          if (p.trainerId == null && s.lightestTrainer != null)
+            Padding(padding: const EdgeInsets.only(top: 8), child: Text('${s.lightestTrainer!.first} has the fewest clients right now.', style: T.body(c.muted))),
         ] else ...[
           const Head('Clients'),
           if (s.clientsOf(p.id).isEmpty) Text('No clients yet. Assign them from a member profile.', style: T.body(c.muted)),

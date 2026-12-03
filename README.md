@@ -7,6 +7,7 @@ This is a **demo**: sample data, stored only on the phone, no server, no real pa
 | Folder | What is in it |
 |---|---|
 | `lib/logic/streak.dart` | Every habit rule: streaks, freezes, goals, badges, alerts |
+| `lib/logic/insights.dart` | Suggestions: next move, goal changes, busy hours |
 | `lib/state/app_state.dart` | All actions, each with its permission check |
 | `lib/data/` | Sample gyms, people, workouts and products |
 | `lib/features/` | Screens by role |

@@ -19,7 +19,8 @@ class TrainerToday extends StatelessWidget {
     final coming = mine.where((p) => s.visitedOn(p, s.today) || s.intentOf(p, s.today).$1 == Going.coming).toList();
     final away = mine.where(s.isSlipping).toList();
     return TabPage(
-      title: 'Hi ${s.me.first}',
+      title: 'Hi',
+      script: s.me.first,
       over: dateText(s.now),
       actions: [RoundIcon(Icons.notifications_none_rounded, tip: 'Announcements', badge: s.unread, onTap: () => push(context, const NewsPage()))],
       children: [

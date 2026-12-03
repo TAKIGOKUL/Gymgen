@@ -34,32 +34,39 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final (bg, fg) = switch (kind) {
-      Btn.primary => (accentFill, Colors.white),
-      Btn.dark => (c.ink, c.bg),
-      Btn.outline => (Colors.transparent, c.ink),
-      Btn.light => (cream, night),
+    // Lime is kept for the one main action on a screen; small buttons are calmer.
+    final (fill, fg) = switch (kind) {
+      Btn.primary => small ? (fieldGradient, Colors.white) : (limeGradient, onLime),
+      Btn.dark => (LinearGradient(colors: [c.ink, c.ink]), c.bg),
+      Btn.outline => (LinearGradient(colors: [c.surface, c.surface]), c.ink),
+      Btn.light => (const LinearGradient(colors: [cream, cream]), night),
     };
-    final r = BorderRadius.circular(small ? 12 : 16);
+    final r = BorderRadius.circular(small ? 14 : 18);
     return Opacity(
-      opacity: onTap == null ? 0.4 : 1,
-      child: Material(
-        color: bg,
-        shape: RoundedRectangleBorder(borderRadius: r, side: kind == Btn.outline ? BorderSide(color: c.ink.withValues(alpha: 0.28)) : BorderSide.none),
-        child: InkWell(
+      opacity: onTap == null ? 0.45 : 1,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: fill,
           borderRadius: r,
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: small ? 44 : 54),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: small ? 14 : 18),
-              child: Row(
-                mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-                mainAxisAlignment: expand && icon != null && !small ? MainAxisAlignment.spaceBetween : MainAxisAlignment.center,
-                children: [
-                  Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(fg, size: small ? 13 : 15))),
-                  if (icon != null) ...[const SizedBox(width: 8), Icon(icon, size: small ? 17 : 20, color: fg)],
-                ],
+          boxShadow: kind == Btn.primary && !small && onTap != null ? [BoxShadow(color: const Color(0xFF2E961A).withValues(alpha: 0.28), blurRadius: 20, offset: const Offset(0, 8))] : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: r,
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: small ? 44 : 56),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: small ? 14 : 20),
+                child: Row(
+                  mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+                  mainAxisAlignment: expand && icon != null && !small ? MainAxisAlignment.spaceBetween : MainAxisAlignment.center,
+                  children: [
+                    Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(fg, size: small ? 13 : 16))),
+                    if (icon != null) ...[const SizedBox(width: 8), Icon(icon, size: small ? 17 : 21, color: fg)],
+                  ],
+                ),
               ),
             ),
           ),
@@ -210,8 +217,7 @@ class Line extends StatelessWidget {
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: c.line))),
+        padding: const EdgeInsets.symmetric(vertical: 9),
         child: Row(
           children: [
             if (lead != null) ...[lead!, const SizedBox(width: 12)],
@@ -251,12 +257,54 @@ class Panel extends StatelessWidget {
   final VoidCallback? onTap;
   const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.color, this.onTap});
   @override
-  Widget build(BuildContext context) => Material(
-    color: color ?? context.c.card,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: color == null ? context.c.line : Colors.transparent)),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: color ?? context.c.card,
+      borderRadius: BorderRadius.circular(22),
+      boxShadow: color == null && Theme.of(context).brightness == Brightness.light ? softShadow : null,
+    ),
+    child: Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
+    ),
   );
+}
+
+const softShadow = [BoxShadow(color: Color(0x14105008), blurRadius: 24, offset: Offset(0, 8))];
+
+/// The one rich surface on a screen: field green with a lime glow.
+class Hero2 extends StatelessWidget {
+  final Widget child;
+  const Hero2({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(gradient: fieldGradient, borderRadius: BorderRadius.circular(28), boxShadow: const [BoxShadow(color: Color(0x33105008), blurRadius: 28, offset: Offset(0, 12))]),
+    child: DecoratedBox(
+      decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment.topRight, radius: 1.0, colors: [Color(0x6666FF44), Color(0x0066FF44)], stops: [0, 0.75])),
+      child: Padding(padding: const EdgeInsets.all(20), child: child),
+    ),
+  );
+}
+
+/// A person's name in script with a living gradient.
+class ScriptName extends StatelessWidget {
+  final String text;
+  final double size;
+  const ScriptName(this.text, {super.key, this.size = 38});
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (r) => LinearGradient(colors: dark ? const [lime, ember] : const [Color(0xFF105008), Color(0xFF2E961A), Color(0xFF8A6A00)]).createShader(r),
+      // Script letters overhang their box, so leave room on both sides.
+      child: Padding(padding: const EdgeInsets.only(left: 2, right: 8), child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.script(Colors.white, size: size))),
+    );
+  }
 }
 
 /// Sideways row that runs off the screen edge. Grows with large text.
@@ -346,17 +394,21 @@ class TabPage extends StatelessWidget {
   final List<Widget> actions, children;
   final Widget? below;
   final ScrollController? controller;
-  const TabPage({super.key, required this.title, this.over, this.actions = const [], this.below, this.controller, required this.children});
+
+  /// Draws [script] after [title] in script lettering.
+  final String? script;
+  const TabPage({super.key, required this.title, this.script, this.over, this.actions = const [], this.below, this.controller, required this.children});
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Column(
+    return DecoratedBox(
+      decoration: wash(context),
+      child: Material(type: MaterialType.transparency, child: Column(
       children: [
         Container(
           width: double.infinity,
-          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 12, bottom: 14),
-          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.ink.withValues(alpha: 0.35), width: 2))),
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 12, bottom: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -369,7 +421,17 @@ class TabPage extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (over != null) Text(over!, style: T.title(c.accent, size: 13)),
-                          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h1(c.ink, size: 28)),
+                          if (script == null)
+                            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h1(c.ink, size: 28))
+                          else
+                            Semantics(
+                              label: '$title $script'.trim(),
+                              excludeSemantics: true,
+                              child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                                if (title.isNotEmpty) ...[Text(title, style: T.h1(c.ink, size: 28)), const SizedBox(width: 8)],
+                                Flexible(child: ScriptName(script!)),
+                              ]),
+                            ),
                         ],
                       ),
                     ),
@@ -383,8 +445,22 @@ class TabPage extends StatelessWidget {
         ),
         Expanded(child: ListView(controller: controller, padding: const EdgeInsets.fromLTRB(0, 4, 0, 28), children: children)),
       ],
+      )),
     );
   }
+}
+
+/// Faint light from the top corner, so the ground is never flat.
+BoxDecoration wash(BuildContext context) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return BoxDecoration(
+    color: context.c.bg,
+    gradient: RadialGradient(
+      center: const Alignment(0.9, -1.1),
+      radius: 1.2,
+      colors: [Color.alphaBlend(dark ? const Color(0x552E961A) : const Color(0x3366FF44), context.c.bg), context.c.bg],
+    ),
+  );
 }
 
 class RoundIcon extends StatelessWidget {
@@ -420,11 +496,10 @@ class SubPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: ToastHost(
-      child: Column(
+      child: DecoratedBox(decoration: wash(context), child: Material(type: MaterialType.transparency, child: Column(
         children: [
           Container(
-            padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 20, 10),
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.c.ink.withValues(alpha: 0.35), width: 2))),
+            padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 20, 6),
             child: Row(children: [
               const BackButton(),
               Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h2(context.c.ink))),
@@ -433,12 +508,12 @@ class SubPage extends StatelessWidget {
           Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: children)),
           if (footer != null)
             Container(
-              decoration: BoxDecoration(color: context.c.bg, border: Border(top: BorderSide(color: context.c.line))),
+              decoration: BoxDecoration(color: context.c.bg, boxShadow: softShadow),
               padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + MediaQuery.paddingOf(context).bottom),
               child: footer,
             ),
         ],
-      ),
+      ))),
     ),
   );
 }
@@ -516,7 +591,7 @@ class _ToastHostState extends State<ToastHost> {
                     child: Container(
                       key: ValueKey(_seen),
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(color: const Color(0xFF33302E), borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 24, offset: Offset(0, 10))]),
+                      decoration: BoxDecoration(color: const Color(0xFF163A1B), borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 24, offset: Offset(0, 10))]),
                       child: Text(_text!, style: T.title(cream, size: 14)),
                     ),
                   ),
@@ -551,8 +626,8 @@ class Art extends StatelessWidget {
 class _ArtPainter extends CustomPainter {
   final int seed;
   _ArtPainter(this.seed);
-  static const _bg = [Color(0xFF2B2523), Color(0xFFB9240C), Color(0xFF24413A), Color(0xFF2B2523), Color(0xFF8A4B1D), Color(0xFF26323F)];
-  static const _fg = [Color(0xFFEC3013), Color(0xFF2B1410), Color(0xFF7CC9AC), Color(0xFFE0A050), Color(0xFFF3E4CF), Color(0xFFEC3013)];
+  static const _bg = [Color(0xFF0E3A12), Color(0xFF1F7A14), Color(0xFF123A3A), Color(0xFF33290F), Color(0xFF2C4A12), Color(0xFF0B2A0F)];
+  static const _fg = [Color(0xFF66E048), Color(0xFF0B2A0F), Color(0xFF7BD6C0), Color(0xFFFFC15A), Color(0xFFD9F7D0), Color(0xFFB7F04A)];
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -574,7 +649,7 @@ class _ArtPainter extends CustomPainter {
     canvas.drawCircle(o, r * 0.16, Paint()..color = _fg[i].withValues(alpha: 0.7));
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xC0000000)]).createShader(Offset.zero & size),
+      Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xC8041006)]).createShader(Offset.zero & size),
     );
   }
 
@@ -683,11 +758,11 @@ class WeekStrip extends StatelessWidget {
                     height: 34,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: hit ? accentFill : Colors.transparent,
+                      color: hit ? (onDark ? lime : accentFill) : Colors.transparent,
                       shape: BoxShape.circle,
-                      border: Border.all(color: hit ? accentFill : (isToday ? ink : ink.withValues(alpha: 0.2)), width: isToday ? 2 : 1.2),
+                      border: Border.all(color: hit ? (onDark ? lime : accentFill) : (isToday ? ink : ink.withValues(alpha: 0.2)), width: isToday ? 2 : 1.2),
                     ),
-                    child: hit ? const Icon(Icons.check_rounded, size: 18, color: Colors.white) : Text('${d.day}', style: T.label(ink.withValues(alpha: 0.66), size: 12)),
+                    child: hit ? Icon(Icons.check_rounded, size: 18, color: onDark ? onLime : Colors.white) : Text('${d.day}', style: T.label(ink.withValues(alpha: 0.66), size: 12)),
                   ),
                 ]),
               );

@@ -18,6 +18,7 @@ void main() {
   setUpAll(() async {
     Future<ByteData> read(String p) async => ByteData.view(File(p).readAsBytesSync().buffer);
     await (FontLoader('Archivo')..addFont(read('assets/fonts/Archivo.ttf'))).load();
+    await (FontLoader('Yellowtail')..addFont(read('assets/fonts/Yellowtail.ttf'))).load();
     final root = Platform.environment['FLUTTER_ROOT'] ?? '${Platform.environment['HOME']}/development/flutter';
     await (FontLoader('MaterialIcons')..addFont(read('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'))).load();
   });
@@ -65,7 +66,7 @@ void main() {
     await tap(t, find.text('Send join request'));
     expect(find.textContaining('Request sent'), findsOneWidget);
     await tap(t, find.text('Demo: accept as the gym'));
-    expect(find.text('Hi Asha'), findsOneWidget);
+    expect(find.text('Asha'), findsOneWidget);
     await shot(t, 'newcomer');
     await t.pump(const Duration(seconds: 3));
   });
@@ -94,7 +95,7 @@ void main() {
     await tap(t, find.text('Check in'));
     await shot(t, 'scan');
     await tap(t, find.text('Demo: scan now'));
-    expect(find.text('You turned up.'), findsOneWidget);
+    expect(find.text('You turned up,'), findsOneWidget);
     await shot(t, 'checked');
     await tap(t, find.text('Start training'));
     expect(find.text('Checked in today'), findsOneWidget);

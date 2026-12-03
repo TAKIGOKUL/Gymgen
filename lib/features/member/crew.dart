@@ -87,7 +87,7 @@ class _Buddies extends StatelessWidget {
                 children: [
                   Row(children: [
                     Expanded(child: Text(crew.name, style: T.h2(c.ink, size: 20))),
-                    Text('${s.crewPercent(crew)}%', style: T.h2(s.crewPercent(crew) >= HabitRules.crewTarget ? c.good : c.accent, size: 20)),
+                    Text('${s.crewPercent(crew)}%', style: T.h2(s.crewPercent(crew) >= HabitRules.crewTarget ? c.good : c.warm, size: 20)),
                   ]),
                   const SizedBox(height: 10),
                   CrewBar(s.crewPercent(crew)),
@@ -131,7 +131,7 @@ class CrewBar extends StatelessWidget {
               duration: const Duration(milliseconds: 500),
               height: 8,
               width: box.maxWidth * percent.clamp(0, 100) / 100,
-              decoration: BoxDecoration(color: percent >= HabitRules.crewTarget ? c.good : c.accent, borderRadius: BorderRadius.circular(4)),
+              decoration: BoxDecoration(gradient: percent >= HabitRules.crewTarget ? limeGradient : const LinearGradient(colors: [Color(0xFFFFD48A), ember]), borderRadius: BorderRadius.circular(4)),
             ),
             Positioned(left: box.maxWidth * HabitRules.crewTarget / 100, child: Container(width: 2, height: 14, color: c.ink)),
           ]),
@@ -163,7 +163,6 @@ class PlanLine extends StatelessWidget {
           };
     return Container(
       constraints: const BoxConstraints(minHeight: 60),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
       child: Row(children: [
         Avatar(p, size: 38),
         const SizedBox(width: 12),
@@ -173,6 +172,13 @@ class PlanLine extends StatelessWidget {
             Text(text, style: T.title(fg, size: 13)),
           ]),
         ),
+        if (day == s.today && s.nudged(p))
+          Text('Asked', style: T.title(c.muted, size: 13))
+        else if (day == s.today && s.canNudge(p))
+          AppButton('Ask', small: true, kind: Btn.outline, icon: Icons.waving_hand_outlined, onTap: () {
+            buzz();
+            s.nudge(p);
+          }),
         if (canJoin)
           AppButton('Join', small: true, kind: Btn.outline, onTap: () {
             buzz();
@@ -327,10 +333,10 @@ class _CrewPageState extends State<CrewPage> {
         ]),
         const SizedBox(height: 8),
         CrewBar(percent),
-        for (final p in pairs)
+        if (pairs.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text('You and ${p.first} trained together ${s.together(p) == 1 ? 'once' : '${s.together(p)} times'} this week', style: T.title(c.good, size: 14)),
+            child: Text('You trained with ${pairs.map((p) => p.first).join(', ')} this week', style: T.title(c.good, size: 14)),
           ),
         const SizedBox(height: 20),
         Segments(options: const [(0, 'Today'), (1, 'Tomorrow')], value: _day, onChanged: (v) => setState(() => _day = v)),
@@ -361,7 +367,7 @@ class _Bubble extends StatelessWidget {
         constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.76),
         margin: const EdgeInsets.only(top: 8),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(color: mine ? c.ink : c.card, borderRadius: BorderRadius.circular(16), border: mine ? null : Border.all(color: c.line)),
+        decoration: BoxDecoration(color: mine ? c.ink : c.card, borderRadius: BorderRadius.circular(16), boxShadow: mine ? null : softShadow),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${mine ? 'You' : s.person(m.from).first}, ${agoText(m.at, s.now)}', style: T.label(fg.withValues(alpha: 0.7), size: 12)),
           const SizedBox(height: 3),

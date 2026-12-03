@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/catalog.dart';
+import '../../logic/insights.dart';
 import '../../logic/streak.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -20,6 +21,67 @@ Workout suggested(AppState s) {
   return workouts.firstWhere((w) => w.id == options.first.$1);
 }
 
+/// Says why this workout was picked, so the choice can be trusted.
+String? reason(AppState s, Workout w) {
+  final muscle = const {'push': 'Chest', 'pull': 'Back', 'legs': 'Legs'}[w.id];
+  if (muscle == null) return null;
+  final age = s.muscleAge(s.meId!, muscle);
+  final verb = muscle == 'Legs' ? 'have' : 'has';
+  return age == null ? 'You have not logged ${muscle.toLowerCase()} yet.' : 'Picked because your ${muscle.toLowerCase()} $verb rested $age ${age == 1 ? 'day' : 'days'}.';
+}
+
+/// The one suggestion that matters now, with one button to act on it.
+class NextMove extends StatelessWidget {
+  const NextMove({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final a = s.advice;
+    final tomorrow = addDays(s.today, 1);
+    final (label, act) = switch (a.move) {
+      Move.join => ('Join ${a.time}', () => s.setIntent(s.today, Going.coming, a.time!)),
+      Move.plan => ('Coming ${a.time}', () => s.setIntent(s.today, Going.coming, a.time!)),
+      Move.rest => ('Rest today', () => s.setIntent(s.today, Going.rest)),
+      Move.planTomorrow => ('Tomorrow ${a.time}', () => s.setIntent(tomorrow, Going.coming, a.time!)),
+      Move.restTomorrow => ('Rest tomorrow', () => s.setIntent(tomorrow, Going.rest)),
+      Move.none => ('', () {}),
+    };
+    final setAlready = (a.move == Move.planTomorrow || a.move == Move.restTomorrow) && s.intentOf(s.me, tomorrow).$1 != Going.none;
+    final (plan, time) = s.intentOf(s.me, tomorrow);
+    final title = setAlready ? (plan == Going.rest ? 'Tomorrow is a rest day' : 'See you tomorrow${time.isEmpty ? '' : ' at $time'}') : a.title;
+    final resting = a.move == Move.rest || a.move == Move.restTomorrow;
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (a.buddyId != null)
+              Avatar(s.person(a.buddyId!), size: 42)
+            else
+              Container(width: 42, height: 42, decoration: BoxDecoration(color: c.goodBg, borderRadius: BorderRadius.circular(14)), child: Icon(resting ? Icons.bedtime_outlined : Icons.bolt_rounded, color: c.good)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: T.title(c.ink, size: 16.5)),
+                const SizedBox(height: 2),
+                Text(setAlready ? 'You can change it in your crew.' : a.body, style: T.body(c.muted)),
+              ]),
+            ),
+          ]),
+          if (a.move != Move.none && !setAlready) ...[
+            const SizedBox(height: 12),
+            AppButton(label, small: true, expand: true, onTap: () {
+              buzz();
+              act();
+            }),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class TodayTab extends StatelessWidget {
   const TodayTab({super.key});
 
@@ -33,7 +95,8 @@ class TodayTab extends StatelessWidget {
     final tip = tips[s.today.difference(DateTime(2026)).inDays % tips.length];
     final due = s.dueIn(me);
     return TabPage(
-      title: 'Hi ${me.first}',
+      title: 'Hi',
+      script: me.first,
       over: dateText(s.now),
       actions: [
         RoundIcon(Icons.notifications_none_rounded, tip: 'Announcements', badge: s.unread, onTap: () => push(context, const NewsPage())),
@@ -41,18 +104,7 @@ class TodayTab extends StatelessWidget {
       children: [
         const SizedBox(height: 14),
         Padding(padding: pad, child: StreakPanel(me)),
-        if (s.missedPlan(me) && !s.streak(me).paused)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-            child: Panel(
-              color: c.goodBg,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Plans change. When is the next one?', style: T.title(c.good, size: 16)),
-                const SizedBox(height: 2),
-                Text('Come back soon and it counts as a bounce-back.', style: T.body(c.good)),
-              ]),
-            ),
-          ),
+        const Padding(padding: EdgeInsets.fromLTRB(20, 14, 20, 0), child: NextMove()),
         if (s.myCrews.isNotEmpty) Padding(padding: pad, child: _CrewToday(s.myCrews.first)) else Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
           child: Panel(
@@ -68,10 +120,12 @@ class TodayTab extends StatelessWidget {
               if (s.role == Role.member) ...[
                 const Head("Today's workout"),
                 WorkoutCard(w, height: 210),
+                if (reason(s, w) case final why?) Padding(padding: const EdgeInsets.only(top: 8), child: Text(why, style: T.body(c.muted))),
               ],
               if (!me.isTrainer && due <= 7) ...[
                 const SizedBox(height: 14),
                 Panel(
+                  color: due < 0 ? c.badBg : c.warmBg,
                   child: Row(children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -118,9 +172,7 @@ class StreakPanel extends StatelessWidget {
     final s = context.watch<AppState>();
     final st = s.streak(p);
     final done = s.visitedOn(p, s.now);
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: const Color(0xFF201E1D), borderRadius: BorderRadius.circular(24), border: Border.all(color: cream.withValues(alpha: 0.08))),
+    return Hero2(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -128,11 +180,12 @@ class StreakPanel extends StatelessWidget {
             child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
+              if (st.weeks > 0) Padding(padding: const EdgeInsets.only(bottom: 12, right: 4), child: Icon(Icons.local_fire_department_rounded, size: 44, color: st.paused ? const Color(0xFF9CCBE0) : ember)),
               TweenAnimationBuilder(
                 tween: Tween(begin: 0.0, end: st.weeks.toDouble()),
                 duration: const Duration(milliseconds: 700),
                 curve: Curves.easeOutCubic,
-                builder: (_, v, _) => Text('${v.round()}', style: T.display(cream, size: 84)),
+                builder: (_, v, _) => Text('${v.round()}', style: T.number(cream, size: 78)),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -165,11 +218,11 @@ class StreakPanel extends StatelessWidget {
               ? Container(
                   height: 54,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: const Color(0xFF1F3A31), borderRadius: BorderRadius.circular(16)),
+                  decoration: BoxDecoration(color: const Color(0x33000000), borderRadius: BorderRadius.circular(16)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.check_circle_rounded, color: Color(0xFF7CC9AC), size: 20),
+                    const Icon(Icons.check_circle_rounded, color: lime, size: 20),
                     const SizedBox(width: 8),
-                    Text('Checked in today', style: T.title(const Color(0xFF7CC9AC))),
+                    Text('Checked in today', style: T.title(cream)),
                   ]),
                 )
               : AppButton('Check in', icon: Icons.qr_code_scanner_rounded, expand: true, onTap: () => push(context, const CheckInScreen())),

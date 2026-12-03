@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../logic/insights.dart';
 import '../../logic/streak.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -39,7 +40,8 @@ class YouTab extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(v, style: T.h1(c.ink, size: 30)), Text(l, style: T.body(c.muted, size: 13))]),
     );
     return TabPage(
-      title: me.name,
+      title: '',
+      script: me.name,
       over: me.isTrainer ? 'Trainer at ${s.gym.name}' : s.gym.name,
       actions: [Avatar(me, size: 50)],
       children: [
@@ -66,6 +68,17 @@ class YouTab extends StatelessWidget {
               Text('${st.goal} days this week${nextGoal == st.goal ? '' : ', $nextGoal from Monday'}. Two visits always keep your streak.', style: T.body(c.muted)),
               const SizedBox(height: 10),
               GoalPicker(value: nextGoal, onChanged: s.setGoal),
+              if (suggestedGoal(me.visits, me.goals, s.now) case final g?) ...[
+                const SizedBox(height: 12),
+                Panel(
+                  color: c.goodBg,
+                  child: Row(children: [
+                    Expanded(child: Text(g > nextGoal ? 'You have been beating your goal for weeks. Try $g days?' : 'A goal of $g days fits your last month better. You can always raise it.', style: T.title(c.good, size: 14))),
+                    const SizedBox(width: 10),
+                    AppButton('Set $g', small: true, onTap: () => s.setGoal(g)),
+                  ]),
+                ),
+              ],
               const SizedBox(height: 8),
               _Switch('Pause this week', 'For illness, travel or exams. No freeze is used.', st.paused, (_) => s.togglePause()),
               if (!me.isTrainer) ...[
@@ -76,7 +89,7 @@ class YouTab extends StatelessWidget {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${me.plan}, ₹${money(me.fee)}', style: T.title(c.ink, size: 17)),
-                          Text('${s.overdue(me) ? 'Was due' : 'Paid until'} ${dateText(me.due)}', style: T.body(s.overdue(me) ? c.accent : c.muted)),
+                          Text('${s.overdue(me) ? 'Was due' : 'Paid until'} ${dateText(me.due)}', style: T.body(s.overdue(me) ? c.bad : c.muted)),
                         ]),
                       ),
                       AppButton('Pay', small: true, onTap: () => paySheet(context)),
@@ -152,9 +165,9 @@ class _Badge extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        decoration: BoxDecoration(color: won ? c.ink : null, borderRadius: BorderRadius.circular(12), border: Border.all(color: won ? c.ink : c.line)),
+        decoration: BoxDecoration(color: won ? c.ink : null, borderRadius: BorderRadius.circular(12), border: won ? null : Border.all(color: c.line)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(won ? Icons.star_rounded : Icons.star_outline_rounded, size: 17, color: won ? const Color(0xFFE0A050) : c.muted),
+          Icon(won ? Icons.star_rounded : Icons.star_outline_rounded, size: 17, color: won ? ember : c.muted),
           const SizedBox(width: 6),
           Text(text, style: T.title(won ? c.bg : c.muted, size: 13)),
         ]),

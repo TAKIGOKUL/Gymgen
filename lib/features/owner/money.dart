@@ -34,7 +34,7 @@ class MoneyTab extends StatelessWidget {
                 child: LinearProgressIndicator(value: total == 0 ? 0 : s.collected / total, minHeight: 12, color: c.good, backgroundColor: c.badBg, semanticsLabel: 'Share collected'),
               ),
               const SizedBox(height: 8),
-              Text('₹${money(s.pending)} still overdue', style: T.title(s.pending == 0 ? c.good : c.accent)),
+              Text('₹${money(s.pending)} still overdue', style: T.title(s.pending == 0 ? c.good : c.bad)),
               Head('Overdue', action: late.isEmpty ? null : 'Remind all', onAction: () => s.broadcast('Fee reminder', 'Your membership fee is due. Pay in the app or at the front desk.', 'Fee overdue', false)),
               if (late.isEmpty) Text('Everyone has paid.', style: T.body(c.muted)),
               for (final p in late)

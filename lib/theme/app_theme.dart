@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// GYYD's warm neutrals and red-orange accent, plus a dark set and one green
-/// that always means "coming", "paid" or "done".
+/// Light ground from the first GymGen design, greens from the Night design.
+/// Red now only ever means a problem; amber means streak or due soon.
 class Palette extends ThemeExtension<Palette> {
-  final Color bg, card, surface, ink, accent, good, goodBg, badBg, bad;
+  final Color bg, card, surface, ink, accent, good, goodBg, badBg, bad, warm, warmBg;
   const Palette({
     required this.bg,
     required this.card,
@@ -14,15 +14,17 @@ class Palette extends ThemeExtension<Palette> {
     required this.goodBg,
     required this.badBg,
     required this.bad,
+    required this.warm,
+    required this.warmBg,
   });
 
   static const light = Palette(
-    bg: Color(0xFFF3F2F2), card: Colors.white, surface: Color(0xFFEAE7E7), ink: Color(0xFF201E1D), accent: Color(0xFFEC3013),
-    good: Color(0xFF2F7A60), goodBg: Color(0xFFDCEBE5), badBg: Color(0xFFFFE0D9), bad: Color(0xFF7C1405),
+    bg: Color(0xFFF4F6F1), card: Colors.white, surface: Color(0xFFE6ECE1), ink: Color(0xFF12251A), accent: Color(0xFF1C7012),
+    good: Color(0xFF1C7012), goodBg: Color(0xFFDDF3D5), badBg: Color(0xFFFFE3DD), bad: Color(0xFFA8200D), warm: Color(0xFF85500A), warmBg: Color(0xFFFFEED2),
   );
   static const dark = Palette(
-    bg: Color(0xFF171615), card: Color(0xFF22201F), surface: Color(0xFF2D2B2B), ink: Color(0xFFF3F2F2), accent: Color(0xFFFF563C),
-    good: Color(0xFF7CC9AC), goodBg: Color(0xFF1F3A31), badBg: Color(0xFF4A1A10), bad: Color(0xFFFFB4A5),
+    bg: Color(0xFF08130B), card: Color(0xFF12251A), surface: Color(0xFF1C3526), ink: Color(0xFFEEF6EA), accent: Color(0xFFA8F29A),
+    good: Color(0xFFA8F29A), goodBg: Color(0xFF16401A), badBg: Color(0xFF4A1D15), bad: Color(0xFFFFA996), warm: Color(0xFFFFC15A), warmBg: Color(0xFF3A2C12),
   );
 
   Color get muted => ink.withValues(alpha: 0.66);
@@ -37,24 +39,33 @@ class Palette extends ThemeExtension<Palette> {
           bg: Color.lerp(bg, o.bg, t)!, card: Color.lerp(card, o.card, t)!, surface: Color.lerp(surface, o.surface, t)!,
           ink: Color.lerp(ink, o.ink, t)!, accent: Color.lerp(accent, o.accent, t)!, good: Color.lerp(good, o.good, t)!,
           goodBg: Color.lerp(goodBg, o.goodBg, t)!, badBg: Color.lerp(badBg, o.badBg, t)!, bad: Color.lerp(bad, o.bad, t)!,
+          warm: Color.lerp(warm, o.warm, t)!, warmBg: Color.lerp(warmBg, o.warmBg, t)!,
         );
 }
 
-const cream = Color(0xFFF3F2F2);
-const night = Color(0xFF171615);
+const cream = Color(0xFFEEF6EA);
+const night = Color(0xFF08130B);
+const lime = Color(0xFF66FF44);
+const ember = Color(0xFFFFC15A);
 
-/// Red that keeps white button text readable.
-const accentFill = Color(0xFFD92A0F);
+/// Text on lime.
+const onLime = Color(0xFF062A09);
+
+/// Green that keeps white text readable.
+const accentFill = Color(0xFF1F7A14);
+
+const limeGradient = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF7BFF5C), Color(0xFF55E836)]);
+const fieldGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1F7A14), Color(0xFF105008), Color(0xFF0B2A0F)], stops: [0, 0.55, 1]);
 
 extension PaletteX on BuildContext {
   Palette get c => Theme.of(this).extension<Palette>()!;
 }
 
-TextStyle type(double size, int weight, Color color, {double? height, double spacing = 0}) => TextStyle(
+TextStyle type(double size, int weight, Color color, {double? height, double spacing = 0, double width = 100}) => TextStyle(
   fontFamily: 'Archivo',
   fontSize: size,
   fontWeight: FontWeight.values[weight ~/ 100 - 1],
-  fontVariations: [FontVariation('wght', weight.toDouble())],
+  fontVariations: [FontVariation('wght', weight.toDouble()), FontVariation('wdth', width)],
   color: color,
   height: height,
   letterSpacing: spacing,
@@ -63,6 +74,11 @@ TextStyle type(double size, int weight, Color color, {double? height, double spa
 
 class T {
   static TextStyle display(Color c, {double size = 50}) => type(size, 900, c, height: 0.98, spacing: -size * 0.035);
+  /// Wide numerals for the one big number on a screen.
+  static TextStyle number(Color c, {double size = 84}) => type(size, 900, c, height: 0.98, spacing: -size * 0.04, width: 118);
+
+  /// Script lettering, like the name on a team jersey. Names and wins only.
+  static TextStyle script(Color c, {double size = 36}) => TextStyle(fontFamily: 'Yellowtail', fontSize: size, color: c, height: 1.15);
   static TextStyle h1(Color c, {double size = 30}) => type(size, 900, c, height: 1.05, spacing: -size * 0.03);
   static TextStyle h2(Color c, {double size = 22}) => type(size, 900, c, height: 1.1, spacing: -size * 0.025);
   static TextStyle title(Color c, {double size = 15}) => type(size, 800, c, height: 1.25, spacing: -0.2);

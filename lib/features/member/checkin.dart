@@ -90,10 +90,11 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
                                 duration: const Duration(milliseconds: 600),
                                 curve: Curves.elasticOut,
                                 builder: (_, v, child) => Transform.scale(scale: v, alignment: Alignment.centerLeft, child: child),
-                                child: Container(width: 92, height: 92, decoration: const BoxDecoration(color: accentFill, shape: BoxShape.circle), child: const Icon(Icons.check_rounded, size: 56, color: Colors.white)),
+                                child: Container(width: 92, height: 92, decoration: const BoxDecoration(gradient: limeGradient, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x6666FF44), blurRadius: 40)]), child: const Icon(Icons.check_rounded, size: 56, color: onLime)),
                               ),
                               const SizedBox(height: 24),
-                              Text('You turned up.', style: T.display(cream, size: 46)),
+                              Text('You turned up,', style: T.display(cream, size: 42)),
+                              ScriptNameOnDark('${s.me.first}!'),
                               const SizedBox(height: 10),
                               Text('Visit ${s.me.visits.length}. ${StreakPanel.message(s.streak(s.me))}', style: T.body(cream.withValues(alpha: 0.85), size: 16)),
                               const SizedBox(height: 22),
@@ -103,7 +104,7 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
                                 Padding(
                                   padding: const EdgeInsets.only(top: 10),
                                   child: Row(children: [
-                                    const Icon(Icons.star_rounded, color: Color(0xFFE0A050)),
+                                    const Icon(Icons.star_rounded, color: ember),
                                     const SizedBox(width: 8),
                                     Expanded(child: Text(w, style: T.title(cream, size: 16))),
                                   ]),
@@ -122,4 +123,11 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
       ),
     );
   }
+}
+
+class ScriptNameOnDark extends StatelessWidget {
+  final String text;
+  const ScriptNameOnDark(this.text, {super.key});
+  @override
+  Widget build(BuildContext context) => Theme(data: buildTheme(Brightness.dark), child: ScriptName(text, size: 60));
 }
