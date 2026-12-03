@@ -7,39 +7,24 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 
-class CrewTab extends StatefulWidget {
+class CrewTab extends StatelessWidget {
   const CrewTab({super.key});
-  @override
-  State<CrewTab> createState() => _CrewTabState();
-}
-
-class _CrewTabState extends State<CrewTab> {
-  int _view = 0;
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     return TabPage(
       title: 'Crew',
       actions: [RoundIcon(Icons.group_add_outlined, tip: 'New crew', onTap: () => _newCrew(context))],
-      below: Padding(
-        padding: pad,
-        child: Segments(
-          options: [(0, 'Buddies'), (1, s.unread > 0 ? 'Updates (${s.unread})' : 'Updates'), (2, 'League')],
-          value: _view,
-          onChanged: (v) {
-            setState(() => _view = v);
-            if (v == 1) s.readNews();
-          },
-        ),
-      ),
       children: [
         Padding(
           padding: pad,
-          child: switch (_view) {
-            0 => const _Buddies(),
-            1 => const NewsList(),
-            _ => const _League(),
-          },
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const _Buddies(),
+            Head(s.unread > 0 ? 'Gym announcements, ${s.unread} new' : 'Gym announcements', action: s.myNews.length > 1 ? 'See all' : null, onAction: () => push(context, const NewsPage())),
+            if (s.myNews.isEmpty) Text('Nothing from your gym yet.', style: T.body(context.c.muted)) else NewsCard(s.myNews.first, onTap: () => push(context, const NewsPage())),
+            const Head('League'),
+            const _League(),
+          ]),
         ),
       ],
     );
@@ -393,12 +378,14 @@ class _Bubble extends StatelessWidget {
 class NewsCard extends StatelessWidget {
   final Announcement n;
   final Widget? footer;
-  const NewsCard(this.n, {super.key, this.footer});
+  final VoidCallback? onTap;
+  const NewsCard(this.n, {super.key, this.footer, this.onTap});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
     return Panel(
+      onTap: onTap,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(n.title, style: T.title(c.ink, size: 16.5))),
@@ -449,7 +436,8 @@ class _League extends StatelessWidget {
     final c = context.c;
     if (!s.inLeague) {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Empty('A fair league, if you want one', 'You are scored on your own goal, not on how much you lift. Three visits out of three beats four out of five. Nobody is ever moved down.'),
+        Text('You are scored on your own goal, not on how much you lift. Three visits out of three beats four out of five. Nobody is ever moved down.', style: T.body(c.muted)),
+        const SizedBox(height: 12),
         AppButton('Join the league', onTap: () => s.setLeague(true)),
       ]);
     }
@@ -459,7 +447,6 @@ class _League extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 14),
         Text('Share of your own goal reached in the last four weeks. Ties share a place.', style: T.body(c.muted)),
         const SizedBox(height: 8),
         for (final (p, score) in rows)

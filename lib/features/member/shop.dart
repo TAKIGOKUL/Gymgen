@@ -24,18 +24,22 @@ class ShopTab extends StatefulWidget {
 }
 
 class _ShopTabState extends State<ShopTab> {
-  String _q = '', _cat = 'All', _brand = 'All brands';
+  static const _preview = 4;
+  final _q = TextEditingController();
+  final _open = <String>{};
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final q = _q.trim().toLowerCase();
-    final found = products.where((p) =>
-        (_cat == 'All' || p.category == _cat) &&
-        (_brand == 'All brands' || p.brand == _brand) &&
-        '${p.name} ${p.brand} ${p.category}'.toLowerCase().contains(q)).toList();
-    final brands = {for (final p in products) p.brand}.toList()..sort();
+    final q = _q.text.trim().toLowerCase();
+    final found = products.where((p) => '${p.name} ${p.brand} ${p.category}'.toLowerCase().contains(q)).toList();
     return TabPage(
       title: 'Shop',
       over: 'Hand-picked by GymGen',
@@ -43,48 +47,45 @@ class _ShopTabState extends State<ShopTab> {
         RoundIcon(Icons.receipt_long_outlined, tip: 'My orders', onTap: () => push(context, const OrdersPage())),
         RoundIcon(Icons.shopping_bag_outlined, tip: 'Bag', badge: s.cartCount, onTap: () => push(context, const CartPage())),
       ],
-      below: ChoiceRow(options: [for (final x in ['All', ...categories]) (x, x)], value: _cat, onChanged: (v) => setState(() => _cat = v)),
       children: [
         Padding(
-          padding: pad,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 10),
-              Row(children: [
-                Expanded(child: TextField(onChanged: (v) => setState(() => _q = v), decoration: InputDecoration(hintText: 'Search the shop', prefixIcon: Icon(Icons.search_rounded, color: c.muted)))),
-                const SizedBox(width: 8),
-                PopupMenuButton<String>(
-                  tooltip: 'Filter by brand',
-                  color: c.card,
-                  onSelected: (v) => setState(() => _brand = v),
-                  itemBuilder: (_) => [for (final b in ['All brands', ...brands]) PopupMenuItem(value: b, child: Text(b, style: T.title(c.ink, size: 14)))],
-                  child: Container(
-                    width: 50, height: 50,
-                    decoration: BoxDecoration(color: _brand == 'All brands' ? c.surface : c.ink, borderRadius: BorderRadius.circular(14)),
-                    child: Icon(Icons.tune_rounded, color: _brand == 'All brands' ? c.ink : c.bg),
-                  ),
-                ),
-              ]),
-              if (_brand != 'All brands')
-                Padding(padding: const EdgeInsets.only(top: 10), child: Choice('$_brand  ×', on: true, onTap: () => setState(() => _brand = 'All brands'))),
-              const SizedBox(height: 12),
-              Text('Sample products for the demo. Nothing here is on sale yet.', style: T.body(c.muted, size: 13)),
-              const SizedBox(height: 12),
-              if (found.isEmpty) const Empty('Nothing matches', 'Try another word, section or brand.'),
-              LayoutBuilder(
-                builder: (_, box) => Wrap(
-                  spacing: 12,
-                  runSpacing: 18,
-                  children: [for (final p in found) SizedBox(width: (box.maxWidth - 12) / 2, child: _Tile(p))],
-                ),
-              ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SearchBox(hint: 'Search products or brands', controller: _q, onChanged: (_) => setState(() {})),
+            const SizedBox(height: 10),
+            Text('Sample products for the demo. Nothing here is on sale yet.', style: T.body(c.muted, size: 13)),
+            if (q.isNotEmpty) ...[
+              Head(found.isEmpty ? 'Nothing matches' : '${found.length} ${found.length == 1 ? 'result' : 'results'}'),
+              if (found.isEmpty) Text('Try a shorter word, such as mat or oats.', style: T.body(c.muted)),
+              _Grid(found),
             ],
-          ),
+          ]),
         ),
+        if (q.isEmpty)
+          for (final cat in categories) ..._section(cat),
       ],
     );
   }
+
+  List<Widget> _section(String cat) {
+    final all = products.where((p) => p.category == cat).toList();
+    final open = _open.contains(cat);
+    return [
+      Padding(padding: pad, child: Head(cat)),
+      if (open) Padding(padding: pad, child: _Grid(all)) else Carousel(width: 138, children: [for (final p in all.take(_preview)) _Tile(p)]),
+      if (all.length > _preview)
+        Padding(padding: pad, child: LoadMore(open: open, total: all.length, onTap: () => setState(() => open ? _open.remove(cat) : _open.add(cat)))),
+    ];
+  }
+}
+
+class _Grid extends StatelessWidget {
+  final List<Product> items;
+  const _Grid(this.items);
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, box) => Wrap(spacing: 12, runSpacing: 18, children: [for (final p in items) SizedBox(width: (box.maxWidth - 12) / 2, child: _Tile(p))]),
+  );
 }
 
 class ProductArt extends StatelessWidget {

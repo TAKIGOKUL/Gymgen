@@ -14,47 +14,62 @@ class PeopleTab extends StatefulWidget {
 }
 
 class _PeopleTabState extends State<PeopleTab> {
-  String _q = '';
-  int _f = 0;
+  final _q = TextEditingController();
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final list = s.roster.where((p) => p.name.toLowerCase().contains(_q.trim().toLowerCase()) && switch (_f) {
-      1 => s.overdue(p),
-      2 => !p.isTrainer && p.trainerId == null,
-      3 => p.isTrainer,
-      4 => s.isSlipping(p),
-      _ => true,
-    }).toList();
+    final left = s.roster.where((p) => p.name.toLowerCase().contains(_q.text.trim().toLowerCase())).toList();
+    // Each person appears once, under the first thing that needs attention.
+    List<Person> take(bool Function(Person) test) {
+      final hit = left.where(test).toList();
+      left.removeWhere(test);
+      return hit;
+    }
+
+    final groups = [
+      ('Fee overdue', take(s.overdue)),
+      ('Slipping away', take((p) => !p.isTrainer && s.isSlipping(p))),
+      ('Trainers', take((p) => p.isTrainer)),
+      ('Without a trainer', take((p) => p.trainerId == null)),
+      ('With a trainer', take((_) => true)),
+    ].where((g) => g.$2.isNotEmpty).toList();
     return TabPage(
       title: 'People',
       actions: [RoundIcon(Icons.person_add_alt_rounded, tip: 'Add member', onTap: () => _add(context))],
-      below: ChoiceRow(options: const [(0, 'Everyone'), (1, 'Fee overdue'), (2, 'No trainer'), (3, 'Trainers'), (4, 'Slipping')], value: _f, onChanged: (v) => setState(() => _f = v)),
       children: [
         Padding(
           padding: pad,
-          child: Column(children: [
-            const SizedBox(height: 10),
-            TextField(onChanged: (v) => setState(() => _q = v), decoration: InputDecoration(hintText: 'Search by name', prefixIcon: Icon(Icons.search_rounded, color: c.muted))),
-            const SizedBox(height: 6),
-            if (_f == 0)
-              for (final p in s.requests)
-                Line(lead: Avatar(p), title: p.name, sub: 'Wants to join', trail: AppButton('Accept', small: true, onTap: () => s.approve(p, true))),
-            if (list.isEmpty) const Empty('Nobody here', 'Try another filter or name.'),
-            for (final p in list)
-              Line(
-                lead: Avatar(p, dot: s.inNow(p) ? c.good : null),
-                title: p.name,
-                sub: p.isTrainer ? '${s.clientsOf(p.id).length} clients' : (p.trainerId == null ? 'No trainer' : 'With ${s.person(p.trainerId!).first}'),
-                trail: p.isTrainer
-                    ? Tag('Trainer', bg: c.ink, fg: c.bg)
-                    : s.overdue(p)
-                    ? Tag('Fee overdue', bg: c.badBg, fg: c.bad)
-                    : Tag('Paid', bg: c.goodBg, fg: c.good),
-                onTap: () => push(context, PersonPage(p)),
-              ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const SizedBox(height: 12),
+            SearchBox(hint: 'Search by name', controller: _q, onChanged: (_) => setState(() {})),
+            if (_q.text.isEmpty && s.requests.isNotEmpty) ...[
+              const Head('Wants to join'),
+              for (final p in s.requests) Line(lead: Avatar(p), title: p.name, sub: p.phone, trail: AppButton('Accept', small: true, onTap: () => s.approve(p, true))),
+            ],
+            if (groups.isEmpty) const Empty('Nobody by that name', 'Check the spelling or add a new member.'),
+            for (final (title, list) in groups) ...[
+              Head('$title, ${list.length}'),
+              for (final p in list)
+                Line(
+                  lead: Avatar(p, dot: s.inNow(p) ? c.good : null),
+                  title: p.name,
+                  sub: p.isTrainer ? '${s.clientsOf(p.id).length} clients' : (p.trainerId == null ? 'No trainer' : 'With ${s.person(p.trainerId!).first}'),
+                  trail: p.isTrainer
+                      ? Tag('Trainer', bg: c.ink, fg: c.bg)
+                      : s.overdue(p)
+                      ? Tag('Fee overdue', bg: c.badBg, fg: c.bad)
+                      : Tag('Paid', bg: c.goodBg, fg: c.good),
+                  onTap: () => push(context, PersonPage(p)),
+                ),
+            ],
           ]),
         ),
       ],

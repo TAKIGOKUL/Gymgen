@@ -53,6 +53,11 @@ void main() {
     expect(bounceBacks([DateTime(2026, 11, 24, 18)], plan, now), 0);
     expect(bounceBacks([DateTime(2026, 12, 2, 18)], plan, now), 0);
   });
+  test('calendar highlights only the streak that is running', () {
+    final s = run([...week(6, 3), ...week(2, 3), ...week(1, 2), ...week(0, 2)]);
+    expect(s.streakWeeks, {monday, addDays(monday, -7), addDays(monday, -14)});
+    expect(run([...week(1, 3), ...week(0, 1)]).streakWeeks, {addDays(monday, -7)});
+  });
   test('league score caps extra days', () {
     expect(consistencyScore([for (var i = 0; i < 4; i++) ...week(i, 6)], goals, now), 100);
     expect(consistencyScore([for (var i = 0; i < 2; i++) ...week(i, 6)], goals, now), 50);

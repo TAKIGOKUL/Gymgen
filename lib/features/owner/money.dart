@@ -66,6 +66,8 @@ class _BroadcastTabState extends State<BroadcastTab> {
   String _to = 'Everyone';
   bool _pin = false;
 
+  static String _audience(AppState s, String a) => s.trainers.any((t) => t.name == a) ? '${a.split(' ').first}\u2019s clients' : a;
+
   @override
   void dispose() {
     _title.dispose();
@@ -86,7 +88,26 @@ class _BroadcastTabState extends State<BroadcastTab> {
         const SizedBox(height: 4),
         Padding(padding: pad, child: TextField(controller: _body, maxLength: 400, minLines: 3, maxLines: 6, onChanged: (_) => setState(() {}), textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Message', alignLabelWithHint: true))),
         const SizedBox(height: 4),
-        ChoiceRow(options: [for (final a in ['Everyone', 'Fee overdue', 'Trainers', ...s.trainers.map((t) => t.name)]) (a, s.trainers.any((t) => t.name == a) ? '${a.split(' ').first}’s clients' : a)], value: _to, onChanged: (v) => setState(() => _to = v)),
+Padding(
+          padding: pad,
+          child: Line(
+            lead: const IconTile(Icons.groups_outlined),
+            title: 'Send to',
+            sub: _audience(s, _to),
+            onTap: () => sheet(context, 'Send to', (ctx) => Column(children: [
+              for (final a in ['Everyone', 'Fee overdue', 'Trainers', ...s.trainers.map((t) => t.name)])
+                Line(
+                  title: _audience(s, a),
+                  sub: '${s.reachOf(a)} people',
+                  trail: Icon(a == _to ? Icons.check_circle_rounded : Icons.circle_outlined, color: a == _to ? c.accent : c.muted),
+                  onTap: () {
+                    setState(() => _to = a);
+                    Navigator.pop(ctx);
+                  },
+                ),
+            ])),
+          ),
+        ),
         Padding(
           padding: pad,
           child: Column(

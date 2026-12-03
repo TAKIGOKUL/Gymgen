@@ -28,6 +28,9 @@ DateTime weekOf(DateTime d) => DateTime(d.year, d.month, d.day - (d.weekday - 1)
 class StreakState {
   final int weeks, best, freezes, done, goal, daysLeft, perfectWeeks;
   final Set<DateTime> frozenWeeks;
+
+  /// Mondays of every week in the streak that is running now.
+  final Set<DateTime> streakWeeks;
   final bool paused;
   const StreakState({
     required this.weeks,
@@ -38,6 +41,7 @@ class StreakState {
     required this.daysLeft,
     required this.perfectWeeks,
     required this.frozenWeeks,
+    required this.streakWeeks,
     required this.paused,
   });
 
@@ -78,9 +82,10 @@ StreakState computeStreak({
     perWeek.update(weekOf(d), (n) => n + 1, ifAbsent: () => 1);
   }
   var streak = 0, best = 0, freezes = HabitRules.startFreezes, perfect = 0;
-  final frozen = <DateTime>{};
-  void win() {
+  final frozen = <DateTime>{}, run = <DateTime>{};
+  void win(DateTime week) {
     streak++;
+    run.add(week);
     if (streak > best) best = streak;
     if (streak % HabitRules.freezeEvery == 0 && freezes < HabitRules.maxFreezes) freezes++;
   }
@@ -92,21 +97,24 @@ StreakState computeStreak({
       final short = HabitRules.floor - n;
       if (n >= goalFor(w, goals)) perfect++;
       if (short <= 0) {
-        win();
+        win(w);
       } else if (pausedWeeks.contains(w)) {
+        if (streak > 0) run.add(w);
         // Illness or travel: the streak neither grows nor breaks.
       } else if (streak > 0 && freezes >= short) {
         freezes -= short;
         frozen.add(w);
+        run.add(w);
       } else {
         streak = 0;
+        run.clear();
       }
       w = addDays(w, 7);
     }
   }
   final goal = goalFor(thisWeek, goals);
   final done = perWeek[thisWeek] ?? 0;
-  if (done >= HabitRules.floor) win();
+  if (done >= HabitRules.floor) win(thisWeek);
   if (done >= goal) perfect++;
   return StreakState(
     weeks: streak,
@@ -117,6 +125,7 @@ StreakState computeStreak({
     daysLeft: 7 - (today.weekday - 1) - (days.contains(today) ? 1 : 0),
     perfectWeeks: perfect,
     frozenWeeks: frozen,
+    streakWeeks: run,
     paused: pausedWeeks.contains(thisWeek),
   );
 }

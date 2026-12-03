@@ -147,6 +147,25 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('shop: load more opens a section, search finds a brand', (t) async {
+    final s = await open(t, role: Role.member);
+    s.go(3);
+    await t.pump();
+    expect(find.text('Crew socks, 3 pairs'), findsNothing);
+    await tap(t, find.textContaining('Load more'));
+    expect(find.text('Crew socks, 3 pairs'), findsOneWidget);
+    await shot(t, 'shop_open');
+    await t.drag(find.byType(ListView).first, const Offset(0, 3000));
+    await t.pump(const Duration(seconds: 1));
+    await t.enterText(find.byType(TextField), 'plateworks');
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('Kettlebell 12 kg'), findsOneWidget);
+    expect(find.text('Training tee'), findsNothing);
+    await shot(t, 'shop_search');
+    await tap(t, find.byTooltip('Clear search'));
+    expect(find.text('Training tee'), findsOneWidget);
+  });
+
   testWidgets('owner: person page, payment, broadcast, desk code', (t) async {
     final s = await open(t, role: Role.owner);
     s.go(1);
@@ -162,7 +181,7 @@ void main() {
     await t.enterText(find.byType(TextField).at(0), 'Holiday');
     await t.enterText(find.byType(TextField).at(1), 'Closed on Friday');
     await t.pump();
-    await tap(t, find.textContaining('Send to'));
+    await tap(t, find.textContaining(RegExp(r'Send to \d+')));
     expect(s.gymNews.any((n) => n.title == 'Holiday'), isTrue);
     s.go(0);
     await t.pump();

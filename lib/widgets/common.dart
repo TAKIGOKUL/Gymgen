@@ -259,6 +259,54 @@ class Panel extends StatelessWidget {
   );
 }
 
+/// Sideways row that runs off the screen edge. Grows with large text.
+class Carousel extends StatelessWidget {
+  final List<Widget> children;
+  final double width;
+  const Carousel({super.key, required this.children, required this.width});
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.only(left: 20, right: 8),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (final w in children) Padding(padding: const EdgeInsets.only(right: 12), child: SizedBox(width: width, child: w)),
+    ]),
+  );
+}
+
+class LoadMore extends StatelessWidget {
+  final bool open;
+  final int total;
+  final VoidCallback onTap;
+  const LoadMore({super.key, required this.open, required this.total, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: AppButton(open ? 'Show less' : 'Load more ($total in total)', kind: Btn.outline, small: true, expand: true, icon: open ? Icons.expand_less_rounded : Icons.expand_more_rounded, onTap: onTap),
+  );
+}
+
+class SearchBox extends StatelessWidget {
+  final String hint;
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  const SearchBox({super.key, required this.hint, required this.controller, required this.onChanged});
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    onChanged: onChanged,
+    textInputAction: TextInputAction.search,
+    decoration: InputDecoration(
+      hintText: hint,
+      prefixIcon: Icon(Icons.search_rounded, color: context.c.muted),
+      suffixIcon: controller.text.isEmpty ? null : IconButton(tooltip: 'Clear search', icon: const Icon(Icons.close_rounded), onPressed: () {
+        controller.clear();
+        onChanged('');
+      }),
+    ),
+  );
+}
+
 class Head extends StatelessWidget {
   final String text;
   final String? action;

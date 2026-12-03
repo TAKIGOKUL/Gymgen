@@ -194,34 +194,71 @@ class _VisitCalendarState extends State<VisitCalendar> {
     final s = context.watch<AppState>();
     final c = context.c;
     final month = DateTime(s.today.year, s.today.month - _back);
-    final count = DateTime(month.year, month.month + 1, 0).day;
-    final lead = month.weekday - 1;
-    final visits = widget.p.visits.where((v) => v.year == month.year && v.month == month.month).map((v) => v.day).toSet();
-    return Column(children: [
+    final st = s.streak(widget.p);
+    final lastDay = DateTime(month.year, month.month + 1, 0);
+    final weeks = [for (var w = weekOf(month); !w.isAfter(lastDay); w = addDays(w, 7)) w];
+    final days = {for (final v in widget.p.visits) dayOf(v)};
+    final count = days.where((d) => d.year == month.year && d.month == month.month).length;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Expanded(child: Text('${monthNames[month.month - 1]}, ${visits.length} ${visits.length == 1 ? 'visit' : 'visits'}', style: T.title(c.ink))),
+        Expanded(child: Text('${monthNames[month.month - 1]}, $count ${count == 1 ? 'visit' : 'visits'}', style: T.title(c.ink))),
         IconButton(tooltip: 'Earlier month', onPressed: _back >= 11 ? null : () => setState(() => _back++), icon: const Icon(Icons.chevron_left_rounded)),
         IconButton(tooltip: 'Later month', onPressed: _back == 0 ? null : () => setState(() => _back--), icon: const Icon(Icons.chevron_right_rounded)),
       ]),
-      for (var r = 0; r * 7 < lead + count; r++)
-        Row(children: [
-          for (var i = r * 7; i < r * 7 + 7; i++)
+      Row(children: [for (final d in 'MTWTFSS'.split('')) Expanded(child: Center(child: Text(d, style: T.label(c.muted, size: 12))))]),
+      const SizedBox(height: 6),
+      for (final w in weeks) _week(context, s, st, w, month, days),
+      const SizedBox(height: 8),
+      Wrap(spacing: 16, runSpacing: 6, children: [
+        _key(context, accentFill, 'Visit'),
+        _key(context, _band(c), 'Week in your streak'),
+        if (st.frozenWeeks.isNotEmpty) _key(context, _ice(c), 'Saved by a freeze'),
+      ]),
+    ]);
+  }
+
+  static Color _band(Palette c) => c.accent.withValues(alpha: 0.2);
+  static Color _ice(Palette c) => const Color(0xFF5B98B0).withValues(alpha: 0.32);
+
+  Widget _key(BuildContext context, Color color, String text) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Container(width: 14, height: 14, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(5))),
+    const SizedBox(width: 6),
+    Text(text, style: T.body(context.c.muted, size: 13)),
+  ]);
+
+  /// Days from the neighbouring months stay visible so a streak week is whole.
+  Widget _week(BuildContext context, AppState s, StreakState st, DateTime w, DateTime month, Set<DateTime> days) {
+    final c = context.c;
+    final inStreak = st.streakWeeks.contains(w);
+    return Semantics(
+      label: inStreak ? 'Week in your streak' : null,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 5),
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        decoration: BoxDecoration(color: st.frozenWeeks.contains(w) ? _ice(c) : (inStreak ? _band(c) : null), borderRadius: BorderRadius.circular(15)),
+        child: Row(children: [
+          for (var i = 0; i < 7; i++)
             Expanded(
-              child: i < lead || i >= lead + count
-                  ? const SizedBox(height: 42)
-                  : Container(
-                      height: 36,
-                      margin: const EdgeInsets.all(3),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: visits.contains(i - lead + 1) ? accentFill : null,
-                        borderRadius: BorderRadius.circular(11),
-                        border: DateTime(month.year, month.month, i - lead + 1) == s.today ? Border.all(color: c.ink, width: 1.6) : null,
-                      ),
-                      child: Text('${i - lead + 1}', style: T.title(visits.contains(i - lead + 1) ? Colors.white : c.muted, size: 13)),
+              child: Builder(builder: (_) {
+                final d = addDays(w, i);
+                final hit = days.contains(d);
+                return Center(
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: hit ? accentFill : null,
+                      borderRadius: BorderRadius.circular(12),
+                      border: d == s.today ? Border.all(color: c.ink, width: 2) : null,
                     ),
+                    child: Fixed(max: 1.2, child: Text('${d.day}', style: T.title(hit ? Colors.white : (d.month == month.month ? c.ink : c.muted), size: 13))),
+                  ),
+                );
+              }),
             ),
         ]),
-    ]);
+      ),
+    );
   }
 }

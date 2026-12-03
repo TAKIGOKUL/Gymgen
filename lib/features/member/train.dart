@@ -18,90 +18,104 @@ class TrainTab extends StatefulWidget {
 }
 
 class _TrainTabState extends State<TrainTab> {
-  int _view = 0;
-  String _level = 'All levels', _muscle = 'All muscles';
+  final _q = TextEditingController();
+  bool _allTech = false, _allEx = false;
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
     final trainer = s.me.trainerId == null ? null : s.person(s.me.trainerId!);
-    bool fits(String l) => _level == 'All levels' || l == _level;
     final saved = workouts.where((w) => s.savedWorkouts.contains(w.id)).toList();
+    final q = _q.text.trim().toLowerCase();
+    bool hit(String t) => t.toLowerCase().replaceAll('\n', ' ').contains(q);
+    Widget inset(List<Widget> w) => Padding(padding: pad, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: w));
+    Widget tech(Technique t) => Line(lead: const IconTile(Icons.school_outlined), title: t.title, sub: '${t.level}, ${t.muscle.toLowerCase()}', onTap: () => _technique(context, t));
+    Widget ex(Exercise e) => Line(title: e.name, sub: '${e.muscle}. ${e.cue}');
+    final search = Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: SearchBox(hint: 'Search workouts, moves or muscles', controller: _q, onChanged: (_) => setState(() {})));
+
+    if (q.isNotEmpty) {
+      final w = workouts.where((w) => hit('${w.title} ${w.level}')).toList();
+      final p = programs.where((p) => hit('${p.title} ${p.level}')).toList();
+      final t = techniques.where((t) => hit('${t.title} ${t.level} ${t.muscle}')).toList();
+      final e = exercises.where((e) => hit('${e.name} ${e.muscle}')).toList();
+      return TabPage(title: 'Train', children: [
+        search,
+        inset([
+          if (w.isEmpty && p.isEmpty && t.isEmpty && e.isEmpty) const Empty('Nothing matches', 'Try a muscle, such as back, or a move, such as squat.'),
+          if (w.isNotEmpty) ...[const Head('Workouts'), for (final x in w) _WorkoutLine(x)],
+          if (p.isNotEmpty) ...[const Head('Programs'), for (final x in p) Padding(padding: const EdgeInsets.only(bottom: 12), child: _ProgramCard(x))],
+          if (t.isNotEmpty) ...[const Head('Techniques'), for (final x in t) tech(x)],
+          if (e.isNotEmpty) ...[const Head('Exercises'), for (final x in e) ex(x)],
+        ]),
+      ]);
+    }
+
     return TabPage(
       title: 'Train',
-      below: ChoiceRow(options: const [(0, 'Workouts'), (1, 'Programs'), (2, 'Techniques'), (3, 'Exercises')], value: _view, onChanged: (v) => setState(() => _view = v)),
       children: [
-        const SizedBox(height: 10),
-        ChoiceRow(
-          options: [for (final l in _view == 3 ? ['All muscles', ...muscles] : ['All levels', 'Beginner', 'Intermediate', 'Advanced']) (l, l)],
-          value: _view == 3 ? _muscle : _level,
-          onChanged: (v) => setState(() => _view == 3 ? _muscle = v : _level = v),
-        ),
-        Padding(
-          padding: pad,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (_view == 0) ...[
-                const SizedBox(height: 14),
-                Panel(
-                  child: trainer == null
-                      ? Row(children: [
-                          const IconTile(Icons.assignment_ind_outlined),
-                          const SizedBox(width: 12),
-                          Expanded(child: Text('Training on your own. That works too.', style: T.title(c.ink, size: 14))),
-                          const SizedBox(width: 8),
-                          AppButton('Ask for a trainer', small: true, kind: Btn.outline, onTap: () => s.say('Ask at the front desk. They assign trainers')),
-                        ])
-                      : Row(children: [
-                          Avatar(trainer, size: 46),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('${trainer.name} is your trainer', style: T.title(c.ink)),
-                              Text(s.me.note.isEmpty ? (s.inNow(trainer) ? 'At the gym now' : 'Ask about your form today') : s.me.note, style: T.body(c.muted, size: 13)),
-                            ]),
-                          ),
-                        ]),
-                ),
-                if (saved.isNotEmpty) ...[const Head('Saved'), for (final w in saved) _WorkoutLine(w)],
-                const Head('Workouts'),
-                for (final w in workouts.where((w) => fits(w.level))) Padding(padding: const EdgeInsets.only(bottom: 12), child: WorkoutCard(w)),
-                const Head('Muscles you trained'),
-                BodyMap({for (final m in muscles) m: s.muscleAge(s.meId!, m)}),
-                const SizedBox(height: 10),
-                Wrap(spacing: 14, runSpacing: 6, children: [
-                  for (final (d, label) in [(0, 'Today or yesterday'), (3, '2 to 3 days'), (5, '4 to 6 days'), (null, 'Longer')])
-                    Row(mainAxisSize: MainAxisSize.min, children: [
-                      Container(width: 12, height: 12, decoration: BoxDecoration(color: BodyMap.tone(c, d), borderRadius: BorderRadius.circular(4))),
-                      const SizedBox(width: 6),
-                      Text(label, style: T.body(c.muted, size: 13)),
-                    ]),
-                ]),
-              ],
-              if (_view == 1)
-                for (final p in programs.where((p) => fits(p.level)))
-                  Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: GestureDetector(
-                      onTap: () => push(context, SubPage(title: p.title, children: [
-                        const SizedBox(height: 8),
-                        Text('${p.blurb} ${p.weeks} weeks, ${p.perWeek} days a week.', style: T.body(c.muted)),
-                        for (final (i, id) in p.workoutIds.indexed) ...[Head('Day ${i + 1}'), WorkoutCard(workouts.firstWhere((w) => w.id == id))],
-                      ])),
-                      child: Art(p.art + 1, height: 190, child: _ArtText(p.title, '${p.level}, ${p.weeks} weeks, ${p.perWeek} days a week')),
+        search,
+        inset([
+          const SizedBox(height: 14),
+          Panel(
+            child: trainer == null
+                ? Row(children: [
+                    const IconTile(Icons.assignment_ind_outlined),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text('Training on your own. That works too.', style: T.title(c.ink, size: 14))),
+                    const SizedBox(width: 8),
+                    AppButton('Ask for a trainer', small: true, kind: Btn.outline, onTap: () => s.say('Ask at the front desk. They assign trainers')),
+                  ])
+                : Row(children: [
+                    Avatar(trainer, size: 46),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${trainer.name} is your trainer', style: T.title(c.ink)),
+                        Text(s.me.note.isEmpty ? (s.inNow(trainer) ? 'At the gym now' : 'Ask about your form today') : s.me.note, style: T.body(c.muted, size: 13)),
+                      ]),
                     ),
-                  ),
-              if (_view == 2)
-                for (final t in techniques.where((t) => fits(t.level)))
-                  Line(lead: const IconTile(Icons.school_outlined), title: t.title, sub: '${t.level}, ${t.muscle.toLowerCase()}', onTap: () => _technique(context, t)),
-              if (_view == 3)
-                for (final e in exercises.where((e) => _muscle == 'All muscles' || e.muscle == _muscle))
-                  Line(title: e.name, sub: '${e.muscle}. ${e.cue}'),
-            ],
+                  ]),
           ),
-        ),
+          if (saved.isNotEmpty) ...[const Head('Saved'), for (final w in saved) _WorkoutLine(w)],
+        ]),
+        for (final level in ['Beginner', 'Intermediate', 'Advanced']) ...[
+          Padding(padding: pad, child: Head('$level workouts')),
+          Carousel(width: 270, children: [for (final w in workouts.where((w) => w.level == level)) WorkoutCard(w)]),
+        ],
+        const Padding(padding: pad, child: Head('Programs')),
+        Carousel(width: 270, children: [for (final p in programs) _ProgramCard(p)]),
+        inset([
+          const Head('Muscles you trained'),
+          BodyMap({for (final m in muscles) m: s.muscleAge(s.meId!, m)}),
+          const SizedBox(height: 10),
+          Wrap(spacing: 14, runSpacing: 6, children: [
+            for (final (d, label) in [(0, 'Today or yesterday'), (3, '2 to 3 days'), (5, '4 to 6 days'), (null, 'Longer')])
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 12, height: 12, decoration: BoxDecoration(color: BodyMap.tone(c, d), borderRadius: BorderRadius.circular(4))),
+                const SizedBox(width: 6),
+                Text(label, style: T.body(c.muted, size: 13)),
+              ]),
+          ]),
+          const Head('Techniques'),
+          for (final t in _allTech ? techniques : techniques.take(3)) tech(t),
+          LoadMore(open: _allTech, total: techniques.length, onTap: () => setState(() => _allTech = !_allTech)),
+          const Head('Exercises'),
+          if (_allEx)
+            for (final m in muscles) ...[
+              Padding(padding: const EdgeInsets.only(top: 14), child: Text(m, style: T.title(c.accent))),
+              for (final e in exercises.where((e) => e.muscle == m)) ex(e),
+            ]
+          else
+            for (final e in exercises.take(4)) ex(e),
+          LoadMore(open: _allEx, total: exercises.length, onTap: () => setState(() => _allEx = !_allEx)),
+        ]),
       ],
     );
   }
@@ -124,6 +138,23 @@ class _TrainTabState extends State<TrainTab> {
       ]),
     ),
   ]));
+}
+
+class _ProgramCard extends StatelessWidget {
+  final Program p;
+  const _ProgramCard(this.p);
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: GestureDetector(
+      onTap: () => push(context, SubPage(title: p.title, children: [
+        const SizedBox(height: 8),
+        Text('${p.blurb} ${p.weeks} weeks, ${p.perWeek} days a week.', style: T.body(context.c.muted)),
+        for (final (i, id) in p.workoutIds.indexed) ...[Head('Day ${i + 1}'), WorkoutCard(workouts.firstWhere((w) => w.id == id))],
+      ])),
+      child: Art(p.art + 1, height: 170, child: _ArtText(p.title, '${p.level}, ${p.weeks} weeks, ${p.perWeek} days a week')),
+    ),
+  );
 }
 
 class _ArtText extends StatelessWidget {
