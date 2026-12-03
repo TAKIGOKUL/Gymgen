@@ -71,6 +71,13 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('streak headline never breaks inside a word on small screens', (t) async {
+    await open(t, role: Role.member, text: 1.5, size: const Size(320, 640));
+    final box = t.renderObject<RenderBox>(find.text('week\nstreak'));
+    expect(box.size.height, lessThan(20 * 1.5 * 2), reason: 'two lines, not four');
+    await t.pump(const Duration(seconds: 3));
+  });
+
   for (final role in Role.values) {
     for (final (text, mode, size) in [(1.0, ThemeMode.light, const Size(360, 800)), (1.5, ThemeMode.dark, const Size(320, 640))]) {
       testWidgets('${role.name} tabs, text x$text', (t) async {

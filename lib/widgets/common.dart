@@ -422,15 +422,15 @@ class TabPage extends StatelessWidget {
                         children: [
                           if (over != null) Text(over!, style: T.title(c.accent, size: 13)),
                           if (script == null)
-                            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h1(c.ink, size: 28))
+                            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(title, maxLines: 1, style: T.h1(c.ink, size: 28)))
                           else
                             Semantics(
                               label: '$title $script'.trim(),
                               excludeSemantics: true,
-                              child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                              child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                                 if (title.isNotEmpty) ...[Text(title, style: T.h1(c.ink, size: 28)), const SizedBox(width: 8)],
-                                Flexible(child: ScriptName(script!)),
-                              ]),
+                                ScriptName(script!),
+                              ])),
                             ),
                         ],
                       ),
