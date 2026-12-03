@@ -41,7 +41,7 @@ class NextMove extends StatelessWidget {
     final tomorrow = addDays(s.today, 1);
     final (label, act) = switch (a.move) {
       Move.join => ('Join ${a.time}', () => s.setIntent(s.today, Going.coming, a.time!)),
-      Move.plan => ('Coming ${a.time}', () => s.setIntent(s.today, Going.coming, a.time!)),
+      Move.plan => (a.time!.isEmpty ? "I'm coming" : 'Coming ${a.time}', () => s.setIntent(s.today, Going.coming, a.time!)),
       Move.rest => ('Rest today', () => s.setIntent(s.today, Going.rest)),
       Move.planTomorrow => ('Tomorrow ${a.time}', () => s.setIntent(tomorrow, Going.coming, a.time!)),
       Move.restTomorrow => ('Rest tomorrow', () => s.setIntent(tomorrow, Going.rest)),

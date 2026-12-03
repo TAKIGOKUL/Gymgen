@@ -161,6 +161,9 @@ class AppState extends ChangeNotifier {
     return '${h % 12 == 0 ? 12 : h % 12}:00 ${h < 12 ? 'AM' : 'PM'}';
   }
 
+  /// True when [time] on [day] has already gone by.
+  bool timePassed(DateTime day, String time) => time.isNotEmpty && dayOf(day) == today && minutesOf(time) <= now.hour * 60 + now.minute;
+
   (Going, String) intentOf(Person p, DateTime d) => p.intents[dayOf(d)] ?? (Going.none, '');
 
   /// Share of the crew's planned visits done this week. Paused people are

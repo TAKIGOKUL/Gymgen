@@ -13,7 +13,8 @@ class Advice {
 
 typedef Buddy = ({String id, String name, String time});
 
-int _minutes(String clock) {
+/// Minutes after midnight, or -1 when [clock] holds no time.
+int minutesOf(String clock) {
   final m = RegExp(r'^(\d+):(\d+) (AM|PM)$').firstMatch(clock);
   return m == null ? -1 : (int.parse(m[1]!) % 12 + (m[3] == 'PM' ? 12 : 0)) * 60 + int.parse(m[2]!);
 }
@@ -41,9 +42,12 @@ Advice nextMove({
   final doneToday = visits.any((v) => dayOf(v) == dayOf(now));
   final row = daysInRow(visits, doneToday ? now : addDays(dayOf(now), -1));
   final clock = now.hour * 60 + now.minute;
+  // Never offer a time that has gone. After 8 PM, planning tomorrow is kinder.
+  final today = minutesOf(usual) > clock ? usual : '';
+  final tooLate = today.isEmpty && now.hour >= 20;
   // Nobody can join a session that has already started.
-  final open = buddies.where((b) => _minutes(b.time) > clock).toList()
-    ..sort((a, b) => (_minutes(a.time) - _minutes(usual)).abs().compareTo((_minutes(b.time) - _minutes(usual)).abs()));
+  final open = buddies.where((b) => minutesOf(b.time) > clock).toList()
+    ..sort((a, b) => (minutesOf(a.time) - minutesOf(usual)).abs().compareTo((minutesOf(b.time) - minutesOf(usual)).abs()));
 
   if (st.paused) return const Advice(Move.none, 'Take the week you need', 'Your streak waits for you.');
   if (doneToday) {
@@ -52,20 +56,22 @@ Advice nextMove({
     return Advice(Move.planTomorrow, 'Lock in the next one', 'People who say when they are coming find it easier to turn up.', time: usual);
   }
   if (plannedAt != null) {
+    if (plannedAt.isNotEmpty && minutesOf(plannedAt) <= clock) return const Advice(Move.none, 'Running late?', 'Any time today still counts.');
     return Advice(Move.none, plannedAt.isEmpty ? 'You are coming today' : 'See you at $plannedAt', 'Pack your bag now and the hard part is done.');
   }
   if (restToday) return const Advice(Move.none, 'Rest day, on plan', 'Nothing to do today. Sleep well.');
   if (st.atRisk) {
-    return Advice(Move.plan, 'Today keeps your streak', 'A 20-minute session is enough.', time: usual);
+    return Advice(Move.plan, 'Today keeps your streak', 'A 20-minute session is enough.', time: today);
   }
   if (row >= 3) return Advice(Move.rest, 'Rest today', 'You trained $row days in a row. Resting will not cost you anything.');
   if (open.isNotEmpty) {
     final b = open.first;
     return Advice(Move.join, '${b.name} is coming at ${b.time}', missedPlan ? 'Join in and it counts as a bounce-back.' : 'Go together. It is close to your usual time.', buddyId: b.id, time: b.time);
   }
-  if (missedPlan) return Advice(Move.plan, 'Plans change', 'Come back today and it counts as a bounce-back.', time: usual);
+  if (missedPlan && !tooLate) return Advice(Move.plan, 'Plans change', 'Come back today and it counts as a bounce-back.', time: today);
   if (st.perfect) return const Advice(Move.none, 'Your week is complete', 'Enjoy it. Extra days are optional.');
-  return Advice(Move.plan, 'Coming today?', 'You usually train around $usual.', time: usual);
+  if (tooLate) return Advice(Move.planTomorrow, 'Train tomorrow?', 'It is late today. You usually train around $usual.', time: usual);
+  return Advice(Move.plan, 'Coming today?', today.isEmpty ? 'There is still time for a session.' : 'You usually train around $usual.', time: today);
 }
 
 /// Suggests a new weekly goal only when four finished weeks clearly show it.

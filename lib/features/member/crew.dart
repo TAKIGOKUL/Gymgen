@@ -153,7 +153,7 @@ class PlanLine extends StatelessWidget {
     final (going, time) = s.intentOf(p, day);
     final here = day == s.today && s.visitedOn(p, day);
     final mine = s.intentOf(s.me, day);
-    final canJoin = p.id != s.meId && !here && going == Going.coming && mine != (Going.coming, time) && !(day == s.today && s.visitedOn(s.me, day));
+    final canJoin = p.id != s.meId && !here && going == Going.coming && !s.timePassed(day, time) && mine != (Going.coming, time) && !(day == s.today && s.visitedOn(s.me, day));
     final (text, fg) = here
         ? (s.inNow(p) ? 'At the gym now' : 'Trained today', c.good)
         : switch (going) {
@@ -218,7 +218,7 @@ class MyPlan extends StatelessWidget {
   }
 
   void _pick(BuildContext context, AppState s) => sheet(context, 'What time?', (ctx) {
-    final times = {s.usualTime, '6:00 AM', '7:00 AM', '5:00 PM', '6:30 PM', '7:30 PM', '8:30 PM'};
+    final times = {s.usualTime, '6:00 AM', '7:00 AM', '5:00 PM', '6:30 PM', '7:30 PM', '8:30 PM'}.where((t) => !s.timePassed(day, t));
     void set(String t) {
       s.setIntent(day, Going.coming, t);
       Navigator.pop(ctx);
@@ -230,7 +230,7 @@ class MyPlan extends StatelessWidget {
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final t in times) Choice(t == s.usualTime ? '$t, your usual' : t, on: s.intentOf(s.me, day).$2 == t, onTap: () => set(t)),
         Choice('Other time', on: false, onTap: () async {
-          final t = await showTimePicker(context: ctx, initialTime: const TimeOfDay(hour: 18, minute: 0));
+          final t = await showTimePicker(context: ctx, initialTime: day == s.today ? TimeOfDay.fromDateTime(s.now) : const TimeOfDay(hour: 18, minute: 0));
           if (t != null && ctx.mounted) set(clockText(DateTime(2026, 1, 1, t.hour, t.minute)));
         }),
       ]),

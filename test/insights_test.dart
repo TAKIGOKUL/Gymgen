@@ -30,6 +30,21 @@ void main() {
     expect(ask([], at: sat, buddies: [late]).title, 'Today keeps your streak');
     expect(ask([], at: sat, planned: '6:00 PM').move, Move.none);
   });
+  test('never offers a time that has already passed', () {
+    final night = DateTime(2026, 12, 3, 21, 6), seven = DateTime(2026, 12, 3, 19);
+    final a = ask(days([0]), at: night, buddies: [arun, late]);
+    expect((a.move, a.time), (Move.planTomorrow, '6:00 PM'));
+    expect(ask(days([0]), at: seven).time, '');
+    expect(ask(days([0]), at: night, planned: '6:00 PM').title, 'Running late?');
+    final sunday = ask([], at: DateTime(2026, 12, 6, 21));
+    expect((sunday.move, sunday.time), (Move.plan, ''), reason: 'tomorrow would be too late for this week');
+  });
+  test('passed times are only hidden for today', () {
+    final s = AppState(demo: true, clock: () => DateTime(2026, 12, 3, 21, 6));
+    expect(s.timePassed(s.today, '6:30 PM'), isTrue);
+    expect(s.timePassed(s.today, '9:30 PM'), isFalse);
+    expect(s.timePassed(addDays(s.today, 1), '6:30 PM'), isFalse);
+  });
   test('never pushes on a rest day', () => expect(ask(days([0]), rest: true, buddies: [arun]).move, Move.none));
   test('goal changes are suggested only on clear evidence', () {
     final over = [for (var w = 1; w <= 4; w++) ...days([0, 1, 2, 3, 4], w)];
