@@ -14,7 +14,7 @@ val signing = Properties().apply {
 
 android {
     namespace = "app.gymgen"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     // Android lint crashes inside image_picker's own sources (a lint bug, not
