@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymgen/logic/achievements.dart';
+import 'package:gymgen/logic/fit.dart';
 import 'package:gymgen/models/models.dart';
 import 'package:gymgen/state/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -163,6 +164,69 @@ void main() {
     final again = make(p)..enter(Role.member);
     expect(again.lastTime, '7:35 PM');
     expect(again.myTime, '7:35 PM', reason: 'offered first next time');
+  });
+
+  group('fitness profile', () {
+    test('levels open the right workouts', () {
+      expect(levelsOpenTo('Beginner'), ['Beginner']);
+      expect(levelsOpenTo('Intermediate'), ['Beginner', 'Intermediate']);
+      expect(levelsOpenTo('Advanced'), ['Intermediate', 'Advanced']);
+      expect(nextLevel('Beginner'), 'Intermediate');
+      expect(nextLevel('Advanced'), isNull);
+    });
+    test('suited workouts respect level, aim and health', () {
+      final s = make()..enter(Role.member);
+      final arun = s.person('a1');
+      final fits = suitedTo(arun);
+      expect(fits, isNotEmpty);
+      expect(fits.every((w) => w.level == 'Beginner'), isTrue);
+      expect(fits.every((w) => w.aims.isEmpty || w.aims.contains('Lean')), isTrue);
+      expect(fits.first.helps.intersection(arun.health), isNotEmpty, reason: 'ones meant for their conditions first');
+      final heart = s.person('a6');
+      expect(suitedTo(heart).any((w) => w.avoid.contains('Heart condition')), isFalse);
+    });
+    test('sign-up details are kept and checked', () {
+      final s = make();
+      s.join(s.gyms.first, 'Asha K', '9000099999', 3, age: 30, heightCm: 999, weightKg: 60, gender: 'Female', aim: 'Lean', level: 'Wizard', health: {'Diabetes', 'Made up'});
+      final a = s.me;
+      expect((a.age, a.heightCm, a.weightKg, a.gender, a.aim, a.level), (30, null, 60, 'Female', 'Lean', 'Beginner'));
+      expect(a.health, {'Diabetes'});
+      expect(Person.fromJson(a.toJson()).health, {'Diabetes'}, reason: 'saved and loaded');
+    });
+    test('health details are for the person and their own trainer only', () {
+      final t = make()..enter(Role.trainer);
+      expect(t.canSeeHealth(t.person('a1')), isTrue, reason: 'Arun is their client');
+      expect(t.canSeeHealth(t.person('a6')), isFalse, reason: 'Leela trains with Joel');
+      final o = make()..enter(Role.owner);
+      expect(o.canSeeHealth(o.person('a1')), isFalse, reason: 'the owner does not see health');
+      final m = make()..enter(Role.member);
+      expect(m.canSeeHealth(m.me), isTrue);
+      expect(m.canSeeHealth(m.person('a1')), isFalse);
+    });
+    test('the chosen watch app is remembered and reset clears it', () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = await SharedPreferences.getInstance();
+      make(p)
+        ..enter(Role.member)
+        ..setWatchApp('com.example.band', 'Band');
+      final again = make(p)..enter(Role.member);
+      expect((again.watchApp, again.watchLabel), ('com.example.band', 'Band'));
+      again.resetDemo();
+      expect(again.watchApp, '');
+    });
+    test('only their trainer can change a level or message them', () {
+      final s = make()..enter(Role.member);
+      s.setLevel(s.person('a1'), 'Advanced');
+      expect(s.person('a1').level, 'Beginner');
+      final t = make()..enter(Role.trainer);
+      t.setLevel(t.person('a3'), 'Advanced');
+      expect(t.person('a3').level, 'Beginner', reason: 'Vishnu is not their client');
+      final before = t.news.length;
+      t.messageClients('hi', to: t.person('a3'));
+      expect(t.news.length, before);
+      t.messageClients('hi', to: t.person('a1'));
+      expect(t.news.length, before + 1);
+    });
   });
 
   test('badges grow in tiers', () {

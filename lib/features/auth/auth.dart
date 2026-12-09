@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../logic/streak.dart';
+import '../../data/catalog.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
@@ -85,14 +86,20 @@ class JoinScreen extends StatefulWidget {
 class _JoinScreenState extends State<JoinScreen> {
   final _form = GlobalKey<FormState>();
   final _code = TextEditingController(), _name = TextEditingController(), _phone = TextEditingController();
+  final _age = TextEditingController(), _cm = TextEditingController(), _kg = TextEditingController();
   int _goal = 3;
   String? _plan;
+  String _gender = '', _aim = '', _level = 'Beginner';
+  final Set<String> _health = {};
 
   @override
   void dispose() {
     _code.dispose();
     _name.dispose();
     _phone.dispose();
+    _age.dispose();
+    _cm.dispose();
+    _kg.dispose();
     super.dispose();
   }
 
@@ -113,7 +120,20 @@ class _JoinScreenState extends State<JoinScreen> {
           onTap: () {
             if (!_form.currentState!.validate()) return;
             Navigator.of(context).popUntil((r) => r.isFirst);
-            s.join(gym!, _name.text, _phone.text, _goal, plan: _plan ?? gym.plans.keys.first);
+            s.join(
+              gym!,
+              _name.text,
+              _phone.text,
+              _goal,
+              plan: _plan ?? gym.plans.keys.first,
+              age: int.tryParse(_age.text),
+              heightCm: int.tryParse(_cm.text),
+              weightKg: int.tryParse(_kg.text),
+              gender: _gender,
+              aim: _aim,
+              level: _level,
+              health: _health,
+            );
           },
         ),
         children: [
@@ -165,6 +185,46 @@ class _JoinScreenState extends State<JoinScreen> {
           ],
           const Head('Days a week'),
           GoalPicker(value: _goal.clamp(1, gym == null ? 7 : s.openDays(gym.id)), max: gym == null ? 7 : s.openDays(gym.id), onChanged: (g) => setState(() => _goal = g)),
+          const Head('About you'),
+          Text('Only your trainer sees this', style: T.body(c.muted, size: 13)),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (final (i, (ctl, label, lo, hi)) in [(_age, 'Age', 12, 100), (_cm, 'Height, cm', 100, 250), (_kg, 'Weight, kg', 25, 300)].indexed) ...[
+                if (i > 0) const SizedBox(width: 10),
+                Expanded(
+                  child: TextFormField(
+                    controller: ctl,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+                    decoration: InputDecoration(labelText: label),
+                    validator: (v) {
+                      final n = int.tryParse(v ?? '');
+                      return (v ?? '').isEmpty || (n != null && n >= lo && n <= hi) ? null : '$lo to $hi';
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(spacing: 8, runSpacing: 8, children: [for (final g in genders) Choice(g, on: _gender == g, onTap: () => setState(() => _gender = _gender == g ? '' : g))]),
+          const Head('Your aim'),
+          Wrap(spacing: 8, runSpacing: 8, children: [for (final a in aims) Choice('$a · ${aimWords[a]}', on: _aim == a, onTap: () => setState(() => _aim = _aim == a ? '' : a))]),
+          const Head('Experience'),
+          Wrap(spacing: 8, runSpacing: 8, children: [for (final l in levels) Choice(l, on: _level == l, onTap: () => setState(() => _level = l))]),
+          const Head('Health'),
+          Text('Anything your trainer should plan around', style: T.body(c.muted, size: 13)),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Choice('None', on: _health.isEmpty, onTap: () => setState(_health.clear)),
+              for (final h in conditions) Choice(h, on: _health.contains(h), onTap: () => setState(() => _health.contains(h) ? _health.remove(h) : _health.add(h))),
+            ],
+          ),
+          const SizedBox(height: 12),
         ],
       ),
     );

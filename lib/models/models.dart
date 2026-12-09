@@ -24,6 +24,11 @@ class Person {
 
   /// Day -> what they told their buddies.
   final Map<DateTime, (Going, String)> intents;
+
+  /// Told at sign-up, seen by their trainer.
+  int? age, heightCm, weightKg;
+  String gender, aim, level;
+  final Set<String> health;
   Person({
     required this.id,
     required this.gymId,
@@ -40,7 +45,15 @@ class Person {
     Map<DateTime, int>? goals,
     Set<DateTime>? pausedWeeks,
     Map<DateTime, (Going, String)>? intents,
-  }) : visits = visits ?? [],
+    this.age,
+    this.heightCm,
+    this.weightKg,
+    this.gender = '',
+    this.aim = '',
+    this.level = 'Beginner',
+    Set<String>? health,
+  }) : health = health ?? {},
+       visits = visits ?? [],
        goals = goals ?? {},
        pausedWeeks = pausedWeeks ?? {},
        intents = intents ?? {};
@@ -61,6 +74,13 @@ class Person {
     'ok': approved,
     'tid': trainerId,
     'note': note,
+    'age': age,
+    'cm': heightCm,
+    'kg': weightKg,
+    'sex': gender,
+    'aim': aim,
+    'lv': level,
+    'hc': health.toList(),
     'v': visits.map(_d).toList(),
     'g': goals.map((k, v) => MapEntry(_d(k), v)),
     'p': pausedWeeks.map(_d).toList(),
@@ -78,6 +98,13 @@ class Person {
     approved: j['ok'],
     trainerId: j['tid'],
     note: j['note'],
+    age: j['age'] as int?,
+    heightCm: j['cm'] as int?,
+    weightKg: j['kg'] as int?,
+    gender: j['sex'] as String? ?? '',
+    aim: j['aim'] as String? ?? '',
+    level: j['lv'] as String? ?? 'Beginner',
+    health: Set<String>.from(j['hc'] ?? const []),
     visits: [for (final v in j['v']) _p(v)],
     goals: {for (final e in (j['g'] as Map).entries) _p(e.key): e.value as int},
     pausedWeeks: {for (final v in j['p']) _p(v)},
@@ -186,7 +213,11 @@ class Workout {
   final String id, title, level, blurb;
   final int minutes, art;
   final List<Exercise> exercises;
-  const Workout(this.id, this.title, this.level, this.minutes, this.art, this.blurb, this.exercises);
+
+  /// Aims it serves (Lean, Bulk, Fit), conditions it is meant for, and
+  /// conditions it should not be given to. Empty means no restriction.
+  final Set<String> aims, helps, avoid;
+  const Workout(this.id, this.title, this.level, this.minutes, this.art, this.blurb, this.exercises, {this.aims = const {}, this.helps = const {}, this.avoid = const {}});
 }
 
 class Program {

@@ -93,6 +93,26 @@ class Seed {
     add('bt', 'pulse', 'Omar Ali', 5, 12, 2, 60, trainer: true, fee: 1500);
     add('b1', 'pulse', 'Nikhil Jose', 4, 6, 2, -2, fee: 1500);
 
+    // What members told their trainer when they joined.
+    for (final (id, age, sex, cm, kg, aim, lv, hc) in [
+      ('me', 27, 'Male', 176, 74, 'Bulk', 'Intermediate', <String>{}),
+      ('a1', 34, 'Male', 170, 86, 'Lean', 'Beginner', {'High cholesterol', 'Diabetes'}),
+      ('a2', 29, 'Female', 162, 58, 'Fit', 'Intermediate', {'Asthma'}),
+      ('a3', 41, 'Male', 168, 80, 'Lean', 'Beginner', {'High blood pressure'}),
+      ('a4', 25, 'Female', 158, 52, 'Bulk', 'Beginner', <String>{}),
+      ('a6', 52, 'Female', 160, 70, 'Fit', 'Beginner', {'Heart condition', 'Joint or back pain'}),
+    ]) {
+      final p = people.firstWhere((p) => p.id == id);
+      p
+        ..age = age
+        ..gender = sex
+        ..heightCm = cm
+        ..weightKg = kg
+        ..aim = aim
+        ..level = lv
+        ..health.addAll(hc);
+    }
+
     // A plan missed and recovered last week, so the demo shows one bounce-back.
     final me = people.first;
     me.visits.removeWhere((v) => dayOf(v) == addDays(monday, -6));

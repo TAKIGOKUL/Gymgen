@@ -2,6 +2,17 @@ import '../models/models.dart';
 
 const muscles = ['Chest', 'Back', 'Shoulders', 'Arms', 'Core', 'Legs'];
 
+/// What a member trains for, chosen at sign-up.
+const aims = ['Lean', 'Bulk', 'Fit'];
+const aimWords = {'Lean': 'Lose fat', 'Bulk': 'Build muscle', 'Fit': 'Stay fit'};
+
+/// Workout levels, easiest first.
+const levels = ['Beginner', 'Intermediate', 'Advanced'];
+
+/// Health conditions a member can tell their trainer about.
+const conditions = ['High cholesterol', 'Diabetes', 'Heart condition', 'High blood pressure', 'Asthma', 'Thyroid', 'Joint or back pain', 'Recent surgery', 'Pregnancy'];
+const genders = ['Female', 'Male', 'Other'];
+
 const _bench = Exercise('Bench press', 'Chest', 4, 8, 90, 'Shoulder blades tucked, feet planted, bar to mid-chest.');
 const _incline = Exercise('Incline dumbbell press', 'Chest', 3, 10, 75, 'Stop when your elbows are just below the bench.');
 const _pushup = Exercise('Push-up', 'Chest', 3, 12, 45, 'One straight line from head to heel.');
@@ -20,12 +31,12 @@ const _deadbug = Exercise('Dead bug', 'Core', 3, 10, 45, 'Keep your lower back p
 const exercises = [_bench, _incline, _pushup, _ohp, _lateral, _dip, _curl, _row, _pulldown, _deadlift, _squat, _lunge, _plank, _deadbug];
 
 const workouts = [
-  Workout('first', 'First week\nfull body', 'Beginner', 30, 0, 'Four simple moves. Leave feeling you could do more.', [_squat, _pushup, _row, _plank]),
-  Workout('push', 'Push day', 'Intermediate', 45, 1, 'Chest, shoulders and triceps, heavy to light.', [_bench, _ohp, _incline, _lateral, _dip]),
-  Workout('pull', 'Pull day', 'Intermediate', 45, 2, 'Back and biceps with slow lowering.', [_pulldown, _row, _curl, _deadbug]),
-  Workout('legs', 'Leg day', 'Intermediate', 50, 3, 'Squat, hinge and lunge. Warm up properly.', [_squat, _deadlift, _lunge, _plank]),
-  Workout('short', 'Twenty-minute\nrescue', 'Beginner', 20, 4, 'For days you nearly stayed home. It still counts.', [_pushup, _lunge, _plank]),
-  Workout('strong', 'Heavy five', 'Advanced', 60, 5, 'Big lifts with long rests. Use a spotter.', [_squat, _bench, _deadlift, _ohp, _row]),
+  Workout('first', 'First week\nfull body', 'Beginner', 30, 0, 'Four simple moves. Leave feeling you could do more.', [_squat, _pushup, _row, _plank], aims: {'Lean', 'Fit'}, helps: {'Diabetes', 'High cholesterol', 'High blood pressure'}),
+  Workout('push', 'Push day', 'Intermediate', 45, 1, 'Chest, shoulders and triceps, heavy to light.', [_bench, _ohp, _incline, _lateral, _dip], aims: {'Bulk', 'Fit'}, avoid: {'Heart condition', 'High blood pressure', 'Recent surgery', 'Pregnancy'}),
+  Workout('pull', 'Pull day', 'Intermediate', 45, 2, 'Back and biceps with slow lowering.', [_pulldown, _row, _curl, _deadbug], aims: {'Bulk', 'Fit'}, avoid: {'Recent surgery'}),
+  Workout('legs', 'Leg day', 'Intermediate', 50, 3, 'Squat, hinge and lunge. Warm up properly.', [_squat, _deadlift, _lunge, _plank], aims: {'Bulk', 'Lean'}, avoid: {'Joint or back pain', 'Recent surgery', 'Pregnancy'}),
+  Workout('short', 'Twenty-minute\nrescue', 'Beginner', 20, 4, 'For days you nearly stayed home. It still counts.', [_pushup, _lunge, _plank], aims: {'Lean', 'Fit'}, helps: {'Diabetes', 'High cholesterol', 'Thyroid'}),
+  Workout('strong', 'Heavy five', 'Advanced', 60, 5, 'Big lifts with long rests. Use a spotter.', [_squat, _bench, _deadlift, _ohp, _row], aims: {'Bulk'}, avoid: {'Heart condition', 'High blood pressure', 'Joint or back pain', 'Recent surgery', 'Pregnancy', 'Asthma'}),
 ];
 
 const programs = [

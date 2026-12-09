@@ -8,6 +8,8 @@ import 'package:gymgen/models/models.dart';
 import 'package:gymgen/state/app_state.dart';
 import 'package:gymgen/features/member/instants.dart';
 import 'package:gymgen/features/member/shop.dart';
+import 'package:gymgen/features/member/today.dart';
+import 'package:gymgen/features/trainer/trainer.dart';
 import 'package:gymgen/features/member/you.dart';
 import 'package:gymgen/widgets/common.dart';
 import 'package:gymgen/widgets/deck.dart';
@@ -72,18 +74,34 @@ void main() {
   }
 
   testWidgets('welcome and join', (t) async {
-    await open(t);
+    final s = await open(t);
     await shot(t, 'welcome');
     await tap(t, find.text('New here? Join with a gym code'));
     await tap(t, find.text('Send join request'));
     expect(find.text('Enter your name'), findsOneWidget);
-    await t.enterText(find.byType(TextFormField).at(0), 'iron24');
+    Future<void> fill(String label, String text) async {
+      final f = find.widgetWithText(TextFormField, label);
+      await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
+      await t.pump(const Duration(milliseconds: 300));
+      await t.enterText(f, text);
+      await t.pump(const Duration(milliseconds: 400));
+    }
+
+    await t.drag(find.byType(ListView).first, const Offset(0, 3000));
     await t.pump(const Duration(milliseconds: 400));
-    await t.enterText(find.byType(TextFormField).at(1), 'Asha K');
-    await t.pump(const Duration(milliseconds: 400));
-    await t.enterText(find.byType(TextFormField).at(2), '9000012345');
-    await t.pump(const Duration(milliseconds: 400));
-    await t.pump();
+    await fill('Gym code', 'iron24');
+    await fill('Your name', 'Asha K');
+    await fill('Phone number', '9000012345');
+    await fill('Age', '31');
+    await fill('Height, cm', '165');
+    await fill('Weight, kg', '62');
+    for (final chip in ['Lean · Lose fat', 'Diabetes']) {
+      await t.scrollUntilVisible(find.text(chip), 200, scrollable: find.byType(Scrollable).first);
+      await t.drag(find.byType(ListView).first, const Offset(0, -150));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.tap(find.text(chip));
+      await t.pump(const Duration(milliseconds: 300));
+    }
     await shot(t, 'join');
     await tap(t, find.text('Send join request'));
     expect(find.textContaining('Request sent'), findsOneWidget);
@@ -91,6 +109,9 @@ void main() {
     expect(find.byIcon(Icons.lightbulb_outline_rounded), findsOneWidget, reason: 'the opening screen comes first');
     await t.pump(const Duration(seconds: 6));
     expect(find.text('Asha'), findsWidgets);
+    final asha = s.byPhone('9000012345')!;
+    expect((asha.age, asha.aim), (31, 'Lean'));
+    expect(asha.health, {'Diabetes'});
     await shot(t, 'newcomer');
     await t.pump(const Duration(seconds: 3));
   });
@@ -376,14 +397,89 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('trainer home: check in, clients today, message, notifications', (t) async {
+    final s = await open(t, role: Role.trainer);
+    expect(find.byType(StreakPanel), findsOneWidget, reason: 'their own check-in card is on top');
+    expect(find.text('clients in today'), findsOneWidget);
+    expect(find.text('Arun Das'), findsOneWidget, reason: 'clients are on the home page');
+    expect(find.text('Your crew'), findsOneWidget);
+    await shot(t, 'trainer_home');
+    await tap(t, find.text('Message all'));
+    await tap(t, find.text('See you at the gym today'));
+    await tap(t, find.text('Send'));
+    final sent = s.news.last;
+    expect(sent.audience, s.me.name);
+    expect(s.reaches(sent.audience, s.person('a1')), isTrue);
+    expect(s.reaches(sent.audience, s.person('a3')), isFalse, reason: 'not their client');
+    await t.pump(const Duration(seconds: 3));
+    await tap(t, find.byTooltip('Message Arun'));
+    await t.enterText(find.byType(TextField).last, 'Light day today');
+    await t.pump();
+    await tap(t, find.text('Send'));
+    expect(s.news.last.audience, 'to:a1');
+    expect(s.reaches('to:a1', s.person('a2')), isFalse);
+    await t.pump(const Duration(seconds: 3));
+    await tap(t, find.byType(BellButton));
+    expect(find.text('Your clients'), findsOneWidget);
+    expect(find.text('Gym league'), findsOneWidget, reason: 'the league lives in notifications for trainers');
+    await shot(t, 'trainer_notifications');
+  });
+
+  testWidgets('trainer sees what a client told them at sign-up', (t) async {
+    final s = await open(t, role: Role.trainer);
+    await tap(t, find.text('Arun Das'));
+    expect(find.text('High cholesterol'), findsOneWidget);
+    expect(find.text('Diabetes'), findsOneWidget);
+    expect(find.text('170 cm'), findsOneWidget);
+    expect(find.text('86 kg'), findsOneWidget);
+    await shot(t, 'client_profile');
+    await tap(t, find.text('Intermediate'));
+    expect(s.person('a1').level, 'Intermediate');
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('watch button asks once, then opens that app', (t) async {
+    final calls = <MethodCall>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('gymgen/apps'), (call) async {
+      calls.add(call);
+      return switch (call.method) {
+        'list' => [
+          {'label': 'Calculator', 'package': 'com.calc', 'icon': null},
+          {'label': 'Band Health', 'package': 'com.band.health', 'icon': null},
+        ],
+        _ => true,
+      };
+    });
+    final s = await open(t, role: Role.member);
+    s.go(3);
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byTooltip('Choose your watch app'));
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Watch and health'), findsOneWidget, reason: 'health apps are listed first');
+    await shot(t, 'watch_pick');
+    await t.tap(find.text('Band Health'));
+    await t.pump(const Duration(seconds: 1));
+    expect(s.watchApp, 'com.band.health');
+    await t.tap(find.byTooltip('Open Band Health. Long press to change'));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(calls.last.method, 'open');
+    expect(calls.last.arguments, 'com.band.health');
+    await t.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('trainer writes a note the client sees', (t) async {
     final s = await open(t, role: Role.trainer);
-    s.go(1);
-    await t.pump();
     await tap(t, find.text('Dev Menon'));
     await shot(t, 'client');
-    await t.enterText(find.byType(TextField), 'Slow down the lowering');
-    await tap(t, find.text('Save note'));
+    final note = find.descendant(of: find.byType(ClientPage), matching: find.byType(TextField));
+    await t.scrollUntilVisible(note, 300, scrollable: find.descendant(of: find.byType(ClientPage), matching: find.byType(Scrollable)).first);
+    await t.enterText(note, 'Slow down the lowering');
+    await t.pump();
+    final save = find.text('Save note');
+    await t.scrollUntilVisible(save, 200, scrollable: find.descendant(of: find.byType(ClientPage), matching: find.byType(Scrollable)).first);
+    await t.tap(save);
+    await t.pump(const Duration(milliseconds: 500));
     expect(s.person('me').note, 'Slow down the lowering');
     await t.pump(const Duration(seconds: 3));
   });

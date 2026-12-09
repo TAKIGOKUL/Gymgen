@@ -10,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../auth/auth.dart';
 import 'crew.dart';
+import 'watch.dart';
 
 void paySheet(BuildContext context) {
   final s = context.read<AppState>();
@@ -49,7 +50,7 @@ class YouTab extends StatelessWidget {
       title: '',
       script: me.name,
       over: me.isTrainer ? 'Trainer at ${s.gym.name}' : s.gym.name,
-      actions: [RoundIcon(Icons.settings_outlined, tip: 'Settings', onTap: () => push(context, const SettingsPage()))],
+      actions: [const WatchButton(), const SizedBox(width: 8), RoundIcon(Icons.settings_outlined, tip: 'Settings', onTap: () => push(context, const SettingsPage()))],
       children: [
         Padding(
           padding: pad,
@@ -80,26 +81,7 @@ class YouTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!me.isTrainer) ...[const Head('Membership'), const MembershipCard()],
-              const Head('Gym league'),
-              if (s.inLeague)
-                const LeagueCard()
-              else
-                Panel(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: Line(
-                    lead: IconTile(Icons.emoji_events_outlined),
-                    title: 'Ranked on your own goal',
-                    trail: AppButton(
-                      'Join',
-                      small: true,
-                      kind: Btn.outline,
-                      onTap: () {
-                        s.setLeague(true);
-                        s.say('You joined the gym league');
-                      },
-                    ),
-                  ),
-                ),
+              if (!me.isTrainer) ...[const Head('Gym league'), const LeagueBlock()],
               const SizedBox(height: S.section),
             ],
           ),
@@ -991,6 +973,32 @@ class _VisitCalendarState extends State<VisitCalendar> {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The gym league: the card once joined, a join row before.
+class LeagueBlock extends StatelessWidget {
+  const LeagueBlock({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    if (s.inLeague) return const LeagueCard();
+    return Panel(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Line(
+        lead: IconTile(Icons.emoji_events_outlined),
+        title: 'Ranked on your own goal',
+        trail: AppButton(
+          'Join',
+          small: true,
+          kind: Btn.outline,
+          onTap: () {
+            s.setLeague(true);
+            s.say('You joined the gym league');
+          },
         ),
       ),
     );

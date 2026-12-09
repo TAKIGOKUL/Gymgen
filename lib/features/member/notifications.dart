@@ -7,6 +7,8 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deck.dart';
+import '../trainer/trainer.dart';
+import 'people.dart';
 import 'you.dart';
 
 /// Gym announcements and friend requests.
@@ -39,6 +41,12 @@ class _NewsPageState extends State<NewsPage> {
               ),
           ],
         ),
+        if (s.role == Role.trainer) ...[
+          const TrainerUpdates(),
+          const Head('Gym league'),
+          const LeagueBlock(),
+          if (inbox.isNotEmpty) const Head('From the gym'),
+        ],
         if (s.feeDue)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -225,4 +233,49 @@ class _Card extends StatelessWidget {
 Widget bell(BuildContext context) {
   final s = context.watch<AppState>();
   return BellButton(count: s.unread, onTap: () => push(context, const NewsPage()));
+}
+
+/// For trainers, their clients come first: what each said for today and
+/// who has been away.
+class TrainerUpdates extends StatelessWidget {
+  const TrainerUpdates({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final mine = s.clientsOf(s.meId!);
+    String? line(Person p) {
+      if (s.inNow(p)) return 'is in the gym now';
+      if (s.visitedOn(p, s.today)) return 'trained today';
+      final (going, time) = s.intentOf(p, s.today);
+      if (going == Going.coming) return time.isEmpty ? 'is coming today' : 'is coming at $time';
+      if (going == Going.rest) return 'is resting today';
+      if (s.isSlipping(p)) return 'has been away ${s.daysAway(p)} days';
+      return null;
+    }
+
+    final items = [for (final p in mine) if (line(p) != null) (p, line(p)!)];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Head('Your clients'),
+        if (items.isEmpty) Text('No updates from your clients yet', style: T.body(c.muted)),
+        if (items.isNotEmpty)
+          Panel(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Column(
+              children: [
+                for (final (p, text) in items)
+                  Line(
+                    lead: Ringed(p, ring: ringFor(s, p), size: 40),
+                    title: p.first,
+                    sub: text,
+                    onTap: () => push(context, ClientPage(p)),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 }

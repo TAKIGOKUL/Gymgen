@@ -28,8 +28,7 @@ class Shell extends StatelessWidget {
       ('You', Icons.person_outline_rounded, YouTab()),
     ],
     Role.trainer: [
-      ('Today', Icons.today_outlined, TrainerToday()),
-      ('Clients', Icons.assignment_ind_outlined, ClientsTab()),
+      ('Home', Icons.home_rounded, TrainerToday()),
       ('Crew', Icons.groups_outlined, CrewTab()),
       ('Shop', Icons.storefront_outlined, ShopTab()),
       ('You', Icons.person_outline_rounded, YouTab()),

@@ -1,7 +1,11 @@
 package app.gymgen
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import android.net.Uri
+import java.io.ByteArrayOutputStream
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -34,5 +38,49 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        // The member's own watch or health app: list the launchable apps once,
+        // then open the chosen one. No data is read from those apps.
+        MethodChannel(engine.dartExecutor.binaryMessenger, "gymgen/apps").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "list" -> Thread {
+                    val pm = packageManager
+                    val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                    val apps = pm.queryIntentActivities(launcher, 0)
+                        .filter { it.activityInfo.packageName != packageName }
+                        .distinctBy { it.activityInfo.packageName }
+                        .map {
+                            mapOf(
+                                "label" to it.loadLabel(pm).toString(),
+                                "package" to it.activityInfo.packageName,
+                                "icon" to png(it.loadIcon(pm)),
+                            )
+                        }
+                        .sortedBy { (it["label"] as String).lowercase() }
+                    runOnUiThread { result.success(apps) }
+                }.start()
+                "open" -> {
+                    val pkg = call.arguments as? String
+                    val intent = pkg?.let { packageManager.getLaunchIntentForPackage(it) }
+                    if (intent == null) {
+                        result.success(false)
+                    } else {
+                        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success(true)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun png(d: Drawable): ByteArray {
+        val size = 96
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        d.setBounds(0, 0, size, size)
+        d.draw(canvas)
+        val out = ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+        return out.toByteArray()
     }
 }

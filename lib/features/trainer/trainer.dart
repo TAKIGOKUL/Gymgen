@@ -2,79 +2,226 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/catalog.dart';
+import '../../logic/fit.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
-import '../member/crew.dart';
+import '../../widgets/deck.dart';
 import '../member/notifications.dart';
+import '../member/people.dart';
 import '../member/today.dart';
+import '../member/train.dart';
 
+/// What a client is doing today, in a word, and how loud to show it.
+(String, Color) clientStatus(AppState s, Person p, Palette c) {
+  if (s.inNow(p)) return ('In gym', c.good);
+  if (s.visitedOn(p, s.today)) return ('Done', c.good);
+  final (going, time) = s.intentOf(p, s.today);
+  if (going == Going.coming) return (time.isEmpty ? 'Coming' : time, c.good);
+  if (going == Going.rest) return ('Rest', c.muted);
+  if (s.isSlipping(p)) return ('Away ${s.daysAway(p)} days', c.warm);
+  return ('No plan', c.muted);
+}
+
+/// The trainer's home: their own check-in, today's clients, the client list
+/// with quick messages, then their crew.
 class TrainerToday extends StatelessWidget {
   const TrainerToday({super.key});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final mine = s.clientsOf(s.meId!);
-    final coming = mine.where((p) => s.visitedOn(p, s.today) || s.intentOf(p, s.today).$1 == Going.coming).toList();
-    final away = mine.where(s.isSlipping).toList();
+    final mine = s.clientsOf(s.meId!)..sort((a, b) => _rank(s, a).compareTo(_rank(s, b)));
     return TabPage(
       title: 'Hi',
       script: s.me.first,
-      over: dateText(s.now),
       actions: [bell(context)],
       children: [
+        Padding(padding: pad, child: StreakPanel(s.me)),
+        const SizedBox(height: S.gutter),
+        Padding(padding: pad, child: ClientsToday(mine)),
         Padding(
           padding: pad,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Head(coming.isEmpty ? 'No clients planned today' : '${coming.length} of ${mine.length} clients today'),
-              for (final p in coming) InkWell(onTap: () => push(context, ClientPage(p)), child: PlanLine(p, s.today)),
-              if (away.isNotEmpty) ...[
-                const Head('Needs a nudge from you'),
-                for (final p in away) Line(lead: Avatar(p), title: p.name, sub: 'Away ${s.daysAway(p)} days', onTap: () => push(context, ClientPage(p))),
-              ],
-              const Head('Your own training'),
-              StreakPanel(s.me),
-              const SizedBox(height: 10),
-              Text('Clients notice when their trainer turns up too.', style: T.body(c.muted)),
+              Head('Clients', action: mine.isEmpty ? null : 'Message all', onAction: () => messageSheet(context)),
+              if (mine.isEmpty) Text('Your gym owner assigns members to you', style: T.body(c.muted)),
+              for (final p in mine) ClientRow(p),
+              const PeopleToday(),
             ],
           ),
         ),
       ],
+    );
+  }
+
+  /// In the gym first, then coming, then the ones who need a nudge.
+  static int _rank(AppState s, Person p) {
+    if (s.inNow(p)) return 0;
+    if (s.visitedOn(p, s.today)) return 1;
+    final g = s.intentOf(p, s.today).$1;
+    if (g == Going.coming) return 2;
+    if (s.isSlipping(p)) return 3;
+    return g == Going.rest ? 5 : 4;
+  }
+}
+
+/// "1 of 3 clients in today" with a bar split by what each one said.
+class ClientsToday extends StatelessWidget {
+  final List<Person> clients;
+  const ClientsToday(this.clients, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final inToday = clients.where((p) => s.visitedOn(p, s.today) || s.inNow(p)).length;
+    final coming = clients.where((p) => !s.visitedOn(p, s.today) && !s.inNow(p) && s.intentOf(p, s.today).$1 == Going.coming).length;
+    final rest = clients.where((p) => !s.visitedOn(p, s.today) && !s.inNow(p) && s.intentOf(p, s.today).$1 == Going.rest).length;
+    final none = clients.length - inToday - coming - rest;
+    final parts = [(inToday, limeGradient, null), (coming, null, c.goodBg), (rest, null, c.line), (none, null, c.surface)];
+    return Semantics(
+      label: '$inToday of ${clients.length} clients in today. $coming coming, $rest resting, $none with no plan',
+      excludeSemantics: true,
+      child: Panel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text('$inToday', style: T.number(c.ink, size: 40)),
+                Text(' of ${clients.length}', style: T.number(c.muted, size: 22)),
+                const SizedBox(width: 10),
+                Expanded(child: Text('clients in today', style: T.title(c.ink, size: 15))),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(R.full),
+              child: SizedBox(
+                height: 10,
+                child: Row(
+                  children: [
+                    if (clients.isEmpty) Expanded(child: ColoredBox(color: c.surface)),
+                    for (final (n, g, col) in parts)
+                      if (n > 0)
+                        Expanded(
+                          flex: n,
+                          child: Container(
+                            margin: const EdgeInsets.only(right: 2),
+                            decoration: BoxDecoration(gradient: g, color: col),
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 14,
+              runSpacing: 4,
+              children: [
+                for (final (n, word) in [(coming, 'coming'), (rest, 'resting'), (none, 'no plan')]) Text('$n $word', style: T.body(c.muted, size: 13)),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
-class ClientsTab extends StatelessWidget {
-  const ClientsTab({super.key});
+/// One client: face, name, aim and level, today's answer, and a message button.
+class ClientRow extends StatelessWidget {
+  final Person p;
+  const ClientRow(this.p, {super.key});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final mine = s.clientsOf(s.meId!);
-    return TabPage(
-      title: 'Clients',
-      children: [
-        Padding(
-          padding: pad,
-          child: Column(
-            children: [
-              if (mine.isEmpty) const Empty('No clients yet', 'Your gym owner assigns members to you.'),
-              for (final p in mine)
-                Line(
-                  lead: Avatar(p, size: 46, dot: s.inNow(p) ? context.c.good : null),
-                  title: p.name,
-                  sub: '${s.streak(p).done} of ${s.streak(p).goal} visits this week, ${s.streak(p).weeks} week streak',
-                  onTap: () => push(context, ClientPage(p)),
-                ),
-            ],
-          ),
+    final c = context.c;
+    final (text, color) = clientStatus(s, p, c);
+    final notes = s.canSeeHealth(p) && p.health.isNotEmpty;
+    final about = [if (p.aim.isNotEmpty) p.aim, p.level, if (notes) '${p.health.length} health ${p.health.length == 1 ? 'note' : 'notes'}'].join(' · ');
+    return InkWell(
+      borderRadius: BorderRadius.circular(R.l),
+      onTap: () => push(context, ClientPage(p)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Ringed(p, ring: ringFor(s, p), size: 44),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 15)),
+                  Text(about, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(notes ? c.warm : c.muted, size: 12.5)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(text, style: T.title(color, size: 13)),
+            IconButton(
+              tooltip: 'Message ${p.first}',
+              onPressed: () => messageSheet(context, to: p),
+              icon: Icon(Icons.chat_bubble_outline_rounded, size: 20, color: c.ink),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
+}
+
+/// A short message to one client, or the same one to all of them.
+void messageSheet(BuildContext context, {Person? to}) {
+  final s = context.read<AppState>();
+  final text = TextEditingController();
+  const quick = ['See you at the gym today', 'Great session today', 'Missed you this week. All good?', 'Log your sets after each workout'];
+  sheet(context, to == null ? 'Message all clients' : 'Message ${to.first}', (ctx) {
+    final c = ctx.c;
+    return StatefulBuilder(
+      builder: (ctx, set) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(to == null ? 'Goes to all ${s.clientsOf(s.meId!).length} of your clients' : 'Shows in ${to.first}\'s notifications', style: T.body(c.muted, size: 13)),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [for (final q in quick) Choice(q, on: text.text == q, onTap: () => set(() => text.text = q))],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: text,
+            maxLength: 400,
+            minLines: 2,
+            maxLines: 4,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(hintText: 'Write a message'),
+            onChanged: (_) => set(() {}),
+          ),
+          const SizedBox(height: 4),
+          AppButton(
+            'Send',
+            icon: Icons.send_rounded,
+            expand: true,
+            lead: true,
+            onTap: text.text.trim().isEmpty
+                ? null
+                : () {
+                    s.messageClients(text.text, to: to);
+                    Navigator.pop(ctx);
+                  },
+          ),
+        ],
+      ),
+    );
+  });
 }
 
 class ClientPage extends StatefulWidget {
@@ -98,14 +245,84 @@ class _ClientPageState extends State<ClientPage> {
     final c = context.c;
     final p = widget.p, st = s.streak(p);
     final logs = s.logs.where((l) => l.person == p.id).toList().reversed.take(6).toList();
+    final (today, todayColor) = clientStatus(s, p, c);
+    final bmi = bmiOf(p);
+    // Suggestions use health only for the client's own trainer.
+    final suited = s.canSeeHealth(p) ? suitedTo(p) : <Workout>[];
+    Widget fact(String label, String value) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.number(c.ink, size: 20)),
+          Text(label, style: T.body(c.muted, size: 12)),
+        ],
+      ),
+    );
     return SubPage(
       title: p.name,
+      subtitle: [if (p.aim.isNotEmpty) '${p.aim}, ${aimWords[p.aim]!.toLowerCase()}', p.level].join(' · '),
+      actions: [
+        RoundIcon(
+          Icons.chat_bubble_outline_rounded,
+          tip: 'Message ${p.first}',
+          onTap: () => messageSheet(context, to: p),
+        ),
+      ],
       children: [
-        const SizedBox(height: 12),
-        Text('${st.done} of ${st.goal} visits this week', style: T.h2(c.ink)),
-        Text('${st.weeks} week streak, best ${st.best}', style: T.body(c.muted)),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Ringed(p, ring: ringFor(s, p), size: 56),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Today', style: T.body(c.muted, size: 12.5)),
+                  Text(today, style: T.title(todayColor, size: 17)),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('${st.done} of ${st.goal}', style: T.number(c.ink, size: 20)),
+                Text('this week', style: T.body(c.muted, size: 12)),
+              ],
+            ),
+          ],
+        ),
+        if (s.canSeeHealth(p)) ...[
+          const Head('About'),
+          Panel(
+            child: Column(
+              children: [
+                Row(children: [fact('Age', p.age?.toString() ?? '—'), fact('Gender', p.gender.isEmpty ? '—' : p.gender), fact('Aim', p.aim.isEmpty ? '—' : p.aim)]),
+                const SizedBox(height: 14),
+                Row(children: [fact('Height', p.heightCm == null ? '—' : '${p.heightCm} cm'), fact('Weight', p.weightKg == null ? '—' : '${p.weightKg} kg'), fact('BMI', bmi?.toString() ?? '—')]),
+              ],
+            ),
+          ),
+          const Head('Health'),
+          if (p.health.isEmpty) Text('Nothing reported', style: T.body(c.muted)) else Wrap(spacing: 8, runSpacing: 8, children: [for (final h in p.health) Tag.raw(h, c.warmBg, c.warm)]),
+        ],
+        const Head('Level'),
+        Segments(options: [for (final l in levels) (l, l)], value: levels.contains(p.level) ? p.level : levels.first, onChanged: (l) => s.setLevel(p, l)),
+        const SizedBox(height: 8),
+        Text('Gets ${levelsOpenTo(p.level).map((l) => l.toLowerCase()).join(' and ')} workouts', style: T.body(c.muted, size: 13)),
+        Head('Suited workouts', action: suited.isEmpty ? null : '${suited.length}'),
+        if (suited.isEmpty) Text('Nothing in the library fits yet', style: T.body(c.muted)),
+        for (final w in suited)
+          Line(
+            lead: IconTile(Icons.fitness_center_rounded),
+            title: w.title.replaceAll('\n', ' '),
+            sub: [w.level, '${w.minutes} min', if (w.helps.intersection(p.health).isNotEmpty) 'good for ${w.helps.intersection(p.health).join(', ').toLowerCase()}'].join(' · '),
+            onTap: () => push(context, WorkoutPage(w)),
+          ),
+        const Head('This week'),
         WeekStrip(p),
+        const SizedBox(height: 6),
+        Text('${st.weeks} week streak, best ${st.best}', style: T.body(c.muted, size: 13)),
         const Head('Note to your client'),
         TextField(
           controller: _note,
@@ -127,7 +344,7 @@ class _ClientPageState extends State<ClientPage> {
         const Head('Muscles trained'),
         BodyMap({for (final m in muscles) m: s.muscleAge(p.id, m)}),
         const Head('Recent sets'),
-        if (logs.isEmpty) Text('${p.first} has not logged any sets yet.', style: T.body(c.muted)),
+        if (logs.isEmpty) Text('No sets logged yet', style: T.body(c.muted)),
         for (final l in logs)
           Line(
             title: l.exercise,

@@ -172,11 +172,31 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  void join(Gym g, String name, String phone, int goal, {String? plan}) {
+  void join(Gym g, String name, String phone, int goal, {String? plan, int? age, int? heightCm, int? weightKg, String gender = '', String aim = '', String level = 'Beginner', Set<String> health = const {}}) {
     if (signedIn || clean(name, 40).isEmpty || !validPhone(phone) || byPhone(phone) != null) return;
     final chosen = g.plans.containsKey(plan) ? plan! : g.plans.keys.first;
     final id = _id('u');
-    people.add(Person(id: id, gymId: g.id, name: clean(name, 40), phone: phoneKey(phone), plan: chosen, fee: g.plans[chosen]!, due: today, approved: false, goals: {weekOf(now): _goal(goal, g.id)}));
+    int? within(int? v, int lo, int hi) => v == null || v < lo || v > hi ? null : v;
+    people.add(
+      Person(
+        id: id,
+        gymId: g.id,
+        name: clean(name, 40),
+        phone: phoneKey(phone),
+        plan: chosen,
+        fee: g.plans[chosen]!,
+        due: today,
+        approved: false,
+        goals: {weekOf(now): _goal(goal, g.id)},
+        age: within(age, 12, 100),
+        heightCm: within(heightCm, 100, 250),
+        weightKg: within(weightKg, 25, 300),
+        gender: genders.contains(gender) ? gender : '',
+        aim: aims.contains(aim) ? aim : '',
+        level: levels.contains(level) ? level : 'Beginner',
+        health: health.where(conditions.contains).toSet(),
+      ),
+    );
     gymId = g.id;
     meId = id;
     role = Role.member;
@@ -206,6 +226,7 @@ class AppState extends ChangeNotifier {
 
   bool reaches(String audience, Person p) => switch (audience) {
     'Everyone' => true,
+    _ when audience.startsWith('to:') => p.id == audience.substring(3),
     'Fee overdue' => overdue(p),
     'Trainers' => p.isTrainer,
     _ => p.trainerId != null && person(p.trainerId!).name == audience,
@@ -235,6 +256,17 @@ class AppState extends ChangeNotifier {
 
   /// The last time this person said they would come, kept on the phone.
   String lastTime = '';
+
+  /// The watch or health app chosen on this phone, opened from the You page.
+  String watchApp = '', watchLabel = '';
+  void setWatchApp(String package, String label) {
+    watchApp = clean(package, 200);
+    watchLabel = clean(label, 60);
+    _commit();
+  }
+
+  /// Health details are for the person and their own trainer only.
+  bool canSeeHealth(Person p) => meId != null && (p.id == meId || (role == Role.trainer && p.gymId == gymId && p.trainerId == meId));
 
   /// The time to offer first: the one picked last, else the usual hour.
   String get myTime => lastTime.isNotEmpty ? lastTime : usualTime;
@@ -642,6 +674,24 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  /// A trainer's message to one client, or to all of their clients.
+  void messageClients(String text, {Person? to}) {
+    final body = clean(text, 400);
+    final ok = role == Role.trainer && body.isNotEmpty && (to == null || (to.gymId == gymId && to.trainerId == meId));
+    if (_denied(ok)) return;
+    final title = to == null ? '${me.first}, to all clients' : '${me.first}, your trainer';
+    news.add(Announcement(_id('n'), gymId, title, body, to == null ? me.name : 'to:${to.id}', now, readBy: {meId!}));
+    say(to == null ? 'Sent to ${clientsOf(meId!).length} clients' : 'Sent to ${to.first}');
+    _commit();
+  }
+
+  /// Trainers move their own clients up or down a level.
+  void setLevel(Person p, String level) {
+    if (_denied(role == Role.trainer && p.trainerId == meId && levels.contains(level))) return;
+    p.level = level;
+    _commit();
+  }
+
   /// Demo switch. In the live app only the GymGen server can change this.
   void setGymStatus(GymStatus s) {
     if (!demo || role != Role.owner) return;
@@ -707,6 +757,8 @@ class AppState extends ChangeNotifier {
     orders = [];
     cart = {};
     lastTime = '';
+    watchApp = '';
+    watchLabel = '';
     savedWorkouts = {};
     nudges = {};
     for (final i in instants) {
@@ -770,6 +822,7 @@ class AppState extends ChangeNotifier {
         'cart': cart,
         'wish': wish.toList(),
         'lastTime': lastTime,
+        'watch': [watchApp, watchLabel],
         'saved': savedWorkouts.toList(),
         'nudges': nudges.toList(),
         'instants': [for (final x in instants) x.toJson()],
@@ -801,6 +854,10 @@ class AppState extends ChangeNotifier {
       cart = Map<String, int>.from(j['cart']);
       wish = Set<String>.from(j['wish'] ?? const []);
       lastTime = j['lastTime'] is String ? j['lastTime'] as String : '';
+      if (j['watch'] case [String a, String b]) {
+        watchApp = a;
+        watchLabel = b;
+      }
       savedWorkouts = Set<String>.from(j['saved']);
       nudges = Set<String>.from(j['nudges'] ?? const []);
       if (j['instants'] != null) {
