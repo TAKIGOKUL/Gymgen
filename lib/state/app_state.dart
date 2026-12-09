@@ -274,8 +274,17 @@ class AppState extends ChangeNotifier {
   void setIntent(DateTime day, Going i, [String time = '']) {
     if (_blocked()) return;
     me.intents[dayOf(day)] = (i, clean(time, 8));
+    if (dayOf(day) == dayOf(today)) _holdShare();
     _commit();
   }
+
+  /// Today's plan reaches the crew only after it has stayed the same for a
+  /// short while, so a quick change of mind does not ping anyone.
+  static const shareDelay = Duration(seconds: 30);
+  DateTime? _shareAt;
+  Duration get shareLeft => _shareAt == null ? Duration.zero : _shareAt!.difference(DateTime.now());
+  bool get sharePending => shareLeft > Duration.zero;
+  void _holdShare() => _shareAt = DateTime.now().add(shareDelay);
 
   void setGoal(int goal) {
     final g = _goal(goal);
@@ -425,6 +434,12 @@ class AppState extends ChangeNotifier {
     if (_denied(i.personId == meId)) return;
     i.removed = true;
     _deleteFile(i);
+    _commit();
+  }
+
+  void likeInstant(Instant i) {
+    if (meId == null || i.personId == meId) return;
+    if (!i.likedBy.remove(meId!)) i.likedBy.add(meId!);
     _commit();
   }
 

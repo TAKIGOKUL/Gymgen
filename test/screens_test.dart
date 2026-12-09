@@ -116,6 +116,9 @@ void main() {
 
   testWidgets('home: rsvp icon, notifications swipe, friends, instants', (t) async {
     final s = await open(t, role: Role.member);
+    await t.drag(find.byType(PageView), const Offset(-320, 0));
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'home_workout');
     await tap(t, find.bySemanticsLabel("I'm coming today"));
     expect(s.intentOf(s.me, now).$1, Going.coming);
     await t.drag(find.byType(ListView).first, const Offset(0, -500));

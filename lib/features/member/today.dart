@@ -40,6 +40,19 @@ class TodayTab extends StatefulWidget {
 class _TodayTabState extends State<TodayTab> {
   final _deck = PageController(viewportFraction: 0.93);
   int _page = 0;
+  bool _stories = false;
+
+  /// Pull down at the top to show stories.
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    if (!_stories && n is OverscrollNotification && n.overscroll < -6 && n.dragDetails != null) {
+      setState(() => _stories = true);
+    } else if (!_stories && n is ScrollUpdateNotification && n.metrics.pixels < -40) {
+      setState(() => _stories = true);
+    }
+    return false;
+  }
+
   bool? _wasDone;
 
   @override
@@ -65,27 +78,36 @@ class _TodayTabState extends State<TodayTab> {
     return Stack(
       children: [
         Positioned.fill(
-          child: TabPage(
-            title: 'Hi',
-            script: me.first,
-            over: dateText(s.now),
-            actions: [bell(context)],
-            children: [
-              const SizedBox(height: 10),
-              const StoryRow(),
-              const SizedBox(height: 6),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20 - Deck.gap - 6),
-                child: Deck(controller: _deck, onPage: (i) => setState(() => _page = i), children: cards),
-              ),
-              const SizedBox(height: 12),
-              Dots(count: cards.length, at: _page),
-              Padding(padding: pad, child: const PeopleToday()),
-              const SizedBox(height: 96),
-            ],
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: TabPage(
+              title: 'Hi',
+              script: me.first,
+              over: dateText(s.now),
+              actions: [
+                if (!_stories) StoryStack(onTap: () => setState(() => _stories = true)),
+                bell(context),
+              ],
+              children: [
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: _stories ? const Padding(padding: EdgeInsets.only(top: 10, bottom: 6), child: StoryRow()) : const SizedBox(width: double.infinity, height: 14),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20 - Deck.gap - 6),
+                  child: Deck(controller: _deck, onPage: (i) => setState(() => _page = i), children: cards),
+                ),
+                const SizedBox(height: 12),
+                Dots(count: cards.length, at: _page),
+                Padding(padding: pad, child: const PeopleToday()),
+                const SizedBox(height: 96),
+              ],
+            ),
           ),
         ),
-        ],
+      ],
     );
   }
 }
@@ -95,7 +117,44 @@ class _WorkoutCard extends StatelessWidget {
   final Workout w;
   const _WorkoutCard(this.w);
   @override
-  Widget build(BuildContext context) => ClipRRect(borderRadius: BorderRadius.circular(28), child: WorkoutCard(w, height: 300));
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '${w.title}, ${w.minutes} minutes',
+    excludeSemantics: true,
+    child: GestureDetector(
+      onTap: () => push(context, WorkoutPage(w)),
+      child: Art(
+        w.art,
+        radius: 28,
+        height: 300,
+        child: SizedBox(
+          height: 300,
+          width: double.infinity,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 22, 18, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(w.title, style: T.h1(Colors.white, size: 34)),
+                const SizedBox(height: 6),
+                Text('${w.minutes} min · ${w.exercises.length} moves · ${w.level.toLowerCase()}', style: T.title(Colors.white.withValues(alpha: 0.85), size: 14)),
+                const Spacer(),
+                Align(
+                  alignment: Alignment.bottomRight,
+                  child: Container(
+                    width: 56,
+                    height: 56,
+                    decoration: const BoxDecoration(gradient: limeGradient, shape: BoxShape.circle),
+                    child: const Icon(Icons.play_arrow_rounded, color: onLime, size: 32),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The biggest thing on screen: streak, week and check-in.

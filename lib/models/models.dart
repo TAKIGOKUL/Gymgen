@@ -138,10 +138,12 @@ class Instant {
 
   /// Kept after deletion so deleting does not reset the three-a-day limit.
   bool removed;
-  final Set<String> seenBy;
-  Instant(this.id, this.gymId, this.personId, this.at, {this.path, this.art = 0, this.caption = '', this.removed = false, Set<String>? seenBy}) : seenBy = seenBy ?? {};
-  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 'p': personId, 'a': _d(at), 'f': path, 'r': art, 'c': caption, 'x': removed, 's': seenBy.toList()};
-  factory Instant.fromJson(Map<String, dynamic> j) => Instant(j['id'], j['g'], j['p'], _p(j['a']), path: j['f'], art: j['r'], caption: j['c'], removed: j['x'], seenBy: Set<String>.from(j['s']));
+  final Set<String> seenBy, likedBy;
+  Instant(this.id, this.gymId, this.personId, this.at, {this.path, this.art = 0, this.caption = '', this.removed = false, Set<String>? seenBy, Set<String>? likedBy})
+    : seenBy = seenBy ?? {},
+      likedBy = likedBy ?? {};
+  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 'p': personId, 'a': _d(at), 'f': path, 'r': art, 'c': caption, 'x': removed, 's': seenBy.toList(), 'l': likedBy.toList()};
+  factory Instant.fromJson(Map<String, dynamic> j) => Instant(j['id'], j['g'], j['p'], _p(j['a']), path: j['f'], art: j['r'], caption: j['c'], removed: j['x'], seenBy: Set<String>.from(j['s']), likedBy: Set<String>.from(j['l'] ?? const []));
 }
 
 class Payment {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -20,13 +22,13 @@ Color? ringFor(AppState s, Person p) {
 }
 
 (IconData, String) statusOf(AppState s, Person p) {
-  if (s.inNow(p)) return (Icons.fitness_center_rounded, 'At the gym now');
-  if (s.visitedOn(p, s.today)) return (Icons.check_circle_outline_rounded, 'Trained today');
+  if (s.inNow(p)) return (Icons.fitness_center_rounded, 'In gym');
+  if (s.visitedOn(p, s.today)) return (Icons.check_circle_outline_rounded, 'Done');
   final (going, time) = s.intentOf(p, s.today);
   return switch (going) {
-    Going.coming => (Icons.directions_run_rounded, time.isEmpty ? 'Coming today' : 'Coming $time'),
-    Going.rest => (Icons.bedtime_outlined, 'Rest day'),
-    Going.none => (Icons.help_outline_rounded, 'No plan yet'),
+    Going.coming => (Icons.directions_run_rounded, time.isEmpty ? 'Coming' : time),
+    Going.rest => (Icons.bedtime_outlined, 'Rest'),
+    Going.none => (Icons.help_outline_rounded, ''),
   };
 }
 
@@ -45,11 +47,14 @@ class PeopleToday extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 28),
-        Row(children: [
-          Expanded(child: Text('Your crew', style: T.h2(c.ink, size: 21))),
-          const RsvpToggle(),
-        ]),
-        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: Text('Your crew', style: T.h2(c.ink, size: 21))),
+            const RsvpToggle(),
+          ],
+        ),
+        const MyPlanLine(),
+        const SizedBox(height: 4),
         if (top.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -68,7 +73,7 @@ class PeopleToday extends StatelessWidget {
   }
 }
 
-/// Rest, not set, or coming: one sliding switch.
+/// Rest or coming. Tap the lit one again to clear it.
 class RsvpToggle extends StatelessWidget {
   const RsvpToggle({super.key});
   @override
@@ -77,62 +82,94 @@ class RsvpToggle extends StatelessWidget {
     final c = context.c;
     if (s.visitedOn(s.me, s.today)) return Icon(Icons.check_circle_rounded, color: c.good, semanticLabel: 'Trained today');
     final going = s.intentOf(s.me, s.today).$1;
-    final at = switch (going) { Going.rest => 0, Going.none => 1, Going.coming => 2 };
-    const w = 40.0;
-    void set(int i) {
+    void set(Going g) {
       buzz();
-      switch (i) {
-        case 0:
-          s.setIntent(s.today, Going.rest);
-        case 2:
-          s.setIntent(s.today, Going.coming, s.timePassed(s.today, s.usualTime) ? '' : s.usualTime);
-        default:
-          s.setIntent(s.today, Going.none);
-      }
+      if (going == g) return s.setIntent(s.today, Going.none);
+      s.setIntent(s.today, g, g == Going.coming && !s.timePassed(s.today, s.usualTime) ? s.usualTime : '');
     }
 
-    Widget slot(int i, IconData icon, String label) => Semantics(
-      button: true,
-      selected: at == i,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => set(i),
-        child: SizedBox(width: w, height: 34, child: Icon(icon, size: 19, color: at == i ? (i == 1 ? c.ink : onLime) : c.muted)),
+    Widget slot(Going g, IconData icon, String label, Color on) {
+      final lit = going == g;
+      return Semantics(
+        button: true,
+        selected: lit,
+        label: label,
+        excludeSemantics: true,
+        child: GestureDetector(
+          onTap: () => set(g),
+          onLongPress: g == Going.coming ? () => pickTime(context, s.today) : null,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            width: 36,
+            height: 30,
+            decoration: BoxDecoration(color: lit ? on : null, borderRadius: BorderRadius.circular(15)),
+            child: Icon(icon, size: 18, color: lit ? Colors.white : c.muted),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(17)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [slot(Going.rest, Icons.bedtime_rounded, 'Rest day today', const Color(0xFF5B8FB0)), slot(Going.coming, Icons.directions_run_rounded, "I'm coming today", accentFill)],
       ),
     );
+  }
+}
 
-    return GestureDetector(
-      onHorizontalDragEnd: (d) => set((at + ((d.primaryVelocity ?? 0) > 0 ? 1 : -1)).clamp(0, 2)),
-      onLongPress: going == Going.coming ? () => pickTime(context, s.today) : null,
-      child: Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(20)),
-        child: Stack(children: [
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
-            left: at * w,
-            top: 0,
-            bottom: 0,
-            width: w,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              decoration: BoxDecoration(
-                color: at == 0 ? const Color(0xFF9CCBE0) : at == 1 ? c.card : null,
-                gradient: at == 2 ? limeGradient : null,
-                borderRadius: BorderRadius.circular(17),
+/// Your own plan for today, and whether the crew has it yet.
+class MyPlanLine extends StatefulWidget {
+  const MyPlanLine({super.key});
+  @override
+  State<MyPlanLine> createState() => _MyPlanLineState();
+}
+
+class _MyPlanLineState extends State<MyPlanLine> {
+  Timer? _tick;
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    _tick?.cancel();
+    if (s.sharePending) _tick = Timer(s.shareLeft, () => mounted ? setState(() {}) : null);
+    if (s.visitedOn(s.me, s.today)) return const SizedBox.shrink();
+    final (going, time) = s.intentOf(s.me, s.today);
+    final text = switch (going) {
+      Going.coming => time.isEmpty ? 'You are coming today' : 'You are coming at $time',
+      Going.rest => 'Rest day',
+      Going.none => '',
+    };
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 200),
+      child: text.isEmpty
+          ? const SizedBox(key: ValueKey('none'), height: 4)
+          : Padding(
+              key: ValueKey(text + s.sharePending.toString()),
+              padding: const EdgeInsets.only(top: 2, bottom: 4),
+              child: Row(
+                children: [
+                  Text(text, style: T.body(c.ink, size: 13.5)),
+                  const SizedBox(width: 6),
+                  Icon(
+                    s.sharePending ? Icons.schedule_rounded : Icons.done_all_rounded,
+                    size: 15,
+                    color: s.sharePending ? c.muted : c.good,
+                    semanticLabel: s.sharePending ? 'Sending to your crew soon' : 'Your crew can see this',
+                  ),
+                ],
               ),
             ),
-          ),
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            slot(0, Icons.bedtime_rounded, 'Rest day today'),
-            slot(1, Icons.remove_rounded, 'Not decided'),
-            slot(2, Icons.directions_run_rounded, "I'm coming today"),
-          ]),
-        ]),
-      ),
     );
   }
 }
@@ -152,55 +189,96 @@ class BuddyRow extends StatelessWidget {
       onTap: () => personSheet(context, p),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(children: [
-          Ringed(p, ring: ring, size: 40),
-          const SizedBox(width: 12),
-          Flexible(child: Text(p.first, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink))),
-          MiniBadges(p),
-          const Spacer(),
-          Text(text, style: T.body(ring == null ? c.muted : c.good, size: 13)),
-        ]),
+        child: Row(
+          children: [
+            Ringed(p, ring: ring, size: 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(p.first, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink)),
+                  ),
+                  MiniBadges(p),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(text, textAlign: TextAlign.right, style: T.title(ring == null ? c.muted : ring == ember ? c.warm : c.good, size: 13)),
+          ],
+        ),
       ),
     );
   }
 }
 
 void personSheet(BuildContext context, Person p) {
-  sheet(context, p.name, (ctx) => Consumer<AppState>(builder: (ctx, s, _) {
-    final c = ctx.c;
-    final (going, time) = s.intentOf(p, s.today);
-    final canJoin = going == Going.coming && time.isNotEmpty && !s.timePassed(s.today, time) && s.intentOf(s.me, s.today) != (Going.coming, time) && !s.visitedOn(s.me, s.today);
-    final crew = s.myCrews.where((cr) => cr.members.contains(p.id)).firstOrNull;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(statusOf(s, p).$2, style: T.body(c.muted)),
-      const SizedBox(height: 14),
-      if (canJoin)
-        Line(lead: const IconTile(Icons.group_add_outlined), title: 'Join at $time', onTap: () {
-          s.setIntent(s.today, Going.coming, time);
-          Navigator.pop(ctx);
-        }),
-      if (s.canNudge(p))
-        Line(lead: const IconTile(Icons.waving_hand_outlined), title: 'Ask ${p.first} to come', onTap: () {
-          s.nudge(p);
-          Navigator.pop(ctx);
-        }),
-      if (crew != null)
-        Line(lead: const IconTile(Icons.forum_outlined), title: crew.name, onTap: () {
-          Navigator.pop(ctx);
-          push(context, CrewPage(crew));
-        }),
-      if (s.isFriend(p))
-        Line(lead: const IconTile(Icons.person_remove_outlined), title: 'Remove friend', last: true, onTap: () {
-          s.unfriend(p);
-          Navigator.pop(ctx);
-        })
-      else if (s.canAskFriend(p))
-        Line(lead: const IconTile(Icons.person_add_alt_1_outlined), title: 'Add friend', last: true, onTap: () {
-          s.askFriend(p);
-          Navigator.pop(ctx);
-        }),
-    ]);
-  }));
+  sheet(
+    context,
+    p.name,
+    (ctx) => Consumer<AppState>(
+      builder: (ctx, s, _) {
+        final c = ctx.c;
+        final (going, time) = s.intentOf(p, s.today);
+        final canJoin = going == Going.coming && time.isNotEmpty && !s.timePassed(s.today, time) && s.intentOf(s.me, s.today) != (Going.coming, time) && !s.visitedOn(s.me, s.today);
+        final crew = s.myCrews.where((cr) => cr.members.contains(p.id)).firstOrNull;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(statusOf(s, p).$2, style: T.body(c.muted)),
+            const SizedBox(height: 14),
+            if (canJoin)
+              Line(
+                lead: const IconTile(Icons.group_add_outlined),
+                title: 'Join at $time',
+                onTap: () {
+                  s.setIntent(s.today, Going.coming, time);
+                  Navigator.pop(ctx);
+                },
+              ),
+            if (s.canNudge(p))
+              Line(
+                lead: const IconTile(Icons.waving_hand_outlined),
+                title: 'Ask ${p.first} to come',
+                onTap: () {
+                  s.nudge(p);
+                  Navigator.pop(ctx);
+                },
+              ),
+            if (crew != null)
+              Line(
+                lead: const IconTile(Icons.forum_outlined),
+                title: crew.name,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  push(context, CrewPage(crew));
+                },
+              ),
+            if (s.isFriend(p))
+              Line(
+                lead: const IconTile(Icons.person_remove_outlined),
+                title: 'Remove friend',
+                last: true,
+                onTap: () {
+                  s.unfriend(p);
+                  Navigator.pop(ctx);
+                },
+              )
+            else if (s.canAskFriend(p))
+              Line(
+                lead: const IconTile(Icons.person_add_alt_1_outlined),
+                title: 'Add friend',
+                last: true,
+                onTap: () {
+                  s.askFriend(p);
+                  Navigator.pop(ctx);
+                },
+              ),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 /// Make friends with anyone at your gym, even outside your crews.
@@ -237,29 +315,29 @@ class _FindMatesPageState extends State<FindMatesPage> {
             for (final cr in s.myCrews) Line(lead: const IconTile(Icons.forum_outlined), title: cr.name, onTap: () => push(context, CrewPage(cr))),
             Line(lead: const IconTile(Icons.add_rounded), title: 'New crew', last: true, onTap: () => newCrewSheet(context)),
           ],
-        if (s.askedMe.isNotEmpty) ...[
-          const Head('Asked to be friends'),
-          for (final p in s.askedMe)
-            _Mate(
-              p,
-              trail: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    tooltip: 'Decline ${p.first}',
-                    onPressed: () => s.answerFriend(p, false),
-                    icon: Icon(Icons.close_rounded, color: c.muted),
-                  ),
-                  IconButton.filled(
-                    tooltip: 'Accept ${p.first}',
-                    style: IconButton.styleFrom(backgroundColor: accentFill),
-                    onPressed: () => s.answerFriend(p, true),
-                    icon: const Icon(Icons.check_rounded, color: Colors.white),
-                  ),
-                ],
+          if (s.askedMe.isNotEmpty) ...[
+            const Head('Asked to be friends'),
+            for (final p in s.askedMe)
+              _Mate(
+                p,
+                trail: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Decline ${p.first}',
+                      onPressed: () => s.answerFriend(p, false),
+                      icon: Icon(Icons.close_rounded, color: c.muted),
+                    ),
+                    IconButton.filled(
+                      tooltip: 'Accept ${p.first}',
+                      style: IconButton.styleFrom(backgroundColor: accentFill),
+                      onPressed: () => s.answerFriend(p, true),
+                      icon: const Icon(Icons.check_rounded, color: Colors.white),
+                    ),
+                  ],
+                ),
               ),
-            ),
-        ],
+          ],
         ],
         if (q.isEmpty) Head('Everyone at ${s.gym.name}'),
         if (others.isEmpty) const Empty('Nobody by that name', 'Only members of your own gym appear here.'),

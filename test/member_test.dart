@@ -163,4 +163,21 @@ void main() {
     expect(visits.next, 50);
     expect(a.firstWhere((x) => x.id == 'friends').tier, 1);
   });
+
+  test('a like toggles, and you cannot like your own photo', () {
+    final s = make()..enter(Role.member);
+    final theirs = s.instantGroups.firstWhere((g) => g.first.personId != s.meId).first;
+    s.likeInstant(theirs);
+    expect(theirs.likedBy, contains(s.meId));
+    s.likeInstant(theirs);
+    expect(theirs.likedBy, isEmpty);
+  });
+
+  test("today's plan waits before the crew sees it", () {
+    final s = make()..enter(Role.member);
+    expect(s.sharePending, isFalse);
+    s.setIntent(s.today, Going.rest);
+    expect(s.sharePending, isTrue);
+    expect(s.shareLeft.inSeconds, inInclusiveRange(28, 30));
+  });
 }

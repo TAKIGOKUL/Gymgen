@@ -66,20 +66,16 @@ class YouTab extends StatelessWidget {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  Expanded(child: _Stat(Icons.local_fire_department_rounded, ember, '${st.weeks}', 'week streak')),
-                  const SizedBox(width: 10),
+                  Expanded(child: _Stat(Icons.local_fire_department_rounded, ember, '${st.weeks}', 'streak')),
+                  const SizedBox(width: 8),
                   Expanded(child: _Stat(Icons.bolt_rounded, const Color(0xFF2E961A), '${{for (final v in me.visits) dayOf(v)}.length}', 'visits')),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(child: _Stat(Icons.workspace_premium_rounded, const Color(0xFF3F7EC9), '${st.perfectWeeks}', 'perfect weeks')),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
+                  Expanded(child: _Stat(Icons.workspace_premium_rounded, const Color(0xFF3F7EC9), '${st.perfectWeeks}', 'perfect')),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: s.inLeague
                         ? _Stat(Icons.emoji_events_rounded, const Color(0xFFE0A100), '${s.score(me)}%', 'league')
-                        : _Stat(Icons.emoji_events_outlined, const Color(0xFFE0A100), 'Join', 'gym league', onTap: () => s.setLeague(true)),
+                        : _Stat(Icons.emoji_events_outlined, const Color(0xFFE0A100), 'Join', 'league', onTap: () => s.setLeague(true)),
                   ),
                 ],
               ),
@@ -132,39 +128,22 @@ class _Stat extends StatelessWidget {
       button: onTap != null,
       excludeSemantics: true,
       child: Material(
-        color: Color.alphaBlend(tone.withValues(alpha: 0.10), c.card),
-        borderRadius: BorderRadius.circular(20),
+        color: Color.alphaBlend(tone.withValues(alpha: 0.09), c.card),
+        borderRadius: BorderRadius.circular(16),
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: tone.withValues(alpha: 0.28), width: 1.5),
-            ),
-            child: Row(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+            child: Column(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: tone.withValues(alpha: 0.18), shape: BoxShape.circle),
-                  child: Icon(icon, color: tone, size: 24),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(value, style: T.number(c.ink, size: 26)),
-                      ),
-                      Text(label, maxLines: 2, style: T.body(c.muted, size: 12.5)),
-                    ],
-                  ),
-                ),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(icon, color: tone, size: 16),
+                  const SizedBox(width: 3),
+                  Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: T.number(c.ink, size: 18)))),
+                ]),
+                const SizedBox(height: 2),
+                Fixed(child: Text(label, maxLines: 1, style: T.body(c.muted, size: 11.5))),
               ],
             ),
           ),
@@ -262,30 +241,44 @@ class MembershipCard extends StatelessWidget {
         : due <= 5
         ? (c.warm, due == 0 ? 'Due today' : 'Due in $due ${due == 1 ? 'day' : 'days'}')
         : (c.muted, 'Paid until ${dateText(me.due)}');
+    Widget link(String text, Color col, VoidCallback onTap) => InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(text, style: T.title(col, size: 13.5))),
+    );
     return Panel(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: tone.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+                child: Icon(Icons.card_membership_rounded, color: tone == c.muted ? c.good : tone, size: 22),
+              ),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${me.plan} · ₹${money(me.fee)}', style: T.title(c.ink, size: 16.5)),
-                    Text(text, style: T.body(tone, size: 13.5)),
+                    Text('${me.plan} · ₹${money(me.fee)}', style: T.title(c.ink, size: 16)),
+                    const SizedBox(height: 2),
+                    Text(text, style: T.body(tone, size: 13)),
                   ],
                 ),
               ),
+              const SizedBox(width: 10),
               AppButton('Pay', small: true, kind: due <= 5 ? Btn.primary : Btn.outline, onTap: () => paySheet(context)),
             ],
           ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              TextButton(onPressed: () => _plans(context), style: TextButton.styleFrom(padding: EdgeInsets.zero), child: Text('Change plan', style: T.title(c.good, size: 13.5))),
-              const Spacer(),
-              TextButton(onPressed: () => _receipts(context), child: Text('Receipts', style: T.title(c.muted, size: 13.5))),
-            ],
+          Padding(
+            padding: const EdgeInsets.only(left: 58, top: 6),
+            child: Wrap(spacing: 20, children: [
+              link('Change plan', c.good, () => _plans(context)),
+              link('Receipts', c.muted, () => _receipts(context)),
+            ]),
           ),
         ],
       ),

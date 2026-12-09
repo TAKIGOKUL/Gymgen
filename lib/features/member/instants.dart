@@ -25,43 +25,60 @@ class StoryRow extends StatelessWidget {
     final mine = groups.where((g) => g.first.personId == s.meId).firstOrNull;
     final others = groups.where((g) => g.first.personId != s.meId).toList();
     if (!s.canPostInstant && others.isEmpty) return const SizedBox.shrink();
-    Widget circle(Person p, {required bool fresh, required String label, VoidCallback? onTap, VoidCallback? onHold, bool add = false}) => Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        onLongPress: onHold,
-        child: Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Stack(clipBehavior: Clip.none, children: [
-              Container(
-                padding: const EdgeInsets.all(2.5),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: fresh ? const SweepGradient(colors: [lime, ember, lime]) : null,
-                  color: fresh ? null : c.line,
+    Widget circle(Person p, {required bool fresh, required String label, void Function(Rect)? onTap, VoidCallback? onHold, bool add = false}) => Builder(
+      builder: (cx) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: GestureDetector(
+          onTap: onTap == null ? null : () => onTap(rectOf(cx)),
+          onLongPress: onHold,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(2.5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: fresh ? const SweepGradient(colors: [lime, ember, lime]) : null,
+                        color: fresh ? null : c.line,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
+                        child: ClipOval(child: Avatar(p, size: 52)),
+                      ),
+                    ),
+                    if (add)
+                      Positioned(
+                        right: -2,
+                        bottom: -2,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: accentFill,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: c.bg, width: 2),
+                          ),
+                          child: const Icon(Icons.add_rounded, size: 16, color: Colors.white),
+                        ),
+                      ),
+                  ],
                 ),
-                child: Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
-                  child: ClipOval(child: Avatar(p, size: 52)),
-                ),
-              ),
-              if (add)
-                Positioned(
-                  right: -2,
-                  bottom: -2,
-                  child: Container(
-                    decoration: BoxDecoration(color: accentFill, shape: BoxShape.circle, border: Border.all(color: c.bg, width: 2)),
-                    child: const Icon(Icons.add_rounded, size: 16, color: Colors.white),
+                const SizedBox(height: 4),
+                SizedBox(
+                  width: 62,
+                  child: Fixed(
+                    child: Text(p.first, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: T.body(c.muted, size: 12)),
                   ),
                 ),
-            ]),
-            const SizedBox(height: 4),
-            SizedBox(width: 62, child: Fixed(child: Text(p.first, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: T.body(c.muted, size: 12)))),
-          ]),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -77,7 +94,7 @@ class StoryRow extends StatelessWidget {
               fresh: false,
               add: true,
               label: mine == null ? 'Post a photo' : 'Your photos',
-              onTap: () => mine == null ? postInstantFlow(context) : openInstants(context, s.meId!),
+              onTap: (r) => mine == null ? postInstantFlow(context) : openInstants(context, s.meId!, from: r),
               onHold: () => postInstantFlow(context),
             ),
           for (final g in others)
@@ -85,7 +102,7 @@ class StoryRow extends StatelessWidget {
               s.person(g.first.personId),
               fresh: g.any((i) => !i.seenBy.contains(s.meId)),
               label: 'Photos from ${s.person(g.first.personId).name}',
-              onTap: () => openInstants(context, g.first.personId),
+              onTap: (r) => openInstants(context, g.first.personId, from: r),
             ),
         ],
       ),
@@ -93,17 +110,41 @@ class StoryRow extends StatelessWidget {
   }
 }
 
-Future<void> openInstants(BuildContext context, String personId) => Navigator.of(context).push(
-  PageRouteBuilder(
-    opaque: true,
-    transitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (_, _, _) => InstantsScreen(start: personId),
-    transitionsBuilder: (_, a, _, child) => FadeTransition(
-      opacity: a,
-      child: ScaleTransition(scale: Tween(begin: 0.94, end: 1.0).animate(a), child: child),
+Rect rectOf(BuildContext context) {
+  final box = context.findRenderObject() as RenderBox?;
+  return box == null || !box.hasSize ? Rect.zero : box.localToGlobal(Offset.zero) & box.size;
+}
+
+/// Opens the stories, growing out of the circle that was tapped.
+Future<void> openInstants(BuildContext context, String personId, {Rect from = Rect.zero}) {
+  final size = MediaQuery.sizeOf(context);
+  final centre = from == Rect.zero ? size.center(Offset.zero) : from.center;
+  final align = Alignment(centre.dx / size.width * 2 - 1, centre.dy / size.height * 2 - 1);
+  final start = from == Rect.zero ? 0.9 : (from.width / size.width).clamp(0.05, 1.0);
+  return Navigator.of(context).push(
+    PageRouteBuilder(
+      opaque: false,
+      transitionDuration: const Duration(milliseconds: 320),
+      reverseTransitionDuration: const Duration(milliseconds: 260),
+      pageBuilder: (_, _, _) => InstantsScreen(start: personId),
+      transitionsBuilder: (_, a, _, child) {
+        final t = CurvedAnimation(parent: a, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+        return AnimatedBuilder(
+          animation: t,
+          child: child,
+          builder: (_, child) => Opacity(
+            opacity: (t.value * 3).clamp(0.0, 1.0),
+            child: Transform.scale(
+              scale: start + (1 - start) * t.value,
+              alignment: align,
+              child: ClipRRect(borderRadius: BorderRadius.circular(200 * (1 - t.value)), child: child),
+            ),
+          ),
+        );
+      },
     ),
-  ),
-);
+  );
+}
 
 /// Full-screen photos. The screen cannot be captured while this is open.
 class InstantsScreen extends StatefulWidget {
@@ -120,6 +161,7 @@ class _InstantsScreenState extends State<InstantsScreen> with SingleTickerProvid
     });
   late List<List<Instant>> _groups;
   int _g = 0, _i = 0;
+  double _dy = 0;
 
   @override
   void initState() {
@@ -214,100 +256,153 @@ class _InstantsScreenState extends State<InstantsScreen> with SingleTickerProvid
     final mine = it.personId == s.meId;
     final gone = it.at.add(AppState.instantLife).difference(s.now);
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: Colors.black.withValues(alpha: (1 - _dy / 400).clamp(0.0, 1.0)),
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: (d) => _step(d.localPosition.dx < MediaQuery.sizeOf(context).width / 3 ? -1 : 1),
         onLongPressStart: (_) => _clock.stop(),
         onLongPressEnd: (_) => _clock.forward(),
+        onVerticalDragStart: (_) => _clock.stop(),
+        onVerticalDragUpdate: (d) => setState(() => _dy = (_dy + d.delta.dy).clamp(0, 600)),
         onVerticalDragEnd: (d) {
-          if ((d.primaryVelocity ?? 0) > 300) Navigator.maybePop(context);
+          if (_dy > 120 || (d.primaryVelocity ?? 0) > 700) {
+            Navigator.maybePop(context);
+          } else {
+            setState(() => _dy = 0);
+            _clock.forward();
+          }
         },
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            _Photo(it, key: ValueKey(it.id)),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xAA000000), Color(0x00000000), Color(0x00000000), Color(0xCC000000)],
-                  stops: [0, 0.22, 0.65, 1],
-                ),
-              ),
-            ),
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-                child: Column(
+        child: Transform.translate(
+          offset: Offset(0, _dy),
+          child: Transform.scale(
+            scale: 1 - _dy / 1600,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(_dy == 0 ? 0 : 24),
+              child: ColoredBox(
+                color: Colors.black,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    Row(
-                      children: [
-                        for (var k = 0; k < _groups[_g].length; k++)
-                          Expanded(
-                            child: Container(
-                              height: 3,
-                              margin: const EdgeInsets.symmetric(horizontal: 2),
-                              decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
-                              alignment: Alignment.centerLeft,
-                              child: k < _i
-                                  ? Container(color: Colors.white)
-                                  : k > _i
-                                  ? null
-                                  : AnimatedBuilder(
-                                      animation: _clock,
-                                      builder: (_, _) => FractionallySizedBox(
-                                        widthFactor: _clock.value,
-                                        child: Container(color: Colors.white),
+                    _Photo(it, key: ValueKey(it.id)),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xAA000000), Color(0x00000000), Color(0x00000000), Color(0xCC000000)],
+                          stops: [0, 0.22, 0.65, 1],
+                        ),
+                      ),
+                    ),
+                    SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                for (var k = 0; k < _groups[_g].length; k++)
+                                  Expanded(
+                                    child: Container(
+                                      height: 3,
+                                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                                      decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
+                                      alignment: Alignment.centerLeft,
+                                      child: k < _i
+                                          ? Container(color: Colors.white)
+                                          : k > _i
+                                          ? null
+                                          : AnimatedBuilder(
+                                              animation: _clock,
+                                              builder: (_, _) => FractionallySizedBox(
+                                                widthFactor: _clock.value,
+                                                child: Container(color: Colors.white),
+                                              ),
+                                            ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Ringed(who, gradient: limeGradient, size: 36),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(mine ? 'You' : who.name, style: T.title(Colors.white)),
+                                      Text('${agoText(it.at, s.now)}, gone in ${_left(gone)}', style: T.body(Colors.white70, size: 12.5)),
+                                    ],
+                                  ),
+                                ),
+                                if (mine)
+                                  IconButton(
+                                    tooltip: 'Delete this photo',
+                                    onPressed: () {
+                                      _clock.stop();
+                                      s.removeInstant(it);
+                                      Navigator.maybePop(context);
+                                    },
+                                    icon: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+                                  ),
+                                IconButton(
+                                  tooltip: 'Close',
+                                  onPressed: () => Navigator.maybePop(context),
+                                  icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Expanded(child: Text(it.caption, style: T.h2(Colors.white, size: 20))),
+                                if (mine)
+                                  Semantics(
+                                    label: '${it.seenBy.where((id) => id != s.meId).length} views, ${it.likedBy.length} likes',
+                                    excludeSemantics: true,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(10),
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.visibility_outlined, color: Colors.white70, size: 20),
+                                          const SizedBox(width: 4),
+                                          Text('${it.seenBy.where((id) => id != s.meId).length}', style: T.title(Colors.white70, size: 14)),
+                                          if (it.likedBy.isNotEmpty) ...[
+                                            const SizedBox(width: 12),
+                                            const Icon(Icons.favorite_rounded, color: Color(0xFFFF5A6E), size: 18),
+                                            const SizedBox(width: 4),
+                                            Text('${it.likedBy.length}', style: T.title(Colors.white70, size: 14)),
+                                          ],
+                                        ],
                                       ),
                                     ),
+                                  )
+                                else
+                                  IconButton(
+                                    tooltip: it.likedBy.contains(s.meId) ? 'Unlike' : 'Like',
+                                    onPressed: () => s.likeInstant(it),
+                                    icon: AnimatedSwitcher(
+                                      duration: const Duration(milliseconds: 200),
+                                      transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                                      child: it.likedBy.contains(s.meId)
+                                          ? const Icon(Icons.favorite_rounded, key: ValueKey(1), color: Color(0xFFFF5A6E), size: 30)
+                                          : const Icon(Icons.favorite_border_rounded, key: ValueKey(0), color: Colors.white, size: 30),
+                                    ),
+                                  ),
+                              ],
                             ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Ringed(who, gradient: limeGradient, size: 36),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(mine ? 'You' : who.name, style: T.title(Colors.white)),
-                              Text('${agoText(it.at, s.now)}, gone in ${_left(gone)}', style: T.body(Colors.white70, size: 12.5)),
-                            ],
-                          ),
+                          ],
                         ),
-                        if (mine)
-                          IconButton(
-                            tooltip: 'Delete this photo',
-                            onPressed: () {
-                              _clock.stop();
-                              s.removeInstant(it);
-                              Navigator.maybePop(context);
-                            },
-                            icon: const Icon(Icons.delete_outline_rounded, color: Colors.white),
-                          ),
-                        IconButton(
-                          tooltip: 'Close',
-                          onPressed: () => Navigator.maybePop(context),
-                          icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-                    if (it.caption.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: Text(it.caption, textAlign: TextAlign.center, style: T.h2(Colors.white, size: 22)),
                       ),
+                    ),
                   ],
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -323,11 +418,7 @@ class _Photo extends StatelessWidget {
     if (f != null && f.existsSync()) {
       return Image.file(f, fit: BoxFit.contain, errorBuilder: (_, _, _) => const _Missing());
     }
-    return Art(
-      it.art,
-      radius: 0,
-      height: double.infinity,
-    );
+    return Art(it.art, radius: 0, height: double.infinity);
   }
 }
 
@@ -419,4 +510,53 @@ Future<void> postInstantFlow(BuildContext context, {bool replace = false}) async
     File(path).deleteSync();
   }
   if (replace && context.mounted) Navigator.pop(context);
+}
+
+/// Collapsed stories: up to three small overlapping faces, like Telegram.
+class StoryStack extends StatelessWidget {
+  final VoidCallback onTap;
+  const StoryStack({super.key, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final groups = s.instantGroups.where((g) => g.first.personId != s.meId).toList();
+    if (groups.isEmpty) return const SizedBox.shrink();
+    final fresh = groups.any((g) => g.any((i) => !i.seenBy.contains(s.meId)));
+    final faces = groups.take(3).toList();
+    const d = 30.0, step = 18.0;
+    return Semantics(
+      button: true,
+      label: 'Stories from ${groups.length} ${groups.length == 1 ? 'person' : 'people'}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: SizedBox(
+          width: d + step * (faces.length - 1),
+          height: d,
+          child: Stack(
+            children: [
+              for (var k = faces.length - 1; k >= 0; k--)
+                Positioned(
+                  left: step * k,
+                  child: Container(
+                    padding: const EdgeInsets.all(1.5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: fresh ? const SweepGradient(colors: [lime, ember, lime]) : null,
+                      color: fresh ? null : c.line,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.all(1.5),
+                      decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
+                      child: ClipOval(child: Avatar(s.person(faces[k].first.personId), size: d - 6)),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
