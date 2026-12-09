@@ -190,9 +190,10 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('^Yearly')), findsNothing, reason: 'plans stay hidden until asked');
     await tap(t, find.text('Change plan'));
     await tap(t, find.bySemanticsLabel(RegExp('^Yearly')));
+    expect(s.me.plan, 'Monthly', reason: 'picking a plan does not switch until confirmed');
+    await tap(t, find.textContaining('Switch to Yearly'));
     expect(s.me.plan, 'Yearly');
     await shot(t, 'plans');
-    Navigator.of(t.element(find.text('Starts from your next payment'))).pop();
     await t.pump(const Duration(seconds: 1));
     await t.fling(find.byType(ListView).first, const Offset(0, 3000), 4000);
     await t.pump(const Duration(seconds: 1));
@@ -209,7 +210,7 @@ void main() {
     expect(find.text('Your gym sees'), findsOneWidget);
     await tap(t, find.byType(BackButton));
     await tap(t, find.byType(BackButton));
-    await tap(t, find.bySemanticsLabel(RegExp('^Badges')));
+    await tap(t, find.text('See all'));
     await shot(t, 'badges');
     await t.pump(const Duration(seconds: 1));
   });

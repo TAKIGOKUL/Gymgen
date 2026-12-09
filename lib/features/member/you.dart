@@ -44,6 +44,7 @@ class YouTab extends StatelessWidget {
     final s = context.watch<AppState>();
     final me = s.me, st = s.streak(me);
     final nextGoal = goalFor(addDays(weekOf(s.now), 7), me.goals);
+    final visits = {for (final v in me.visits) dayOf(v)}.length;
     return TabPage(
       title: '',
       script: me.name,
@@ -55,35 +56,52 @@ class YouTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 14),
-              Panel(
-                child: Column(children: [
-                  VisitCalendar(me),
-                  const SizedBox(height: 6),
-                  Align(alignment: Alignment.centerRight, child: _GoalButton(goal: st.goal, next: nextGoal, paused: st.paused)),
-                ]),
-              ),
-              const SizedBox(height: 14),
+              const SizedBox(height: S.card),
+              _StreakHero(st: st, next: nextGoal),
+              const SizedBox(height: S.gutter),
               Row(
                 children: [
-                  Expanded(child: _Stat(Icons.local_fire_department_rounded, ember, '${st.weeks}', 'streak')),
-                  const SizedBox(width: 8),
-                  Expanded(child: _Stat(Icons.bolt_rounded, const Color(0xFF2E961A), '${{for (final v in me.visits) dayOf(v)}.length}', 'visits')),
-                  const SizedBox(width: 8),
-                  Expanded(child: _Stat(Icons.workspace_premium_rounded, const Color(0xFF3F7EC9), '${st.perfectWeeks}', 'perfect')),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: s.inLeague
-                        ? _Stat(Icons.emoji_events_rounded, const Color(0xFFE0A100), '${s.score(me)}%', 'league')
-                        : _Stat(Icons.emoji_events_outlined, const Color(0xFFE0A100), 'Join', 'league', onTap: () => s.setLeague(true)),
-                  ),
+                  Expanded(child: _Stat('$visits', 'visits')),
+                  const SizedBox(width: S.gutter),
+                  Expanded(child: _Stat('${st.perfectWeeks}', 'perfect weeks')),
+                  const SizedBox(width: S.gutter),
+                  Expanded(child: _Stat('${st.best}', 'best streak')),
                 ],
               ),
-              const SizedBox(height: 16),
-              BadgeShelf(badgesOf(s, me)),
-              if (!me.isTrainer) ...[const SizedBox(height: 16), const MembershipCard()],
-              if (s.inLeague) ...[const Head('Gym league'), const LeagueCard()],
-              const SizedBox(height: 30),
+              Head('Activity', action: 'Calendar', onAction: () => push(context, CalendarPage(me))),
+              Panel(onTap: () => push(context, CalendarPage(me)), child: Heatmap(me)),
+              Head('Badges', action: 'See all', onAction: () => BadgeShelf.showAll(context, badgesOf(s, me))),
+            ],
+          ),
+        ),
+        BadgeShelf(badgesOf(s, me)),
+        Padding(
+          padding: pad,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!me.isTrainer) ...[const Head('Membership'), const MembershipCard()],
+              const Head('Gym league'),
+              if (s.inLeague)
+                const LeagueCard()
+              else
+                Panel(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: Line(
+                    lead: IconTile(Icons.emoji_events_outlined),
+                    title: 'Ranked on your own goal',
+                    trail: AppButton(
+                      'Join',
+                      small: true,
+                      kind: Btn.outline,
+                      onTap: () {
+                        s.setLeague(true);
+                        s.say('You joined the gym league');
+                      },
+                    ),
+                  ),
+                ),
+              const SizedBox(height: S.section),
             ],
           ),
         ),
@@ -92,8 +110,182 @@ class YouTab extends StatelessWidget {
   }
 }
 
-List<Achievement> badgesOf(AppState s, Person p) =>
-    achievementsFor(visits: p.visits, st: s.streak(p), bounces: s.bounces(p), friends: s.friendships.where((f) => f.split('|').contains(p.id)).length);
+/// Streak, this week's progress against the goal, and the goal itself.
+class _StreakHero extends StatelessWidget {
+  final StreakState st;
+  final int next;
+  const _StreakHero({required this.st, required this.next});
+  @override
+  Widget build(BuildContext context) => Hero2(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const Icon(Icons.local_fire_department_rounded, color: ember, size: 36),
+            const SizedBox(width: 6),
+            Text('${st.weeks}', style: T.number(cream, size: 56)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(st.weeks == 1 ? 'week streak' : 'week streak', style: T.title(cream, size: 16)),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Semantics(
+                label: '${st.freezes} streak freezes',
+                excludeSemantics: true,
+                child: Row(
+                  children: [
+                    const Icon(Icons.ac_unit_rounded, size: 18, color: Color(0xFF9CCBE0)),
+                    const SizedBox(width: 4),
+                    Text('${st.freezes}', style: T.title(cream)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: S.gutter),
+        Row(
+          children: [
+            Text('This week', style: T.body(cream.withValues(alpha: 0.8), size: 13)),
+            const SizedBox(width: S.gutter),
+            Expanded(
+              child: Wrap(
+                runSpacing: 6,
+                children: [
+                  for (var i = 0; i < st.goal; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: AnimatedContainer(
+                        duration: M.base,
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: i < st.done ? limeGradient : null,
+                          border: i < st.done ? null : Border.all(color: cream.withValues(alpha: 0.5), width: 1.5),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Text('${st.done.clamp(0, st.goal)} of ${st.goal}', style: T.title(cream, size: 13)),
+          ],
+        ),
+        const SizedBox(height: S.card),
+        _GoalButton(goal: st.goal, next: next, paused: st.paused),
+      ],
+    ),
+  );
+}
+
+/// Twelve weeks of visits, one column a week.
+class Heatmap extends StatelessWidget {
+  final Person p;
+  const Heatmap(this.p, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final st = s.streak(p);
+    final days = {for (final v in p.visits) dayOf(v)};
+    final first = addDays(weekOf(s.now), -7 * 11);
+    final today = dayOf(s.now);
+    return Semantics(
+      label: '${days.where((d) => !d.isBefore(first)).length} visits in the last 12 weeks',
+      excludeSemantics: true,
+      child: LayoutBuilder(
+        builder: (_, box) {
+          const gap = 4.0;
+          final cell = ((box.maxWidth - gap * 11) / 12).clamp(8.0, 22.0);
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var w = 0; w < 12; w++)
+                Column(
+                  children: [
+                    for (var d = 0; d < 7; d++)
+                      () {
+                        final day = addDays(first, w * 7 + d);
+                        final future = day.isAfter(today);
+                        final visit = days.contains(day);
+                        final inStreak = st.streakWeeks.contains(weekOf(day));
+                        return Container(
+                          width: cell,
+                          height: cell,
+                          margin: const EdgeInsets.only(bottom: gap),
+                          decoration: BoxDecoration(
+                            color: future
+                                ? Colors.transparent
+                                : visit
+                                ? c.good
+                                : inStreak
+                                ? c.goodBg
+                                : c.surface,
+                            borderRadius: BorderRadius.circular(R.xs),
+                            border: day == today ? Border.all(color: c.ink, width: 1.5) : null,
+                          ),
+                        );
+                      }(),
+                  ],
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The full month view, a tap away.
+class CalendarPage extends StatelessWidget {
+  final Person p;
+  const CalendarPage(this.p, {super.key});
+  @override
+  Widget build(BuildContext context) => SubPage(
+    title: 'Calendar',
+    children: [
+      const SizedBox(height: 8),
+      Panel(child: VisitCalendar(p)),
+    ],
+  );
+}
+
+/// One plain number tile.
+class _Stat extends StatelessWidget {
+  final String value, label;
+  const _Stat(this.value, this.label);
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      label: '$value $label',
+      excludeSemantics: true,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 72),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(R.l), boxShadow: Theme.of(context).brightness == Brightness.light ? softShadow : null),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(value, style: T.number(c.ink, size: 22)),
+            const SizedBox(height: 2),
+            Text(label, style: T.body(c.muted, size: 12)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+List<Achievement> badgesOf(AppState s, Person p) => achievementsFor(visits: p.visits, st: s.streak(p), bounces: s.bounces(p), friends: s.friendships.where((f) => f.split('|').contains(p.id)).length);
 
 /// Earned badges as tiny icons, for next to a name.
 class MiniBadges extends StatelessWidget {
@@ -106,48 +298,15 @@ class MiniBadges extends StatelessWidget {
     return Semantics(
       label: '${won.length} badges',
       excludeSemantics: true,
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        for (final a in won.take(4)) Padding(padding: const EdgeInsets.only(left: 3), child: Icon(Medal.icons[a.id], size: 14, color: Medal.tone(a.tier))),
-      ]),
-    );
-  }
-}
-
-/// Duolingo-style number tile.
-class _Stat extends StatelessWidget {
-  final IconData icon;
-  final Color tone;
-  final String value, label;
-  final VoidCallback? onTap;
-  const _Stat(this.icon, this.tone, this.value, this.label, {this.onTap});
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Semantics(
-      label: '$value $label',
-      button: onTap != null,
-      excludeSemantics: true,
-      child: Material(
-        color: Color.alphaBlend(tone.withValues(alpha: 0.09), c.card),
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-            child: Column(
-              children: [
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(icon, color: tone, size: 16),
-                  const SizedBox(width: 3),
-                  Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: T.number(c.ink, size: 18)))),
-                ]),
-                const SizedBox(height: 2),
-                Fixed(child: Text(label, maxLines: 1, style: T.body(c.muted, size: 11.5))),
-              ],
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final a in won.take(4))
+            Padding(
+              padding: const EdgeInsets.only(left: 3),
+              child: Icon(Medal.icons[a.id], size: 14, color: Medal.tone(a.tier)),
             ),
-          ),
-        ),
+        ],
       ),
     );
   }
@@ -241,11 +400,7 @@ class MembershipCard extends StatelessWidget {
         : due <= 5
         ? (c.warm, due == 0 ? 'Due today' : 'Due in $due ${due == 1 ? 'day' : 'days'}')
         : (c.muted, 'Paid until ${dateText(me.due)}');
-    Widget link(String text, Color col, VoidCallback onTap) => InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: onTap,
-      child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(text, style: T.title(col, size: 13.5))),
-    );
+
     return Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,12 +408,12 @@ class MembershipCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: tone.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: tone.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(R.m)),
                 child: Icon(Icons.card_membership_rounded, color: tone == c.muted ? c.good : tone, size: 22),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -273,28 +428,46 @@ class MembershipCard extends StatelessWidget {
               AppButton('Pay', small: true, kind: due <= 5 ? Btn.primary : Btn.outline, onTap: () => paySheet(context)),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.only(left: 58, top: 6),
-            child: Wrap(spacing: 20, children: [
-              link('Change plan', c.good, () => _plans(context)),
-              link('Receipts', c.muted, () => _receipts(context)),
-            ]),
-          ),
+          const SizedBox(height: S.gutter),
+          Divider(height: 1, color: c.line),
+          Line(lead: const IconTile(Icons.swap_horiz_rounded), title: 'Change plan', onTap: () => _plans(context)),
+          Line(lead: const IconTile(Icons.receipt_long_outlined), title: 'Receipts', last: true, onTap: () => _receipts(context)),
         ],
       ),
     );
   }
 
-  void _plans(BuildContext context) => sheet(context, 'Change plan', (ctx) => Consumer<AppState>(
-    builder: (ctx, s, _) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        PlanPicker(plans: s.gym.plans, value: s.me.plan, onChanged: (p) => s.setPlan(s.me, p)),
-        const SizedBox(height: 10),
-        Text('Starts from your next payment', style: T.body(ctx.c.muted, size: 13)),
-      ],
-    ),
-  ));
+  void _plans(BuildContext context) {
+    final s = context.read<AppState>();
+    var pick = s.me.plan;
+    sheet(
+      context,
+      'Change plan',
+      (ctx) => StatefulBuilder(
+        builder: (ctx, set) {
+          final same = pick == s.me.plan;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PlanPicker(plans: s.gym.plans, value: pick, current: s.me.plan, onChanged: (p) => set(() => pick = p)),
+              const SizedBox(height: S.card),
+              AppButton(
+                same ? 'Your current plan' : 'Switch to $pick · ₹${money(s.gym.plans[pick]!)}',
+                expand: true,
+                onTap: same
+                    ? null
+                    : () {
+                        s.setPlan(s.me, pick);
+                        Navigator.pop(ctx);
+                        s.say('$pick plan from your next payment');
+                      },
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 
   void _receipts(BuildContext context) {
     final s = context.read<AppState>();
@@ -307,7 +480,12 @@ class MembershipCard extends StatelessWidget {
         children: [
           if (paid.isEmpty) Text('No payments yet', style: T.body(ctx.c.muted)),
           for (final p in paid.take(12))
-            Line(lead: const IconTile(Icons.receipt_outlined), title: '₹${money(p.amount)} · ${p.method}', sub: dateText(p.at), trail: Icon(Icons.check_rounded, color: ctx.c.good)),
+            Line(
+              lead: const IconTile(Icons.receipt_outlined),
+              title: '₹${money(p.amount)} · ${p.method}',
+              sub: dateText(p.at),
+              trail: Icon(Icons.check_rounded, color: ctx.c.good),
+            ),
         ],
       ),
     );
@@ -321,7 +499,13 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    Widget more(String v) => Row(mainAxisSize: MainAxisSize.min, children: [Text(v, style: T.body(c.muted, size: 13.5)), Icon(Icons.chevron_right_rounded, color: c.muted)]);
+    Widget more(String v) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(v, style: T.body(c.muted, size: 13.5)),
+        Icon(Icons.chevron_right_rounded, color: c.muted),
+      ],
+    );
     return SubPage(
       title: 'Settings',
       children: [
@@ -342,10 +526,13 @@ class _AccountPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    return SubPage(title: 'Account', children: [
-      Line(lead: const IconTile(Icons.phone_iphone_rounded), title: s.me.phone.isEmpty ? 'No phone number' : '+91 ${s.me.phone}', sub: 'Sign-in number'),
-      Line(lead: const IconTile(Icons.storefront_outlined), title: s.gym.name, sub: 'Gym', last: true),
-    ]);
+    return SubPage(
+      title: 'Account',
+      children: [
+        Line(lead: const IconTile(Icons.phone_iphone_rounded), title: s.me.phone.isEmpty ? 'No phone number' : '+91 ${s.me.phone}', sub: 'Sign-in number'),
+        Line(lead: const IconTile(Icons.storefront_outlined), title: s.gym.name, sub: 'Gym', last: true),
+      ],
+    );
   }
 }
 
@@ -354,23 +541,29 @@ class _NotifyPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    return SubPage(title: 'Notifications', children: [
-      _Switch('Workout reminder', 'Around ${s.usualTime}', s.streakAlerts, (v) => s.setAlerts(streak: v)),
-      _Switch('Friends', 'Plans and requests', s.buddyAlerts, (v) => s.setAlerts(buddy: v)),
-      _Switch('Gym', 'Closures and changes', s.gymAlerts, (v) => s.setAlerts(gym: v)),
-    ]);
+    return SubPage(
+      title: 'Notifications',
+      children: [
+        _Switch('Workout reminder', 'Around ${s.usualTime}', s.streakAlerts, (v) => s.setAlerts(streak: v)),
+        _Switch('Friends', 'Plans and requests', s.buddyAlerts, (v) => s.setAlerts(buddy: v)),
+        _Switch('Gym', 'Closures and changes', s.gymAlerts, (v) => s.setAlerts(gym: v)),
+      ],
+    );
   }
 }
 
 class _PrivacyPage extends StatelessWidget {
   const _PrivacyPage();
   @override
-  Widget build(BuildContext context) => SubPage(title: 'Privacy', children: [
-    const Line(lead: IconTile(Icons.storefront_outlined), title: 'Your gym sees', sub: 'Visits, fees, goal'),
-    const Line(lead: IconTile(Icons.group_outlined), title: 'Friends see', sub: 'Plans, check-ins, badges'),
-    const Line(lead: IconTile(Icons.photo_camera_outlined), title: 'Instants', sub: 'Your gym only, 48 hours'),
-    const Line(lead: IconTile(Icons.forum_outlined), title: 'Crew chats', sub: 'Members only', last: true),
-  ]);
+  Widget build(BuildContext context) => SubPage(
+    title: 'Privacy',
+    children: [
+      const Line(lead: IconTile(Icons.storefront_outlined), title: 'Your gym sees', sub: 'Visits, fees, goal'),
+      const Line(lead: IconTile(Icons.group_outlined), title: 'Friends see', sub: 'Plans, check-ins, badges'),
+      const Line(lead: IconTile(Icons.photo_camera_outlined), title: 'Instants', sub: 'Your gym only, 48 hours'),
+      const Line(lead: IconTile(Icons.forum_outlined), title: 'Crew chats', sub: 'Members only', last: true),
+    ],
+  );
 }
 
 /// Sun, moon and auto as one small switch.
@@ -384,25 +577,28 @@ class ThemePicker extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(18)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        for (final (m, icon, label) in modes)
-          Semantics(
-            button: true,
-            selected: s.themeMode == m,
-            label: label,
-            excludeSemantics: true,
-            child: GestureDetector(
-              onTap: () => s.setTheme(m),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                width: 36,
-                height: 30,
-                decoration: BoxDecoration(color: s.themeMode == m ? c.card : null, borderRadius: BorderRadius.circular(15)),
-                child: Icon(icon, size: 17, color: s.themeMode == m ? c.ink : c.muted),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (m, icon, label) in modes)
+            Semantics(
+              button: true,
+              selected: s.themeMode == m,
+              label: label,
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: () => s.setTheme(m),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  width: 36,
+                  height: 30,
+                  decoration: BoxDecoration(color: s.themeMode == m ? c.card : null, borderRadius: BorderRadius.circular(15)),
+                  child: Icon(icon, size: 17, color: s.themeMode == m ? c.ink : c.muted),
+                ),
               ),
             ),
-          ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -459,37 +655,44 @@ class SessionButtons extends StatelessWidget {
   }
 }
 
-/// Earned badges in one quiet row. Tap for all of them.
+/// Badges in a row you can swipe, earned ones first.
 class BadgeShelf extends StatelessWidget {
   final List<Achievement> all;
   const BadgeShelf(this.all, {super.key});
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final won = all.where((a) => a.earned).toList();
-    return Semantics(
-      button: true,
-      label: 'Badges, ${won.length} of ${all.length}',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _all(context),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
-            children: [
-              Text('Badges', style: T.title(c.ink, size: 15)),
-              const SizedBox(width: 12),
-              Expanded(child: Wrap(spacing: 6, runSpacing: 6, children: [for (final a in won) Medal(a, size: 30)])),
-              Text('${won.length}/${all.length}', style: T.body(c.muted, size: 13)),
-              Icon(Icons.chevron_right_rounded, color: c.muted, size: 20),
-            ],
-          ),
-        ),
+    final sorted = [...all.where((a) => a.earned), ...all.where((a) => !a.earned)];
+    return SizedBox(
+      height: 96,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: S.edge),
+        children: [
+          for (final a in sorted)
+            Padding(
+              padding: const EdgeInsets.only(right: S.gutter),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(R.l),
+                onTap: () => showAll(context, all),
+                child: SizedBox(
+                  width: 64,
+                  child: Column(
+                    children: [
+                      Medal(a, size: 56),
+                      const SizedBox(height: 6),
+                      Text(a.title, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: T.body(a.earned ? c.ink : c.muted, size: 12)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 
-  void _all(BuildContext context) => sheet(context, 'Badges', (ctx) {
+  static void showAll(BuildContext context, List<Achievement> all) => sheet(context, 'Badges', (ctx) {
     final c = ctx.c;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -499,26 +702,29 @@ class BadgeShelf extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
               children: [
-                Medal(a, size: 40),
+                Medal(a, size: 44),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(a.tier > 1 ? '${a.title} ×${a.tier}' : a.title, style: T.title(a.earned ? c.ink : c.muted, size: 15)),
+                      Row(
+                        children: [
+                          Expanded(child: Text(a.tier > 1 ? '${a.title} ×${a.tier}' : a.title, style: T.title(a.earned ? c.ink : c.muted, size: 15))),
+                          Text(a.next == null ? 'Max' : '${a.value}/${a.next}', style: T.body(c.muted, size: 12)),
+                        ],
+                      ),
                       Text(a.what, style: T.body(c.muted, size: 12.5)),
                       if (a.next != null) ...[
                         const SizedBox(height: 6),
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(3),
-                          child: LinearProgressIndicator(value: a.value / a.next!, minHeight: 4, color: Medal.tone(a.tier + 1), backgroundColor: c.surface),
+                          borderRadius: BorderRadius.circular(R.xs),
+                          child: LinearProgressIndicator(value: a.value / a.next!, minHeight: 4, color: c.good, backgroundColor: c.surface),
                         ),
                       ],
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                Text(a.next == null ? 'Max' : '${a.value}/${a.next}', style: T.body(c.muted, size: 12.5)),
               ],
             ),
           ),
@@ -541,7 +747,7 @@ class Medal extends StatelessWidget {
     'early': Icons.wb_twilight_rounded,
     'friends': Icons.diversity_3_rounded,
   };
-  static const _tones = [Color(0xFFB8662B), Color(0xFF7D8A94), Color(0xFFD39400), Color(0xFF2E961A)];
+  static const _tones = [Color(0xFF9A5420), Color(0xFF6E7B85), Color(0xFF9A6A00), Color(0xFF2E7D1A)];
   static Color tone(int tier) => _tones[(tier.clamp(1, 4)) - 1];
 
   @override
@@ -557,22 +763,32 @@ class Medal extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(color: t == 0 ? c.surface : col.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(size * 0.32)),
-              child: Icon(t == 0 ? Icons.lock_outline_rounded : icons[a.id], size: size * 0.56, color: col),
+            Opacity(
+              opacity: t == 0 ? 0.45 : 1,
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(color: t == 0 ? c.surface : col.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(size * 0.32)),
+                child: Icon(icons[a.id], size: size * 0.54, color: col),
+              ),
             ),
             if (t > 1)
               Positioned(
                 right: -3,
                 bottom: -3,
                 child: Container(
-                  width: 14,
-                  height: 14,
+                  width: size * 0.36,
+                  height: size * 0.36,
+                  constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: col, shape: BoxShape.circle, border: Border.all(color: c.bg, width: 1.5)),
-                  child: Fixed(child: Text('$t', style: T.label(Colors.white, size: 8.5))),
+                  decoration: BoxDecoration(
+                    color: col,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: c.bg, width: 1.5),
+                  ),
+                  child: Fixed(
+                    child: Text('$t', style: T.label(Colors.white, size: size > 40 ? 11 : 8.5)),
+                  ),
                 ),
               ),
           ],

@@ -246,8 +246,9 @@ class GoalPicker extends StatelessWidget {
 class PlanPicker extends StatelessWidget {
   final Map<String, int> plans;
   final String value;
+  final String? current;
   final ValueChanged<String> onChanged;
-  const PlanPicker({super.key, required this.plans, required this.value, required this.onChanged});
+  const PlanPicker({super.key, required this.plans, required this.value, required this.onChanged, this.current});
 
   static int months(String plan) => switch (plan) {
     'Quarterly' => 3,
@@ -299,6 +300,7 @@ class PlanPicker extends StatelessWidget {
                               ),
                             ],
                           ),
+                          if (e.key == current) Fixed(child: Text('Current', style: T.label(c.muted, size: 10.5))),
                           const SizedBox(height: 4),
                           FittedBox(
                             fit: BoxFit.scaleDown,

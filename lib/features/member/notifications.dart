@@ -29,11 +29,9 @@ class _NewsPageState extends State<NewsPage> {
       title: 'Notifications',
       children: [
         const SizedBox(height: 4),
-        if (inbox.isNotEmpty) Row(
+        if (inbox.any((n) => !n.readBy.contains(s.meId))) Row(
           children: [
-            Icon(Icons.swipe_right_alt_rounded, size: 18, color: c.muted),
-            const SizedBox(width: 6),
-            Expanded(child: Text('Swipe right to mark read, left to archive', style: T.body(c.muted, size: 13))),
+            const Spacer(),
             if (inbox.any((n) => !n.readBy.contains(s.meId)))
               TextButton(
                 onPressed: s.readNews,
@@ -46,7 +44,12 @@ class _NewsPageState extends State<NewsPage> {
             padding: const EdgeInsets.only(top: 12),
             child: Panel(
               child: Row(children: [
-                Icon(Icons.event_rounded, color: s.dueIn(s.me) < 0 ? c.bad : c.warm),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: s.dueIn(s.me) < 0 ? c.badBg : c.warmBg, borderRadius: BorderRadius.circular(R.m)),
+                  child: Icon(Icons.event_rounded, size: 20, color: s.dueIn(s.me) < 0 ? c.bad : c.warm),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -54,7 +57,7 @@ class _NewsPageState extends State<NewsPage> {
                     Text('₹${money(s.me.fee)}, ${s.me.plan.toLowerCase()}', style: T.body(c.muted, size: 13)),
                   ]),
                 ),
-                TextButton(onPressed: () => paySheet(context), child: Text('Pay', style: T.title(c.good))),
+                AppButton('Pay', small: true, onTap: () => paySheet(context)),
               ]),
             ),
           ),
@@ -64,7 +67,7 @@ class _NewsPageState extends State<NewsPage> {
             child: Panel(
               child: Row(
                 children: [
-                  Avatar(p, size: 44),
+                  Avatar(p, size: 40),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -149,7 +152,7 @@ class _Swipe extends StatelessWidget {
       child: Dismissible(
         key: ValueKey('n${n.id}'),
         background: back(accentFill, read ? Icons.mark_email_unread_outlined : Icons.done_all_rounded, read ? 'Unread' : 'Read', Alignment.centerLeft),
-        secondaryBackground: back(const Color(0xFF6B6F68), Icons.archive_outlined, 'Archive', Alignment.centerRight),
+        secondaryBackground: back(context.c.muted, Icons.archive_outlined, 'Archive', Alignment.centerRight),
         confirmDismiss: (dir) async {
           if (dir == DismissDirection.startToEnd) {
             s.markRead(n, !read);
@@ -159,7 +162,7 @@ class _Swipe extends StatelessWidget {
         },
         onDismissed: (_) {
           s.archive(n);
-          s.say('Archived');
+          s.say('Archived', action: 'Undo', onAction: () => s.archive(n, false));
         },
         child: _Card(n, unread: !read),
       ),
@@ -183,7 +186,7 @@ class _Card extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: unread ? c.goodBg : c.surface, borderRadius: BorderRadius.circular(13)),
+            decoration: BoxDecoration(color: unread ? c.goodBg : c.surface, borderRadius: BorderRadius.circular(R.m)),
             child: Icon(n.pinned ? Icons.push_pin_rounded : Icons.campaign_outlined, size: 20, color: unread ? c.good : c.muted),
           ),
           const SizedBox(width: 12),
@@ -194,20 +197,20 @@ class _Card extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(n.title, style: T.title(c.ink, size: unread ? 16.5 : 15.5)),
+                      child: Text(n.title, style: T.title(c.ink, size: 16).copyWith(fontWeight: unread ? FontWeight.w800 : FontWeight.w600)),
                     ),
                     if (unread)
                       Container(
-                        width: 9,
-                        height: 9,
-                        decoration: const BoxDecoration(color: Color(0xFFE5321B), shape: BoxShape.circle),
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(color: c.good, shape: BoxShape.circle),
                       ),
                   ],
                 ),
                 const SizedBox(height: 3),
                 Text(n.body, style: T.body(unread ? c.ink : c.muted)),
                 const SizedBox(height: 6),
-                Text('${s.gym.name}, ${agoText(n.at, s.now)}', style: T.body(c.muted, size: 12.5)),
+                Text('${s.gym.name} · ${agoText(n.at, s.now)}', style: T.body(c.muted, size: 12)),
               ],
             ),
           ),
