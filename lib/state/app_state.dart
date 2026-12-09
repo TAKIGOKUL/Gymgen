@@ -233,6 +233,12 @@ class AppState extends ChangeNotifier {
     return false;
   }
 
+  /// The last time this person said they would come, kept on the phone.
+  String lastTime = '';
+
+  /// The time to offer first: the one picked last, else the usual hour.
+  String get myTime => lastTime.isNotEmpty ? lastTime : usualTime;
+
   String get usualTime {
     final h = usualHour(me.visits) ?? 18;
     return '${h % 12 == 0 ? 12 : h % 12}:00 ${h < 12 ? 'AM' : 'PM'}';
@@ -301,6 +307,7 @@ class AppState extends ChangeNotifier {
   void setIntent(DateTime day, Going i, [String time = '']) {
     if (_blocked()) return;
     me.intents[dayOf(day)] = (i, clean(time, 8));
+    if (i == Going.coming && time.isNotEmpty) lastTime = clean(time, 8);
     if (dayOf(day) == dayOf(today)) _holdShare();
     _commit();
   }
@@ -699,6 +706,7 @@ class AppState extends ChangeNotifier {
     inLeague = false;
     orders = [];
     cart = {};
+    lastTime = '';
     savedWorkouts = {};
     nudges = {};
     for (final i in instants) {
@@ -761,6 +769,7 @@ class AppState extends ChangeNotifier {
         'orders': [for (final x in orders) x.toJson()],
         'cart': cart,
         'wish': wish.toList(),
+        'lastTime': lastTime,
         'saved': savedWorkouts.toList(),
         'nudges': nudges.toList(),
         'instants': [for (final x in instants) x.toJson()],
@@ -791,6 +800,7 @@ class AppState extends ChangeNotifier {
       orders = list('orders', Order.fromJson);
       cart = Map<String, int>.from(j['cart']);
       wish = Set<String>.from(j['wish'] ?? const []);
+      lastTime = j['lastTime'] is String ? j['lastTime'] as String : '';
       savedWorkouts = Set<String>.from(j['saved']);
       nudges = Set<String>.from(j['nudges'] ?? const []);
       if (j['instants'] != null) {

@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+
+import '../../logic/insights.dart';
+
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../logic/streak.dart';
@@ -213,7 +217,13 @@ class PlanLine extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(mainAxisSize: MainAxisSize.min, children: [Text(p.id == s.meId ? 'You' : p.first, style: T.title(c.ink)), MiniBadges(p)]),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(p.id == s.meId ? 'You' : p.first, style: T.title(c.ink)),
+                    MiniBadges(p),
+                  ],
+                ),
                 Text(text, style: T.title(fg, size: 13)),
               ],
             ),
@@ -285,51 +295,136 @@ class MyPlan extends StatelessWidget {
   }
 }
 
-/// Lets you pick when you are coming on [day]. Times already gone are hidden.
+/// Lets you pick when you are coming on [day] on scroll wheels:
+/// hour, minute and AM/PM. No keyboard and no clock face.
 void pickTime(BuildContext context, DateTime day) {
   final s = context.read<AppState>();
-  sheet(context, 'What time?', (ctx) {
-    final times = {s.usualTime, '6:00 AM', '7:00 AM', '5:00 PM', '6:30 PM', '7:30 PM', '8:30 PM'}.where((t) => !s.timePassed(day, t));
-    void set(String t) {
-      s.setIntent(day, Going.coming, t);
-      Navigator.pop(ctx);
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Your crew sees this. Coming at another time still counts.', style: T.body(ctx.c.muted)),
-        const SizedBox(height: 14),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final t in times) Choice(t == s.usualTime ? '$t, your usual' : t, on: s.intentOf(s.me, day).$2 == t, onTap: () => set(t)),
-            Choice(
-              'Other time',
-              on: false,
-              onTap: () async {
-                final t = await showTimePicker(context: ctx, initialTime: day == s.today ? TimeOfDay.fromDateTime(s.now) : const TimeOfDay(hour: 18, minute: 0));
-                if (t != null && ctx.mounted) set(clockText(DateTime(2026, 1, 1, t.hour, t.minute)));
-              },
-            ),
-          ],
-        ),
-        if (s.intentOf(s.me, day).$1 == Going.coming) ...[
-          const SizedBox(height: 16),
-          AppButton(
-            'Clear my plan',
-            kind: Btn.outline,
-            small: true,
-            onTap: () {
+  final now = s.intentOf(s.me, day);
+  sheet(
+    context,
+    'What time?',
+    (ctx) => TimeWheel(
+      initial: now.$1 == Going.coming && now.$2.isNotEmpty ? now.$2 : s.myTime,
+      passed: (t) => s.timePassed(day, t),
+      onSet: (t) {
+        s.setIntent(day, Going.coming, t);
+        Navigator.pop(ctx);
+      },
+      onClear: now.$1 == Going.coming
+          ? () {
               s.setIntent(day, Going.none);
               Navigator.pop(ctx);
-            },
+            }
+          : null,
+    ),
+  );
+}
+
+class TimeWheel extends StatefulWidget {
+  final String initial;
+  final bool Function(String) passed;
+  final ValueChanged<String> onSet;
+  final VoidCallback? onClear;
+  const TimeWheel({super.key, required this.initial, required this.passed, required this.onSet, this.onClear});
+  @override
+  State<TimeWheel> createState() => _TimeWheelState();
+}
+
+class _TimeWheelState extends State<TimeWheel> {
+  static const _item = 48.0;
+  late int _h, _m, _pm; // hour 1-12, minute step 0-11 (5 min each), 0 AM / 1 PM
+  late final FixedExtentScrollController _hc, _mc, _ac;
+
+  @override
+  void initState() {
+    super.initState();
+    final total = minutesOf(widget.initial.isEmpty ? '6:00 PM' : widget.initial);
+    final h24 = total ~/ 60;
+    _h = h24 % 12 == 0 ? 12 : h24 % 12;
+    _m = ((total % 60) / 5).round() % 12;
+    _pm = h24 >= 12 ? 1 : 0;
+    // Looping wheels start far from either end.
+    _hc = FixedExtentScrollController(initialItem: 1200 + _h - 1);
+    _mc = FixedExtentScrollController(initialItem: 1200 + _m);
+    _ac = FixedExtentScrollController(initialItem: _pm);
+  }
+
+  @override
+  void dispose() {
+    _hc.dispose();
+    _mc.dispose();
+    _ac.dispose();
+    super.dispose();
+  }
+
+  String get _text => '$_h:${(_m * 5).toString().padLeft(2, '0')} ${_pm == 1 ? 'PM' : 'AM'}';
+
+  Widget _wheel(FixedExtentScrollController ctl, List<String> items, ValueChanged<int> on, {bool loop = true, required String label, double width = 76}) {
+    final c = context.c;
+    Widget cell(int i) => Center(child: Text(items[i], style: T.number(c.ink, size: 30)));
+    return Semantics(
+      label: label,
+      child: SizedBox(
+        width: width,
+        child: ListWheelScrollView.useDelegate(
+          controller: ctl,
+          itemExtent: _item,
+          diameterRatio: 1.6,
+          perspective: 0.004,
+          overAndUnderCenterOpacity: 0.35,
+          physics: const FixedExtentScrollPhysics(),
+          onSelectedItemChanged: (i) {
+            HapticFeedback.selectionClick();
+            setState(() => on(i % items.length));
+          },
+          childDelegate: loop
+              ? ListWheelChildLoopingListDelegate(children: [for (var i = 0; i < items.length; i++) cell(i)])
+              : ListWheelChildListDelegate(children: [for (var i = 0; i < items.length; i++) cell(i)]),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final gone = widget.passed(_text);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: _item * 5,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                height: _item,
+                decoration: BoxDecoration(color: c.goodBg, borderRadius: BorderRadius.circular(R.l)),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _wheel(_hc, [for (var h = 1; h <= 12; h++) '$h'], (i) => _h = i + 1, label: 'Hour'),
+                  Text(':', style: T.number(c.ink, size: 30)),
+                  _wheel(_mc, [for (var m = 0; m < 60; m += 5) m.toString().padLeft(2, '0')], (i) => _m = i, label: 'Minute'),
+                  const SizedBox(width: 12),
+                  _wheel(_ac, const ['AM', 'PM'], (i) => _pm = i, loop: false, label: 'AM or PM', width: 84),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 20,
+          child: Center(child: gone ? Text('That time has passed today', style: T.body(c.bad, size: 13)) : null),
+        ),
+        const SizedBox(height: 8),
+        AppButton('Coming at $_text', expand: true, onTap: gone ? null : () => widget.onSet(_text)),
+        if (widget.onClear != null) ...[const SizedBox(height: 10), AppButton('Clear my plan', kind: Btn.outline, small: true, onTap: widget.onClear)],
       ],
     );
-  });
+  }
 }
 
 class CrewPage extends StatefulWidget {
@@ -370,24 +465,37 @@ class _CrewPageState extends State<CrewPage> {
   }
 
   /// Who is in the crew and their plan for today, on request.
-  void _members(BuildContext context) => sheet(context, widget.crew.name, (ctx) => Consumer<AppState>(
-    builder: (ctx, s, _) {
-      final percent = s.crewPercent(widget.crew);
-      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text('$percent%', style: T.number(ctx.c.ink, size: 32)),
-          const SizedBox(width: 8),
-          Padding(padding: const EdgeInsets.only(bottom: 5), child: Text('this week', style: T.body(ctx.c.muted, size: 13))),
-        ]),
-        const SizedBox(height: 8),
-        CrewBar(percent),
-        const SizedBox(height: 12),
-        for (final p in widget.crew.members.map(s.person)) PlanLine(p, s.today),
-        const SizedBox(height: 12),
-        MyPlan(day: s.today),
-      ]);
-    },
-  ));
+  void _members(BuildContext context) => sheet(
+    context,
+    widget.crew.name,
+    (ctx) => Consumer<AppState>(
+      builder: (ctx, s, _) {
+        final percent = s.crewPercent(widget.crew);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('$percent%', style: T.number(ctx.c.ink, size: 32)),
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Text('this week', style: T.body(ctx.c.muted, size: 13)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            CrewBar(percent),
+            const SizedBox(height: 12),
+            for (final p in widget.crew.members.map(s.person)) PlanLine(p, s.today),
+            const SizedBox(height: 12),
+            MyPlan(day: s.today),
+          ],
+        );
+      },
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -454,7 +562,11 @@ class _CrewPageState extends State<CrewPage> {
         ],
       ),
       children: [
-        if (crew.chat.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: Center(child: Text('No messages yet', style: T.body(c.muted)))),
+        if (crew.chat.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 40),
+            child: Center(child: Text('No messages yet', style: T.body(c.muted))),
+          ),
         for (final (i, m) in crew.chat.indexed) _Bubble(m, first: i == 0 || crew.chat[i - 1].from != m.from),
       ],
     );
@@ -504,10 +616,7 @@ class _Bubble extends StatelessWidget {
         mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          if (!mine) ...[
-            SizedBox(width: 30, child: first ? Avatar(s.person(m.from), size: 28) : null),
-            const SizedBox(width: 8),
-          ],
+          if (!mine) ...[SizedBox(width: 30, child: first ? Avatar(s.person(m.from), size: 28) : null), const SizedBox(width: 8)],
           Semantics(label: mine ? 'You' : s.person(m.from).first, child: bubble),
         ],
       ),

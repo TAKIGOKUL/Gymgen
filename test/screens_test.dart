@@ -259,6 +259,26 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('coming time is picked on scroll wheels, no keyboard', (t) async {
+    final s = await open(t, role: Role.member);
+    s.setIntent(s.today, Going.coming, '8:30 PM');
+    await t.pump();
+    await tap(t, find.text('8:30 PM'));
+    expect(find.text('What time?'), findsOneWidget);
+    expect(find.byType(ListWheelScrollView), findsNWidgets(3));
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Coming at 8:30 PM'), findsOneWidget);
+    await shot(t, 'time_wheel');
+    await t.drag(find.byType(ListWheelScrollView).first, const Offset(0, -48));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Coming at 9:30 PM'), findsOneWidget);
+    await t.tap(find.text('Coming at 9:30 PM'));
+    await t.pump(const Duration(seconds: 1));
+    expect(s.intentOf(s.me, s.today), (Going.coming, '9:30 PM'));
+    expect(s.lastTime, '9:30 PM');
+    await t.pump(const Duration(seconds: 31));
+  });
+
   testWidgets('workout player saves each set', (t) async {
     final s = await open(t, role: Role.member);
     final before = s.logs.length;

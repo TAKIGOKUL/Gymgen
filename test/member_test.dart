@@ -155,6 +155,16 @@ void main() {
     });
   });
 
+  test('the last coming time is remembered on the phone', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = await SharedPreferences.getInstance();
+    final s = make(p)..enter(Role.member);
+    s.setIntent(s.today, Going.coming, '7:35 PM');
+    final again = make(p)..enter(Role.member);
+    expect(again.lastTime, '7:35 PM');
+    expect(again.myTime, '7:35 PM', reason: 'offered first next time');
+  });
+
   test('badges grow in tiers', () {
     final s = make()..enter(Role.member);
     final a = achievementsFor(visits: s.me.visits, st: s.streak(s.me), bounces: s.bounces(s.me), friends: s.friends.length);

@@ -84,7 +84,7 @@ class RsvpToggle extends StatelessWidget {
     void set(Going g) {
       buzz();
       if (going == g) return s.setIntent(s.today, Going.none);
-      s.setIntent(s.today, g, g == Going.coming && !s.timePassed(s.today, s.usualTime) ? s.usualTime : '');
+      s.setIntent(s.today, g, g == Going.coming && !s.timePassed(s.today, s.myTime) ? s.myTime : '');
     }
 
     Widget slot(Going g, IconData icon, String label, Color on) {
