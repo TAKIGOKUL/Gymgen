@@ -7,6 +7,7 @@ import 'features/auth/auth.dart';
 import 'features/member/splash.dart';
 import 'features/shell.dart';
 import 'models/models.dart';
+import 'services/push.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
 
@@ -16,7 +17,9 @@ const demoBuild = bool.fromEnvironment('DEMO');
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
-  runApp(GymGenApp(AppState(demo: demoBuild, prefs: prefs)));
+  final state = AppState(demo: demoBuild, prefs: prefs);
+  runApp(GymGenApp(state));
+  Push.start(state);
 }
 
 class GymGenApp extends StatelessWidget {

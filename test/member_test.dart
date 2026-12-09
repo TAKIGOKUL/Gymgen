@@ -264,6 +264,24 @@ void main() {
     expect(m.chatWith(m.person('t2')), isNull, reason: 'not their trainer');
   });
 
+  test('phone alerts: announcements and messages pop up once', () {
+    final o = make()..enter(Role.owner);
+    o.broadcast('Holiday', 'Closed on Friday', 'Everyone', false);
+    final m = make();
+    m.people
+      ..clear()
+      ..addAll(o.people);
+    m.news
+      ..clear()
+      ..addAll(o.news);
+    m.enter(Role.member);
+    final due = m.dueAlerts();
+    expect(due.any((a) => a.title == 'Holiday' && a.kind == AlertKind.news), isTrue);
+    m.markAlerted(due);
+    expect(m.dueAlerts().where((a) => a.title == 'Holiday'), isEmpty, reason: 'shown once');
+    expect(o.dueAlerts().where((a) => a.kind == AlertKind.news), isEmpty, reason: 'the owner wrote it');
+  });
+
   test('badges grow in tiers', () {
     final s = make()..enter(Role.member);
     final a = achievementsFor(visits: s.me.visits, st: s.streak(s.me), bounces: s.bounces(s.me), friends: s.friends.length);

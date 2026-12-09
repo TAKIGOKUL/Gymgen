@@ -377,6 +377,49 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  // ---- phone notifications
+
+  /// Keys of things already shown as a phone notification.
+  Set<String> alerted = {};
+
+  /// What should pop up on the phone now and has not yet: messages from
+  /// others, announcements that reach you, and a streak or goal nudge.
+  List<Alert> dueAlerts() {
+    if (!signedIn || !me.approved) return const [];
+    final out = <Alert>[];
+    for (final c in crews.where((c) => c.gymId == gymId && c.members.contains(meId))) {
+      for (final m in c.chat.where((m) => m.from != meId && now.difference(m.at).inHours < 24)) {
+        final key = 'm:${c.id}:${m.at.millisecondsSinceEpoch}:${m.from}';
+        if (c.direct && !m.at.isAfter(dmSeen[c.id] ?? DateTime(2000))) continue;
+        final who = person(m.from).first;
+        out.add(Alert(key, c.direct ? person(m.from).name : c.name, c.direct ? m.text : '$who: ${m.text}', AlertKind.message));
+      }
+    }
+    if (role != Role.owner) {
+      for (final n in gymNews.where((n) => reaches(n.audience, me) && !n.readBy.contains(meId) && now.difference(n.at).inDays < 3)) {
+        out.add(Alert('n:${n.id}', n.title, n.body, AlertKind.news, image: n.image));
+      }
+    }
+    if (role == Role.member) {
+      final st = streak(me);
+      final week = weekOf(now).millisecondsSinceEpoch;
+      if (st.weeks > 0 && st.atRisk) {
+        out.add(Alert('s:$week', 'Your ${st.weeks}-week streak is at risk', '${st.toKeep} more ${st.toKeep == 1 ? 'visit' : 'visits'} this week keeps it. ${st.daysLeft} ${st.daysLeft == 1 ? 'day' : 'days'} left.', AlertKind.streak));
+      } else if (st.goal > 0 && st.perfect) {
+        out.add(Alert('g:$week', 'Weekly goal done', '${st.done} of ${st.goal} visits this week. Nice work.', AlertKind.streak));
+      }
+    }
+    return out.where((a) => !alerted.contains(a.key)).toList();
+  }
+
+  /// Remembers alerts as shown, so each one pops up once.
+  void markAlerted(Iterable<Alert> list) {
+    if (list.isEmpty) return;
+    alerted.addAll(list.map((a) => a.key));
+    if (alerted.length > 400) alerted = alerted.skip(alerted.length - 300).toSet();
+    _commit();
+  }
+
   // ---- trainer and client chat
   static const keepChoices = [30, 90, 365];
 
@@ -906,6 +949,7 @@ class AppState extends ChangeNotifier {
         'cart': cart,
         'wish': wish.toList(),
         'lastTime': lastTime,
+        'alerted': alerted.toList(),
         'dmSeen': dmSeen.map((k, v) => MapEntry(k, v.toIso8601String())),
         'watch': [watchApp, watchLabel],
         'saved': savedWorkouts.toList(),
@@ -941,6 +985,7 @@ class AppState extends ChangeNotifier {
       cart = Map<String, int>.from(j['cart']);
       wish = Set<String>.from(j['wish'] ?? const []);
       lastTime = j['lastTime'] is String ? j['lastTime'] as String : '';
+      alerted = {...((j['alerted'] ?? const []) as List).whereType<String>()};
       dmSeen = {for (final e in ((j['dmSeen'] ?? {}) as Map).entries) e.key as String: DateTime.parse(e.value as String)};
       if (j['watch'] case [String a, String b]) {
         watchApp = a;
@@ -998,4 +1043,14 @@ String money(int n) {
 String clean(String text, int max) {
   final t = text.replaceAll(RegExp('[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]'), '').trim();
   return t.runes.length <= max ? t : String.fromCharCodes(t.runes.take(max));
+}
+
+enum AlertKind { message, news, streak }
+
+/// One phone notification.
+class Alert {
+  final String key, title, body;
+  final AlertKind kind;
+  final String? image;
+  const Alert(this.key, this.title, this.body, this.kind, {this.image});
 }
