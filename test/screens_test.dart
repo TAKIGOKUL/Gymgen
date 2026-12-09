@@ -282,16 +282,22 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('shop: load more opens a section, search finds a brand', (t) async {
+  testWidgets('shop: categories, deals, wishlist and search', (t) async {
     final s = await open(t, role: Role.member);
     s.go(2);
     await t.pump();
-    expect(find.text('Crew socks, 3 pairs'), findsNothing);
-    await tap(t, find.textContaining('Load more'));
-    expect(find.text('Crew socks, 3 pairs'), findsOneWidget);
-    await shot(t, 'shop_open');
-    await t.drag(find.byType(ListView).first, const Offset(0, 3000));
     await t.pump(const Duration(seconds: 1));
+    await shot(t, 'shop_top');
+    await tap(t, find.bySemanticsLabel('Gym wear'));
+    expect(find.text('Crew socks, 3 pairs'), findsOneWidget, reason: 'a category opens all of its products');
+    await tap(t, find.byTooltip('Save to wishlist').first);
+    expect(s.wish, isNotEmpty);
+    await shot(t, 'shop_open');
+    await tap(t, find.byType(BackButton));
+    expect(find.text('Super deals'), findsOneWidget);
+    await tap(t, find.byTooltip('Wishlist'));
+    expect(find.text('Nothing saved yet'), findsNothing);
+    await tap(t, find.byType(BackButton));
     await t.enterText(find.byType(TextField), 'plateworks');
     await t.pump(const Duration(milliseconds: 500));
     expect(find.text('Kettlebell 12 kg'), findsOneWidget);

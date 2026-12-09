@@ -82,6 +82,13 @@ class AppState extends ChangeNotifier {
 
   List<Order> orders = [];
   Map<String, int> cart = {};
+  Set<String> wish = {};
+
+  void toggleWish(String id) {
+    if (!products.any((p) => p.id == id)) return;
+    if (!wish.remove(id)) wish.add(id);
+    _commit();
+  }
   Set<String> savedWorkouts = {};
 
   /// 'day|person' for everyone already nudged that day.
@@ -753,6 +760,7 @@ class AppState extends ChangeNotifier {
         'logs': [for (final x in logs) x.toJson()],
         'orders': [for (final x in orders) x.toJson()],
         'cart': cart,
+        'wish': wish.toList(),
         'saved': savedWorkouts.toList(),
         'nudges': nudges.toList(),
         'instants': [for (final x in instants) x.toJson()],
@@ -782,6 +790,7 @@ class AppState extends ChangeNotifier {
       logs = list('logs', SetLog.fromJson);
       orders = list('orders', Order.fromJson);
       cart = Map<String, int>.from(j['cart']);
+      wish = Set<String>.from(j['wish'] ?? const []);
       savedWorkouts = Set<String>.from(j['saved']);
       nudges = Set<String>.from(j['nudges'] ?? const []);
       if (j['instants'] != null) {

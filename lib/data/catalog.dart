@@ -51,6 +51,9 @@ const tips = [
   ('Pain is not progress.', 'Stop if a joint hurts and ask your trainer.'),
 ];
 
+/// Sample deals: product id to its usual price. The product price is the deal price.
+const deals = {'p1': 2999, 'w6': 3499, 'g2': 2799, 'r1': 1199, 'e3': 1399};
+
 const categories = ['Gym wear', 'Equipment', 'Weights', 'Safety & support', 'Nutrition', 'Supplements', 'Recovery & relief'];
 
 /// Sample catalogue. Brands are invented and no lab results are claimed.

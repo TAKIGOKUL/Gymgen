@@ -305,6 +305,7 @@ class _FindMatesPageState extends State<FindMatesPage> {
     final others = s.roster.where((p) => p.id != s.meId && !s.isFriend(p) && (q.isEmpty || p.name.toLowerCase().contains(q))).toList();
     return SubPage(
       title: 'People',
+      actions: [RoundIcon(Icons.group_add_outlined, tip: 'New group', onTap: () => newCrewSheet(context))],
       children: [
         SearchBox(hint: 'Search ${s.gym.name}', controller: _q, onChanged: (_) => setState(() {})),
         const SizedBox(height: 6),

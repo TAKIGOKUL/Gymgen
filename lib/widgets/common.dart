@@ -496,7 +496,8 @@ class SubPage extends StatelessWidget {
   final String title;
   final List<Widget> children;
   final Widget? footer;
-  const SubPage({super.key, required this.title, required this.children, this.footer});
+  final List<Widget> actions;
+  const SubPage({super.key, required this.title, required this.children, this.footer, this.actions = const []});
   @override
   Widget build(BuildContext context) => Scaffold(
     body: ToastHost(
@@ -507,6 +508,7 @@ class SubPage extends StatelessWidget {
             child: Row(children: [
               const BackButton(),
               Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h2(context.c.ink, size: 20))),
+              ...actions,
             ]),
           ),
           Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: children)),
