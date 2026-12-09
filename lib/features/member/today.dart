@@ -40,7 +40,9 @@ class TodayTab extends StatefulWidget {
 class _TodayTabState extends State<TodayTab> {
   final _deck = PageController(viewportFraction: 0.93);
   int _page = 0;
-  bool _stories = false;
+  bool _stories = false, _snap = false;
+  final _list = ScrollController();
+  final _row = GlobalKey();
 
   /// Pull down at the top to show stories.
   bool _onScroll(ScrollNotification n) {
@@ -49,6 +51,20 @@ class _TodayTabState extends State<TodayTab> {
       setState(() => _stories = true);
     } else if (!_stories && n is ScrollUpdateNotification && n.metrics.pixels < -40) {
       setState(() => _stories = true);
+    } else if (_stories && n is ScrollUpdateNotification && (n.scrollDelta ?? 0) > 0) {
+      // Once the stories have scrolled out of sight, tuck them away and
+      // shift the list by the same amount so nothing on screen moves.
+      final h = _row.currentContext?.size?.height ?? 0;
+      if (h > 0 && n.metrics.pixels > h) {
+        setState(() {
+          _stories = false;
+          _snap = true;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_list.hasClients) _list.jumpTo((_list.offset - (h - 14)).clamp(0, _list.position.maxScrollExtent));
+          if (mounted) setState(() => _snap = false);
+        });
+      }
     }
     return false;
   }
@@ -58,6 +74,7 @@ class _TodayTabState extends State<TodayTab> {
   @override
   void dispose() {
     _deck.dispose();
+    _list.dispose();
     super.dispose();
   }
 
@@ -81,6 +98,7 @@ class _TodayTabState extends State<TodayTab> {
           child: NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
             child: TabPage(
+              controller: _list,
               title: 'Hi',
               script: me.first,
               over: dateText(s.now),
@@ -89,11 +107,16 @@ class _TodayTabState extends State<TodayTab> {
                 bell(context),
               ],
               children: [
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: _stories ? const Padding(padding: EdgeInsets.only(top: 10, bottom: 6), child: StoryRow()) : const SizedBox(width: double.infinity, height: 14),
+                KeyedSubtree(
+                  key: _row,
+                  child: _snap
+                      ? const SizedBox(width: double.infinity, height: 14)
+                      : AnimatedSize(
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: _stories ? const Padding(padding: EdgeInsets.only(top: 10, bottom: 6), child: StoryRow()) : const SizedBox(width: double.infinity, height: 14),
+                        ),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20 - Deck.gap - 6),

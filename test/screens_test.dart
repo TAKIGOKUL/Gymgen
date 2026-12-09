@@ -156,6 +156,12 @@ void main() {
     expect(find.text('Leg day survived'), findsOneWidget);
     await tap(t, find.byTooltip('Close'));
     await t.pump(const Duration(seconds: 1));
+    expect(find.bySemanticsLabel(RegExp('^Photos from')), findsWidgets, reason: 'pulled-down stories stay while in view');
+    await t.drag(find.byType(ListView).first, const Offset(0, -400));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.bySemanticsLabel(RegExp('^Photos from')), findsNothing, reason: 'scrolling past the stories hides them');
+    expect(find.bySemanticsLabel(RegExp('^Stories from')), findsOneWidget);
+    await t.pump(const Duration(seconds: 1));
   });
 
   testWidgets('you: plan, goal, settings', (t) async {
