@@ -41,27 +41,37 @@ class _ShopTabState extends State<ShopTab> {
     final q = _q.text.trim().toLowerCase();
     final found = products.where((p) => '${p.name} ${p.brand} ${p.category}'.toLowerCase().contains(q)).toList();
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final n = context.select<AppState, int>((s) => s.cartCount);
     return ColoredBox(
       color: c.bg,
-      child: ListView(
-        padding: EdgeInsets.only(bottom: 24 + (bottom < 100 ? 100 : bottom)),
+      child: Stack(
         children: [
-          _Hero(search: _q, onSearch: () => setState(() {})),
-          if (q.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: S.edge),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [Head(found.isEmpty ? 'Nothing matches' : '${found.length} ${found.length == 1 ? 'result' : 'results'}'), _Grid(found)],
-              ),
-            )
-          else ...[
-            const SizedBox(height: 8),
-            const _Categories(),
-            const SizedBox(height: S.section - 8),
-            const _Deals(),
-            for (final cat in categories) ..._section(cat),
-          ],
+          ListView(
+            padding: EdgeInsets.only(bottom: 24 + (bottom < 100 ? 100 : bottom)),
+            children: [
+              _Hero(search: _q, onSearch: () => setState(() {})),
+              if (q.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: S.edge),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [Head(found.isEmpty ? 'Nothing matches' : '${found.length} ${found.length == 1 ? 'result' : 'results'}'), _Grid(found)],
+                  ),
+                )
+              else ...[
+                const SizedBox(height: 8),
+                const _Categories(),
+                const SizedBox(height: S.section - 8),
+                const _Deals(),
+                for (final cat in categories) ..._section(cat),
+              ],
+            ],
+          ),
+          Positioned(
+            right: S.edge,
+            bottom: (bottom < 100 ? 100 : bottom) + 4,
+            child: AnimatedScale(scale: n > 0 ? 1 : 0, duration: M.base, curve: Curves.easeOutBack, child: BagButton(n)),
+          ),
         ],
       ),
     );
@@ -79,7 +89,53 @@ class _ShopTabState extends State<ShopTab> {
   }
 }
 
-/// Green header with a wave pattern: orders, wishlist, bag and search.
+/// Round lime bag at the bottom right, shown only while the bag has something.
+class BagButton extends StatelessWidget {
+  final int count;
+  const BagButton(this.count, {super.key});
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Bag, $count ${count == 1 ? 'item' : 'items'}',
+    excludeSemantics: true,
+    child: GestureDetector(
+      onTap: () => push(context, const CartPage()),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: const BoxDecoration(
+              gradient: limeGradient,
+              shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: Color(0x40105008), blurRadius: 18, offset: Offset(0, 6))],
+            ),
+            child: const Icon(Icons.shopping_bag_outlined, color: onLime, size: 26),
+          ),
+          Positioned(
+            right: -2,
+            top: -2,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 22),
+              height: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: night,
+                borderRadius: BorderRadius.circular(R.full),
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: Text('$count', style: T.label(Colors.white, size: 11)),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Green header with a wave pattern: orders, wishlist and search.
 class _Hero extends StatelessWidget {
   final TextEditingController search;
   final VoidCallback onSearch;
@@ -130,19 +186,14 @@ class _Hero extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Fixed(child: Text('Shop', style: T.h1(cream, size: 34)))),
+                    Expanded(
+                      child: Fixed(child: Text('Shop', style: T.h1(cream, size: 34))),
+                    ),
                     glass(
                       tip: 'Wishlist',
                       badge: s.wish.length,
                       onTap: () => push(context, const WishlistPage()),
                       child: const Icon(Icons.favorite_border_rounded, color: cream, size: 22),
-                    ),
-                    const SizedBox(width: 8),
-                    glass(
-                      tip: 'Bag',
-                      badge: s.cartCount,
-                      onTap: () => push(context, const CartPage()),
-                      child: const Icon(Icons.shopping_bag_outlined, color: cream, size: 22),
                     ),
                     const SizedBox(width: 8),
                     glass(

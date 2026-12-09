@@ -7,6 +7,7 @@ import 'package:gymgen/main.dart';
 import 'package:gymgen/models/models.dart';
 import 'package:gymgen/state/app_state.dart';
 import 'package:gymgen/features/member/instants.dart';
+import 'package:gymgen/features/member/shop.dart';
 import 'package:gymgen/widgets/deck.dart';
 
 /// Opens every tab for every role, at normal and large text, so a layout
@@ -280,8 +281,12 @@ void main() {
     await t.pump();
     await tap(t, find.text('Training tee'));
     await shot(t, 'product');
+    expect(find.byType(BagButton).hitTestable(), findsNothing, reason: 'no bag button while the bag is empty');
     await tap(t, find.textContaining('Add to bag'));
-    await tap(t, find.text('Open bag'));
+    await tap(t, find.byType(BackButton));
+    await t.pump(const Duration(milliseconds: 400));
+    await shot(t, 'shop_bag');
+    await tap(t, find.byType(BagButton));
     await tap(t, find.textContaining('Place demo order'));
     expect(find.text('Ordered'), findsOneWidget);
     expect(s.myOrders.single.total, 799);
