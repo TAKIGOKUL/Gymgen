@@ -30,8 +30,6 @@ class CrewTab extends StatelessWidget {
               const _Buddies(),
               Head(s.unread > 0 ? 'Gym announcements, ${s.unread} new' : 'Gym announcements', action: s.myNews.length > 1 ? 'See all' : null, onAction: () => push(context, const NewsPage())),
               if (s.myNews.isEmpty) Text('Nothing from your gym yet.', style: T.body(context.c.muted)) else NewsCard(s.myNews.first, onTap: () => push(context, const NewsPage())),
-              const Head('League'),
-              const LeagueCard(),
             ],
           ),
         ),
@@ -448,7 +446,37 @@ class _CrewPageState extends State<CrewPage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd(jump: true));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _toEnd(jump: true);
+      if (widget.crew.direct && mounted) context.read<AppState>().markSeen(widget.crew);
+    });
+  }
+
+  /// How long messages last in a trainer chat: 30 days, 90 days or a year.
+  void _keep(BuildContext context) {
+    sheet(
+      context,
+      'Disappearing messages',
+      (ctx) => Consumer<AppState>(
+        builder: (ctx, s, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Messages are deleted from both phones after this time', style: T.body(ctx.c.muted, size: 13)),
+            const SizedBox(height: 8),
+            for (final d in AppState.keepChoices)
+              Line(
+                lead: IconTile(Icons.timer_outlined),
+                title: AppState.keepText(d),
+                trail: Icon(widget.crew.keepDays == d ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: widget.crew.keepDays == d ? ctx.c.good : ctx.c.muted),
+                onTap: () {
+                  s.setKeep(widget.crew, d);
+                  Navigator.pop(ctx);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _toEnd({bool jump = false}) {
@@ -506,10 +534,37 @@ class _CrewPageState extends State<CrewPage> {
     final people = crew.members.map(s.person).toList();
     final mentions = at == null ? <Person>[] : people.where((p) => p.id != s.meId && p.first.toLowerCase().startsWith(at[1]!.toLowerCase())).toList();
     final percent = s.crewPercent(crew);
+    final other = crew.direct ? s.otherIn(crew) : null;
+    if (crew.direct && s.unseen(crew)) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? s.markSeen(crew) : null);
     return SubPage(
-      title: crew.name,
-      subtitle: '${crew.members.length} members · $percent% this week',
-      onTitle: () => _members(context),
+      title: other?.name ?? crew.name,
+      subtitle: other != null ? (other.isTrainer ? 'Your trainer' : 'Your client') : '${crew.members.length} members · $percent% this week',
+      onTitle: other != null ? null : () => _members(context),
+      actions: [
+        if (other != null)
+          Semantics(
+            button: true,
+            label: 'Messages disappear after ${AppState.keepText(crew.keepDays)}. Change',
+            excludeSemantics: true,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(R.full),
+              onTap: () => _keep(context),
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.full)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.timer_outlined, size: 18, color: c.ink),
+                    const SizedBox(width: 6),
+                    Text(AppState.keepText(crew.keepDays), style: T.title(c.ink, size: 13)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
       controller: _list,
       footer: Column(
         mainAxisSize: MainAxisSize.min,
@@ -562,6 +617,24 @@ class _CrewPageState extends State<CrewPage> {
         ],
       ),
       children: [
+        if (other != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.m)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.timer_outlined, size: 14, color: c.muted),
+                    const SizedBox(width: 6),
+                    Text('Messages disappear after ${AppState.keepText(crew.keepDays)}', style: T.body(c.muted, size: 12)),
+                  ],
+                ),
+              ),
+            ),
+          ),
         if (crew.chat.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 40),
@@ -669,6 +742,7 @@ class NewsList extends StatelessWidget {
 
 class LeagueCard extends StatelessWidget {
   const LeagueCard({super.key});
+  static const shown = 5;
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
@@ -686,22 +760,35 @@ class LeagueCard extends StatelessWidget {
     final rows = s.members.where((p) => p.id == s.meId || p.visits.length > 5).map((p) => (p, s.score(p))).toList();
     if (!rows.any((r) => r.$1.id == s.meId)) rows.add((s.me, s.score(s.me)));
     rows.sort((a, b) => b.$2 == a.$2 ? a.$1.name.compareTo(b.$1.name) : b.$2 - a.$2);
+    int rank(int score) => 1 + rows.where((r) => r.$2 > score).length;
+    Widget row((Person, int) r) => Container(
+      decoration: BoxDecoration(color: r.$1.id == s.meId ? c.surface : null, borderRadius: BorderRadius.circular(14)),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      child: Row(
+        children: [
+          SizedBox(width: 30, child: Text('${rank(r.$2)}', style: T.h2(c.ink, size: 18))),
+          Avatar(r.$1, size: 36),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(r.$1.id == s.meId ? 'You' : r.$1.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink)),
+          ),
+          Text('${r.$2}%', style: T.title(c.ink)),
+        ],
+      ),
+    );
+    final top = rows.take(LeagueCard.shown).toList();
+    final mine = rows.where((r) => r.$1.id == s.meId).firstOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 8),
-        for (final (p, score) in rows)
-          Container(
-            decoration: BoxDecoration(color: p.id == s.meId ? c.surface : null, borderRadius: BorderRadius.circular(14)),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            child: Row(
-              children: [
-                SizedBox(width: 30, child: Text('${1 + rows.where((r) => r.$2 > score).length}', style: T.h2(c.ink, size: 18))),
-                Avatar(p, size: 36),
-                const SizedBox(width: 12),
-                Expanded(child: Text(p.id == s.meId ? 'You' : p.name, style: T.title(c.ink))),
-                Text('$score%', style: T.title(c.ink)),
-              ],
+        for (final r in top) row(r),
+        if (mine != null && !top.contains(mine)) ...[Center(child: Text('\u22ee', style: T.title(c.muted))), row(mine)],
+        if (rows.length > LeagueCard.shown)
+          Center(
+            child: TextButton(
+              onPressed: () => sheet(context, 'Gym league, ${rows.length}', (ctx) => Column(children: [for (final r in rows) row(r)])),
+              child: Text('View all ${rows.length}', style: T.title(c.good, size: 14)),
             ),
           ),
         const SizedBox(height: 16),
@@ -709,4 +796,10 @@ class LeagueCard extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Opens the private chat with a trainer or client.
+void openChat(BuildContext context, Person other) {
+  final c = context.read<AppState>().chatWith(other);
+  if (c != null) push(context, CrewPage(c));
 }

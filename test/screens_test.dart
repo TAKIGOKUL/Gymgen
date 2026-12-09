@@ -48,11 +48,12 @@ void main() {
     if (_shots) await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/$name.png'));
   }
 
-  Finder page() => find.byWidgetPredicate((w) => w is ListView && w.scrollDirection == Axis.vertical).last;
+  Finder lists() => find.byWidgetPredicate((w) => w is ListView && w.scrollDirection == Axis.vertical);
+  Finder page() => lists().last;
 
   Future<void> tap(WidgetTester t, Finder f) async {
     await t.pump(const Duration(milliseconds: 500));
-    if (f.evaluate().isEmpty && find.byType(ListView).evaluate().isNotEmpty) {
+    if (f.evaluate().isEmpty && lists().evaluate().isNotEmpty) {
       for (var k = 0; k < 20 && f.evaluate().isEmpty; k++) {
         await t.drag(page(), const Offset(0, -250));
         await t.pump(const Duration(milliseconds: 300));
@@ -64,7 +65,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 500));
     }
     final y = t.getCenter(f.first).dy, h = t.view.physicalSize.height / t.view.devicePixelRatio;
-    if (y > h - 130 && find.byType(ListView).evaluate().isNotEmpty) {
+    if (y > h - 130 && lists().evaluate().isNotEmpty) {
       await t.drag(page(), const Offset(0, -160));
       await t.pump(const Duration(milliseconds: 500));
     }
@@ -411,7 +412,7 @@ void main() {
     await t.enterText(find.byType(TextField).at(0), 'Holiday');
     await t.enterText(find.byType(TextField).at(1), 'Closed on Friday');
     await t.pump();
-    await tap(t, find.textContaining(RegExp(r'Send to \d+')));
+    await tap(t, find.text('Send'));
     expect(s.gymNews.any((n) => n.title == 'Holiday'), isTrue);
     s.go(0);
     await t.pump();
@@ -436,13 +437,14 @@ void main() {
     expect(s.reaches(sent.audience, s.person('a1')), isTrue);
     expect(s.reaches(sent.audience, s.person('a3')), isFalse, reason: 'not their client');
     await t.pump(const Duration(seconds: 3));
-    await tap(t, find.byTooltip('Message Arun'));
+    await tap(t, find.byTooltip('Chat with Arun'));
     await t.enterText(find.byType(TextField).last, 'Light day today');
     await t.pump();
-    await tap(t, find.text('Send'));
-    expect(s.news.last.audience, 'to:a1');
-    expect(s.reaches('to:a1', s.person('a2')), isFalse);
-    await t.pump(const Duration(seconds: 3));
+    await t.tap(find.byTooltip('Send'));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(s.crews.firstWhere((c) => c.id == 'dm:t1:a1').chat.last.text, 'Light day today');
+    await t.tap(find.byType(BackButton));
+    await t.pump(const Duration(seconds: 1));
     await tap(t, find.byType(BellButton));
     expect(find.text('Gym league'), findsNothing, reason: 'the league is on You, not in notifications');
     expect(find.text('Closed this Sunday'), findsOneWidget);
@@ -457,9 +459,17 @@ void main() {
     expect(find.text('170 cm'), findsOneWidget);
     expect(find.text('86 kg'), findsOneWidget);
     await shot(t, 'client_profile');
-    await tap(t, find.text('Intermediate'));
-    expect(s.person('a1').level, 'Intermediate');
+    expect(find.text('Intermediate'), findsNothing, reason: 'levels change through a dropdown, not one tap');
+    final level = find.byType(DropdownButton<String>);
+    await t.scrollUntilVisible(level, 200, scrollable: find.descendant(of: find.byType(ClientPage), matching: find.byType(Scrollable)).first);
+    await t.tap(level);
+    await t.pump();
     await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('Intermediate').last);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(s.person('a1').level, 'Intermediate');
+    await t.pump(const Duration(seconds: 3));
   });
 
   testWidgets('watch button asks once, then opens that app', (t) async {
@@ -559,19 +569,24 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('trainer writes a note the client sees', (t) async {
+  testWidgets('trainer and client chat; messages disappear after the chosen time', (t) async {
     final s = await open(t, role: Role.trainer);
-    await tap(t, find.text('Dev Menon'));
-    await shot(t, 'client');
-    final note = find.descendant(of: find.byType(ClientPage), matching: find.byType(TextField));
-    await t.scrollUntilVisible(note, 300, scrollable: find.descendant(of: find.byType(ClientPage), matching: find.byType(Scrollable)).first);
-    await t.enterText(note, 'Slow down the lowering');
+    await tap(t, find.byTooltip('Chat with Dev'));
+    expect(find.text('Messages disappear after 1 year'), findsOneWidget);
+    await t.enterText(find.byType(TextField).last, 'Slow down the lowering');
     await t.pump();
-    final save = find.text('Save note');
-    await t.scrollUntilVisible(save, 200, scrollable: find.descendant(of: find.byType(ClientPage), matching: find.byType(Scrollable)).first);
-    await t.tap(save);
+    await t.tap(find.byTooltip('Send'));
     await t.pump(const Duration(milliseconds: 500));
-    expect(s.person('me').note, 'Slow down the lowering');
+    final chat = s.crews.firstWhere((c) => c.id == 'dm:t1:me');
+    expect(chat.chat.last.text, 'Slow down the lowering');
+    await shot(t, 'trainer_chat');
+    await t.tap(find.text('1 year'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('30 days'));
+    await t.pump(const Duration(seconds: 1));
+    expect(chat.keepDays, 30);
+    expect(s.myCrews.any((c) => c.direct), isFalse, reason: 'private chats are not crews');
     await t.pump(const Duration(seconds: 3));
   });
 }

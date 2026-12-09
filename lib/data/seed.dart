@@ -4,7 +4,18 @@ import '../logic/streak.dart';
 import '../models/models.dart';
 
 List<Gym> seedGyms() => [
-  Gym('iron', 'Ironyard Fitness', 'Lakeside Road', 'IRON24', {'Monthly': 1200, 'Quarterly': 3200, 'Yearly': 11000}),
+  Gym(
+    'iron',
+    'Ironyard Fitness',
+    'Lakeside Road',
+    'IRON24',
+    {'Monthly': 1200, 'Quarterly': 3200, 'Yearly': 11000},
+    perks: {
+      'Monthly': 'Full gym access\nLocker room',
+      'Quarterly': 'Full gym access\nLocker room\nOne trainer session a month',
+      'Yearly': 'Full gym access\nPersonal locker\nTwo trainer sessions a month\nFree guest pass every month',
+    },
+  ),
   Gym('pulse', 'Pulse House', 'Station Street', 'PULSE7', {'Monthly': 1500, 'Quarterly': 4000}),
 ];
 

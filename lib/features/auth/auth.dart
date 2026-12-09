@@ -184,7 +184,7 @@ class _JoinScreenState extends State<JoinScreen> {
                 : null,
           ),
           const Head('Pick a plan'),
-          PlanPicker(plans: gym.plans, value: _plan ?? gym.plans.keys.first, onChanged: (p) => setState(() => _plan = p)),
+          PlanPicker(plans: gym.plans, perks: gym.perks, value: _plan ?? gym.plans.keys.first, onChanged: (p) => setState(() => _plan = p)),
           const SizedBox(height: 6),
           Head('Days a week', action: 'Open ${s.openDays(gym.id)} days', onAction: null),
           GoalPicker(value: _goal.clamp(1, s.openDays(gym.id)), max: s.openDays(gym.id), onChanged: (g) => setState(() => _goal = g)),
@@ -330,7 +330,10 @@ class PlanPicker extends StatelessWidget {
   final String value;
   final String? current;
   final ValueChanged<String> onChanged;
-  const PlanPicker({super.key, required this.plans, required this.value, required this.onChanged, this.current});
+
+  /// Benefits per plan, one a line, shown under the cards for the chosen one.
+  final Map<String, String> perks;
+  const PlanPicker({super.key, required this.plans, required this.value, required this.onChanged, this.current, this.perks = const {}});
 
   static int months(String plan) => switch (plan) {
     'Quarterly' => 3,
@@ -407,7 +410,40 @@ class PlanPicker extends StatelessWidget {
         ],
       ],
     );
-    return wide ? IntrinsicHeight(child: flex) : flex;
+    final cards = wide ? IntrinsicHeight(child: flex) : flex;
+    final list = (perks[value] ?? '').split('\n').where((l) => l.trim().isNotEmpty).toList();
+    if (list.isEmpty) return cards;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        cards,
+        const SizedBox(height: 12),
+        AnimatedSwitcher(
+          duration: M.base,
+          child: Container(
+            key: ValueKey(value),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            decoration: BoxDecoration(color: c.goodBg, borderRadius: BorderRadius.circular(R.l)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('$value includes', style: T.label(c.good)),
+                const SizedBox(height: 6),
+                for (final l in list)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Icon(Icons.check_rounded, size: 18, color: c.good),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(l.trim(), style: T.body(c.ink, size: 14))),
+                    ]),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -637,7 +673,7 @@ class _JoinScanState extends State<JoinScan> {
         body: ToastHost(
           child: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 20, 20),
+              padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -648,7 +684,7 @@ class _JoinScanState extends State<JoinScan> {
                   ),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 12),
+                      padding: EdgeInsets.zero,
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [

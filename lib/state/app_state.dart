@@ -211,7 +211,7 @@ class AppState extends ChangeNotifier {
   List<Person> get trainers => roster.where((p) => p.isTrainer).toList();
   List<Person> get members => roster.where((p) => !p.isTrainer).toList();
   List<Person> clientsOf(String id) => roster.where((p) => p.trainerId == id).toList();
-  List<Crew> get myCrews => crews.where((c) => c.gymId == gymId && c.members.contains(meId)).toList();
+  List<Crew> get myCrews => crews.where((c) => c.gymId == gymId && !c.direct && c.members.contains(meId)).toList();
   List<Announcement> get gymNews => news.where((n) => n.gymId == gymId).toList()..sort((a, b) => a.pinned == b.pinned ? b.at.compareTo(a.at) : (a.pinned ? -1 : 1));
   List<Announcement> get myNews => gymNews.where((n) => reaches(n.audience, me)).toList();
   List<Payment> get gymPayments => payments.where((p) => p.gymId == gymId).toList()..sort((a, b) => b.at.compareTo(a.at));
@@ -372,7 +372,58 @@ class AppState extends ChangeNotifier {
     final t = clean(text, 500);
     if (t.isEmpty || _denied(c.gymId == gymId && c.members.contains(meId))) return;
     c.chat.add(Message(meId!, t, now));
+    if (c.direct) dmSeen[c.id] = now;
     _commit();
+  }
+
+  // ---- trainer and client chat
+  static const keepChoices = [30, 90, 365];
+
+  /// When this phone last opened each private chat, for the unread dot.
+  Map<String, DateTime> dmSeen = {};
+
+  /// The private chat between a trainer and their client, made on first use.
+  /// Null when the two are not trainer and client.
+  Crew? chatWith(Person other) {
+    final pair = me.isTrainer ? (me, other) : (other, me);
+    final ok = signedIn && other.gymId == gymId && pair.$2.trainerId == pair.$1.id && pair.$1.isTrainer;
+    if (!ok) return null;
+    final id = 'dm:${pair.$1.id}:${pair.$2.id}';
+    final found = crews.where((c) => c.id == id).firstOrNull;
+    if (found != null) return found;
+    final c = Crew(id, gymId, '', [pair.$1.id, pair.$2.id], [], keepDays: 365);
+    crews.add(c);
+    _commit();
+    return c;
+  }
+
+  /// The other person in a private chat.
+  Person otherIn(Crew c) => person(c.members.firstWhere((m) => m != meId, orElse: () => c.members.first));
+
+  /// Either side can shorten or lengthen how long messages are kept.
+  void setKeep(Crew c, int days) {
+    if (_denied(c.direct && c.members.contains(meId) && keepChoices.contains(days))) return;
+    c.keepDays = days;
+    _purgeChats();
+    say('Messages now disappear after ${keepText(days)}');
+    _commit();
+  }
+
+  static String keepText(int days) => days >= 365 ? '1 year' : '$days days';
+
+  void markSeen(Crew c) {
+    dmSeen[c.id] = now;
+    _commit();
+  }
+
+  /// A message from the other side that this phone has not opened yet.
+  bool unseen(Crew c) => c.chat.any((m) => m.from != meId && m.at.isAfter(dmSeen[c.id] ?? DateTime(2000)));
+
+  /// Drops messages older than each chat's limit, on every phone that loads it.
+  void _purgeChats() {
+    for (final c in crews.where((c) => c.keepDays > 0)) {
+      c.chat.removeWhere((m) => now.difference(m.at).inDays >= c.keepDays);
+    }
   }
 
   Crew? addCrew(String name, List<String> ids) {
@@ -661,7 +712,7 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
-  void broadcast(String title, String body, String audience, bool pin) {
+  void broadcast(String title, String body, String audience, bool pin, {String? image}) {
     final known = const ['Everyone', 'Fee overdue', 'Trainers'].contains(audience) || trainers.any((t) => t.name == audience);
     if (_denied(role == Role.owner && known && clean(title, 60).isNotEmpty && clean(body, 400).isNotEmpty)) return;
     if (pin) {
@@ -669,7 +720,7 @@ class AppState extends ChangeNotifier {
         n.pinned = false;
       }
     }
-    news.add(Announcement(_id('n'), gymId, clean(title, 60), clean(body, 400), audience, now, pinned: pin));
+    news.add(Announcement(_id('n'), gymId, clean(title, 60), clean(body, 400), audience, now, pinned: pin, image: image));
     say('Posted to ${reachOf(audience)} people');
     _commit();
   }
@@ -689,6 +740,13 @@ class AppState extends ChangeNotifier {
   void setLevel(Person p, String level) {
     if (_denied(role == Role.trainer && p.trainerId == meId && levels.contains(level))) return;
     p.level = level;
+    _commit();
+  }
+
+  /// What a plan includes, one benefit a line. Members see it when choosing.
+  void setPlanPerks(String plan, String text) {
+    if (_denied(role == Role.owner && gym.plans.containsKey(plan))) return;
+    gym.perks[plan] = text.split('\n').map((l) => clean(l, 60)).where((l) => l.isNotEmpty).take(8).join('\n');
     _commit();
   }
 
@@ -839,6 +897,7 @@ class AppState extends ChangeNotifier {
         'cart': cart,
         'wish': wish.toList(),
         'lastTime': lastTime,
+        'dmSeen': dmSeen.map((k, v) => MapEntry(k, v.toIso8601String())),
         'watch': [watchApp, watchLabel],
         'saved': savedWorkouts.toList(),
         'nudges': nudges.toList(),
@@ -848,6 +907,7 @@ class AppState extends ChangeNotifier {
         'off': {for (final e in offDays.entries) e.key: e.value.toList()},
         'status': {for (final g in gyms) g.id: g.status.name},
         'prices': {for (final g in gyms) g.id: g.plans},
+        'perks': {for (final g in gyms) g.id: g.perks},
         'theme': themeMode.name,
         'alerts': [buddyAlerts, gymAlerts, streakAlerts, inLeague],
         'me': meId,
@@ -872,6 +932,7 @@ class AppState extends ChangeNotifier {
       cart = Map<String, int>.from(j['cart']);
       wish = Set<String>.from(j['wish'] ?? const []);
       lastTime = j['lastTime'] is String ? j['lastTime'] as String : '';
+      dmSeen = {for (final e in ((j['dmSeen'] ?? {}) as Map).entries) e.key as String: DateTime.parse(e.value as String)};
       if (j['watch'] case [String a, String b]) {
         watchApp = a;
         watchLabel = b;
@@ -886,12 +947,18 @@ class AppState extends ChangeNotifier {
       }
       for (final g in gyms) {
         g.status = GymStatus.values.byName(j['status'][g.id] ?? 'active');
+        if (j['perks']?[g.id] case Map saved) {
+          for (final e in saved.entries) {
+            if (g.plans.containsKey(e.key) && e.value is String) g.perks[e.key as String] = e.value as String;
+          }
+        }
         if (j['prices']?[g.id] case Map saved) {
           for (final e in saved.entries) {
             if (g.plans.containsKey(e.key) && e.value is int) g.plans[e.key as String] = e.value as int;
           }
         }
       }
+      _purgeChats();
       themeMode = ThemeMode.values.byName(j['theme']);
       final alerts = List<bool>.from(j['alerts']);
       buddyAlerts = alerts[0];

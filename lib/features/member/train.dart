@@ -11,6 +11,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../platform/system.dart';
 import '../../widgets/common.dart';
+import 'crew.dart';
 import '../../widgets/deck.dart';
 
 class TrainTab extends StatefulWidget {
@@ -55,7 +56,7 @@ class _TrainTabState extends State<TrainTab> {
       return TabPage(
         title: 'Train',
         children: [
-            search,
+          search,
           inset([
             if (w.isEmpty && p.isEmpty && t.isEmpty && e.isEmpty) const Empty('Nothing matches', 'Try a muscle, such as back, or a move, such as squat.'),
             if (w.isNotEmpty) ...[const Head('Workouts'), for (final x in w) _WorkoutLine(x)],
@@ -482,28 +483,86 @@ class TrainerChip extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         onTap: () => _sheet(context, t),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-            Text('Coach', style: T.label(context.c.muted, size: 11)),
-            Text(t.first, style: T.title(context.c.ink, size: 14)),
-          ]),
-          const SizedBox(width: 8),
-          Ringed(t, ring: here ? lime : context.c.line, size: 36),
-        ]),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(here ? 'In the gym' : 'Coach', style: T.label(here ? context.c.good : context.c.muted, size: 11)),
+                Text(t.first, style: T.title(context.c.ink, size: 14)),
+              ],
+            ),
+            const SizedBox(width: 8),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                AnimatedContainer(
+                  duration: M.slow,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: here ? const [BoxShadow(color: Color(0xAA66FF44), blurRadius: 16, spreadRadius: 2)] : null,
+                  ),
+                  child: Ringed(t, ring: here ? lime : context.c.line, size: 36),
+                ),
+                if (_unread(s, t))
+                  Positioned(
+                    right: -2,
+                    top: -2,
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: context.c.good,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: context.c.bg, width: 1.5),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  static bool _unread(AppState s, Person t) {
+    final chat = s.crews.where((x) => x.id == 'dm:${t.id}:${s.meId}').firstOrNull;
+    return chat != null && s.unseen(chat);
   }
 
   void _sheet(BuildContext context, Person t) => sheet(context, t.name, (ctx) {
     final s = context.read<AppState>();
     final c = ctx.c;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(s.inNow(t) ? 'Your trainer, at the gym now' : 'Your trainer', style: T.body(c.muted)),
-      if (s.me.note.isNotEmpty) ...[const SizedBox(height: 10), Text(s.me.note, style: T.body(c.ink))],
-      const SizedBox(height: 16),
-      AppButton('Call ${t.first}', icon: Icons.call_rounded, expand: true, onTap: () async {
-        if (!await System.dial(t.phone)) s.say('Could not open the dialler');
-      }),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(s.inNow(t) ? 'Your trainer, at the gym now' : 'Your trainer', style: T.body(c.muted)),
+        const SizedBox(height: 16),
+        AppButton(
+          'Message ${t.first}',
+          icon: Icons.chat_bubble_outline_rounded,
+          lead: true,
+          expand: true,
+          onTap: () {
+            Navigator.pop(ctx);
+            openChat(context, t);
+          },
+        ),
+        const SizedBox(height: 10),
+        AppButton(
+          'Call ${t.first}',
+          icon: Icons.call_rounded,
+          lead: true,
+          kind: Btn.outline,
+          expand: true,
+          onTap: () async {
+            if (!await System.dial(t.phone)) s.say('Could not open the dialler');
+          },
+        ),
+      ],
+    );
   });
 }

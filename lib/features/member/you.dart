@@ -201,95 +201,97 @@ class _ActivityCardState extends State<ActivityCard> {
   );
 }
 
-/// Twelve weeks, a column a week, with month and weekday labels.
-class Heatmap extends StatelessWidget {
+/// Six weeks as squares, on the same grid as the month calendar: a row a
+/// week, a column a day, so switching between the two keeps every edge.
+class Heatmap extends StatefulWidget {
   final Person p;
   const Heatmap(this.p, {super.key});
+  @override
+  State<Heatmap> createState() => _HeatmapState();
+}
+
+class _HeatmapState extends State<Heatmap> {
+  int _back = 0; // six-week blocks before this one
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final st = s.streak(p);
-    final days = {for (final v in p.visits) dayOf(v)};
-    final first = addDays(weekOf(s.now), -7 * 11);
+    final st = s.streak(widget.p);
     final today = dayOf(s.now);
-    final count = days.where((d) => !d.isBefore(first) && !d.isAfter(today)).length;
-    const gap = 4.0, labelW = 18.0;
+    final first = addDays(weekOf(s.now), -7 * (5 + 6 * _back));
+    final weeks = [for (var i = 0; i < 6; i++) addDays(first, 7 * i)];
+    final last = addDays(weeks.last, 6);
+    final days = {for (final v in widget.p.visits) dayOf(v)};
+    final count = days.where((d) => !d.isBefore(first) && !d.isAfter(last)).length;
+    String label(DateTime d) => '${d.day} ${monthNames[d.month - 1].substring(0, 3)}';
     return Semantics(
-      label: '$count visits in the last 12 weeks',
-      excludeSemantics: true,
+      label: '$count visits from ${label(first)} to ${label(last)}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-            Text('$count', style: T.number(c.ink, size: 26)),
-            const SizedBox(width: 6),
-            Text('visits in 12 weeks', style: T.body(c.muted, size: 13)),
-          ]),
-          const SizedBox(height: S.gutter),
-          LayoutBuilder(builder: (_, box) {
-            final cell = ((box.maxWidth - labelW - gap * 13) / 12).clamp(10.0, 24.0);
-            Widget square(DateTime day) {
-              final future = day.isAfter(today);
-              final visit = days.contains(day);
-              final streak = st.streakWeeks.contains(weekOf(day));
-              return Container(
-                width: cell,
-                height: cell,
-                margin: const EdgeInsets.only(bottom: gap),
-                decoration: BoxDecoration(
-                  gradient: visit ? limeGradient : null,
-                  color: visit ? null : future ? Colors.transparent : streak ? c.goodBg : c.surface,
-                  borderRadius: BorderRadius.circular(cell * 0.3),
-                  border: day == today ? Border.all(color: c.good, width: 2) : future ? Border.all(color: c.line) : null,
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_back == 0 ? 'Last 6 weeks' : '${label(first)} to ${label(last)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h2(c.ink, size: 18)),
+                    Text('$count ${count == 1 ? 'visit' : 'visits'}', style: T.body(c.muted, size: 13)),
+                  ],
                 ),
-              );
-            }
-
-            return Column(children: [
-              Row(children: [
-                const SizedBox(width: labelW + gap),
-                for (var w = 0; w < 12; w++)
-                  SizedBox(
-                    width: cell + gap,
-                    child: () {
-                      final start = addDays(first, w * 7);
-                      final show = w == 0 || addDays(start, -7).month != start.month;
-                      return show ? Fixed(child: Text(monthNames[start.month - 1].substring(0, 3), maxLines: 1, overflow: TextOverflow.visible, softWrap: false, style: T.body(c.muted, size: 11))) : const SizedBox.shrink();
-                    }(),
-                  ),
-              ]),
-              const SizedBox(height: 6),
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(
-                  width: labelW,
-                  child: Column(children: [
-                    for (final (i, d) in const ['M', '', 'W', '', 'F', '', 'S'].indexed)
-                      SizedBox(height: cell + gap, child: Align(alignment: Alignment.centerLeft, child: Fixed(child: Text(d, style: T.body(c.muted, size: i.isEven ? 11 : 11))))),
-                  ]),
-                ),
-                const SizedBox(width: gap),
-                for (var w = 0; w < 12; w++)
-                  Padding(
-                    padding: const EdgeInsets.only(right: gap),
-                    child: Column(children: [for (var d = 0; d < 7; d++) square(addDays(first, w * 7 + d))]),
-                  ),
-              ]),
-            ]);
-          }),
-          const SizedBox(height: 8),
-          Row(children: [
-            for (final (fill, grad, text) in [(c.surface, false, 'Missed'), (c.goodBg, false, 'Streak week'), (null, true, 'Visit')]) ...[
-              Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(color: fill, gradient: grad ? limeGradient : null, borderRadius: BorderRadius.circular(3)),
               ),
-              const SizedBox(width: 5),
-              Text(text, style: T.body(c.muted, size: 11.5)),
-              const SizedBox(width: 14),
+              IconButton(tooltip: 'Earlier weeks', onPressed: _back >= 7 ? null : () => setState(() => _back++), icon: const Icon(Icons.chevron_left_rounded)),
+              IconButton(tooltip: 'Later weeks', onPressed: _back == 0 ? null : () => setState(() => _back--), icon: const Icon(Icons.chevron_right_rounded)),
             ],
-          ]),
+          ),
+          Row(children: [for (final d in 'MTWTFSS'.split('')) Expanded(child: Center(child: Text(d, style: T.label(c.muted, size: 12))))]),
+          const SizedBox(height: 6),
+          for (final w in weeks)
+            Container(
+              margin: const EdgeInsets.only(bottom: 5),
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  for (var i = 0; i < 7; i++)
+                    Expanded(
+                      child: Center(
+                        child: Builder(
+                          builder: (_) {
+                            final d = addDays(w, i);
+                            final future = d.isAfter(today);
+                            final hit = days.contains(d);
+                            final streak = st.streakWeeks.contains(w);
+                            return Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                gradient: hit ? limeGradient : null,
+                                color: hit ? null : (future ? Colors.transparent : (streak ? c.goodBg : c.surface)),
+                                borderRadius: BorderRadius.circular(10),
+                                border: d == today ? Border.all(color: c.ink, width: 2) : (future ? Border.all(color: c.line) : null),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 16,
+            runSpacing: 6,
+            children: [
+              for (final (fill, grad, text) in [(null, true, 'Visit'), (c.goodBg, false, 'Streak week'), (c.surface, false, 'Missed')])
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(width: 14, height: 14, decoration: BoxDecoration(color: fill, gradient: grad ? limeGradient : null, borderRadius: BorderRadius.circular(5))),
+                  const SizedBox(width: 6),
+                  Text(text, style: T.body(c.muted, size: 13)),
+                ]),
+            ],
+          ),
         ],
       ),
     );
@@ -488,7 +490,7 @@ class MembershipCard extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              PlanPicker(plans: s.gym.plans, value: pick, current: s.me.plan, onChanged: (p) => set(() => pick = p)),
+              PlanPicker(plans: s.gym.plans, perks: s.gym.perks, value: pick, current: s.me.plan, onChanged: (p) => set(() => pick = p)),
               const SizedBox(height: S.card),
               AppButton(
                 same ? 'Your current plan' : 'Switch to $pick · ₹${money(s.gym.plans[pick]!)}',

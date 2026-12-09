@@ -7,6 +7,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deck.dart';
+import '../../widgets/photo.dart';
 import 'you.dart';
 
 /// Gym announcements and friend requests.
@@ -210,6 +211,7 @@ class _Card extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(n.body, style: T.body(unread ? c.ink : c.muted)),
+                if (n.image != null) ...[const SizedBox(height: 10), PhotoPreview(n.image!)],
                 const SizedBox(height: 6),
                 Text('${s.gym.name} · ${agoText(n.at, s.now)}', style: T.body(c.muted, size: 12)),
               ],

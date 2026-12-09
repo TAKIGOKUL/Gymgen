@@ -250,6 +250,20 @@ void main() {
     expect(bodyMakesSense(null, 70), isTrue, reason: 'optional');
   });
 
+  test('private chats: only trainer and client, and old messages go', () {
+    final t = make()..enter(Role.trainer);
+    expect(t.chatWith(t.person('a3')), isNull, reason: 'Vishnu is not their client');
+    final c = t.chatWith(t.person('a1'))!;
+    t.send(c, 'hello');
+    c.chat.add(Message('a1', 'old one', now.subtract(const Duration(days: 40))));
+    t.setKeep(c, 30);
+    expect(c.chat.map((m) => m.text), ['hello']);
+    t.setKeep(c, 7);
+    expect(c.keepDays, 30, reason: 'only 30, 90 or 365 days');
+    final m = make()..enter(Role.member);
+    expect(m.chatWith(m.person('t2')), isNull, reason: 'not their trainer');
+  });
+
   test('badges grow in tiers', () {
     final s = make()..enter(Role.member);
     final a = achievementsFor(visits: s.me.visits, st: s.streak(s.me), bounces: s.bounces(s.me), friends: s.friends.length);

@@ -8,7 +8,12 @@ class Gym {
   final String id, name, area, code;
   GymStatus status;
   final Map<String, int> plans;
-  Gym(this.id, this.name, this.area, this.code, this.plans, {this.status = GymStatus.active});
+
+  /// What each plan includes, one benefit a line, written by the owner.
+  final Map<String, String> perks;
+  Gym(this.id, this.name, this.area, this.code, this.plans, {this.status = GymStatus.active, Map<String, String>? perks}) : perks = perks ?? {};
+
+  List<String> perksOf(String plan) => (perks[plan] ?? '').split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
 }
 
 class Person {
@@ -127,15 +132,24 @@ class Crew {
   final String id, gymId, name;
   final List<String> members;
   final List<Message> chat;
-  Crew(this.id, this.gymId, this.name, this.members, this.chat);
+
+  /// Days a message is kept before it disappears from every phone.
+  /// Zero keeps them. Trainer and client chats start at a year.
+  int keepDays;
+  Crew(this.id, this.gymId, this.name, this.members, this.chat, {this.keepDays = 0});
+
+  /// A private chat between a trainer and one client.
+  bool get direct => id.startsWith('dm:');
   Map<String, dynamic> toJson() => {
     'id': id,
     'g': gymId,
     'n': name,
     'm': members,
     'c': [for (final m in chat) m.toJson()],
+    'k': keepDays,
   };
-  factory Crew.fromJson(Map<String, dynamic> j) => Crew(j['id'], j['g'], j['n'], List<String>.from(j['m']), [for (final m in j['c']) Message.fromJson(m)]);
+  factory Crew.fromJson(Map<String, dynamic> j) =>
+      Crew(j['id'], j['g'], j['n'], List<String>.from(j['m']), [for (final m in j['c']) Message.fromJson(m)], keepDays: j['k'] as int? ?? 0);
 }
 
 class Announcement {
@@ -146,12 +160,25 @@ class Announcement {
 
   /// People who swiped it away. Archived also counts as read.
   final Set<String> archivedBy;
-  Announcement(this.id, this.gymId, this.title, this.body, this.audience, this.at, {this.pinned = false, Set<String>? readBy, Set<String>? archivedBy})
+
+  /// A photo on this phone attached to the post, if any.
+  final String? image;
+  Announcement(this.id, this.gymId, this.title, this.body, this.audience, this.at, {this.pinned = false, Set<String>? readBy, Set<String>? archivedBy, this.image})
     : readBy = readBy ?? {},
       archivedBy = archivedBy ?? {};
-  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 't': title, 'b': body, 'u': audience, 'a': _d(at), 'p': pinned, 'r': readBy.toList(), 'x': archivedBy.toList()};
-  factory Announcement.fromJson(Map<String, dynamic> j) =>
-      Announcement(j['id'], j['g'], j['t'], j['b'], j['u'], _p(j['a']), pinned: j['p'], readBy: Set<String>.from(j['r']), archivedBy: Set<String>.from(j['x'] ?? const []));
+  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 't': title, 'b': body, 'u': audience, 'a': _d(at), 'p': pinned, 'r': readBy.toList(), 'x': archivedBy.toList(), 'img': image};
+  factory Announcement.fromJson(Map<String, dynamic> j) => Announcement(
+    j['id'],
+    j['g'],
+    j['t'],
+    j['b'],
+    j['u'],
+    _p(j['a']),
+    pinned: j['p'],
+    readBy: Set<String>.from(j['r']),
+    archivedBy: Set<String>.from(j['x'] ?? const []),
+    image: j['img'] as String?,
+  );
 }
 
 /// A gym photo that disappears 48 hours after it is posted.

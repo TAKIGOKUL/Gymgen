@@ -22,6 +22,7 @@ class MoreTab extends StatelessWidget {
     final g = s.gym;
     return TabPage(
       title: 'More',
+      actions: [RoundIcon(Icons.settings_outlined, tip: 'Settings', onTap: () => push(context, const SettingsPage()))],
       children: [
         Padding(
           padding: pad,
@@ -113,7 +114,10 @@ class MoreTab extends StatelessWidget {
                       Line(
                         lead: const IconTile(Icons.receipt_long_outlined),
                         title: e.key,
-                        sub: '${s.members.where((p) => p.plan == e.key).length} members',
+                        sub: [
+                        '${s.members.where((p) => p.plan == e.key).length} members',
+                        if (g.perksOf(e.key).isNotEmpty) '${g.perksOf(e.key).length} benefits' else 'Add benefits',
+                      ].join(' \u00b7 '),
                         trail: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -176,13 +180,6 @@ class MoreTab extends StatelessWidget {
                   ],
                 ),
               ),
-              const Head('App'),
-              Panel(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Line(lead: const IconTile(Icons.contrast_rounded), title: 'Theme', trail: const ThemePicker(), last: true),
-              ),
-              const SizedBox(height: 20),
-              const SessionButtons(),
             ],
           ),
         ),
@@ -194,42 +191,36 @@ class MoreTab extends StatelessWidget {
 void _price(BuildContext context, String plan, int now) {
   final s = context.read<AppState>();
   final ctl = TextEditingController(text: '$now');
-  sheet(
-    context,
-    '$plan price',
-    (ctx) => StatefulBuilder(
-      builder: (ctx, set) {
-        final v = int.tryParse(ctl.text);
-        final ok = v != null && v >= 100 && v <= 200000;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('New members and plan changes pay this. Current members keep their fee until they change plan.', style: T.body(ctx.c.muted, size: 13)),
-            const SizedBox(height: 12),
-            TextField(
-              controller: ctl,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-              decoration: InputDecoration(prefixText: '₹ ', labelText: 'Price', errorText: ctl.text.isEmpty || ok ? null : '₹100 to ₹2,00,000'),
-              onChanged: (_) => set(() {}),
-            ),
-            const SizedBox(height: 12),
-            AppButton(
-              'Save',
-              expand: true,
-              onTap: ok
-                  ? () {
-                      s.setPlanPrice(plan, v);
-                      Navigator.pop(ctx);
-                    }
-                  : null,
-            ),
-          ],
-        );
-      },
-    ),
-  );
+  final perks = TextEditingController(text: s.gym.perks[plan] ?? '');
+  sheet(context, plan, (ctx) => StatefulBuilder(
+    builder: (ctx, set) {
+      final v = int.tryParse(ctl.text);
+      final ok = v != null && v >= 100 && v <= 200000;
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        TextField(
+          controller: ctl,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+          decoration: InputDecoration(prefixText: '₹ ', labelText: 'Price', helperText: 'New members and plan changes pay this', errorText: ctl.text.isEmpty || ok ? null : '₹100 to ₹2,00,000'),
+          onChanged: (_) => set(() {}),
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          controller: perks,
+          minLines: 3,
+          maxLines: 8,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'What it includes', hintText: 'One benefit a line\nFull gym access\nLocker room', alignLabelWithHint: true, helperText: 'Members see this when they pick a plan'),
+        ),
+        const SizedBox(height: 14),
+        AppButton('Save', expand: true, onTap: ok ? () {
+          if (v != now) s.setPlanPrice(plan, v);
+          s.setPlanPerks(plan, perks.text);
+          Navigator.pop(ctx);
+        } : null),
+      ]);
+    },
+  ));
 }
 
 class _Trainers extends StatelessWidget {

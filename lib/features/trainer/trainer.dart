@@ -8,6 +8,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deck.dart';
+import '../member/crew.dart';
 import '../member/notifications.dart';
 import '../member/people.dart';
 import '../member/today.dart';
@@ -165,11 +166,7 @@ class ClientRow extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(text, style: T.title(color, size: 13)),
-            IconButton(
-              tooltip: 'Message ${p.first}',
-              onPressed: () => messageSheet(context, to: p),
-              icon: Icon(Icons.chat_bubble_outline_rounded, size: 20, color: c.ink),
-            ),
+            ChatButton(p),
           ],
         ),
       ),
@@ -261,13 +258,7 @@ class _ClientPageState extends State<ClientPage> {
     return SubPage(
       title: p.name,
       subtitle: [if (p.aim.isNotEmpty) '${p.aim}, ${aimWords[p.aim]!.toLowerCase()}', p.level].join(' · '),
-      actions: [
-        RoundIcon(
-          Icons.chat_bubble_outline_rounded,
-          tip: 'Message ${p.first}',
-          onTap: () => messageSheet(context, to: p),
-        ),
-      ],
+      actions: [ChatButton(p, round: true)],
       children: [
         const SizedBox(height: 8),
         Row(
@@ -307,9 +298,26 @@ class _ClientPageState extends State<ClientPage> {
           if (p.health.isEmpty) Text('Nothing reported', style: T.body(c.muted)) else Wrap(spacing: 8, runSpacing: 8, children: [for (final h in p.health) Tag.raw(h, c.warmBg, c.warm)]),
         ],
         const Head('Level'),
-        Segments(options: [for (final l in levels) (l, l)], value: levels.contains(p.level) ? p.level : levels.first, onChanged: (l) => s.setLevel(p, l)),
-        const SizedBox(height: 8),
-        Text('Gets ${levelsOpenTo(p.level).map((l) => l.toLowerCase()).join(' and ')} workouts', style: T.body(c.muted, size: 13)),
+        Panel(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Row(
+            children: [
+              Expanded(child: Text('Gets ${levelsOpenTo(p.level).map((l) => l.toLowerCase()).join(' and ')} workouts', style: T.body(c.muted, size: 13))),
+              DropdownButton<String>(
+                value: levels.contains(p.level) ? p.level : levels.first,
+                underline: const SizedBox.shrink(),
+                borderRadius: BorderRadius.circular(R.l),
+                style: T.title(c.ink, size: 15),
+                items: [for (final l in levels) DropdownMenuItem(value: l, child: Text(l))],
+                onChanged: (l) {
+                  if (l == null || l == p.level) return;
+                  s.setLevel(p, l);
+                  s.say('${p.first} moved to $l');
+                },
+              ),
+            ],
+          ),
+        ),
         Head('Suited workouts', action: suited.isEmpty ? null : '${suited.length}'),
         if (suited.isEmpty) Text('Nothing in the library fits yet', style: T.body(c.muted)),
         for (final w in suited)
@@ -323,24 +331,6 @@ class _ClientPageState extends State<ClientPage> {
         WeekStrip(p),
         const SizedBox(height: 6),
         Text('${st.weeks} week streak, best ${st.best}', style: T.body(c.muted, size: 13)),
-        const Head('Note to your client'),
-        TextField(
-          controller: _note,
-          maxLength: 160,
-          minLines: 2,
-          maxLines: 4,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'Example: keep squats light until your knee feels better'),
-        ),
-        AppButton(
-          'Save note',
-          small: true,
-          onTap: () {
-            s.setNote(p, _note.text.trim());
-            FocusScope.of(context).unfocus();
-            if (!s.locked) s.say('${p.first} sees this in Train');
-          },
-        ),
         const Head('Muscles trained'),
         BodyMap({for (final m in muscles) m: s.muscleAge(p.id, m)}),
         const Head('Recent sets'),
@@ -353,5 +343,41 @@ class _ClientPageState extends State<ClientPage> {
           ),
       ],
     );
+  }
+}
+
+/// Opens the private chat with a client. A dot shows an unread message.
+class ChatButton extends StatelessWidget {
+  final Person p;
+  final bool round;
+  const ChatButton(this.p, {super.key, this.round = false});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final chat = s.crews.where((x) => x.id == 'dm:${s.meId}:${p.id}').firstOrNull;
+    final dot = chat != null && s.unseen(chat);
+    final icon = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Icon(Icons.chat_bubble_outline_rounded, size: 20, color: c.ink),
+        if (dot)
+          Positioned(
+            right: -3,
+            top: -3,
+            child: Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                color: c.good,
+                shape: BoxShape.circle,
+                border: Border.all(color: c.bg, width: 1.5),
+              ),
+            ),
+          ),
+      ],
+    );
+    if (round) return RoundIcon(Icons.chat_bubble_outline_rounded, tip: 'Chat with ${p.first}', badge: dot ? 1 : 0, onTap: () => openChat(context, p));
+    return IconButton(tooltip: 'Chat with ${p.first}${dot ? ', new message' : ''}', onPressed: () => openChat(context, p), icon: icon);
   }
 }

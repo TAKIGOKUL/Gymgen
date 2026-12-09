@@ -29,14 +29,16 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
     buzz();
     _sweep.stop();
     final after = s.streak(s.me), n = s.me.visits.length;
-    setState(() => _wins = [
-      if (s.bounces(s.me) > bounces) 'Bounce-back. You missed a plan and still returned',
-      if (after.weeks > before.weeks) 'Week ${after.weeks} is safe',
-      if (after.perfect && !before.perfect) 'Perfect week, goal reached',
-      if (after.freezes > before.freezes) 'You earned a streak freeze',
-      if (HabitRules.visitBadges.contains(n)) n == 1 ? 'Badge: first visit' : 'Badge: $n visits',
-      if (after.weeks > before.weeks && HabitRules.weekBadges.contains(after.weeks)) 'Badge: ${after.weeks} weeks in a row',
-    ]);
+    setState(
+      () => _wins = [
+        if (s.bounces(s.me) > bounces) 'Bounce-back. You missed a plan and still returned',
+        if (after.weeks > before.weeks) 'Week ${after.weeks} is safe',
+        if (after.perfect && !before.perfect) 'Perfect week, goal reached',
+        if (after.freezes > before.freezes) 'You earned a streak freeze',
+        if (HabitRules.visitBadges.contains(n)) n == 1 ? 'Badge: first visit' : 'Badge: $n visits',
+        if (after.weeks > before.weeks && HabitRules.weekBadges.contains(after.weeks)) 'Badge: ${after.weeks} weeks in a row',
+      ],
+    );
   }
 
   @override
@@ -55,9 +57,16 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              IconButton(tooltip: 'Close', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, color: cream, size: 28)),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  tooltip: 'Close',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close_rounded, color: cream, size: 28),
+                ),
+              ),
               Expanded(
                 child: wins == null
                     ? Column(
@@ -67,11 +76,26 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
                             dimension: 250,
                             child: AnimatedBuilder(
                               animation: _sweep,
-                              builder: (_, _) => Stack(children: [
-                                Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), border: Border.all(color: cream.withValues(alpha: 0.7), width: 3))),
-                                Center(child: Icon(Icons.qr_code_2_rounded, size: 150, color: cream.withValues(alpha: 0.16))),
-                                Positioned(left: 18, right: 18, top: 24 + 200 * _sweep.value, child: Container(height: 3, decoration: BoxDecoration(color: Palette.dark.accent, borderRadius: BorderRadius.circular(2)))),
-                              ]),
+                              builder: (_, _) => Stack(
+                                children: [
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(30),
+                                      border: Border.all(color: cream.withValues(alpha: 0.7), width: 3),
+                                    ),
+                                  ),
+                                  Center(child: Icon(Icons.qr_code_2_rounded, size: 150, color: cream.withValues(alpha: 0.16))),
+                                  Positioned(
+                                    left: 18,
+                                    right: 18,
+                                    top: 24 + 200 * _sweep.value,
+                                    child: Container(
+                                      height: 3,
+                                      decoration: BoxDecoration(color: Palette.dark.accent, borderRadius: BorderRadius.circular(2)),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           const SizedBox(height: 30),
@@ -90,7 +114,16 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
                                 duration: const Duration(milliseconds: 600),
                                 curve: Curves.elasticOut,
                                 builder: (_, v, child) => Transform.scale(scale: v, alignment: Alignment.centerLeft, child: child),
-                                child: Container(width: 92, height: 92, decoration: const BoxDecoration(gradient: limeGradient, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x6666FF44), blurRadius: 40)]), child: const Icon(Icons.check_rounded, size: 56, color: onLime)),
+                                child: Container(
+                                  width: 92,
+                                  height: 92,
+                                  decoration: const BoxDecoration(
+                                    gradient: limeGradient,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [BoxShadow(color: Color(0x6666FF44), blurRadius: 40)],
+                                  ),
+                                  child: const Icon(Icons.check_rounded, size: 56, color: onLime),
+                                ),
                               ),
                               const SizedBox(height: 24),
                               Text('You turned up,', style: T.display(cream, size: 42)),
@@ -103,11 +136,13 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
                               for (final w in wins)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 10),
-                                  child: Row(children: [
-                                    const Icon(Icons.star_rounded, color: ember),
-                                    const SizedBox(width: 8),
-                                    Expanded(child: Text(w, style: T.title(cream, size: 16))),
-                                  ]),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.star_rounded, color: ember),
+                                      const SizedBox(width: 8),
+                                      Expanded(child: Text(w, style: T.title(cream, size: 16))),
+                                    ],
+                                  ),
                                 ),
                             ],
                           ),
