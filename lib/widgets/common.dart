@@ -406,7 +406,10 @@ class TabPage extends StatelessWidget {
 
   /// Draws [script] after [title] in script lettering.
   final String? script;
-  const TabPage({super.key, required this.title, this.script, this.over, this.actions = const [], this.below, this.controller, required this.children});
+
+  /// Makes the title a button, with a small arrow, such as to switch gyms.
+  final VoidCallback? onTitle;
+  const TabPage({super.key, required this.title, this.script, this.over, this.actions = const [], this.below, this.controller, this.onTitle, required this.children});
 
   @override
   Widget build(BuildContext context) {
@@ -430,7 +433,22 @@ class TabPage extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (over != null) Text(over!, style: T.title(c.accent, size: 13)),
-                          if (script == null)
+                          if (script == null && onTitle != null)
+                            Semantics(
+                              button: true,
+                              label: '$title, switch',
+                              excludeSemantics: true,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(R.m),
+                                onTap: onTitle,
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                  Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(title, maxLines: 1, style: T.h1(c.ink, size: 28)))),
+                                  const SizedBox(width: 4),
+                                  Icon(Icons.keyboard_arrow_down_rounded, color: c.ink, size: 26),
+                                ]),
+                              ),
+                            )
+                          else if (script == null)
                             FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(title, maxLines: 1, style: T.h1(c.ink, size: 28)))
                           else
                             Semantics(
@@ -843,4 +861,47 @@ class Fixed extends StatelessWidget {
   const Fixed({super.key, required this.child, this.max = 1});
   @override
   Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(maxScaleFactor: max, child: child);
+}
+
+/// A row of filter chips along the top of a list, like the ones on the
+/// YouTube home page: one choice at a time, the chosen one filled.
+class FilterChips<V> extends StatelessWidget {
+  final List<(V, String)> options;
+  final V value;
+  final ValueChanged<V> onChanged;
+  const FilterChips({super.key, required this.options, required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return SizedBox(
+      height: 40,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: S.edge),
+        children: [
+          for (final (v, label) in options)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Semantics(
+                button: true,
+                selected: v == value,
+                child: Material(
+                  color: v == value ? c.ink : c.surface,
+                  borderRadius: BorderRadius.circular(R.s + 2),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(R.s + 2),
+                    onTap: () => onChanged(v),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Center(child: Text(label, style: T.title(v == value ? c.bg : c.ink, size: 14))),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

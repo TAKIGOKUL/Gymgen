@@ -3,11 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../logic/insights.dart';
 import '../../logic/streak.dart';
+import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import 'more.dart';
-import 'people.dart';
 
 class DeskTab extends StatelessWidget {
   const DeskTab({super.key});
@@ -15,14 +15,11 @@ class DeskTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final inNow = s.roster.where(s.inNow).toList();
-    final todayVisits = s.roster.where((p) => s.visitedOn(p, s.today)).length;
-    final early = s.members.where((p) => s.isNew(p) && !s.isSlipping(p)).toList();
     final overdue = s.members.where(s.overdue).length;
-    final rush = s.rush, needs = s.needsYou;
+    final asks = s.requests;
     return TabPage(
       title: s.gym.name,
-      over: dateText(s.now),
+      onTitle: s.gyms.length > 1 ? () => _switchGym(context) : null,
       actions: [RoundIcon(Icons.qr_code_2_rounded, tip: 'Front desk code', onTap: () => push(context, const DeskCodePage()))],
       children: [
         Padding(
@@ -31,43 +28,29 @@ class DeskTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 14),
-              Hero2(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Fixed(child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text('${inNow.length}', style: T.number(cream, size: 78)),
-                    const SizedBox(width: 10),
-                    Padding(padding: const EdgeInsets.only(bottom: 9), child: Text('in the\ngym now', style: T.h2(cream, size: 20))),
-                  ])),
-                  const SizedBox(height: 6),
-                  Text('$todayVisits ${todayVisits == 1 ? 'check-in' : 'check-ins'} today${_compare(todayVisits, rush)}', style: T.body(cream.withValues(alpha: 0.85), size: 15)),
-                  const SizedBox(height: 16),
-                  RushChart(rush, s.now.hour),
-                  const SizedBox(height: 8),
-                  Text(rush.peak == null ? 'Busy hours appear after a few weeks.' : 'Usually busiest ${hourText(rush.peak!)} to ${hourText(rush.peak! + 1)} on this day', style: T.body(cream.withValues(alpha: 0.85))),
-                  if (inNow.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    Row(children: [for (final p in inNow.take(7)) Padding(padding: const EdgeInsets.only(right: 8), child: Avatar(p, size: 36))]),
-                  ],
-                ]),
-              ),
-              Head(needs.isEmpty ? 'Nothing needs you' : 'Needs you', action: needs.length > 4 ? 'See all ${needs.length}' : null, onAction: () => s.go(1)),
-              if (needs.isEmpty) Text('Everyone has paid and nobody is slipping away.', style: T.body(c.muted)),
-              for (final n in needs.take(4))
-                Line(
-                  lead: Avatar(n.person),
-                  title: n.person.name,
-                  sub: n.why,
-                  onTap: n.kind == Need.join ? null : () => push(context, PersonPage(n.person)),
-                  trail: switch (n.kind) {
-                    Need.join => Row(mainAxisSize: MainAxisSize.min, children: [
-                      IconButton(tooltip: 'Decline ${n.person.name}', onPressed: () => s.approve(n.person, false), icon: Icon(Icons.close_rounded, color: c.muted)),
-                      AppButton('Accept', small: true, onTap: () => s.approve(n.person, true)),
-                    ]),
-                    Need.away => AppButton('Say hello', small: true, kind: Btn.outline, onTap: () => s.say('In the live app this opens a message to ${n.person.first}')),
-                    Need.fee => AppButton('Received', small: true, kind: Btn.outline, onTap: () => recordSheet(context, n.person)),
-                  },
+              const AttendanceCard(),
+              if (asks.isNotEmpty) ...[
+                Head('Wants to join, ${asks.length}'),
+                Panel(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: Column(
+                    children: [
+                      for (final (i, p) in asks.indexed)
+                        Line(
+                          lead: Avatar(p, size: 40),
+                          title: p.name,
+                          sub: p.plan,
+                          last: i == asks.length - 1,
+                          trail: Row(mainAxisSize: MainAxisSize.min, children: [
+                            IconButton(tooltip: 'Decline ${p.name}', onPressed: () => s.approve(p, false), icon: Icon(Icons.close_rounded, color: c.muted)),
+                            AppButton('Accept', small: true, onTap: () => s.approve(p, true)),
+                          ]),
+                        ),
+                    ],
+                  ),
                 ),
-              const Head('Money this month'),
+              ],
+              Head('Money this month', action: 'Details', onAction: () => s.go(2)),
               Panel(
                 onTap: () => s.go(2),
                 child: Row(children: [
@@ -75,14 +58,7 @@ class DeskTab extends StatelessWidget {
                   Expanded(child: _money(context, 'Overdue, $overdue ${overdue == 1 ? 'person' : 'people'}', s.pending, s.pending == 0 ? c.good : c.bad)),
                 ]),
               ),
-              if (early.isNotEmpty) ...[
-                const Head('First six weeks'),
-                Text('Most people who quit do it early. Greet them by name.', style: T.body(c.muted)),
-                for (final p in early)
-                  Line(lead: Avatar(p), title: p.name, sub: '${p.visits.length} visits so far, ${s.streak(p).done} this week', onTap: () => push(context, PersonPage(p))),
-              ],
-              const SizedBox(height: 8),
-              Text('New members show after 5 days away. Others depend on their goal, for example ${HabitRules.slippingAfter(3, isNew: false)} days at 3 a week.', style: T.body(c.muted, size: 13)),
+              const SizedBox(height: S.section),
             ],
           ),
         ),
@@ -90,11 +66,23 @@ class DeskTab extends StatelessWidget {
     );
   }
 
-  /// Compares with the same time on the last four of this weekday.
-  String _compare(int today, Rush r) {
-    if (r.peak == null) return '';
-    final d = today - r.usualByNow.round();
-    return d == 0 ? ', as usual for now' : ', ${d.abs()} ${d > 0 ? 'more' : 'fewer'} than usual by now';
+  static void _switchGym(BuildContext context) {
+    final s = context.read<AppState>();
+    sheet(context, 'Your gyms', (ctx) => Column(
+      children: [
+        for (final g in s.gyms)
+          Line(
+            lead: IconTile(Icons.fitness_center_rounded),
+            title: g.name,
+            sub: g.area,
+            trail: g.id == s.gymId ? Icon(Icons.check_rounded, color: ctx.c.good) : null,
+            onTap: () {
+              Navigator.pop(ctx);
+              if (g.id != s.gymId) s.enter(Role.owner, gym: g.id);
+            },
+          ),
+      ],
+    ));
   }
 
   Widget _money(BuildContext context, String label, int n, Color color) => Column(
@@ -135,5 +123,86 @@ class RushChart extends StatelessWidget {
         ),
       ]),
     );
+  }
+}
+
+/// People in the gym now, and check-ins for any of the last 30 days.
+class AttendanceCard extends StatefulWidget {
+  const AttendanceCard({super.key});
+  @override
+  State<AttendanceCard> createState() => _AttendanceCardState();
+}
+
+class _AttendanceCardState extends State<AttendanceCard> {
+  int _back = 0; // days before today
+  static const _limit = 30;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final day = addDays(s.today, -_back);
+    final today = _back == 0;
+    final inNow = s.roster.where(s.inNow).toList();
+    final came = s.visitorsOn(day);
+    final rush = s.rush;
+    final faces = today ? inNow : came;
+    Widget arrow(IconData icon, String tip, bool on, int to) => IconButton(
+      tooltip: tip,
+      onPressed: on ? () => setState(() => _back = to) : null,
+      icon: Icon(icon, color: on ? cream : cream.withValues(alpha: 0.25)),
+    );
+    return Hero2(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: today ? null : () => setState(() => _back = 0),
+                  child: Text(today ? 'Today' : _back == 1 ? 'Yesterday' : dateText(day), style: T.title(cream, size: 15)),
+                ),
+              ),
+              arrow(Icons.chevron_left_rounded, 'Day before', _back < _limit, _back + 1),
+              arrow(Icons.chevron_right_rounded, 'Day after', !today, _back - 1),
+            ],
+          ),
+          Fixed(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text('${today ? inNow.length : came.length}', style: T.number(cream, size: 72)),
+              const SizedBox(width: 10),
+              Padding(padding: const EdgeInsets.only(bottom: 9), child: Text(today ? 'in the\ngym now' : came.length == 1 ? 'check-in' : 'check-ins', style: T.h2(cream, size: 20))),
+            ]),
+          ),
+          if (today) ...[
+            Text('${came.length} ${came.length == 1 ? 'check-in' : 'check-ins'} today${_compare(came.length, rush)}', style: T.body(cream.withValues(alpha: 0.85), size: 15)),
+            const SizedBox(height: 14),
+            RushChart(rush, s.now.hour),
+            const SizedBox(height: 8),
+            Text(rush.peak == null ? 'Busy hours show after a few weeks' : 'Usually busiest ${hourText(rush.peak!)} to ${hourText(rush.peak! + 1)}', style: T.body(cream.withValues(alpha: 0.85), size: 13)),
+          ],
+          if (faces.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            SizedBox(
+              height: 36,
+              child: Stack(children: [
+                for (final (i, p) in faces.take(8).indexed) Positioned(left: i * 26.0, child: Avatar(p, size: 36)),
+                if (faces.length > 8) Positioned(left: 8 * 26.0 + 6, top: 9, child: Text('+${faces.length - 8}', style: T.title(cream, size: 14))),
+              ]),
+            ),
+          ] else if (!today) ...[
+            const SizedBox(height: 6),
+            Text(s.offDaysOf(s.gymId).contains(day.weekday) ? 'Closed this day' : 'Nobody checked in', style: T.body(cream.withValues(alpha: 0.85))),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Compares with the same time on the last four of this weekday.
+  static String _compare(int today, Rush r) {
+    if (r.peak == null) return '';
+    final d = today - r.usualByNow.round();
+    return d == 0 ? ', as usual' : ', ${d.abs()} ${d > 0 ? 'more' : 'fewer'} than usual';
   }
 }

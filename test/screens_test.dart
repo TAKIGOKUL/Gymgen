@@ -468,6 +468,52 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('owner: attendance by day, gym switch, people and money chips', (t) async {
+    final s = await open(t, role: Role.owner);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Say hello'), findsNothing, reason: 'only join requests on the desk');
+    expect(find.text('Wants to join, 1'), findsOneWidget);
+    await t.tap(find.byTooltip('Day before'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Yesterday'), findsOneWidget);
+    expect(find.textContaining('check-in'), findsWidgets);
+    await shot(t, 'owner_yesterday');
+    await t.tap(find.byTooltip('Day after'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('Ironyard Fitness'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Your gyms'), findsOneWidget);
+    await t.tap(find.text('Pulse House'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(s.gymId, 'pulse');
+    s.enter(Role.owner, gym: 'iron');
+    await t.pump(const Duration(seconds: 6));
+    s.go(1);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.textContaining('Trainers '));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Anita Rao'), findsOneWidget);
+    expect(find.text('Arun Das'), findsNothing);
+    await t.ensureVisible(find.textContaining('Fee overdue '));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.textContaining('Fee overdue '));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Imran Khan'), findsOneWidget);
+    expect(find.text('Anita Rao'), findsNothing);
+    s.go(2);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.ensureVisible(find.text('Received').first);
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('Received').first);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('UPI'), findsWidgets);
+    await t.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('trainer writes a note the client sees', (t) async {
     final s = await open(t, role: Role.trainer);
     await tap(t, find.text('Dev Menon'));

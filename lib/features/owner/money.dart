@@ -1,60 +1,199 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
-import '../member/crew.dart';
 import 'people.dart';
 
-class MoneyTab extends StatelessWidget {
+enum _View { overview, overdue, soon, received }
+
+/// Fees at a glance, then the three lists an owner works from.
+class MoneyTab extends StatefulWidget {
   const MoneyTab({super.key});
+  @override
+  State<MoneyTab> createState() => _MoneyTabState();
+}
+
+class _MoneyTabState extends State<MoneyTab> {
+  _View _view = _View.overview;
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
     final late = s.members.where(s.overdue).toList()..sort((a, b) => a.due.compareTo(b.due));
-    final soon = s.members.where((p) => !s.overdue(p) && s.dueIn(p) <= 7).toList()..sort((a, b) => a.due.compareTo(b.due));
-    final total = s.collected + s.pending;
+    final soon = s.members.where((p) => !s.overdue(p) && s.dueIn(p) <= 14).toList()..sort((a, b) => a.due.compareTo(b.due));
+    final paid = s.gymPayments;
     return TabPage(
       title: 'Money',
-      over: monthNames[s.now.month - 1],
+      below: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: FilterChips(
+          options: [(_View.overview, 'Overview'), (_View.overdue, 'Overdue ${late.length}'), (_View.soon, 'Due soon ${soon.length}'), (_View.received, 'Received')],
+          value: _view,
+          onChanged: (v) => setState(() => _view = v),
+        ),
+      ),
       children: [
         Padding(
           padding: pad,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 18),
-              Fixed(child: FittedBox(fit: BoxFit.scaleDown, child: Text('₹${money(s.collected)}', style: T.display(c.ink, size: 56)))),
-              Text('collected this month', style: T.body(c.muted, size: 15)),
-              const SizedBox(height: 16),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(value: total == 0 ? 0 : s.collected / total, minHeight: 12, color: c.good, backgroundColor: c.badBg, semanticsLabel: 'Share collected'),
-              ),
-              const SizedBox(height: 8),
-              Text('₹${money(s.pending)} still overdue', style: T.title(s.pending == 0 ? c.good : c.bad)),
-              Head('Overdue', action: late.isEmpty ? null : 'Remind all', onAction: () => s.broadcast('Fee reminder', 'Your membership fee is due. Pay in the app or at the front desk.', 'Fee overdue', false)),
-              if (late.isEmpty) Text('Everyone has paid.', style: T.body(c.muted)),
-              for (final p in late)
-                Line(lead: Avatar(p), title: p.name, sub: '₹${money(p.fee)}, ${-s.dueIn(p)} days late', trail: AppButton('Received', small: true, onTap: () => recordSheet(context, p)), onTap: () => push(context, PersonPage(p))),
-              if (soon.isNotEmpty) ...[
-                const Head('Due in the next 7 days'),
-                for (final p in soon)
-                  Line(lead: Avatar(p), title: p.name, sub: '₹${money(p.fee)}, ${s.dueIn(p) == 0 ? 'today' : 'in ${s.dueIn(p)} days'}', trail: AppButton('Received', small: true, kind: Btn.outline, onTap: () => recordSheet(context, p))),
+            children: switch (_view) {
+              _View.overview => _overview(context, s, late, soon, paid),
+              _View.overdue => [
+                const SizedBox(height: 8),
+                if (late.isEmpty) const Empty('Everyone has paid', 'Late fees show here.'),
+                if (late.isNotEmpty) ...[
+                  AppButton(
+                    'Remind all ${late.length}',
+                    icon: Icons.notifications_active_outlined,
+                    lead: true,
+                    kind: Btn.outline,
+                    expand: true,
+                    onTap: () => s.broadcast('Fee reminder', 'Your membership fee is due. Pay in the app or at the front desk.', 'Fee overdue', false),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                for (final p in late) _due(context, s, p, '${-s.dueIn(p)} days late', c.bad),
               ],
-              const Head('Received'),
-              for (final p in s.gymPayments.take(12))
-                Line(title: s.person(p.personId).name, sub: '${p.method}, ${agoText(p.at, s.now)}', trail: Text('₹${money(p.amount)}', style: T.title(c.good))),
-            ],
+              _View.soon => [
+                const SizedBox(height: 8),
+                if (soon.isEmpty) const Empty('Nothing due soon', 'Fees due in the next two weeks show here.'),
+                for (final p in soon) _due(context, s, p, s.dueIn(p) == 0 ? 'Due today' : 'In ${s.dueIn(p)} days, ${dateText(p.due)}', s.dueIn(p) <= 3 ? c.warm : c.muted),
+              ],
+              _View.received => [
+                const SizedBox(height: 8),
+                if (paid.isEmpty) const Empty('No payments yet', 'Payments you record show here.'),
+                for (final p in paid) _paidLine(context, s, p),
+              ],
+            },
           ),
         ),
       ],
     );
   }
+
+  List<Widget> _overview(BuildContext context, AppState s, List<Person> late, List<Person> soon, List<Payment> paid) {
+    final c = context.c;
+    final month = paid.where((p) => p.at.year == s.now.year && p.at.month == s.now.month).toList();
+    final upcoming = soon.where((p) => s.dueIn(p) <= 7).fold(0, (a, p) => a + p.fee);
+    final expected = s.collected + s.pending + upcoming;
+    final upi = month.where((p) => p.method == 'UPI').length;
+    final members = s.members;
+    final paidUp = members.where((p) => !s.overdue(p)).length;
+    final plans = {for (final k in s.gym.plans.keys) k: members.where((p) => p.plan == k).length};
+    Widget legend(Color color, String label, int amount) => Row(mainAxisSize: MainAxisSize.min, children: [
+      Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
+      const SizedBox(width: 6),
+      Text('$label ₹${money(amount)}', style: T.body(cream.withValues(alpha: 0.9), size: 13)),
+    ]);
+    Widget tile(String big, String small) => Expanded(
+      child: Container(
+        height: 76,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(R.l), boxShadow: softShadow),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+          Fixed(child: Text(big, maxLines: 1, style: T.number(c.ink, size: 22))),
+          Text(small, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.muted, size: 12)),
+        ]),
+      ),
+    );
+    return [
+      const SizedBox(height: 8),
+      Hero2(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(monthNames[s.now.month - 1], style: T.title(cream, size: 15)),
+            Fixed(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('₹${money(s.collected)}', style: T.number(cream, size: 56)))),
+            Text('collected of ₹${money(expected)} expected', style: T.body(cream.withValues(alpha: 0.85), size: 14)),
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(R.full),
+              child: SizedBox(
+                height: 10,
+                child: Row(children: [
+                  for (final (n, col) in [(s.collected, lime), (s.pending, const Color(0xFFFF8A65)), (upcoming, cream.withValues(alpha: 0.35))])
+                    if (n > 0) Expanded(flex: n, child: Container(margin: const EdgeInsets.only(right: 2), color: col)),
+                  if (expected == 0) Expanded(child: Container(color: cream.withValues(alpha: 0.2))),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(spacing: 14, runSpacing: 6, children: [
+              legend(lime, 'Paid', s.collected),
+              legend(const Color(0xFFFF8A65), 'Overdue', s.pending),
+              legend(cream.withValues(alpha: 0.35), 'Next 7 days', upcoming),
+            ]),
+          ],
+        ),
+      ),
+      const SizedBox(height: S.gutter),
+      Row(children: [
+        tile('$paidUp/${members.length}', 'paid up'),
+        const SizedBox(width: 10),
+        tile('${month.length}', 'payments'),
+        const SizedBox(width: 10),
+        tile(month.isEmpty ? '—' : '${(upi * 100 / month.length).round()}%', 'by UPI'),
+      ]),
+      Head('Overdue', action: late.isEmpty ? null : 'See all', onAction: () => setState(() => _view = _View.overdue)),
+      if (late.isEmpty) Text('Everyone has paid', style: T.body(c.muted)),
+      for (final p in late.take(3)) _due(context, s, p, '${-s.dueIn(p)} days late', c.bad),
+      Head('Due this week', action: soon.isEmpty ? null : 'See all', onAction: () => setState(() => _view = _View.soon)),
+      if (soon.where((p) => s.dueIn(p) <= 7).isEmpty) Text('Nothing due this week', style: T.body(c.muted)),
+      for (final p in soon.where((p) => s.dueIn(p) <= 7).take(3)) _due(context, s, p, s.dueIn(p) == 0 ? 'Due today' : 'In ${s.dueIn(p)} days', c.muted),
+      const Head('Members by plan'),
+      Panel(
+        child: Column(children: [
+          for (final (i, e) in plans.entries.indexed) ...[
+            if (i > 0) const SizedBox(height: 12),
+            Row(children: [
+              SizedBox(width: 92, child: Text(e.key, style: T.title(c.ink, size: 14))),
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(R.full),
+                  child: LinearProgressIndicator(value: members.isEmpty ? 0 : e.value / members.length, minHeight: 8, color: c.good, backgroundColor: c.surface),
+                ),
+              ),
+              SizedBox(width: 36, child: Text('${e.value}', textAlign: TextAlign.right, style: T.title(c.ink, size: 14))),
+            ]),
+          ],
+        ]),
+      ),
+      Head('Received', action: paid.isEmpty ? null : 'See all', onAction: () => setState(() => _view = _View.received)),
+      if (paid.isEmpty) Text('No payments yet', style: T.body(c.muted)),
+      for (final p in paid.take(3)) _paidLine(context, s, p),
+      const SizedBox(height: S.section),
+    ];
+  }
+
+  Widget _due(BuildContext context, AppState s, Person p, String when, Color color) => Line(
+    lead: Avatar(p, size: 40),
+    title: p.name,
+    sub: '₹${money(p.fee)} · $when',
+    trail: AppButton('Received', small: true, kind: Btn.outline, onTap: () => recordSheet(context, p)),
+    onTap: () => push(context, PersonPage(p)),
+  );
+
+  Widget _paidLine(BuildContext context, AppState s, Payment p) {
+    final c = context.c;
+    return Line(
+      lead: Avatar(s.person(p.personId), size: 40),
+      title: s.person(p.personId).name,
+      sub: '${dateText(p.at)} · ${agoText(p.at, s.now)}',
+      trail: Row(mainAxisSize: MainAxisSize.min, children: [
+        Tag(p.method),
+        const SizedBox(width: 8),
+        Text('₹${money(p.amount)}', style: T.title(c.good, size: 15)),
+      ]),
+    );
+  }
 }
 
+/// Write once, choose who gets it, see who read it.
 class BroadcastTab extends StatefulWidget {
   const BroadcastTab({super.key});
   @override
@@ -66,7 +205,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
   String _to = 'Everyone';
   bool _pin = false;
 
-  static String _audience(AppState s, String a) => s.trainers.any((t) => t.name == a) ? '${a.split(' ').first}\u2019s clients' : a;
+  static String _audience(AppState s, String a) => s.trainers.any((t) => t.name == a) ? '${a.split(' ').first}’s clients' : a;
 
   @override
   void dispose() {
@@ -75,37 +214,110 @@ class _BroadcastTabState extends State<BroadcastTab> {
     super.dispose();
   }
 
+  void _send(AppState s) {
+    s.broadcast(_title.text, _body.text, _to, _pin);
+    _title.clear();
+    _body.clear();
+    FocusScope.of(context).unfocus();
+    setState(() => _pin = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
     final ready = _title.text.trim().isNotEmpty && _body.text.trim().isNotEmpty && !s.locked;
+    final audiences = ['Everyone', 'Fee overdue', 'Trainers', ...s.trainers.map((t) => t.name)];
+    final sent = s.gymNews.where((n) => !n.audience.startsWith('to:') && !s.trainers.any((t) => n.title.startsWith('${t.first},'))).toList();
+    InputDecoration bare(String hint) => InputDecoration(
+      hintText: hint,
+      border: InputBorder.none,
+      enabledBorder: InputBorder.none,
+      focusedBorder: InputBorder.none,
+      filled: false,
+      counterText: '',
+      contentPadding: EdgeInsets.zero,
+      isDense: true,
+    );
     return TabPage(
       title: 'Broadcast',
       children: [
-        const SizedBox(height: 14),
-        Padding(padding: pad, child: TextField(controller: _title, maxLength: 60, onChanged: (_) => setState(() {}), textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Title'))),
-        const SizedBox(height: 4),
-        Padding(padding: pad, child: TextField(controller: _body, maxLength: 400, minLines: 3, maxLines: 6, onChanged: (_) => setState(() {}), textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Message', alignLabelWithHint: true))),
-        const SizedBox(height: 4),
-Padding(
+        Padding(padding: pad, child: Text('Send to', style: T.label(c.muted))),
+        const SizedBox(height: 8),
+        FilterChips(
+          options: [for (final a in audiences) (a, '${_audience(s, a)} ${s.reachOf(a)}')],
+          value: _to,
+          onChanged: (v) => setState(() => _to = v),
+        ),
+        const SizedBox(height: S.gutter),
+        Padding(
           padding: pad,
-          child: Line(
-            lead: const IconTile(Icons.groups_outlined),
-            title: 'Send to',
-            sub: _audience(s, _to),
-            onTap: () => sheet(context, 'Send to', (ctx) => Column(children: [
-              for (final a in ['Everyone', 'Fee overdue', 'Trainers', ...s.trainers.map((t) => t.name)])
-                Line(
-                  title: _audience(s, a),
-                  sub: '${s.reachOf(a)} people',
-                  trail: Icon(a == _to ? Icons.check_circle_rounded : Icons.circle_outlined, color: a == _to ? c.accent : c.muted),
-                  onTap: () {
-                    setState(() => _to = a);
-                    Navigator.pop(ctx);
-                  },
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(18, 16, 12, 12),
+            decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(R.xl), boxShadow: softShadow),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: _title,
+                  maxLength: 60,
+                  onChanged: (_) => setState(() {}),
+                  textCapitalization: TextCapitalization.sentences,
+                  style: T.title(c.ink, size: 18),
+                  decoration: bare('Title'),
                 ),
-            ])),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _body,
+                  maxLength: 400,
+                  minLines: 3,
+                  maxLines: 8,
+                  onChanged: (_) => setState(() {}),
+                  textCapitalization: TextCapitalization.sentences,
+                  style: T.body(c.ink, size: 15),
+                  decoration: bare('Write your message'),
+                ),
+                const SizedBox(height: 8),
+                Divider(color: c.line, height: 1),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Semantics(
+                      toggled: _pin,
+                      child: TextButton.icon(
+                        onPressed: () => setState(() => _pin = !_pin),
+                        icon: Icon(_pin ? Icons.push_pin_rounded : Icons.push_pin_outlined, size: 18, color: _pin ? c.good : c.muted),
+                        label: Text(_pin ? 'Pinned' : 'Pin', style: T.title(_pin ? c.good : c.muted, size: 13)),
+                      ),
+                    ),
+                    const Spacer(),
+                    if (_body.text.length > 340) ...[Text('${400 - _body.text.length} left', style: T.body(c.warm, size: 12)), const SizedBox(width: 8)],
+                    Semantics(
+                      button: true,
+                      label: 'Send to ${s.reachOf(_to)} people',
+                      excludeSemantics: true,
+                      child: GestureDetector(
+                        onTap: ready ? () => _send(s) : null,
+                        child: AnimatedOpacity(
+                          duration: M.quick,
+                          opacity: ready ? 1 : 0.4,
+                          child: Container(
+                            height: 44,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            decoration: BoxDecoration(gradient: limeGradient, borderRadius: BorderRadius.circular(R.full)),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Fixed(child: Text('Send to ${s.reachOf(_to)}', style: T.title(onLime, size: 14))),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.send_rounded, size: 18, color: onLime),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
         Padding(
@@ -113,27 +325,56 @@ Padding(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SwitchListTile(contentPadding: EdgeInsets.zero, activeThumbColor: Colors.white, activeTrackColor: accentFill, title: Text('Pin on the home page', style: T.title(c.ink)), value: _pin, onChanged: (v) => setState(() => _pin = v)),
-              AppButton('Send to ${s.reachOf(_to)} people', expand: true, icon: Icons.campaign_rounded, onTap: ready ? () {
-                s.broadcast(_title.text, _body.text, _to, _pin);
-                _title.clear();
-                _body.clear();
-                FocusScope.of(context).unfocus();
-                setState(() => _pin = false);
-              } : null),
-              const Head('Sent'),
-              for (final n in s.gymNews)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: NewsCard(n, footer: Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text('Read by ${n.readBy.length} of ${s.reachOf(n.audience)}', style: T.title(c.ink, size: 13)),
-                  )),
-                ),
+              Head('Sent, ${sent.length}'),
+              if (sent.isEmpty) Text('Nothing sent yet', style: T.body(c.muted)),
+              for (final n in sent) Padding(padding: const EdgeInsets.only(bottom: 10), child: _Sent(n, _audience(s, n.audience))),
+              const SizedBox(height: S.section),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _Sent extends StatelessWidget {
+  final Announcement n;
+  final String to;
+  const _Sent(this.n, this.to);
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final reach = s.reachOf(n.audience);
+    final read = n.readBy.where((id) => s.roster.any((p) => p.id == id && s.reaches(n.audience, p))).length;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(R.l), boxShadow: softShadow),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            if (n.pinned) ...[Icon(Icons.push_pin_rounded, size: 16, color: c.good), const SizedBox(width: 6)],
+            Expanded(child: Text(n.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 16))),
+            Text(agoText(n.at, s.now), style: T.body(c.muted, size: 12)),
+          ]),
+          const SizedBox(height: 4),
+          Text(n.body, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.body(c.muted, size: 14)),
+          const SizedBox(height: 12),
+          Row(children: [
+            Tag(to),
+            const SizedBox(width: 12),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(R.full),
+                child: LinearProgressIndicator(value: reach == 0 ? 0 : read / reach, minHeight: 6, color: c.good, backgroundColor: c.surface),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text('Read $read/$reach', style: T.title(c.ink, size: 12)),
+          ]),
+        ],
+      ),
     );
   }
 }

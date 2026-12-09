@@ -229,6 +229,19 @@ void main() {
     });
   });
 
+  test('owners set plan prices, kept after a restart', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = await SharedPreferences.getInstance();
+    final o = make(p)..enter(Role.owner);
+    o.setPlanPrice('Monthly', 1500);
+    o.setPlanPrice('Monthly', 5);
+    expect(o.gym.plans['Monthly'], 1500, reason: 'silly prices are refused');
+    expect((make(p)..enter(Role.owner)).gym.plans['Monthly'], 1500);
+    final m = make(p)..enter(Role.member);
+    m.setPlanPrice('Monthly', 100);
+    expect(m.gym.plans['Monthly'], 1500, reason: 'members cannot');
+  });
+
   test('badges grow in tiers', () {
     final s = make()..enter(Role.member);
     final a = achievementsFor(visits: s.me.visits, st: s.streak(s.me), bounces: s.bounces(s.me), friends: s.friends.length);

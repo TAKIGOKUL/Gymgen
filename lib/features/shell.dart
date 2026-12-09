@@ -144,7 +144,16 @@ class _TabPagerState extends State<TabPager> {
   @override
   void didUpdateWidget(TabPager old) {
     super.didUpdateWidget(old);
-    if (!_pages.hasClients) return;
+    if (old.tab != widget.tab) _sync();
+  }
+
+  /// Follows a tab change from the bar or the app. If the pages are not laid
+  /// out yet, tries again after the next frame so no change is lost.
+  void _sync([int tries = 5]) {
+    if (!_pages.hasClients || !_pages.position.haveDimensions) {
+      if (tries > 0) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _sync(tries - 1) : null);
+      return;
+    }
     final at = _pages.page?.round() ?? widget.tab;
     if (at == widget.tab) return;
     if ((at - widget.tab).abs() > 1 || MediaQuery.disableAnimationsOf(context)) {
@@ -153,6 +162,7 @@ class _TabPagerState extends State<TabPager> {
       _pages.animateToPage(widget.tab, duration: M.slow, curve: Curves.easeOutCubic);
     }
   }
+
 
   @override
   void dispose() {

@@ -692,6 +692,23 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  /// Owners set their own plan prices. New members and plan changes pay the new price.
+  void setPlanPrice(String plan, int price) {
+    if (_denied(role == Role.owner && gym.plans.containsKey(plan) && price >= 100 && price <= 200000)) return;
+    gym.plans[plan] = price;
+    say('$plan is now ₹${money(price)}');
+    _commit();
+  }
+
+  /// Everyone who checked in on [day], earliest first.
+  List<Person> visitorsOn(DateTime day) {
+    final d = dayOf(day);
+    final hit = roster.where((p) => p.visits.any((v) => dayOf(v) == d)).toList();
+    DateTime first(Person p) => p.visits.where((v) => dayOf(v) == d).reduce((a, b) => a.isBefore(b) ? a : b);
+    hit.sort((a, b) => first(a).compareTo(first(b)));
+    return hit;
+  }
+
   /// Demo switch. In the live app only the GymGen server can change this.
   void setGymStatus(GymStatus s) {
     if (!demo || role != Role.owner) return;
@@ -830,6 +847,7 @@ class AppState extends ChangeNotifier {
         'asks': friendAsks.toList(),
         'off': {for (final e in offDays.entries) e.key: e.value.toList()},
         'status': {for (final g in gyms) g.id: g.status.name},
+        'prices': {for (final g in gyms) g.id: g.plans},
         'theme': themeMode.name,
         'alerts': [buddyAlerts, gymAlerts, streakAlerts, inLeague],
         'me': meId,
@@ -868,6 +886,11 @@ class AppState extends ChangeNotifier {
       }
       for (final g in gyms) {
         g.status = GymStatus.values.byName(j['status'][g.id] ?? 'active');
+        if (j['prices']?[g.id] case Map saved) {
+          for (final e in saved.entries) {
+            if (g.plans.containsKey(e.key) && e.value is int) g.plans[e.key as String] = e.value as int;
+          }
+        }
       }
       themeMode = ThemeMode.values.byName(j['theme']);
       final alerts = List<bool>.from(j['alerts']);

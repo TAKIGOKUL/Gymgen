@@ -46,10 +46,14 @@ class MoreTab extends StatelessWidget {
                   ),
                 ]),
               ),
-              const SizedBox(height: 8),
-              Line(lead: const IconTile(Icons.qr_code_scanner_rounded), title: 'Front desk code', sub: 'Show this on a tablet for check-ins', onTap: () => push(context, const DeskCodePage())),
-              Line(lead: const IconTile(Icons.assignment_ind_outlined), title: 'Trainers', sub: '${s.trainers.length} with the trainer tag', onTap: () => push(context, const _Trainers())),
-              Line(lead: const IconTile(Icons.storefront_outlined), title: 'GymGen shop', sub: 'The same hand-picked products for every gym', onTap: () => push(context, const Scaffold(body: ToastHost(child: ShopTab())))),
+              const SizedBox(height: S.gutter),
+              Panel(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Column(children: [
+                  Line(lead: const IconTile(Icons.qr_code_scanner_rounded), title: 'Front desk code', sub: 'Show on a tablet for check-ins', onTap: () => push(context, const DeskCodePage())),
+                  Line(lead: const IconTile(Icons.assignment_ind_outlined), title: 'Trainers', sub: '${s.trainers.length} trainers', onTap: () => push(context, const _Trainers()), last: true),
+                ]),
+              ),
               const Head('Open days'),
               Row(children: [
                 for (final (i, d) in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'].indexed)
@@ -80,22 +84,62 @@ class MoreTab extends StatelessWidget {
                   ),
               ]),
               const Head('Fee plans'),
-              for (final e in g.plans.entries) Line(title: e.key, trail: Text('₹${money(e.value)}', style: T.title(c.ink))),
-              const Head('GymGen subscription'),
-              Text(switch (g.status) {
-                GymStatus.active => 'Active. Every member has full access.',
-                GymStatus.grace => 'Payment missed. You have 7 days before the gym becomes read-only.',
-                GymStatus.readOnly => 'Read-only. Members keep their history and streaks.',
-              }, style: T.title(g.status == GymStatus.active ? c.good : c.bad)),
-              const SizedBox(height: 10),
-              Segments(options: const [(GymStatus.active, 'Active'), (GymStatus.grace, '7-day grace'), (GymStatus.readOnly, 'Read-only')], value: g.status, onChanged: s.setGymStatus),
-              const SizedBox(height: 6),
-              Text('Demo switch. In the live app only GymGen can change this.', style: T.body(c.muted, size: 13)),
-              const Head('Look at another gym'),
-              for (final o in s.gyms.where((o) => o.id != g.id))
-                Line(title: o.name, sub: 'Demo only. Each gym sees only its own people and money.', onTap: () => s.enter(Role.owner, gym: o.id)),
-              const Head('Appearance'),
-              const ThemePicker(),
+              Panel(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Column(children: [
+                  for (final (i, e) in g.plans.entries.indexed)
+                    Line(
+                      lead: const IconTile(Icons.receipt_long_outlined),
+                      title: e.key,
+                      sub: '${s.members.where((p) => p.plan == e.key).length} members',
+                      trail: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text('₹${money(e.value)}', style: T.title(c.ink, size: 15)),
+                        const SizedBox(width: 4),
+                        Icon(Icons.edit_outlined, size: 18, color: c.muted),
+                      ]),
+                      onTap: () => _price(context, e.key, e.value),
+                      last: i == g.plans.length - 1,
+                    ),
+                ]),
+              ),
+              const Head('GymGen'),
+              Panel(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Column(children: [
+                  Line(
+                    lead: const IconTile(Icons.storefront_outlined),
+                    title: 'GymGen shop',
+                    sub: 'Run by GymGen for every gym',
+                    trail: Tag('By GymGen', bg: c.goodBg, fg: c.good),
+                    onTap: () => push(context, const Scaffold(body: ToastHost(child: ShopTab()))),
+                  ),
+                  Line(
+                    lead: const IconTile(Icons.verified_outlined),
+                    title: 'Subscription',
+                    sub: switch (g.status) {
+                      GymStatus.active => 'Members have full access',
+                      GymStatus.grace => '7 days left to pay',
+                      GymStatus.readOnly => 'History kept, changes paused',
+                    },
+                    trail: switch (g.status) {
+                      GymStatus.active => Tag('Active', bg: c.goodBg, fg: c.good),
+                      GymStatus.grace => Tag('Grace', bg: c.warmBg, fg: c.warm),
+                      GymStatus.readOnly => Tag('Read-only', bg: c.badBg, fg: c.bad),
+                    },
+                    onTap: () => sheet(context, 'Subscription (demo)', (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Only GymGen changes this in the live app', style: T.body(ctx.c.muted, size: 13)),
+                      const SizedBox(height: 12),
+                      Consumer<AppState>(builder: (ctx, s, _) => Segments(options: const [(GymStatus.active, 'Active'), (GymStatus.grace, 'Grace'), (GymStatus.readOnly, 'Read-only')], value: s.gym.status, onChanged: s.setGymStatus)),
+                    ])),
+                    last: true,
+                  ),
+                ]),
+              ),
+              const Head('App'),
+              Panel(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Line(lead: const IconTile(Icons.contrast_rounded), title: 'Theme', trail: const ThemePicker(), last: true),
+              ),
               const SizedBox(height: 20),
               const SessionButtons(),
             ],
@@ -104,6 +148,34 @@ class MoreTab extends StatelessWidget {
       ],
     );
   }
+}
+
+void _price(BuildContext context, String plan, int now) {
+  final s = context.read<AppState>();
+  final ctl = TextEditingController(text: '$now');
+  sheet(context, '$plan price', (ctx) => StatefulBuilder(
+    builder: (ctx, set) {
+      final v = int.tryParse(ctl.text);
+      final ok = v != null && v >= 100 && v <= 200000;
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('New members and plan changes pay this. Current members keep their fee until they change plan.', style: T.body(ctx.c.muted, size: 13)),
+        const SizedBox(height: 12),
+        TextField(
+          controller: ctl,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+          decoration: InputDecoration(prefixText: '₹ ', labelText: 'Price', errorText: ctl.text.isEmpty || ok ? null : '₹100 to ₹2,00,000'),
+          onChanged: (_) => set(() {}),
+        ),
+        const SizedBox(height: 12),
+        AppButton('Save', expand: true, onTap: ok ? () {
+          s.setPlanPrice(plan, v);
+          Navigator.pop(ctx);
+        } : null),
+      ]);
+    },
+  ));
 }
 
 class _Trainers extends StatelessWidget {

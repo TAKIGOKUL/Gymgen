@@ -13,8 +13,11 @@ class PeopleTab extends StatefulWidget {
   State<PeopleTab> createState() => _PeopleTabState();
 }
 
+enum _Show { all, members, trainers, overdue }
+
 class _PeopleTabState extends State<PeopleTab> {
   final _q = TextEditingController();
+  _Show _show = _Show.all;
 
   @override
   void dispose() {
@@ -26,50 +29,56 @@ class _PeopleTabState extends State<PeopleTab> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final left = s.roster.where((p) => p.name.toLowerCase().contains(_q.text.trim().toLowerCase())).toList();
-    // Each person appears once, under the first thing that needs attention.
-    List<Person> take(bool Function(Person) test) {
-      final hit = left.where(test).toList();
-      left.removeWhere(test);
-      return hit;
-    }
-
-    final groups = [
-      ('Fee overdue', take(s.overdue)),
-      ('Slipping away', take((p) => !p.isTrainer && s.isSlipping(p))),
-      ('Trainers', take((p) => p.isTrainer)),
-      ('Without a trainer', take((p) => p.trainerId == null)),
-      ('With a trainer', take((_) => true)),
-    ].where((g) => g.$2.isNotEmpty).toList();
+    final q = _q.text.trim().toLowerCase();
+    final all = s.roster;
+    bool test(_Show f, Person p) => switch (f) {
+      _Show.all => true,
+      _Show.members => !p.isTrainer,
+      _Show.trainers => p.isTrainer,
+      _Show.overdue => !p.isTrainer && s.overdue(p),
+    };
+    int count(_Show f) => all.where((p) => test(f, p)).length;
+    final list = all.where((p) => test(_show, p) && p.name.toLowerCase().contains(q)).toList();
     return TabPage(
       title: 'People',
       actions: [RoundIcon(Icons.person_add_alt_rounded, tip: 'Add member', onTap: () => _add(context))],
+      below: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: FilterChips(
+          options: [
+            (_Show.all, 'All ${count(_Show.all)}'),
+            (_Show.members, 'Members ${count(_Show.members)}'),
+            (_Show.trainers, 'Trainers ${count(_Show.trainers)}'),
+            (_Show.overdue, 'Fee overdue ${count(_Show.overdue)}'),
+          ],
+          value: _show,
+          onChanged: (v) => setState(() => _show = v),
+        ),
+      ),
       children: [
         Padding(
           padding: pad,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const SizedBox(height: 12),
+            const SizedBox(height: 4),
             SearchBox(hint: 'Search by name', controller: _q, onChanged: (_) => setState(() {})),
-            if (_q.text.isEmpty && s.requests.isNotEmpty) ...[
-              const Head('Wants to join'),
-              for (final p in s.requests) Line(lead: Avatar(p), title: p.name, sub: p.phone, trail: AppButton('Accept', small: true, onTap: () => s.approve(p, true))),
-            ],
-            if (groups.isEmpty) const Empty('Nobody by that name', 'Check the spelling or add a new member.'),
-            for (final (title, list) in groups) ...[
-              Head('$title, ${list.length}'),
-              for (final p in list)
-                Line(
-                  lead: Avatar(p, dot: s.inNow(p) ? c.good : null),
-                  title: p.name,
-                  sub: p.isTrainer ? '${s.clientsOf(p.id).length} clients' : (p.trainerId == null ? 'No trainer' : 'With ${s.person(p.trainerId!).first}'),
-                  trail: p.isTrainer
-                      ? Tag('Trainer', bg: c.ink, fg: c.bg)
-                      : s.overdue(p)
-                      ? Tag('Fee overdue', bg: c.badBg, fg: c.bad)
-                      : Tag('Paid', bg: c.goodBg, fg: c.good),
-                  onTap: () => push(context, PersonPage(p)),
-                ),
-            ],
+            const SizedBox(height: 8),
+            if (list.isEmpty) Empty(q.isEmpty ? 'Nobody here' : 'Nobody by that name', q.isEmpty ? 'This list is empty for now.' : 'Check the spelling or add a new member.'),
+            for (final p in list)
+              Line(
+                lead: Avatar(p, dot: s.inNow(p) ? c.good : null),
+                title: p.name,
+                sub: p.isTrainer
+                    ? '${s.clientsOf(p.id).length} clients'
+                    : [p.plan, if (p.trainerId != null) 'with ${s.person(p.trainerId!).first}', if (s.isSlipping(p)) 'away ${s.daysAway(p)} days'].join(' \u00b7 '),
+                trail: p.isTrainer
+                    ? Tag('Trainer', bg: c.ink, fg: c.bg)
+                    : s.overdue(p)
+                    ? Tag('${-s.dueIn(p)}d overdue', bg: c.badBg, fg: c.bad)
+                    : s.isSlipping(p)
+                    ? Tag('Slipping', bg: c.warmBg, fg: c.warm)
+                    : Tag('Paid', bg: c.goodBg, fg: c.good),
+                onTap: () => push(context, PersonPage(p)),
+              ),
           ]),
         ),
       ],
