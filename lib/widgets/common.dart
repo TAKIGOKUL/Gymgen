@@ -498,7 +498,8 @@ class TabPage extends StatelessWidget {
 
   /// Makes the title a button, with a small arrow, such as to switch gyms.
   final VoidCallback? onTitle;
-  const TabPage({super.key, required this.title, this.script, this.over, this.actions = const [], this.below, this.controller, this.onTitle, required this.children});
+  final ScrollPhysics? physics;
+  const TabPage({super.key, required this.title, this.script, this.over, this.actions = const [], this.below, this.controller, this.onTitle, this.physics, required this.children});
 
   @override
   Widget build(BuildContext context) {
@@ -586,6 +587,7 @@ class TabPage extends StatelessWidget {
             Expanded(
               child: ListView(
                 controller: controller,
+                physics: physics,
                 padding: EdgeInsets.fromLTRB(0, 4, 0, 24 + (MediaQuery.paddingOf(context).bottom < 100 ? 100 : MediaQuery.paddingOf(context).bottom)),
                 children: children,
               ),

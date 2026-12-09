@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -45,14 +46,53 @@ class _TodayTabState extends State<TodayTab> {
   final _list = ScrollController();
   final _row = GlobalKey();
 
-  /// Pull down at the top to show stories.
+  // Pull down at the top, past a threshold, to show instants. With them
+  // showing, pull again to open your own first. The list stretches like a
+  // rubber band while pulling and springs back if you let go early.
+  static const revealAt = 72.0, openAt = 104.0;
+  double _pull = 0, _maxPull = 0;
+  bool _dragging = false, _armed = false;
+
+  void _release() {
+    final went = _maxPull;
+    _dragging = false;
+    _maxPull = 0;
+    _armed = false;
+    if (!_stories && went >= revealAt) {
+      setState(() => _stories = true);
+    } else if (_stories && went >= openAt) {
+      final s = context.read<AppState>();
+      final groups = s.instantGroups;
+      if (groups.isNotEmpty) {
+        openInstants(context, groups.first.first.personId);
+      } else if (s.canPostInstant) {
+        postInstantFlow(context);
+      }
+    }
+  }
+
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
-    if (!_stories && n is OverscrollNotification && n.overscroll < -6 && n.dragDetails != null) {
-      setState(() => _stories = true);
-    } else if (!_stories && n is ScrollUpdateNotification && n.metrics.pixels < -40) {
-      setState(() => _stories = true);
-    } else if (_stories && n is ScrollUpdateNotification && (n.scrollDelta ?? 0) > 0) {
+    if (n is ScrollStartNotification && n.dragDetails != null) _dragging = true;
+    if (n is ScrollUpdateNotification || n is OverscrollNotification) {
+      final pull = n.metrics.pixels < 0 ? -n.metrics.pixels : 0.0;
+      final held = n is ScrollUpdateNotification ? n.dragDetails != null : (n as OverscrollNotification).dragDetails != null;
+      if (_dragging && !held) _release();
+      if (_dragging) {
+        _maxPull = pull > _maxPull ? pull : _maxPull;
+        final at = _stories ? openAt : revealAt;
+        if (!_armed && pull >= at) {
+          _armed = true;
+          HapticFeedback.mediumImpact();
+        } else if (_armed && pull < at) {
+          _armed = false;
+          HapticFeedback.selectionClick();
+        }
+      }
+      if (pull != _pull) setState(() => _pull = pull);
+    }
+    if (n is ScrollEndNotification && _dragging) _release();
+    if (_stories && n is ScrollUpdateNotification && n.dragDetails != null && (n.scrollDelta ?? 0) > 0 && n.metrics.pixels > 0) {
       // Once the stories have scrolled out of sight, tuck them away and
       // shift the list by the same amount so nothing on screen moves.
       final h = _row.currentContext?.size?.height ?? 0;
@@ -103,6 +143,7 @@ class _TodayTabState extends State<TodayTab> {
             onNotification: _onScroll,
             child: TabPage(
               controller: _list,
+              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
               title: 'Hi',
               script: me.first,
               actions: [
@@ -110,6 +151,7 @@ class _TodayTabState extends State<TodayTab> {
                 bell(context),
               ],
               children: [
+                _PullHint(pull: _pull, stories: _stories, armed: _pull >= (_stories ? openAt : revealAt)),
                 KeyedSubtree(
                   key: _row,
                   child: _snap
@@ -226,7 +268,9 @@ class StreakPanel extends StatelessWidget {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 9),
-                    child: Fixed(child: Text('week\nstreak', softWrap: false, overflow: TextOverflow.fade, style: T.h2(cream, size: 20))),
+                    child: Fixed(
+                      child: Text('week\nstreak', softWrap: false, overflow: TextOverflow.fade, style: T.h2(cream, size: 20)),
+                    ),
                   ),
                 ),
                 Padding(
@@ -267,6 +311,69 @@ class StreakPanel extends StatelessWidget {
                 )
               : AppButton('Check in', icon: Icons.qr_code_scanner_rounded, expand: true, lead: true, onTap: () => push(context, const CheckInScreen())),
         ],
+      ),
+    );
+  }
+}
+
+/// Sits in the gap the stretch opens above the list and says what letting go
+/// will do. Grows and fills in as you pull.
+class _PullHint extends StatelessWidget {
+  final double pull;
+  final bool stories, armed;
+  const _PullHint({required this.pull, required this.stories, required this.armed});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final at = stories ? _TodayTabState.openAt : _TodayTabState.revealAt;
+    final p = (pull / at).clamp(0.0, 1.0);
+    return SizedBox(
+      height: 0,
+      child: OverflowBox(
+        alignment: Alignment.bottomCenter,
+        maxHeight: 200,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(
+            height: pull.clamp(0, 200),
+            child: pull < 8
+                ? null
+                : Center(
+                    child: Opacity(
+                      opacity: p,
+                      child: Transform.scale(
+                        scale: 0.7 + 0.3 * p,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 26,
+                              height: 26,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  CircularProgressIndicator(value: p, strokeWidth: 3, color: armed ? c.good : c.muted, backgroundColor: c.line),
+                                  AnimatedScale(
+                                    duration: const Duration(milliseconds: 180),
+                                    curve: Curves.easeOutBack,
+                                    scale: armed ? 1 : 0.6,
+                                    child: Icon(stories ? Icons.play_arrow_rounded : Icons.keyboard_arrow_down_rounded, size: 16, color: armed ? c.good : c.muted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              armed ? (stories ? 'Let go to open instants' : 'Let go to show instants') : (stories ? 'Pull more to open yours' : 'Pull for instants'),
+                              style: T.title(armed ? c.good : c.muted, size: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
+        ),
       ),
     );
   }

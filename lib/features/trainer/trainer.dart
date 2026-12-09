@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deck.dart';
 import '../member/crew.dart';
+import '../member/instants.dart';
 import '../member/notifications.dart';
 import '../member/people.dart';
 import '../member/today.dart';
@@ -39,6 +40,7 @@ class TrainerToday extends StatelessWidget {
       script: s.me.first,
       actions: [bell(context)],
       children: [
+        const Padding(padding: EdgeInsets.only(top: 6, bottom: 8), child: StoryRow()),
         Padding(padding: pad, child: StreakPanel(s.me)),
         const SizedBox(height: S.gutter),
         Padding(padding: pad, child: ClientsToday(mine)),

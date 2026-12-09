@@ -164,7 +164,7 @@ void main() {
     for (final (text, mode, size) in [(1.0, ThemeMode.light, const Size(360, 800)), (1.5, ThemeMode.dark, const Size(320, 640))]) {
       testWidgets('${role.name} tabs, text x$text', (t) async {
         final s = await open(t, role: role, text: text, mode: mode, size: size);
-        for (var i = 0; i < (role == Role.member ? 4 : 5); i++) {
+        for (var i = 0; i < (role == Role.owner ? 5 : 4); i++) {
           s.go(i);
           await t.pump();
           await t.pump(const Duration(seconds: 1));
@@ -227,7 +227,9 @@ void main() {
     await shot(t, 'mates');
     await tap(t, find.byType(BackButton));
     await t.fling(find.byType(ListView).first, const Offset(0, 3000), 4000);
-    await t.pump(const Duration(seconds: 1));
+    await t.pump();
+    await t.pump(const Duration(seconds: 2));
+    expect(find.byType(StoryRow), findsOneWidget, reason: 'pulling past the threshold shows instants');
     await t.tap(find.bySemanticsLabel(RegExp('^Photos from')).first);
     await t.pump();
     await t.pump(const Duration(milliseconds: 800));
@@ -241,6 +243,31 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('^Photos from')), findsNothing, reason: 'scrolling past the stories hides them');
     expect(find.byType(StoryStack), findsOneWidget);
     await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('pull for instants, pull again to open, swipe down to leave', (t) async {
+    await open(t, role: Role.member);
+    final list = find.byType(ListView).first;
+    await t.drag(list, const Offset(0, 40));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(StoryRow), findsNothing, reason: 'a short pull springs back');
+    await t.drag(list, const Offset(0, 400));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(StoryRow), findsOneWidget);
+    await t.drag(find.byType(ListView).first, const Offset(0, 500));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(InstantsScreen), findsOneWidget, reason: 'the second pull opens instants');
+    await t.drag(find.byType(InstantsScreen), const Offset(0, 60));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(InstantsScreen), findsOneWidget, reason: 'a small swipe springs back');
+    await t.drag(find.byType(InstantsScreen), const Offset(0, 500));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(InstantsScreen), findsNothing);
   });
 
   testWidgets('you: plan, goal, settings', (t) async {
@@ -428,6 +455,7 @@ void main() {
     expect(s.gymNews.any((n) => n.title == 'Holiday'), isTrue);
     s.go(0);
     await t.pump();
+    expect(find.byType(StoryRow), findsOneWidget, reason: 'owners see instants too');
     await tap(t, find.byTooltip('Front desk code'));
     await shot(t, 'desk_code');
     await tap(t, find.byTooltip('Close'));
@@ -440,6 +468,7 @@ void main() {
     expect(find.text('clients in today'), findsOneWidget);
     expect(find.text('Arun Das'), findsOneWidget, reason: 'clients are on the home page');
     expect(find.text('Your crew'), findsOneWidget);
+    expect(find.byType(StoryRow), findsOneWidget, reason: 'trainers see instants too');
     await shot(t, 'trainer_home');
     await tap(t, find.text('Message all'));
     await tap(t, find.text('See you at the gym today'));

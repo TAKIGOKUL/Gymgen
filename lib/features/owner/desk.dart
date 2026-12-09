@@ -7,6 +7,7 @@ import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../member/instants.dart';
 import '../member/notifications.dart';
 import 'more.dart';
 
@@ -23,6 +24,7 @@ class DeskTab extends StatelessWidget {
       onTitle: s.gyms.length > 1 ? () => _switchGym(context) : null,
       actions: [RoundIcon(Icons.qr_code_2_rounded, tip: 'Front desk code', onTap: () => push(context, const DeskCodePage())), const SizedBox(width: 8), bell(context)],
       children: [
+        const Padding(padding: EdgeInsets.only(top: 6, bottom: 8), child: StoryRow()),
         Padding(
           padding: pad,
           child: Column(

@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/physics.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -154,14 +156,22 @@ class InstantsScreen extends StatefulWidget {
   State<InstantsScreen> createState() => _InstantsScreenState();
 }
 
-class _InstantsScreenState extends State<InstantsScreen> with SingleTickerProviderStateMixin {
+class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStateMixin {
   late final _clock = AnimationController(vsync: this, duration: const Duration(seconds: 5))
     ..addStatusListener((st) {
       if (st == AnimationStatus.completed) _step(1);
     });
   late List<List<Instant>> _groups;
   int _g = 0, _i = 0;
-  double _dy = 0;
+  double _dy = 0, _raw = 0;
+  bool _armed = false;
+  static const exitAt = 110.0;
+
+  /// Springs the photo back when a swipe down stops short.
+  late final AnimationController _spring = AnimationController.unbounded(vsync: this)..addListener(() => setState(() => _dy = _spring.value));
+
+  /// Pulling feels heavier the further it goes, like stretching a band.
+  static double _band(double raw) => raw <= 0 ? 0 : 260 * (1 - 1 / (raw / 260 + 1));
 
   @override
   void initState() {
@@ -182,6 +192,7 @@ class _InstantsScreenState extends State<InstantsScreen> with SingleTickerProvid
   @override
   void dispose() {
     _clock.dispose();
+    _spring.dispose();
     System.secure(false);
     super.dispose();
   }
@@ -262,22 +273,39 @@ class _InstantsScreenState extends State<InstantsScreen> with SingleTickerProvid
         onTapUp: (d) => _step(d.localPosition.dx < MediaQuery.sizeOf(context).width / 3 ? -1 : 1),
         onLongPressStart: (_) => _clock.stop(),
         onLongPressEnd: (_) => _clock.forward(),
-        onVerticalDragStart: (_) => _clock.stop(),
-        onVerticalDragUpdate: (d) => setState(() => _dy = (_dy + d.delta.dy).clamp(0, 600)),
+        onVerticalDragStart: (_) {
+          _clock.stop();
+          _spring.stop();
+          _raw = _dy * 1.6;
+        },
+        onVerticalDragUpdate: (d) {
+          _raw = (_raw + d.delta.dy).clamp(0, 900);
+          final dy = _band(_raw);
+          if (!_armed && dy >= exitAt) {
+            _armed = true;
+            HapticFeedback.mediumImpact();
+          } else if (_armed && dy < exitAt) {
+            _armed = false;
+          }
+          setState(() => _dy = dy);
+        },
         onVerticalDragEnd: (d) {
-          if (_dy > 120 || (d.primaryVelocity ?? 0) > 700) {
+          if (_dy >= exitAt || (d.primaryVelocity ?? 0) > 900) {
             Navigator.maybePop(context);
           } else {
-            setState(() => _dy = 0);
-            _clock.forward();
+            _armed = false;
+            _spring.value = _dy;
+            _spring.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 420, damping: 26), _dy, 0, (d.primaryVelocity ?? 0) / 1000)).whenComplete(() {
+              if (mounted && _dy.abs() < 1) _clock.forward();
+            });
           }
         },
         child: Transform.translate(
           offset: Offset(0, _dy),
           child: Transform.scale(
-            scale: 1 - _dy / 1600,
+            scale: 1 - _dy.clamp(0, 400) / 900,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(_dy == 0 ? 0 : 24),
+              borderRadius: BorderRadius.circular((_dy / 3).clamp(0, 28)),
               child: ColoredBox(
                 color: Colors.black,
                 child: Stack(

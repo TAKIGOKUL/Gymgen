@@ -138,8 +138,11 @@ class TabPager extends StatefulWidget {
   State<TabPager> createState() => _TabPagerState();
 }
 
-class _TabPagerState extends State<TabPager> {
+class _TabPagerState extends State<TabPager> with SingleTickerProviderStateMixin {
   late final _pages = PageController(initialPage: widget.tab);
+
+  /// Fade-up for jumps over more than one tab.
+  late final _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 360), value: 1);
 
   @override
   void didUpdateWidget(TabPager old) {
@@ -155,27 +158,55 @@ class _TabPagerState extends State<TabPager> {
       return;
     }
     final at = _pages.page?.round() ?? widget.tab;
-    if (at == widget.tab) return;
-    if ((at - widget.tab).abs() > 1 || MediaQuery.disableAnimationsOf(context)) {
+    if (at == widget.tab || widget.tab < 0 || widget.tab >= widget.pages.length) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
       _pages.jumpToPage(widget.tab);
+    } else if ((at - widget.tab).abs() > 1) {
+      // Far jumps switch at once and the new page fades up into place.
+      _pages.jumpToPage(widget.tab);
+      _fade.value = 0;
+      _fade.animateTo(1, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
     } else {
-      _pages.animateToPage(widget.tab, duration: M.slow, curve: Curves.easeOutCubic);
+      _pages.animateToPage(widget.tab, duration: const Duration(milliseconds: 420), curve: Curves.easeInOutCubicEmphasized);
     }
   }
 
-
   @override
   void dispose() {
+    _fade.dispose();
     _pages.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => PageView(
-    controller: _pages,
-    onPageChanged: (i) {
-      if (i != widget.tab) widget.onTab(i);
-    },
-    children: widget.pages,
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _fade,
+    builder: (_, child) => Opacity(
+      opacity: 0.2 + 0.8 * _fade.value,
+      child: Transform.scale(scale: 0.97 + 0.03 * _fade.value, child: child),
+    ),
+    child: PageView.builder(
+      controller: _pages,
+      physics: const PageScrollPhysics(parent: BouncingScrollPhysics()),
+      itemCount: widget.pages.length,
+      onPageChanged: (i) {
+        if (i != widget.tab) widget.onTab(i);
+      },
+      // While sliding, the outgoing page sinks back a little and dims, so the
+      // move reads as depth instead of a flat slide.
+      itemBuilder: (_, i) => AnimatedBuilder(
+        animation: _pages,
+        child: widget.pages[i],
+        builder: (_, child) {
+          var o = 0.0;
+          if (_pages.hasClients && _pages.position.haveDimensions) o = ((_pages.page ?? i.toDouble()) - i).clamp(-1.0, 1.0);
+          final d = o.abs();
+          return Opacity(
+            opacity: 1 - 0.3 * d,
+            child: Transform.scale(scale: 1 - 0.05 * d, child: child),
+          );
+        },
+      ),
+    ),
   );
 }
