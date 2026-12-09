@@ -243,8 +243,13 @@ void main() {
     await tap(t, find.textContaining('See all'));
     await tap(t, find.text('Evening crew'));
     await shot(t, 'crew');
+    expect(find.text('Tomorrow'), findsNothing);
+    await tap(t, find.text('Evening crew').last);
+    await shot(t, 'crew_members');
     await tap(t, find.text('Join'));
     expect(s.intentOf(s.me, now), (Going.coming, '6:30 PM'));
+    await t.tapAt(const Offset(10, 10));
+    await t.pump(const Duration(seconds: 1));
     await t.enterText(find.byType(TextField), 'See you @ne');
     await t.pump();
     await tap(t, find.text('@Neha'));

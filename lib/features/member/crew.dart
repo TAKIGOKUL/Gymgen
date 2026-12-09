@@ -341,33 +341,68 @@ class CrewPage extends StatefulWidget {
 
 class _CrewPageState extends State<CrewPage> {
   final _text = TextEditingController();
-  int _day = 0;
+  final _list = ScrollController();
 
   @override
   void dispose() {
     _text.dispose();
+    _list.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd(jump: true));
+  }
+
+  void _toEnd({bool jump = false}) {
+    if (!_list.hasClients) return;
+    final end = _list.position.maxScrollExtent;
+    jump ? _list.jumpTo(end) : _list.animateTo(end, duration: M.base, curve: Curves.easeOut);
   }
 
   void _send(AppState s) {
     s.send(widget.crew, _text.text);
     if (!s.locked) _text.clear();
     setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd());
   }
+
+  /// Who is in the crew and their plan for today, on request.
+  void _members(BuildContext context) => sheet(context, widget.crew.name, (ctx) => Consumer<AppState>(
+    builder: (ctx, s, _) {
+      final percent = s.crewPercent(widget.crew);
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('$percent%', style: T.number(ctx.c.ink, size: 32)),
+          const SizedBox(width: 8),
+          Padding(padding: const EdgeInsets.only(bottom: 5), child: Text('this week', style: T.body(ctx.c.muted, size: 13))),
+        ]),
+        const SizedBox(height: 8),
+        CrewBar(percent),
+        const SizedBox(height: 12),
+        for (final p in widget.crew.members.map(s.person)) PlanLine(p, s.today),
+        const SizedBox(height: 12),
+        MyPlan(day: s.today),
+      ]);
+    },
+  ));
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
     final crew = widget.crew;
-    final day = addDays(s.today, _day);
     final at = RegExp(r'@(\w*)$').firstMatch(_text.text);
     final people = crew.members.map(s.person).toList();
     final mentions = at == null ? <Person>[] : people.where((p) => p.id != s.meId && p.first.toLowerCase().startsWith(at[1]!.toLowerCase())).toList();
     final percent = s.crewPercent(crew);
-    final pairs = people.where((p) => p.id != s.meId && s.together(p) > 0).toList();
     return SubPage(
       title: crew.name,
+      subtitle: '${crew.members.length} members · $percent% this week',
+      onTitle: () => _members(context),
+      controller: _list,
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -419,36 +454,8 @@ class _CrewPageState extends State<CrewPage> {
         ],
       ),
       children: [
-        const SizedBox(height: 10),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text('$percent%', style: T.display(c.ink, size: 46)),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(percent >= HabitRules.crewTarget ? 'Crew week won together' : 'of planned visits done.\n${HabitRules.crewTarget}% wins the week.', style: T.body(c.muted)),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        CrewBar(percent),
-        if (pairs.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text('You trained with ${pairs.map((p) => p.first).join(', ')} this week', style: T.title(c.good, size: 14)),
-          ),
-        const SizedBox(height: 20),
-        Segments(options: const [(0, 'Today'), (1, 'Tomorrow')], value: _day, onChanged: (v) => setState(() => _day = v)),
-        const SizedBox(height: 4),
-        for (final p in people) PlanLine(p, day),
-        const SizedBox(height: 14),
-        MyPlan(day: day),
-        const Head('Chat'),
-        if (crew.chat.isEmpty) Text('No messages yet', style: T.body(c.muted)),
-        for (final m in crew.chat) _Bubble(m),
+        if (crew.chat.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: Center(child: Text('No messages yet', style: T.body(c.muted)))),
+        for (final (i, m) in crew.chat.indexed) _Bubble(m, first: i == 0 || crew.chat[i - 1].from != m.from),
       ],
     );
   }
@@ -456,35 +463,53 @@ class _CrewPageState extends State<CrewPage> {
 
 class _Bubble extends StatelessWidget {
   final Message m;
-  const _Bubble(this.m);
+  final bool first;
+  const _Bubble(this.m, {this.first = true});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
     final mine = m.from == s.meId;
-    final fg = mine ? c.bg : c.ink;
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.76),
-        margin: const EdgeInsets.only(top: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(color: mine ? c.ink : c.card, borderRadius: BorderRadius.circular(16), boxShadow: mine ? null : softShadow),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('${mine ? 'You' : s.person(m.from).first}, ${agoText(m.at, s.now)}', style: T.label(fg.withValues(alpha: 0.7), size: 12)),
-            const SizedBox(height: 3),
-            Text.rich(
-              TextSpan(
-                children: [
-                  for (final w in m.text.splitMapJoin(RegExp(r'@\w+'), onMatch: (x) => '\u0000${x[0]}\u0000', onNonMatch: (x) => x).split('\u0000'))
-                    TextSpan(text: w, style: w.startsWith('@') ? T.title(mine ? fg : c.accent, size: 14.5) : T.body(fg, size: 14.5)),
-                ],
-              ),
+    final fg = mine ? onLime : c.ink;
+    final r = const Radius.circular(R.xl - 6), tail = const Radius.circular(6);
+    final bubble = Container(
+      constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.72),
+      padding: const EdgeInsets.fromLTRB(14, 9, 12, 7),
+      decoration: BoxDecoration(
+        gradient: mine ? limeGradient : null,
+        color: mine ? null : c.card,
+        borderRadius: BorderRadius.only(topLeft: r, topRight: r, bottomLeft: mine ? r : tail, bottomRight: mine ? tail : r),
+        boxShadow: mine ? null : softShadow,
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        spacing: 8,
+        children: [
+          Text.rich(
+            TextSpan(
+              children: [
+                for (final w in m.text.splitMapJoin(RegExp(r'@\w+'), onMatch: (x) => '\u0000${x[0]}\u0000', onNonMatch: (x) => x).split('\u0000'))
+                  TextSpan(text: w, style: w.startsWith('@') ? T.title(mine ? fg : c.good, size: 15) : T.body(fg, size: 15)),
+              ],
             ),
+          ),
+          Text(clockText(m.at), style: T.body(fg.withValues(alpha: 0.6), size: 11)),
+        ],
+      ),
+    );
+    return Padding(
+      padding: EdgeInsets.only(top: first ? 10 : 3),
+      child: Row(
+        mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (!mine) ...[
+            SizedBox(width: 30, child: first ? Avatar(s.person(m.from), size: 28) : null),
+            const SizedBox(width: 8),
           ],
-        ),
+          Semantics(label: mine ? 'You' : s.person(m.from).first, child: bubble),
+        ],
       ),
     );
   }

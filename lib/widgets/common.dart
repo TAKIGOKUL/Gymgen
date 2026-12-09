@@ -497,7 +497,10 @@ class SubPage extends StatelessWidget {
   final List<Widget> children;
   final Widget? footer;
   final List<Widget> actions;
-  const SubPage({super.key, required this.title, required this.children, this.footer, this.actions = const []});
+  final String? subtitle;
+  final VoidCallback? onTitle;
+  final ScrollController? controller;
+  const SubPage({super.key, required this.title, required this.children, this.footer, this.actions = const [], this.subtitle, this.onTitle, this.controller});
   @override
   Widget build(BuildContext context) => Scaffold(
     body: ToastHost(
@@ -507,11 +510,23 @@ class SubPage extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 20, 6),
             child: Row(children: [
               const BackButton(),
-              Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h2(context.c.ink, size: 20))),
+              Expanded(
+                child: Semantics(
+                  button: onTitle != null,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onTitle,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h2(context.c.ink, size: 20)),
+                      if (subtitle != null) Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(context.c.muted, size: 12.5)),
+                    ]),
+                  ),
+                ),
+              ),
               ...actions,
             ]),
           ),
-          Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: children)),
+          Expanded(child: ListView(controller: controller, padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: children)),
           if (footer != null)
             Container(
               decoration: BoxDecoration(color: context.c.bg, boxShadow: softShadow),
