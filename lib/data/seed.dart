@@ -14,13 +14,36 @@ class Seed {
   final List<Announcement> news = [];
   final List<Payment> payments = [];
   final List<SetLog> logs = [];
+  final List<Instant> instants = [];
+
+  /// 'a|b' with the ids sorted.
+  final Set<String> friends = {};
+
+  /// 'from|to'.
+  final Set<String> asks = {};
 
   Seed(DateTime now) {
     final today = dayOf(now), monday = weekOf(now);
 
     /// [weeks] finished weeks at [goal] visits, plus visits earlier this week.
-    Person add(String id, String gym, String name, int goal, int weeks, int thisWeek, int dueIn,
-        {bool trainer = false, String? tid, int skipRecent = 0, bool approved = true, String plan = 'Monthly', int fee = 1200, (Going, String)? today_, (Going, String)? tomorrow, bool inNow = false}) {
+    Person add(
+      String id,
+      String gym,
+      String name,
+      int goal,
+      int weeks,
+      int thisWeek,
+      int dueIn, {
+      bool trainer = false,
+      String? tid,
+      int skipRecent = 0,
+      bool approved = true,
+      String plan = 'Monthly',
+      int fee = 1200,
+      (Going, String)? today_,
+      (Going, String)? tomorrow,
+      bool inNow = false,
+    }) {
       final rnd = Random(id.hashCode);
       final visits = <DateTime>[];
       for (var w = weeks + skipRecent; w > skipRecent; w--) {
@@ -35,8 +58,17 @@ class Seed {
       }
       if (inNow) visits.add(now.subtract(Duration(minutes: 8 + rnd.nextInt(40))));
       final p = Person(
-        id: id, gymId: gym, name: name, phone: '90000 ${10000 + people.length * 37}', plan: plan, fee: fee,
-        due: addDays(today, dueIn), isTrainer: trainer, trainerId: tid, approved: approved, visits: visits,
+        id: id,
+        gymId: gym,
+        name: name,
+        phone: '90000 ${10000 + people.length * 37}',
+        plan: plan,
+        fee: fee,
+        due: addDays(today, dueIn),
+        isTrainer: trainer,
+        trainerId: tid,
+        approved: approved,
+        visits: visits,
         goals: {addDays(monday, -7 * (weeks + skipRecent + 1)): goal},
         intents: {if (today_ != null) today: today_, if (tomorrow != null) addDays(today, 1): tomorrow},
       );
@@ -69,22 +101,55 @@ class Seed {
 
     DateTime ago({int d = 0, int h = 0, int m = 0}) => now.subtract(Duration(days: d, hours: h, minutes: m));
     crews
-      ..add(Crew('c1', 'iron', 'Evening crew', ['me', 'a1', 'a2', 'a3'], [
-        Message('a2', 'Legs today? I need company for lunges', ago(h: 5)),
-        Message('a1', 'In at 6:30. @Dev are you coming?', ago(h: 2)),
-        Message('a3', 'Resting today. See you all tomorrow', ago(h: 1)),
-      ]))
+      ..add(
+        Crew(
+          'c1',
+          'iron',
+          'Evening crew',
+          ['me', 'a1', 'a2', 'a3'],
+          [
+            Message('a2', 'Legs today? I need company for lunges', ago(h: 5)),
+            Message('a1', 'In at 6:30. @Dev are you coming?', ago(h: 2)),
+            Message('a3', 'Resting today. See you all tomorrow', ago(h: 1)),
+          ],
+        ),
+      )
       ..add(Crew('c2', 'iron', 'Morning lifters', ['a4', 'a7', 't1', 'me'], [Message('a7', 'Anyone for 6 AM on Saturday?', ago(d: 1))]))
       ..add(Crew('c3', 'pulse', 'Pulse regulars', ['b0', 'b1'], [Message('b1', 'See you at seven', ago(h: 3))]));
     news
-      ..add(Announcement('n1', 'iron', 'Closed this Sunday', 'We are servicing the cable machines. Open again Monday at 5:30 AM.', 'Everyone', ago(h: 6), pinned: true, readBy: {'a1', 'a2', 'a4', 't1'}))
-      ..add(Announcement('n2', 'iron', 'New squat rack', 'A second rack is ready near the mirrors. Please re-rack your plates.', 'Everyone', ago(d: 2), readBy: {'me', 'a1', 'a2', 'a3', 'a4', 't1', 't2'}))
+      ..add(
+        Announcement('n1', 'iron', 'Closed this Sunday', 'We are servicing the cable machines. Open again Monday at 5:30 AM.', 'Everyone', ago(h: 6), pinned: true, readBy: {'a1', 'a2', 'a4', 't1'}),
+      )
+      ..add(
+        Announcement('n2', 'iron', 'New squat rack', 'A second rack is ready near the mirrors. Please re-rack your plates.', 'Everyone', ago(d: 2), readBy: {'me', 'a1', 'a2', 'a3', 'a4', 't1', 't2'}),
+      )
       ..add(Announcement('n3', 'pulse', 'Yoga on Friday', 'Free for all members at 7 AM.', 'Everyone', ago(d: 1)));
     var n = 0;
     for (final (id, amount, how, d) in [('a1', 1200, 'UPI', 1), ('a2', 1200, 'Cash', 2), ('a4', 1200, 'UPI', 2), ('a7', 3200, 'UPI', 4), ('a8', 1200, 'Cash', 13), ('me', 1200, 'UPI', 26)]) {
       payments.add(Payment('p${n++}', 'iron', id, amount, how, ago(d: d)));
     }
     payments.add(Payment('p${n++}', 'pulse', 'b0', 1500, 'UPI', ago(d: 3)));
+    // Maya is a friend from outside every crew; Leela wants to be one.
+    friends.add('a8|me');
+    asks.add('a6|me');
+    for (final (id, who, gym, h, art, caption) in [
+      ('i1', 'a1', 'iron', 3, 1, 'New 100 kg deadlift'),
+      ('i2', 'a1', 'iron', 20, 4, 'Leg day survived'),
+      ('i3', 'a4', 'iron', 30, 2, 'Six weeks in'),
+      ('i4', 'a7', 'iron', 50, 3, 'Old one, already gone'),
+      ('i5', 'b1', 'pulse', 2, 5, 'Pulse House only'),
+    ]) {
+      instants.add(
+        Instant(
+          id,
+          gym,
+          who,
+          ago(h: h),
+          art: art,
+          caption: caption,
+        ),
+      );
+    }
     for (final (ex, mu, d) in [('Bench press', 'Chest', 1), ('Overhead press', 'Shoulders', 1), ('Seated cable row', 'Back', 3), ('Dumbbell curl', 'Arms', 3), ('Back squat', 'Legs', 6)]) {
       logs.add(SetLog('me', ex, mu, 8, ago(d: d)));
     }

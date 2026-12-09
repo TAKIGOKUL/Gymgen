@@ -7,6 +7,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../member/crew.dart';
+import '../member/notifications.dart';
 import '../member/today.dart';
 
 class TrainerToday extends StatelessWidget {
@@ -22,7 +23,7 @@ class TrainerToday extends StatelessWidget {
       title: 'Hi',
       script: s.me.first,
       over: dateText(s.now),
-      actions: [RoundIcon(Icons.notifications_none_rounded, tip: 'Announcements', badge: s.unread, onTap: () => push(context, const NewsPage()))],
+      actions: [bell(context)],
       children: [
         Padding(
           padding: pad,
@@ -58,16 +59,18 @@ class ClientsTab extends StatelessWidget {
       children: [
         Padding(
           padding: pad,
-          child: Column(children: [
-            if (mine.isEmpty) const Empty('No clients yet', 'Your gym owner assigns members to you.'),
-            for (final p in mine)
-              Line(
-                lead: Avatar(p, size: 46, dot: s.inNow(p) ? context.c.good : null),
-                title: p.name,
-                sub: '${s.streak(p).done} of ${s.streak(p).goal} visits this week, ${s.streak(p).weeks} week streak',
-                onTap: () => push(context, ClientPage(p)),
-              ),
-          ]),
+          child: Column(
+            children: [
+              if (mine.isEmpty) const Empty('No clients yet', 'Your gym owner assigns members to you.'),
+              for (final p in mine)
+                Line(
+                  lead: Avatar(p, size: 46, dot: s.inNow(p) ? context.c.good : null),
+                  title: p.name,
+                  sub: '${s.streak(p).done} of ${s.streak(p).goal} visits this week, ${s.streak(p).weeks} week streak',
+                  onTap: () => push(context, ClientPage(p)),
+                ),
+            ],
+          ),
         ),
       ],
     );
@@ -104,17 +107,33 @@ class _ClientPageState extends State<ClientPage> {
         const SizedBox(height: 16),
         WeekStrip(p),
         const Head('Note to your client'),
-        TextField(controller: _note, maxLength: 160, minLines: 2, maxLines: 4, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(hintText: 'Example: keep squats light until your knee feels better')),
-        AppButton('Save note', small: true, onTap: () {
-          s.setNote(p, _note.text.trim());
-          FocusScope.of(context).unfocus();
-          if (!s.locked) s.say('${p.first} sees this in Train');
-        }),
+        TextField(
+          controller: _note,
+          maxLength: 160,
+          minLines: 2,
+          maxLines: 4,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(hintText: 'Example: keep squats light until your knee feels better'),
+        ),
+        AppButton(
+          'Save note',
+          small: true,
+          onTap: () {
+            s.setNote(p, _note.text.trim());
+            FocusScope.of(context).unfocus();
+            if (!s.locked) s.say('${p.first} sees this in Train');
+          },
+        ),
         const Head('Muscles trained'),
         BodyMap({for (final m in muscles) m: s.muscleAge(p.id, m)}),
         const Head('Recent sets'),
         if (logs.isEmpty) Text('${p.first} has not logged any sets yet.', style: T.body(c.muted)),
-        for (final l in logs) Line(title: l.exercise, sub: agoText(l.at, s.now), trail: Text('${l.reps} reps', style: T.title(c.ink))),
+        for (final l in logs)
+          Line(
+            title: l.exercise,
+            sub: agoText(l.at, s.now),
+            trail: Text('${l.reps} reps', style: T.title(c.ink)),
+          ),
       ],
     );
   }

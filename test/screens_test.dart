@@ -31,6 +31,7 @@ void main() {
     addTearDown(t.platformDispatcher.clearAllTestValues);
     final s = AppState(demo: true, clock: () => now)..themeMode = mode;
     if (role != null) s.enter(role, gym: gym);
+    s.splashDone = true;
     await t.pumpWidget(GymGenApp(s));
     await t.pump(const Duration(seconds: 1));
     return s;
@@ -52,7 +53,7 @@ void main() {
   testWidgets('welcome and join', (t) async {
     await open(t);
     await shot(t, 'welcome');
-    await tap(t, find.text('Join with a gym code'));
+    await tap(t, find.text('New here? Join with a gym code'));
     await tap(t, find.text('Send join request'));
     expect(find.text('Enter your name'), findsOneWidget);
     await t.enterText(find.byType(TextFormField).at(0), 'iron24');
@@ -66,6 +67,8 @@ void main() {
     await tap(t, find.text('Send join request'));
     expect(find.textContaining('Request sent'), findsOneWidget);
     await tap(t, find.text('Demo: accept as the gym'));
+    expect(find.text('TIP OF THE DAY'), findsOneWidget, reason: 'the opening screen comes first');
+    await t.pump(const Duration(seconds: 6));
     expect(find.text('Asha'), findsOneWidget);
     await shot(t, 'newcomer');
     await t.pump(const Duration(seconds: 3));
@@ -82,7 +85,7 @@ void main() {
     for (final (text, mode, size) in [(1.0, ThemeMode.light, const Size(360, 800)), (1.5, ThemeMode.dark, const Size(320, 640))]) {
       testWidgets('${role.name} tabs, text x$text', (t) async {
         final s = await open(t, role: role, text: text, mode: mode, size: size);
-        for (var i = 0; i < 5; i++) {
+        for (var i = 0; i < (role == Role.member ? 4 : 5); i++) {
           s.go(i);
           await t.pump();
           await t.pump(const Duration(seconds: 1));
@@ -97,6 +100,89 @@ void main() {
     }
   }
 
+  testWidgets('opening screen shows the gym, then the tip, then home', (t) async {
+    final s = await open(t, role: Role.member);
+    s.splashDone = false;
+    s.say('');
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('GymGen'), findsOneWidget);
+    await shot(t, 'splash_a');
+    await t.pump(const Duration(milliseconds: 2400));
+    await shot(t, 'splash_b');
+    await t.pump(const Duration(seconds: 3));
+    expect(find.text('Your people today'), findsOneWidget);
+  });
+
+  testWidgets('home: rsvp icon, notifications swipe, friends, instants', (t) async {
+    final s = await open(t, role: Role.member);
+    await tap(t, find.byTooltip("I'm coming today"));
+    expect(s.intentOf(s.me, now).$1, Going.coming);
+    await t.drag(find.byType(ListView).first, const Offset(0, -500));
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'home_people');
+    await t.drag(find.byType(ListView).first, const Offset(0, 3000));
+    await t.pump(const Duration(seconds: 1));
+    await tap(t, find.bySemanticsLabel(RegExp('Notifications')));
+    await shot(t, 'notifications');
+    final pinned = s.inbox.firstWhere((n) => n.pinned);
+    await t.drag(find.text(pinned.title), const Offset(500, 0));
+    await t.pump(const Duration(seconds: 1));
+    expect(pinned.readBy, contains('me'), reason: 'swipe right marks read');
+    await t.pump(const Duration(seconds: 1));
+    await t.fling(find.text(pinned.title), const Offset(-400, 0), 1500);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(pinned.archivedBy, contains('me'), reason: 'swipe left archives');
+    await tap(t, find.byTooltip('Accept Leela'));
+    expect(s.unread, 0);
+    await tap(t, find.byType(BackButton));
+    await tap(t, find.byTooltip('Find gym mates'));
+    await tap(t, find.byTooltip('Add Rohit as a friend'));
+    expect(s.askedThem(s.person('a7')), isTrue);
+    await shot(t, 'mates');
+    await tap(t, find.byType(BackButton));
+    await t.tap(find.bySemanticsLabel(RegExp('^Instants')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 800));
+    await shot(t, 'instants');
+    expect(find.text('Sample photo'), findsOneWidget);
+    await tap(t, find.byTooltip('Close'));
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('you: plan, goal, settings', (t) async {
+    final s = await open(t, role: Role.member);
+    s.go(3);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await tap(t, find.bySemanticsLabel(RegExp('^Yearly')));
+    expect(s.me.plan, 'Yearly');
+    await tap(t, find.bySemanticsLabel(RegExp('^Weekly goal')));
+    await shot(t, 'goal');
+    await tap(t, find.byTooltip('More days'));
+    await t.tapAt(const Offset(10, 10));
+    await t.pump(const Duration(seconds: 1));
+    await tap(t, find.byTooltip('Settings'));
+    expect(find.text('Reminders'), findsOneWidget);
+    await shot(t, 'settings');
+    await tap(t, find.byType(BackButton));
+    await tap(t, find.textContaining('/6'));
+    await shot(t, 'badges');
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('sign in with a phone number', (t) async {
+    final s = await open(t);
+    await tap(t, find.text('Sign in with your phone'));
+    await t.enterText(find.byType(TextFormField), '90000 10000');
+    await t.pump();
+    await shot(t, 'signin');
+    await tap(t, find.text('Demo: sign in without a code'));
+    expect(s.meId, 'me');
+    await t.pump(const Duration(seconds: 6));
+  });
+
   testWidgets('check in once, with celebration', (t) async {
     final s = await open(t, role: Role.member);
     await tap(t, find.text('Check in'));
@@ -109,10 +195,9 @@ void main() {
     expect(s.visitedOn(s.me, now), isTrue);
   });
 
-  testWidgets('crew page: join a buddy, mention, chat', (t) async {
+  testWidgets('crew chat from home: join a buddy, mention, chat', (t) async {
     final s = await open(t, role: Role.member);
-    s.go(1);
-    await t.pump();
+    await tap(t, find.byTooltip('Crew chat'));
     await tap(t, find.text('Evening crew'));
     await shot(t, 'crew');
     await tap(t, find.text('Join'));
@@ -128,7 +213,7 @@ void main() {
   testWidgets('workout player saves each set', (t) async {
     final s = await open(t, role: Role.member);
     final before = s.logs.length;
-    s.go(2);
+    s.go(1);
     await t.pump();
     await tap(t, find.textContaining('First week'));
     await shot(t, 'workout');
@@ -143,7 +228,7 @@ void main() {
 
   testWidgets('shop to order', (t) async {
     final s = await open(t, role: Role.member);
-    s.go(3);
+    s.go(2);
     await t.pump();
     await tap(t, find.text('Training tee'));
     await shot(t, 'product');
@@ -157,7 +242,7 @@ void main() {
 
   testWidgets('shop: load more opens a section, search finds a brand', (t) async {
     final s = await open(t, role: Role.member);
-    s.go(3);
+    s.go(2);
     await t.pump();
     expect(find.text('Crew socks, 3 pairs'), findsNothing);
     await tap(t, find.textContaining('Load more'));

@@ -1,0 +1,166 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymgen/logic/achievements.dart';
+import 'package:gymgen/models/models.dart';
+import 'package:gymgen/state/app_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  var now = DateTime(2026, 12, 3, 18);
+  AppState make([SharedPreferences? p]) => AppState(demo: true, prefs: p, clock: () => now);
+  setUp(() => now = DateTime(2026, 12, 3, 18));
+
+  group('phone number is the login', () {
+    test('one account per number, however it is typed', () {
+      final s = make();
+      expect(AppState.phoneKey('+91 90000-10000'), '9000010000');
+      expect(s.byPhone('+91 90000 10000')!.id, 'me');
+      s.join(s.gymByCode('IRON24')!, 'Copy Cat', '9000010000', 3);
+      expect(s.signedIn, isFalse, reason: 'number already used');
+      expect(AppState.validPhone('12345'), isFalse);
+      expect(AppState.validPhone('5000010000'), isFalse, reason: 'Indian mobiles start with 6 to 9');
+    });
+    test('signing in picks the right gym and role', () {
+      final s = make();
+      expect(s.signInDemo('90000 10037'), isTrue);
+      expect((s.meId, s.role, s.gymId), ('t1', Role.trainer, 'iron'));
+      expect(s.splashDone, isFalse, reason: 'the opening screen shows after signing in');
+      expect(make().signInDemo('9999999999'), isFalse);
+    });
+    test('the plan chosen at sign-up is kept', () {
+      final s = make();
+      s.join(s.gymByCode('IRON24')!, 'New Person', '9876543210', 3, plan: 'Quarterly');
+      expect((s.me.plan, s.me.fee, s.me.phone), ('Quarterly', 3200, '9876543210'));
+    });
+  });
+
+  test("members change their own plan, never someone else's", () {
+    final s = make()..enter(Role.member);
+    s.setPlan(s.me, 'Yearly');
+    expect((s.me.plan, s.me.fee), ('Yearly', 11000));
+    s.setPlan(s.person('a1'), 'Yearly');
+    expect(s.person('a1').plan, 'Monthly');
+    s.setPlan(s.me, 'Weekly');
+    expect(s.me.plan, 'Yearly', reason: 'not a plan this gym sells');
+    expect(s.perMonth('Yearly'), 917);
+  });
+
+  group('friends', () {
+    test('a request needs the other person to accept', () {
+      final s = make()..enter(Role.member);
+      final rohit = s.person('a7');
+      s.askFriend(rohit);
+      expect((s.isFriend(rohit), s.askedThem(rohit)), (false, true));
+      expect(s.canAskFriend(rohit), isFalse, reason: 'no repeat requests');
+      s.meId = 'a7';
+      expect(s.askedMe.map((p) => p.id), contains('me'));
+      s.answerFriend(s.person('me'), true);
+      s.meId = 'me';
+      expect(s.isFriend(rohit), isTrue);
+    });
+    test('asking someone who already asked you makes you friends', () {
+      final s = make()..enter(Role.member);
+      s.askFriend(s.person('a6'));
+      expect(s.isFriend(s.person('a6')), isTrue);
+      expect(s.askedMe, isEmpty);
+    });
+    test('only people from your own gym', () {
+      final s = make()..enter(Role.member);
+      expect(s.canAskFriend(s.person('b1')), isFalse);
+      s.askFriend(s.person('b1'));
+      expect(s.friendAsks.any((k) => k.contains('b1')), isFalse);
+    });
+    test('home list has crew mates and friends once each', () {
+      final s = make()..enter(Role.member);
+      final ids = s.buddies.map((p) => p.id).toList();
+      expect(ids.toSet().length, ids.length);
+      expect(ids, containsAll(['a1', 'a8', 't1']));
+      expect(ids, isNot(contains('me')));
+      final first = s.buddies.first;
+      expect(s.inNow(first) || s.intentOf(first, s.today).$1 == Going.coming, isTrue, reason: 'people at the gym or coming come first');
+    });
+  });
+
+  group('notifications', () {
+    test('read and archive change the bell count', () {
+      final s = make()..enter(Role.member);
+      final pinned = s.inbox.firstWhere((n) => n.pinned);
+      final before = s.unread;
+      expect(before, 2, reason: 'one announcement and one friend request');
+      s.markRead(pinned);
+      expect(s.unread, before - 1);
+      s.markRead(pinned, false);
+      s.archive(pinned);
+      expect((s.unread, s.inbox.contains(pinned), s.archived.contains(pinned)), (before - 1, false, true));
+      s.archive(pinned, false);
+      expect(s.inbox.contains(pinned), isTrue);
+    });
+    test("nobody can archive another gym's announcement", () {
+      final s = make()..enter(Role.member);
+      final other = s.news.firstWhere((n) => n.gymId == 'pulse');
+      s.archive(other);
+      expect(other.archivedBy, isEmpty);
+    });
+  });
+
+  group('instants', () {
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('instants'));
+    tearDown(() => dir.deleteSync(recursive: true));
+    String photo(String name) => (File('${dir.path}/$name.jpg')..writeAsBytesSync([1, 2, 3])).path;
+
+    test('only your gym sees them, and only for 48 hours', () {
+      final s = make()..enter(Role.member);
+      final ids = s.instantGroups.expand((g) => g).map((i) => i.id).toSet();
+      expect(ids, {'i1', 'i2', 'i3'}, reason: 'i4 is 50 hours old, i5 is another gym');
+      now = now.add(const Duration(hours: 29));
+      expect(s.instantGroups.expand((g) => g).map((i) => i.id).toSet(), {'i1'}, reason: 'i2 and i3 pass 48 hours');
+    });
+    test('three per 48 hours, and deleting does not reset it', () {
+      final s = make()..enter(Role.member);
+      final a = photo('a');
+      expect([s.postInstant(a), s.postInstant(photo('b')), s.postInstant(photo('c'))], [true, true, true]);
+      expect(s.instantsLeft, 0);
+      s.removeInstant(s.instants.firstWhere((i) => i.personId == 'me'));
+      expect(File(a).existsSync(), isFalse, reason: 'deleted from the phone');
+      expect(s.postInstant(photo('d')), isFalse);
+      expect(s.nextInstantSlot, now.add(AppState.instantLife));
+      now = now.add(const Duration(hours: 48, minutes: 1));
+      expect(s.postInstant(photo('e')), isTrue);
+    });
+    test("mine come first and nobody can delete someone else's", () {
+      final s = make()..enter(Role.member);
+      s.postInstant(photo('m'));
+      expect(s.instantGroups.first.first.personId, 'me');
+      final theirs = s.instants.firstWhere((i) => i.id == 'i1');
+      s.removeInstant(theirs);
+      expect(theirs.removed, isFalse);
+    });
+    test('owners cannot post', () {
+      final s = make()..enter(Role.owner);
+      expect(s.canPostInstant, isFalse);
+    });
+    test('expired photo files are removed when the app starts', () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = await SharedPreferences.getInstance();
+      final s = make(p)..enter(Role.member);
+      final f = photo('old');
+      s.postInstant(f);
+      now = now.add(const Duration(hours: 49));
+      make(p);
+      expect(File(f).existsSync(), isFalse);
+      expect(jsonDecode(p.getString('gymgen.v1')!)['instants'], isNotNull);
+    });
+  });
+
+  test('badges grow in tiers', () {
+    final s = make()..enter(Role.member);
+    final a = achievementsFor(visits: s.me.visits, st: s.streak(s.me), bounces: s.bounces(s.me), friends: s.friends.length);
+    final visits = a.firstWhere((x) => x.id == 'visits');
+    expect(visits.tier, 2, reason: 'over 10 but under 50 visits');
+    expect(visits.next, 50);
+    expect(a.firstWhere((x) => x.id == 'friends').tier, 1);
+  });
+}

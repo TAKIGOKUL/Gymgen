@@ -58,3 +58,4 @@ service-account*.json
 /dist/
 /test/shots/
 /test/failures/
+/.claude/

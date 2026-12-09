@@ -50,16 +50,34 @@ class Person {
   DateTime? get lastVisit => visits.isEmpty ? null : visits.reduce((a, b) => a.isAfter(b) ? a : b);
 
   Map<String, dynamic> toJson() => {
-    'id': id, 'gym': gymId, 'name': name, 'phone': phone, 'plan': plan, 'fee': fee, 'due': _d(due),
-    'tr': isTrainer, 'ok': approved, 'tid': trainerId, 'note': note,
+    'id': id,
+    'gym': gymId,
+    'name': name,
+    'phone': phone,
+    'plan': plan,
+    'fee': fee,
+    'due': _d(due),
+    'tr': isTrainer,
+    'ok': approved,
+    'tid': trainerId,
+    'note': note,
     'v': visits.map(_d).toList(),
     'g': goals.map((k, v) => MapEntry(_d(k), v)),
     'p': pausedWeeks.map(_d).toList(),
     'i': intents.map((k, v) => MapEntry(_d(k), [v.$1.name, v.$2])),
   };
   factory Person.fromJson(Map<String, dynamic> j) => Person(
-    id: j['id'], gymId: j['gym'], name: j['name'], phone: j['phone'], plan: j['plan'], fee: j['fee'], due: _p(j['due']),
-    isTrainer: j['tr'], approved: j['ok'], trainerId: j['tid'], note: j['note'],
+    id: j['id'],
+    gymId: j['gym'],
+    name: j['name'],
+    phone: j['phone'],
+    plan: j['plan'],
+    fee: j['fee'],
+    due: _p(j['due']),
+    isTrainer: j['tr'],
+    approved: j['ok'],
+    trainerId: j['tid'],
+    note: j['note'],
     visits: [for (final v in j['v']) _p(v)],
     goals: {for (final e in (j['g'] as Map).entries) _p(e.key): e.value as int},
     pausedWeeks: {for (final v in j['p']) _p(v)},
@@ -83,9 +101,14 @@ class Crew {
   final List<String> members;
   final List<Message> chat;
   Crew(this.id, this.gymId, this.name, this.members, this.chat);
-  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 'n': name, 'm': members, 'c': [for (final m in chat) m.toJson()]};
-  factory Crew.fromJson(Map<String, dynamic> j) =>
-      Crew(j['id'], j['g'], j['n'], List<String>.from(j['m']), [for (final m in j['c']) Message.fromJson(m)]);
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'g': gymId,
+    'n': name,
+    'm': members,
+    'c': [for (final m in chat) m.toJson()],
+  };
+  factory Crew.fromJson(Map<String, dynamic> j) => Crew(j['id'], j['g'], j['n'], List<String>.from(j['m']), [for (final m in j['c']) Message.fromJson(m)]);
 }
 
 class Announcement {
@@ -93,12 +116,32 @@ class Announcement {
   final DateTime at;
   bool pinned;
   final Set<String> readBy;
-  Announcement(this.id, this.gymId, this.title, this.body, this.audience, this.at, {this.pinned = false, Set<String>? readBy})
-    : readBy = readBy ?? {};
-  Map<String, dynamic> toJson() =>
-      {'id': id, 'g': gymId, 't': title, 'b': body, 'u': audience, 'a': _d(at), 'p': pinned, 'r': readBy.toList()};
+
+  /// People who swiped it away. Archived also counts as read.
+  final Set<String> archivedBy;
+  Announcement(this.id, this.gymId, this.title, this.body, this.audience, this.at, {this.pinned = false, Set<String>? readBy, Set<String>? archivedBy})
+    : readBy = readBy ?? {},
+      archivedBy = archivedBy ?? {};
+  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 't': title, 'b': body, 'u': audience, 'a': _d(at), 'p': pinned, 'r': readBy.toList(), 'x': archivedBy.toList()};
   factory Announcement.fromJson(Map<String, dynamic> j) =>
-      Announcement(j['id'], j['g'], j['t'], j['b'], j['u'], _p(j['a']), pinned: j['p'], readBy: Set<String>.from(j['r']));
+      Announcement(j['id'], j['g'], j['t'], j['b'], j['u'], _p(j['a']), pinned: j['p'], readBy: Set<String>.from(j['r']), archivedBy: Set<String>.from(j['x'] ?? const []));
+}
+
+/// A gym photo that disappears 48 hours after it is posted.
+class Instant {
+  final String id, gymId, personId, caption;
+  final DateTime at;
+
+  /// Photo file on this phone. Null for the sample ones, which are drawn.
+  String? path;
+  final int art;
+
+  /// Kept after deletion so deleting does not reset the three-a-day limit.
+  bool removed;
+  final Set<String> seenBy;
+  Instant(this.id, this.gymId, this.personId, this.at, {this.path, this.art = 0, this.caption = '', this.removed = false, Set<String>? seenBy}) : seenBy = seenBy ?? {};
+  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 'p': personId, 'a': _d(at), 'f': path, 'r': art, 'c': caption, 'x': removed, 's': seenBy.toList()};
+  factory Instant.fromJson(Map<String, dynamic> j) => Instant(j['id'], j['g'], j['p'], _p(j['a']), path: j['f'], art: j['r'], caption: j['c'], removed: j['x'], seenBy: Set<String>.from(j['s']));
 }
 
 class Payment {
@@ -118,8 +161,7 @@ class Order {
   bool returnAsked;
   Order(this.id, this.buyer, this.items, this.total, this.at, {this.returnAsked = false});
   Map<String, dynamic> toJson() => {'id': id, 'b': buyer, 'i': items, 't': total, 'a': _d(at), 'r': returnAsked};
-  factory Order.fromJson(Map<String, dynamic> j) =>
-      Order(j['id'], j['b'], Map<String, int>.from(j['i']), j['t'], _p(j['a']), returnAsked: j['r']);
+  factory Order.fromJson(Map<String, dynamic> j) => Order(j['id'], j['b'], Map<String, int>.from(j['i']), j['t'], _p(j['a']), returnAsked: j['r']);
 }
 
 /// One logged set. Saved the moment it is tapped.

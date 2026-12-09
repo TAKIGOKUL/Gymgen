@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'features/auth/auth.dart';
+import 'features/member/splash.dart';
 import 'features/shell.dart';
+import 'models/models.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
 
@@ -26,18 +28,20 @@ class GymGenApp extends StatelessWidget {
     value: state,
     child: Builder(
       builder: (context) {
-        final (mode, signedIn) = context.select((AppState s) => (s.themeMode, s.signedIn));
+        final (mode, signedIn, splash) = context.select((AppState s) => (s.themeMode, s.signedIn, !s.splashDone && s.role != Role.owner && s.signedIn && s.me.approved));
         return MaterialApp(
           title: 'GymGen',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(Brightness.light),
           darkTheme: buildTheme(Brightness.dark),
           themeMode: mode,
-          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-            value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-            child: child!,
-          ),
-          home: signedIn ? const Shell() : const WelcomeScreen(),
+          builder: (context, child) =>
+              AnnotatedRegion<SystemUiOverlayStyle>(value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark, child: child!),
+          home: !signedIn
+              ? const WelcomeScreen()
+              : splash
+              ? SplashScreen(onDone: context.read<AppState>().finishSplash)
+              : const Shell(),
         );
       },
     ),

@@ -22,8 +22,7 @@ class Shell extends StatelessWidget {
 
   static const _tabs = {
     Role.member: [
-      ('Today', Icons.today_outlined, TodayTab()),
-      ('Crew', Icons.groups_outlined, CrewTab()),
+      ('Home', Icons.home_rounded, TodayTab()),
       ('Train', Icons.fitness_center_outlined, TrainTab()),
       ('Shop', Icons.storefront_outlined, ShopTab()),
       ('You', Icons.person_outline_rounded, YouTab()),
@@ -57,22 +56,24 @@ class Shell extends StatelessWidget {
       },
       child: Scaffold(
         body: ToastHost(
-          child: Column(children: [
-            if (s.locked)
-              Container(
-                width: double.infinity,
-                color: c.badBg,
-                padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 10, 20, 10),
-                child: Text('${s.gym.name} is read-only. Your history and streak are safe.', style: T.title(c.bad, size: 13)),
+          child: Column(
+            children: [
+              if (s.locked)
+                Container(
+                  width: double.infinity,
+                  color: c.badBg,
+                  padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 10, 20, 10),
+                  child: Text('${s.gym.name} is read-only. Your history and streak are safe.', style: T.title(c.bad, size: 13)),
+                ),
+              Expanded(
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeTop: s.locked,
+                  child: KeyedSubtree(key: ValueKey((s.role, s.tab)), child: tabs[s.tab].$3),
+                ),
               ),
-            Expanded(
-              child: MediaQuery.removePadding(
-                context: context,
-                removeTop: s.locked,
-                child: KeyedSubtree(key: ValueKey((s.role, s.tab)), child: tabs[s.tab].$3),
-              ),
-            ),
-          ]),
+            ],
+          ),
         ),
         bottomNavigationBar: ColoredBox(
           color: c.bg,
@@ -104,7 +105,12 @@ class Shell extends StatelessWidget {
                                 child: Icon(icon, size: 23, color: i == s.tab ? c.good : c.muted),
                               ),
                               const SizedBox(height: 3),
-                              Fixed(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: T.label(i == s.tab ? c.good : c.muted, size: 11.5)))),
+                              Fixed(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(label, maxLines: 1, style: T.label(i == s.tab ? c.good : c.muted, size: 11.5)),
+                                ),
+                              ),
                             ],
                           ),
                         ),

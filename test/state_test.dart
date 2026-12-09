@@ -16,7 +16,7 @@ void main() {
   });
   test('joining needs approval', () {
     final s = make();
-    s.join(s.gymByCode('pulse7 ')!, 'New Person', '1', 3);
+    s.join(s.gymByCode('pulse7 ')!, 'New Person', '98765 43210', 3);
     expect(s.me.approved, isFalse);
     expect(s.roster.contains(s.me), isFalse);
     s.approve(s.me, true);

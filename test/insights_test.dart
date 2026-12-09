@@ -73,7 +73,8 @@ void main() {
     expect(s.canNudge(p), isTrue);
     s.nudge(p);
     expect(s.canNudge(p), isFalse);
-    expect(s.canNudge(s.person('a8')), isFalse, reason: 'not in a crew with me');
+    expect(s.canNudge(s.person('a5')), isFalse, reason: 'not a crew mate or friend');
+    expect(s.canNudge(s.person('a8')), isTrue, reason: 'a friend from outside the crews');
     expect(s.canNudge(s.person('a3')), isFalse, reason: 'resting');
   });
   test('trainer suggestion is the one with the fewest clients', () {
