@@ -55,8 +55,7 @@ class _TrainTabState extends State<TrainTab> {
       return TabPage(
         title: 'Train',
         children: [
-          const TrainerBar(),
-          search,
+            search,
           inset([
             if (w.isEmpty && p.isEmpty && t.isEmpty && e.isEmpty) const Empty('Nothing matches', 'Try a muscle, such as back, or a move, such as squat.'),
             if (w.isNotEmpty) ...[const Head('Workouts'), for (final x in w) _WorkoutLine(x)],
@@ -70,8 +69,8 @@ class _TrainTabState extends State<TrainTab> {
 
     return TabPage(
       title: 'Train',
+      actions: const [TrainerChip()],
       children: [
-        const TrainerBar(),
         search,
         inset([
           const SizedBox(height: 14),
@@ -468,63 +467,36 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   );
 }
 
-/// Your trainer, first thing on the page: ring shows if they are in the gym.
-class TrainerBar extends StatelessWidget {
-  const TrainerBar({super.key});
+/// Your trainer in the header. Green ring when they are at the gym.
+class TrainerChip extends StatelessWidget {
+  const TrainerChip({super.key});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final c = context.c;
     final t = s.me.trainerId == null ? null : s.person(s.me.trainerId!);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-      child: Panel(
-        padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-        child: t == null
-            ? Row(
-                children: [
-                  const IconTile(Icons.assignment_ind_outlined),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text('Training on your own. That works too.', style: T.title(c.ink, size: 14))),
-                  const SizedBox(width: 8),
-                  AppButton('Ask for a trainer', small: true, kind: Btn.outline, onTap: () => s.say('Ask at the front desk. They assign trainers')),
-                ],
-              )
-            : Row(
-                children: [
-                  Ringed(t, ring: s.inNow(t) ? lime : c.line, size: 46),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(t.name, style: T.title(c.ink, size: 16)),
-                        Row(
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(color: s.inNow(t) ? const Color(0xFF2E961A) : c.muted, shape: BoxShape.circle),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(child: Text(s.inNow(t) ? 'Your trainer, at the gym now' : 'Your trainer, not in the gym', style: T.body(c.muted, size: 13))),
-                          ],
-                        ),
-                        if (s.me.note.isNotEmpty) Text(s.me.note, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.body(c.ink, size: 13)),
-                      ],
-                    ),
-                  ),
-                  IconButton.filled(
-                    tooltip: 'Call ${t.first}',
-                    style: IconButton.styleFrom(backgroundColor: accentFill, fixedSize: const Size(48, 48)),
-                    onPressed: () async {
-                      if (!await System.dial(t.phone)) s.say('Could not open the dialler');
-                    },
-                    icon: const Icon(Icons.call_rounded, color: Colors.white),
-                  ),
-                ],
-              ),
+    if (t == null) return const SizedBox.shrink();
+    final here = s.inNow(t);
+    return Semantics(
+      button: true,
+      label: '${t.name}, your trainer${here ? ', at the gym now' : ''}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: () => _sheet(context, t),
+        child: Ringed(t, ring: here ? lime : context.c.line, size: 40),
       ),
     );
   }
+
+  void _sheet(BuildContext context, Person t) => sheet(context, t.name, (ctx) {
+    final s = context.read<AppState>();
+    final c = ctx.c;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(s.inNow(t) ? 'Your trainer, at the gym now' : 'Your trainer', style: T.body(c.muted)),
+      if (s.me.note.isNotEmpty) ...[const SizedBox(height: 10), Text(s.me.note, style: T.body(c.ink))],
+      const SizedBox(height: 16),
+      AppButton('Call ${t.first}', icon: Icons.call_rounded, expand: true, onTap: () async {
+        if (!await System.dial(t.phone)) s.say('Could not open the dialler');
+      }),
+    ]);
+  });
 }

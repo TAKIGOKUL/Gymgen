@@ -69,7 +69,7 @@ void main() {
     await tap(t, find.text('Demo: accept as the gym'));
     expect(find.text('TIP OF THE DAY'), findsOneWidget, reason: 'the opening screen comes first');
     await t.pump(const Duration(seconds: 6));
-    expect(find.text('Asha'), findsOneWidget);
+    expect(find.text('Asha'), findsWidgets);
     await shot(t, 'newcomer');
     await t.pump(const Duration(seconds: 3));
   });
@@ -111,19 +111,19 @@ void main() {
     await t.pump(const Duration(milliseconds: 2400));
     await shot(t, 'splash_b');
     await t.pump(const Duration(seconds: 3));
-    expect(find.text('Your people today'), findsOneWidget);
+    expect(find.text('Your crew'), findsOneWidget);
   });
 
   testWidgets('home: rsvp icon, notifications swipe, friends, instants', (t) async {
     final s = await open(t, role: Role.member);
-    await tap(t, find.byTooltip("I'm coming today"));
+    await tap(t, find.bySemanticsLabel("I'm coming today"));
     expect(s.intentOf(s.me, now).$1, Going.coming);
     await t.drag(find.byType(ListView).first, const Offset(0, -500));
     await t.pump(const Duration(seconds: 1));
     await shot(t, 'home_people');
     await t.drag(find.byType(ListView).first, const Offset(0, 3000));
     await t.pump(const Duration(seconds: 1));
-    await tap(t, find.bySemanticsLabel(RegExp('Notifications')));
+    await tap(t, find.byTooltip(RegExp('^Notifications')));
     await shot(t, 'notifications');
     final pinned = s.inbox.firstWhere((n) => n.pinned);
     await t.drag(find.text(pinned.title), const Offset(500, 0));
@@ -135,18 +135,22 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(pinned.archivedBy, contains('me'), reason: 'swipe left archives');
     await tap(t, find.byTooltip('Accept Leela'));
-    expect(s.unread, 0);
+    expect(s.unread, 1, reason: 'only the fee notice is left');
     await tap(t, find.byType(BackButton));
-    await tap(t, find.byTooltip('Find gym mates'));
+    await tap(t, find.textContaining('See all'));
+    await t.enterText(find.byType(TextField), 'rohit');
+    await t.pump(const Duration(milliseconds: 400));
     await tap(t, find.byTooltip('Add Rohit as a friend'));
     expect(s.askedThem(s.person('a7')), isTrue);
     await shot(t, 'mates');
     await tap(t, find.byType(BackButton));
-    await t.tap(find.bySemanticsLabel(RegExp('^Instants')));
+    await t.fling(find.byType(Scrollable).first, const Offset(0, 3000), 4000);
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.bySemanticsLabel(RegExp('^Photos from')).first);
     await t.pump();
     await t.pump(const Duration(milliseconds: 800));
     await shot(t, 'instants');
-    expect(find.text('Sample photo'), findsOneWidget);
+    expect(find.text('Leg day survived'), findsOneWidget);
     await tap(t, find.byTooltip('Close'));
     await t.pump(const Duration(seconds: 1));
   });
@@ -197,7 +201,7 @@ void main() {
 
   testWidgets('crew chat from home: join a buddy, mention, chat', (t) async {
     final s = await open(t, role: Role.member);
-    await tap(t, find.byTooltip('Crew chat'));
+    await tap(t, find.textContaining('See all'));
     await tap(t, find.text('Evening crew'));
     await shot(t, 'crew');
     await tap(t, find.text('Join'));

@@ -88,7 +88,7 @@ void main() {
       final s = make()..enter(Role.member);
       final pinned = s.inbox.firstWhere((n) => n.pinned);
       final before = s.unread;
-      expect(before, 2, reason: 'one announcement and one friend request');
+      expect(before, 3, reason: 'one announcement, one friend request and the fee due in 4 days');
       s.markRead(pinned);
       expect(s.unread, before - 1);
       s.markRead(pinned, false);

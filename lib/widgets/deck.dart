@@ -126,7 +126,7 @@ class Ringed extends StatelessWidget {
   );
 }
 
-/// Bell that breathes and glows red while something is waiting.
+/// Bell with a small dot that breathes slowly while something is unread.
 class BellButton extends StatefulWidget {
   final int count;
   final VoidCallback onTap;
@@ -136,8 +136,7 @@ class BellButton extends StatefulWidget {
 }
 
 class _BellButtonState extends State<BellButton> with SingleTickerProviderStateMixin {
-  late final _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300));
-  static const red = Color(0xFFE5321B);
+  late final _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200));
 
   @override
   void didChangeDependencies() {
@@ -152,12 +151,11 @@ class _BellButtonState extends State<BellButton> with SingleTickerProviderStateM
   }
 
   void _sync() {
-    final calm = MediaQuery.disableAnimationsOf(context);
-    if (widget.count > 0 && !calm) {
+    if (widget.count > 0 && !MediaQuery.disableAnimationsOf(context)) {
       if (!_breath.isAnimating) _breath.repeat(reverse: true);
     } else {
       _breath.stop();
-      _breath.value = 0;
+      _breath.value = 1;
     }
   }
 
@@ -173,62 +171,22 @@ class _BellButtonState extends State<BellButton> with SingleTickerProviderStateM
     final on = widget.count > 0;
     return Padding(
       padding: const EdgeInsets.only(left: 8),
-      child: Semantics(
-        button: true,
-        label: on ? 'Notifications, ${widget.count} new' : 'Notifications',
-        excludeSemantics: true,
-        child: AnimatedBuilder(
-          animation: _breath,
-          builder: (context, _) {
-            final t = Curves.easeInOut.transform(_breath.value);
-            return Transform.scale(
-              scale: 1 + 0.1 * t,
-              child: GestureDetector(
-                onTap: widget.onTap,
-                child: Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: on ? Color.lerp(red.withValues(alpha: 0.14), red.withValues(alpha: 0.26), t) : c.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: on
-                        ? [
-                            BoxShadow(
-                              color: red.withValues(alpha: 0.18 + 0.3 * t),
-                              blurRadius: 6 + 14 * t,
-                              spreadRadius: 1 * t,
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Center(child: Icon(on ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 22, color: on ? red : c.ink)),
-                      if (on)
-                        Positioned(
-                          right: -4,
-                          top: -4,
-                          child: Container(
-                            constraints: const BoxConstraints(minWidth: 20),
-                            height: 20,
-                            padding: const EdgeInsets.symmetric(horizontal: 5),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: red,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: c.bg, width: 2),
-                            ),
-                            child: Fixed(child: Text('${widget.count}', style: T.label(Colors.white, size: 11))),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+      child: IconButton(
+        tooltip: on ? 'Notifications, ${widget.count} new' : 'Notifications',
+        onPressed: widget.onTap,
+        style: IconButton.styleFrom(backgroundColor: c.surface, fixedSize: const Size(46, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+        icon: Stack(clipBehavior: Clip.none, children: [
+          Icon(Icons.notifications_none_rounded, size: 22, color: c.ink),
+          if (on)
+            Positioned(
+              right: 1,
+              top: 1,
+              child: FadeTransition(
+                opacity: Tween(begin: 0.45, end: 1.0).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut)),
+                child: Container(width: 8, height: 8, decoration: BoxDecoration(color: c.good, shape: BoxShape.circle, border: Border.all(color: c.surface, width: 1.5))),
               ),
-            );
-          },
-        ),
+            ),
+        ]),
       ),
     );
   }

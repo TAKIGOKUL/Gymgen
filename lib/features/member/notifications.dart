@@ -7,6 +7,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deck.dart';
+import 'you.dart';
 
 /// Gym announcements and friend requests.
 /// Swipe right to mark as read, left to archive.
@@ -28,7 +29,7 @@ class _NewsPageState extends State<NewsPage> {
       title: 'Notifications',
       children: [
         const SizedBox(height: 4),
-        Row(
+        if (inbox.isNotEmpty) Row(
           children: [
             Icon(Icons.swipe_right_alt_rounded, size: 18, color: c.muted),
             const SizedBox(width: 6),
@@ -40,6 +41,23 @@ class _NewsPageState extends State<NewsPage> {
               ),
           ],
         ),
+        if (s.feeDue)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Panel(
+              child: Row(children: [
+                Icon(Icons.event_rounded, color: s.dueIn(s.me) < 0 ? c.bad : c.warm),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(s.dueIn(s.me) < 0 ? 'Fee was due ${dateText(s.me.due)}' : s.dueIn(s.me) == 0 ? 'Fee due today' : 'Fee due ${dateText(s.me.due)}', style: T.title(c.ink)),
+                    Text('₹${money(s.me.fee)}, ${s.me.plan.toLowerCase()}', style: T.body(c.muted, size: 13)),
+                  ]),
+                ),
+                TextButton(onPressed: () => paySheet(context), child: Text('Pay', style: T.title(c.good))),
+              ]),
+            ),
+          ),
         for (final p in asks)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -72,7 +90,7 @@ class _NewsPageState extends State<NewsPage> {
               ),
             ),
           ),
-        if (inbox.isEmpty && asks.isEmpty) const Empty('All caught up', 'Announcements from your gym appear here.'),
+        if (inbox.isEmpty && asks.isEmpty && !s.feeDue) const Empty('All caught up', 'Announcements from your gym appear here.'),
         for (final n in inbox) Padding(padding: const EdgeInsets.only(top: 12), child: _Swipe(n)),
         if (old.isNotEmpty) ...[
           const SizedBox(height: 12),

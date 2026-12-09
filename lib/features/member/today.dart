@@ -13,7 +13,6 @@ import 'train.dart';
 import 'instants.dart';
 import 'notifications.dart';
 import 'people.dart';
-import 'you.dart';
 import '../../widgets/deck.dart';
 
 /// Next workout in a simple rotation, based on what was trained longest ago.
@@ -141,8 +140,9 @@ class _TodayTabState extends State<TodayTab> {
             over: dateText(s.now),
             actions: [bell(context)],
             children: [
-              if (!me.isTrainer) const FeeBanner(),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
+              const StoryRow(),
+              const SizedBox(height: 6),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20 - Deck.gap - 6),
                 child: Deck(controller: _deck, onPage: (i) => setState(() => _page = i), children: cards),
@@ -154,98 +154,17 @@ class _TodayTabState extends State<TodayTab> {
             ],
           ),
         ),
-        if (me.approved) const Positioned.fill(child: InstantsBubble()),
-      ],
+        ],
     );
   }
 }
 
-/// Second card: what to train today and why.
+/// Second card: today's workout, edge to edge like the streak card.
 class _WorkoutCard extends StatelessWidget {
   final Workout w;
   const _WorkoutCard(this.w);
   @override
-  Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
-    final c = context.c;
-    final why = reason(s, w);
-    return Panel(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.fitness_center_rounded, size: 18, color: c.good),
-              const SizedBox(width: 6),
-              Expanded(child: Text("Today's workout", style: T.title(c.good, size: 14))),
-              if (s.visitedOn(s.me, s.today)) Tag.raw('Checked in', c.goodBg, c.good),
-            ],
-          ),
-          const SizedBox(height: 10),
-          WorkoutCard(w, height: 210),
-          if (why != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(why, style: T.body(c.muted)),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Fee reminder that slides in from five days before the due date.
-class FeeBanner extends StatelessWidget {
-  const FeeBanner({super.key});
-  static const from = 5;
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
-    final c = context.c;
-    final me = s.me, due = s.dueIn(me);
-    if (due > from) return const SizedBox.shrink();
-    final late = due < 0;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.easeOutBack,
-      builder: (_, t, child) => Opacity(
-        opacity: t.clamp(0.0, 1.0),
-        child: Transform.translate(offset: Offset(0, -16 * (1 - t)), child: child),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-        child: Panel(
-          color: late ? c.badBg : c.warmBg,
-          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-          child: Row(
-            children: [
-              Icon(late ? Icons.error_outline_rounded : Icons.event_rounded, color: late ? c.bad : c.warm),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      late
-                          ? 'Fee was due ${dateText(me.due)}'
-                          : due == 0
-                          ? 'Fee due today'
-                          : 'Fee due in $due ${due == 1 ? 'day' : 'days'}',
-                      style: T.title(c.ink),
-                    ),
-                    Text('₹${money(me.fee)}, ${me.plan.toLowerCase()} plan', style: T.body(c.muted, size: 13)),
-                  ],
-                ),
-              ),
-              AppButton('Pay', small: true, kind: Btn.dark, onTap: () => paySheet(context)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ClipRRect(borderRadius: BorderRadius.circular(28), child: WorkoutCard(w, height: 300));
 }
 
 /// The biggest thing on screen: streak, week and check-in.

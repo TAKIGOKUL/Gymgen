@@ -14,116 +14,90 @@ import '../../widgets/deck.dart';
 
 String _left(Duration d) => d.inHours >= 1 ? '${d.inHours} h' : '${d.inMinutes.clamp(1, 59)} min';
 
-/// Floating button on the home page. Drag it anywhere; it settles on an edge.
-class InstantsBubble extends StatefulWidget {
-  const InstantsBubble({super.key});
-  @override
-  State<InstantsBubble> createState() => _InstantsBubbleState();
-}
-
-class _InstantsBubbleState extends State<InstantsBubble> {
-  static const size = 58.0, margin = 12.0;
-  bool _dragging = false;
-
+/// Story circles under the header. Tap to watch, hold your own to post.
+class StoryRow extends StatelessWidget {
+  const StoryRow({super.key});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final fresh = s.unseenInstants;
     final groups = s.instantGroups;
-    final latest = groups.where((g) => g.first.personId != s.meId).firstOrNull?.first.personId;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final maxX = box.maxWidth - size - margin, maxY = box.maxHeight - size - margin - 8;
-        final at = s.bubbleAt ?? Offset(maxX, maxY);
-        return Stack(
-          children: [
-            AnimatedPositioned(
-              duration: _dragging ? Duration.zero : const Duration(milliseconds: 280),
-              curve: Curves.easeOutBack,
-              left: at.dx.clamp(margin, maxX),
-              top: at.dy.clamp(margin + 60, maxY),
-              child: Semantics(
-                button: true,
-                label: fresh > 0 ? 'Instants, $fresh new photos from your gym' : 'Instants from your gym',
-                hint: 'Double tap to view. Long press to post.',
-                excludeSemantics: true,
-                child: GestureDetector(
-                  onTap: () => openInstants(context),
-                  onLongPress: () => postInstantFlow(context),
-                  onPanStart: (_) => setState(() => _dragging = true),
-                  onPanUpdate: (d) => s.bubbleAt = (s.bubbleAt ?? at) + d.delta,
-                  onPanEnd: (_) => setState(() {
-                    _dragging = false;
-                    final p = s.bubbleAt ?? at;
-                    s.bubbleAt = Offset(p.dx + size / 2 < box.maxWidth / 2 ? margin : maxX, p.dy.clamp(margin + 60, maxY));
-                  }),
-                  child: SizedBox.square(
-                    dimension: size,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: fresh > 0 ? const SweepGradient(colors: [lime, ember, Color(0xFFFF6A4D), lime]) : null,
-                            color: fresh > 0 ? null : c.surface,
-                            boxShadow: const [BoxShadow(color: Color(0x40105008), blurRadius: 18, offset: Offset(0, 8))],
-                          ),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: c.bg, width: 2.5),
-                              gradient: fieldGradient,
-                            ),
-                            child: latest == null ? const Icon(Icons.camera_rounded, color: cream, size: 26) : ClipOval(child: Center(child: Avatar(s.person(latest), size: 46))),
-                          ),
-                        ),
-                        if (fresh > 0)
-                          Positioned(
-                            right: -2,
-                            top: -2,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE5321B),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: c.bg, width: 2),
-                              ),
-                              child: Fixed(child: Text('$fresh', style: T.label(Colors.white, size: 11))),
-                            ),
-                          ),
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: -14,
-                          child: Center(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
-                              decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(8)),
-                              child: Fixed(child: Text('Instants', style: T.label(c.bg, size: 10))),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+    final mine = groups.where((g) => g.first.personId == s.meId).firstOrNull;
+    final others = groups.where((g) => g.first.personId != s.meId).toList();
+    if (!s.canPostInstant && others.isEmpty) return const SizedBox.shrink();
+    Widget circle(Person p, {required bool fresh, required String label, VoidCallback? onTap, VoidCallback? onHold, bool add = false}) => Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        onLongPress: onHold,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Stack(clipBehavior: Clip.none, children: [
+              Container(
+                padding: const EdgeInsets.all(2.5),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: fresh ? const SweepGradient(colors: [lime, ember, lime]) : null,
+                  color: fresh ? null : c.line,
+                ),
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
+                  child: ClipOval(child: Avatar(p, size: 52)),
                 ),
               ),
+              if (add)
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    decoration: BoxDecoration(color: accentFill, shape: BoxShape.circle, border: Border.all(color: c.bg, width: 2)),
+                    child: const Icon(Icons.add_rounded, size: 16, color: Colors.white),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 4),
+            SizedBox(width: 62, child: Fixed(child: Text(p.first, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: T.body(c.muted, size: 12)))),
+          ]),
+        ),
+      ),
+    );
+    return SizedBox(
+      height: 92,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        children: [
+          if (s.canPostInstant)
+            circle(
+              s.me,
+              fresh: false,
+              add: true,
+              label: mine == null ? 'Post a photo' : 'Your photos',
+              onTap: () => mine == null ? postInstantFlow(context) : openInstants(context, s.meId!),
+              onHold: () => postInstantFlow(context),
             ),
-          ],
-        );
-      },
+          for (final g in others)
+            circle(
+              s.person(g.first.personId),
+              fresh: g.any((i) => !i.seenBy.contains(s.meId)),
+              label: 'Photos from ${s.person(g.first.personId).name}',
+              onTap: () => openInstants(context, g.first.personId),
+            ),
+        ],
+      ),
     );
   }
 }
 
-Future<void> openInstants(BuildContext context) => Navigator.of(context).push(
+Future<void> openInstants(BuildContext context, String personId) => Navigator.of(context).push(
   PageRouteBuilder(
     opaque: true,
     transitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (_, _, _) => const InstantsScreen(),
+    pageBuilder: (_, _, _) => InstantsScreen(start: personId),
     transitionsBuilder: (_, a, _, child) => FadeTransition(
       opacity: a,
       child: ScaleTransition(scale: Tween(begin: 0.94, end: 1.0).animate(a), child: child),
@@ -133,7 +107,8 @@ Future<void> openInstants(BuildContext context) => Navigator.of(context).push(
 
 /// Full-screen photos. The screen cannot be captured while this is open.
 class InstantsScreen extends StatefulWidget {
-  const InstantsScreen({super.key});
+  final String? start;
+  const InstantsScreen({super.key, this.start});
   @override
   State<InstantsScreen> createState() => _InstantsScreenState();
 }
@@ -153,8 +128,8 @@ class _InstantsScreenState extends State<InstantsScreen> with SingleTickerProvid
     final s = context.read<AppState>();
     _groups = s.instantGroups;
     // Start with the first group that has something new.
-    final fresh = _groups.indexWhere((g) => g.any((i) => !i.seenBy.contains(s.meId)));
-    if (fresh > 0) _g = fresh;
+    final at = _groups.indexWhere((g) => g.first.personId == widget.start);
+    if (at > 0) _g = at;
     if (_groups.isNotEmpty) {
       final first = _groups[_g].indexWhere((i) => !i.seenBy.contains(s.meId));
       _i = first < 0 ? 0 : first;
@@ -328,21 +303,6 @@ class _InstantsScreenState extends State<InstantsScreen> with SingleTickerProvid
                         padding: const EdgeInsets.only(bottom: 14),
                         child: Text(it.caption, textAlign: TextAlign.center, style: T.h2(Colors.white, size: 22)),
                       ),
-                    Row(
-                      children: [
-                        const Icon(Icons.lock_outline_rounded, color: Colors.white54, size: 16),
-                        const SizedBox(width: 6),
-                        Expanded(child: Text('Only ${s.gym.name}. No screenshots.', style: T.body(Colors.white54, size: 12.5))),
-                        if (s.canPostInstant)
-                          AppButton(
-                            s.instantsLeft > 0 ? 'Add yours, ${s.instantsLeft} left' : 'Limit reached',
-                            small: true,
-                            kind: Btn.light,
-                            icon: Icons.add_a_photo_outlined,
-                            onTap: s.instantsLeft > 0 ? () => postInstantFlow(context) : null,
-                          ),
-                      ],
-                    ),
                   ],
                 ),
               ),
@@ -367,7 +327,6 @@ class _Photo extends StatelessWidget {
       it.art,
       radius: 0,
       height: double.infinity,
-      child: const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 120), child: Tag('Sample photo')),
     );
   }
 }
