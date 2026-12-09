@@ -69,16 +69,19 @@ class Shell extends StatelessWidget {
                 child: MediaQuery.removePadding(
                   context: context,
                   removeTop: s.locked,
-                  child: KeyedSubtree(key: ValueKey((s.role, s.tab)), child: tabs[s.tab].$3),
+                  child: TabPager(key: ValueKey(s.role), tab: s.tab, onTab: s.go, pages: [for (final t in tabs) t.$3]),
                 ),
               ),
             ],
           ),
         ),
-        bottomNavigationBar: ColoredBox(
-          color: c.bg,
+        extendBody: true,
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c.bg.withValues(alpha: 0), c.bg], stops: const [0, 0.35]),
+          ),
           child: Container(
-            margin: EdgeInsets.fromLTRB(12, 4, 12, MediaQuery.paddingOf(context).bottom + 10),
+            margin: EdgeInsets.fromLTRB(S.edge, 24, S.edge, MediaQuery.paddingOf(context).bottom + 12),
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(28), boxShadow: softShadow),
             child: Row(
@@ -124,4 +127,46 @@ class Shell extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The tabs side by side: swipe between them, or tap the bar.
+class TabPager extends StatefulWidget {
+  final int tab;
+  final ValueChanged<int> onTab;
+  final List<Widget> pages;
+  const TabPager({super.key, required this.tab, required this.onTab, required this.pages});
+  @override
+  State<TabPager> createState() => _TabPagerState();
+}
+
+class _TabPagerState extends State<TabPager> {
+  late final _pages = PageController(initialPage: widget.tab);
+
+  @override
+  void didUpdateWidget(TabPager old) {
+    super.didUpdateWidget(old);
+    if (!_pages.hasClients) return;
+    final at = _pages.page?.round() ?? widget.tab;
+    if (at == widget.tab) return;
+    if ((at - widget.tab).abs() > 1 || MediaQuery.disableAnimationsOf(context)) {
+      _pages.jumpToPage(widget.tab);
+    } else {
+      _pages.animateToPage(widget.tab, duration: M.slow, curve: Curves.easeOutCubic);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PageView(
+    controller: _pages,
+    onPageChanged: (i) {
+      if (i != widget.tab) widget.onTab(i);
+    },
+    children: widget.pages,
+  );
 }

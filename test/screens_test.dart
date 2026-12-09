@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymgen/main.dart';
 import 'package:gymgen/models/models.dart';
 import 'package:gymgen/state/app_state.dart';
+import 'package:gymgen/features/member/instants.dart';
+import 'package:gymgen/widgets/deck.dart';
 
 /// Opens every tab for every role, at normal and large text, so a layout
 /// overflow or a crash fails the run. `--update-goldens` writes pictures to
@@ -41,10 +43,26 @@ void main() {
     if (_shots) await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/$name.png'));
   }
 
+  Finder page() => find.byWidgetPredicate((w) => w is ListView && w.scrollDirection == Axis.vertical).last;
+
   Future<void> tap(WidgetTester t, Finder f) async {
     await t.pump(const Duration(milliseconds: 500));
-    await t.ensureVisible(f.first);
-    await t.pump(const Duration(milliseconds: 500));
+    if (f.evaluate().isEmpty && find.byType(ListView).evaluate().isNotEmpty) {
+      for (var k = 0; k < 20 && f.evaluate().isEmpty; k++) {
+        await t.drag(page(), const Offset(0, -250));
+        await t.pump(const Duration(milliseconds: 300));
+      }
+    }
+    final r = t.getRect(f.first), hh = t.view.physicalSize.height / t.view.devicePixelRatio;
+    if (r.top < 0 || r.bottom > hh) {
+      await t.ensureVisible(f.first);
+      await t.pump(const Duration(milliseconds: 500));
+    }
+    final y = t.getCenter(f.first).dy, h = t.view.physicalSize.height / t.view.devicePixelRatio;
+    if (y > h - 130 && find.byType(ListView).evaluate().isNotEmpty) {
+      await t.drag(page(), const Offset(0, -160));
+      await t.pump(const Duration(milliseconds: 500));
+    }
     await t.tap(f.first);
     await t.pump();
     await t.pump(const Duration(milliseconds: 800));
@@ -116,7 +134,7 @@ void main() {
 
   testWidgets('home: rsvp icon, notifications swipe, friends, instants', (t) async {
     final s = await open(t, role: Role.member);
-    await t.drag(find.byType(PageView), const Offset(-320, 0));
+    await t.drag(find.descendant(of: find.byType(Deck), matching: find.byType(PageView)), const Offset(-320, 0));
     await t.pump(const Duration(seconds: 1));
     await shot(t, 'home_workout');
     await tap(t, find.bySemanticsLabel("I'm coming today"));
@@ -147,7 +165,7 @@ void main() {
     expect(s.askedThem(s.person('a7')), isTrue);
     await shot(t, 'mates');
     await tap(t, find.byType(BackButton));
-    await t.fling(find.byType(Scrollable).first, const Offset(0, 3000), 4000);
+    await t.fling(find.byType(ListView).first, const Offset(0, 3000), 4000);
     await t.pump(const Duration(seconds: 1));
     await t.tap(find.bySemanticsLabel(RegExp('^Photos from')).first);
     await t.pump();
@@ -160,7 +178,7 @@ void main() {
     await t.drag(find.byType(ListView).first, const Offset(0, -400));
     await t.pump(const Duration(seconds: 1));
     expect(find.bySemanticsLabel(RegExp('^Photos from')), findsNothing, reason: 'scrolling past the stories hides them');
-    expect(find.bySemanticsLabel(RegExp('^Stories from')), findsOneWidget);
+    expect(find.byType(StoryStack), findsOneWidget);
     await t.pump(const Duration(seconds: 1));
   });
 
@@ -176,7 +194,7 @@ void main() {
     await shot(t, 'plans');
     Navigator.of(t.element(find.text('Starts from your next payment'))).pop();
     await t.pump(const Duration(seconds: 1));
-    await t.fling(find.byType(Scrollable).first, const Offset(0, 3000), 4000);
+    await t.fling(find.byType(ListView).first, const Offset(0, 3000), 4000);
     await t.pump(const Duration(seconds: 1));
     await tap(t, find.textContaining('/week'));
     await shot(t, 'goal');

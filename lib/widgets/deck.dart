@@ -16,7 +16,13 @@ class Deck extends StatefulWidget {
   final ValueChanged<int>? onPage;
   const Deck({super.key, required this.controller, required this.children, this.onPage});
 
+  /// Half the gutter between cards. With [fraction] the active card spans
+  /// exactly the page's 20 dp margins.
   static const gap = 6.0;
+  static double fraction(double width) => (width - 2 * 20 + 2 * gap) / width;
+
+  /// A starting page far from zero, so the deck can be swiped both ways.
+  static const start = 3000;
 
   @override
   State<Deck> createState() => _DeckState();
@@ -47,10 +53,10 @@ class _DeckState extends State<Deck> {
         ),
         SizedBox(
           height: tallest == 0 ? 380 : tallest,
-          child: PageView(
+          child: PageView.builder(
             controller: widget.controller,
-            onPageChanged: widget.onPage,
-            children: [for (final c in widget.children) Padding(padding: const EdgeInsets.symmetric(horizontal: Deck.gap), child: c)],
+            onPageChanged: (i) => widget.onPage?.call(i % widget.children.length),
+            itemBuilder: (_, i) => Padding(padding: const EdgeInsets.symmetric(horizontal: Deck.gap), child: widget.children[i % widget.children.length]),
           ),
         ),
       ]);

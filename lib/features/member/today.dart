@@ -38,7 +38,8 @@ class TodayTab extends StatefulWidget {
 }
 
 class _TodayTabState extends State<TodayTab> {
-  final _deck = PageController(viewportFraction: 0.93);
+  PageController? _deckOrNull;
+  PageController get _deck => _deckOrNull ??= PageController(viewportFraction: Deck.fraction(MediaQuery.sizeOf(context).width), initialPage: Deck.start);
   int _page = 0;
   bool _stories = false, _snap = false;
   final _list = ScrollController();
@@ -73,7 +74,7 @@ class _TodayTabState extends State<TodayTab> {
 
   @override
   void dispose() {
-    _deck.dispose();
+    _deckOrNull?.dispose();
     _list.dispose();
     super.dispose();
   }
@@ -87,7 +88,10 @@ class _TodayTabState extends State<TodayTab> {
     // Right after checking in, slide over to today's workout.
     if (_wasDone == false && done) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_deck.hasClients) _deck.animateToPage(1, duration: const Duration(milliseconds: 650), curve: Curves.easeOutCubic);
+        if (_deck.hasClients) {
+          final at = _deck.page?.round() ?? Deck.start;
+          if (at % 2 != 1) _deck.animateToPage(at + 1, duration: const Duration(milliseconds: 650), curve: Curves.easeOutCubic);
+        }
       });
     }
     _wasDone = done;
@@ -118,10 +122,7 @@ class _TodayTabState extends State<TodayTab> {
                           child: _stories ? const Padding(padding: EdgeInsets.only(top: 10, bottom: 6), child: StoryRow()) : const SizedBox(width: double.infinity, height: 14),
                         ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20 - Deck.gap - 6),
-                  child: Deck(controller: _deck, onPage: (i) => setState(() => _page = i), children: cards),
-                ),
+                Deck(controller: _deck, onPage: (i) => setState(() => _page = i), children: cards),
                 const SizedBox(height: 12),
                 Dots(count: cards.length, at: _page),
                 Padding(padding: pad, child: const PeopleToday()),
@@ -148,32 +149,52 @@ class _WorkoutCard extends StatelessWidget {
       onTap: () => push(context, WorkoutPage(w)),
       child: Art(
         w.art,
-        radius: 28,
-        height: 300,
-        child: SizedBox(
-          height: 300,
-          width: double.infinity,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 22, 18, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        radius: R.xl,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 300, minWidth: double.infinity),
+          child: IntrinsicHeight(child: Padding(
+            padding: const EdgeInsets.fromLTRB(S.hero, S.hero, 8, S.hero),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(w.title, style: T.h1(Colors.white, size: 34)),
-                const SizedBox(height: 6),
-                Text('${w.minutes} min · ${w.exercises.length} moves · ${w.level.toLowerCase()}', style: T.title(Colors.white.withValues(alpha: 0.85), size: 14)),
-                const Spacer(),
-                Align(
-                  alignment: Alignment.bottomRight,
-                  child: Container(
-                    width: 56,
-                    height: 56,
-                    decoration: const BoxDecoration(gradient: limeGradient, shape: BoxShape.circle),
-                    child: const Icon(Icons.play_arrow_rounded, color: onLime, size: 32),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(w.title, style: T.h1(Colors.white, size: 32)),
+                      const SizedBox(height: S.gutter),
+                      for (final (icon, text) in [
+                        (Icons.timer_outlined, '${w.minutes} min'),
+                        (Icons.format_list_bulleted_rounded, '${w.exercises.length} moves'),
+                        (Icons.signal_cellular_alt_rounded, w.level),
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Row(children: [
+                            Icon(icon, size: 16, color: Colors.white70),
+                            const SizedBox(width: 8),
+                            Flexible(child: Text(text, style: T.title(Colors.white.withValues(alpha: 0.9), size: 14))),
+                          ]),
+                        ),
+                      const Spacer(),
+                      const SizedBox(height: S.gutter),
+                      Container(
+                        height: 48,
+                        padding: const EdgeInsets.fromLTRB(14, 0, 20, 0),
+                        decoration: BoxDecoration(gradient: limeGradient, borderRadius: BorderRadius.circular(R.full)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.play_arrow_rounded, color: onLime, size: 26),
+                          const SizedBox(width: 4),
+                          Text('Start', style: T.title(onLime, size: 15)),
+                        ]),
+                      ),
+                    ],
                   ),
                 ),
+                BodyFocus({for (final e in w.exercises) e.muscle}, height: 240),
               ],
             ),
-          ),
+          )),
         ),
       ),
     ),

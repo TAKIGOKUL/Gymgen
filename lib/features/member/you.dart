@@ -415,7 +415,16 @@ class SessionButtons extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: AppButton('Switch role', kind: Btn.outline, small: true, expand: true, onTap: s.signOut),
+          child: AppButton(
+            'Switch role',
+            kind: Btn.outline,
+            small: true,
+            expand: true,
+            onTap: () {
+              Navigator.of(context).popUntil((r) => r.isFirst);
+              s.signOut();
+            },
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -436,7 +445,7 @@ class SessionButtons extends StatelessWidget {
                     'Reset demo',
                     expand: true,
                     onTap: () {
-                      Navigator.pop(ctx);
+                      Navigator.of(context).popUntil((r) => r.isFirst);
                       s.resetDemo();
                     },
                   ),

@@ -216,8 +216,8 @@ class Line extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(vertical: 9),
+        constraints: BoxConstraints(minHeight: sub == null || sub!.isEmpty ? 56 : 64),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: [
             if (lead != null) ...[lead!, const SizedBox(width: 12)],
@@ -243,9 +243,9 @@ class IconTile extends StatelessWidget {
   const IconTile(this.icon, {super.key});
   @override
   Widget build(BuildContext context) => Container(
-    width: 42,
-    height: 42,
-    decoration: BoxDecoration(color: context.c.surface, borderRadius: BorderRadius.circular(13)),
+    width: 40,
+    height: 40,
+    decoration: BoxDecoration(color: context.c.surface, borderRadius: BorderRadius.circular(R.m)),
     child: Icon(icon, size: 20, color: context.c.ink),
   );
 }
@@ -260,19 +260,19 @@ class Panel extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: color ?? context.c.card,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(R.xl),
       boxShadow: color == null && Theme.of(context).brightness == Brightness.light ? softShadow : null,
     ),
     child: Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(R.xl),
       clipBehavior: Clip.antiAlias,
       child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
     ),
   );
 }
 
-const softShadow = [BoxShadow(color: Color(0x14105008), blurRadius: 24, offset: Offset(0, 8))];
+const softShadow = [BoxShadow(color: Color(0x0F105008), blurRadius: 18, offset: Offset(0, 3))];
 
 /// The one rich surface on a screen: field green with a lime glow.
 class Hero2 extends StatelessWidget {
@@ -282,7 +282,7 @@ class Hero2 extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(gradient: fieldGradient, borderRadius: BorderRadius.circular(28), boxShadow: const [BoxShadow(color: Color(0x33105008), blurRadius: 28, offset: Offset(0, 12))]),
+    decoration: BoxDecoration(gradient: fieldGradient, borderRadius: BorderRadius.circular(R.xl), boxShadow: const [BoxShadow(color: Color(0x26105008), blurRadius: 22, offset: Offset(0, 6))]),
     child: DecoratedBox(
       decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment.topRight, radius: 1.0, colors: [Color(0x6666FF44), Color(0x0066FF44)], stops: [0, 0.75])),
       child: Padding(padding: const EdgeInsets.all(20), child: child),
@@ -362,12 +362,16 @@ class Head extends StatelessWidget {
   const Head(this.text, {super.key, this.action, this.onAction});
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 26, bottom: 8),
+    padding: const EdgeInsets.only(top: S.section, bottom: S.gutter),
     child: Row(
       children: [
-        Expanded(child: Text(text, style: T.h2(context.c.ink, size: 19))),
+        Expanded(child: Text(text, style: T.h2(context.c.ink, size: 20))),
         if (action != null)
-          TextButton(onPressed: onAction, child: Text(action!, style: T.title(context.c.accent, size: 13))),
+          TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(48, 40)),
+            child: Text(action!, style: T.title(context.c.good, size: 14)),
+          ),
       ],
     ),
   );
@@ -443,7 +447,7 @@ class TabPage extends StatelessWidget {
             ],
           ),
         ),
-        Expanded(child: ListView(controller: controller, padding: const EdgeInsets.fromLTRB(0, 4, 0, 28), children: children)),
+        Expanded(child: ListView(controller: controller, padding: EdgeInsets.fromLTRB(0, 4, 0, 24 + (MediaQuery.paddingOf(context).bottom < 100 ? 100 : MediaQuery.paddingOf(context).bottom)), children: children)),
       ],
       )),
     );
@@ -480,7 +484,7 @@ class RoundIcon extends StatelessWidget {
       child: IconButton(
         tooltip: tip,
         onPressed: onTap,
-        style: IconButton.styleFrom(backgroundColor: context.c.surface, fixedSize: const Size(46, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+        style: IconButton.styleFrom(backgroundColor: context.c.surface, fixedSize: const Size(48, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.l))),
         icon: Icon(icon, size: 21, color: context.c.ink),
       ),
     ),
@@ -502,7 +506,7 @@ class SubPage extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 20, 6),
             child: Row(children: [
               const BackButton(),
-              Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h2(context.c.ink))),
+              Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h2(context.c.ink, size: 20))),
             ]),
           ),
           Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: children)),
@@ -525,7 +529,7 @@ Future<V?> sheet<V>(BuildContext context, String title, WidgetBuilder builder) =
   isScrollControlled: true,
   useSafeArea: true,
   backgroundColor: context.c.bg,
-  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
   builder: (ctx) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
     child: SafeArea(
@@ -559,6 +563,7 @@ class ToastHost extends StatefulWidget {
 class _ToastHostState extends State<ToastHost> {
   late int _seen = context.read<AppState>().toastId;
   String? _text;
+  (String, VoidCallback)? _action;
 
   @override
   void didChangeDependencies() {
@@ -567,7 +572,8 @@ class _ToastHostState extends State<ToastHost> {
     if (s.toastId != _seen) {
       final id = _seen = s.toastId;
       _text = s.toast;
-      Future.delayed(const Duration(milliseconds: 2600), () {
+      _action = s.toastAction;
+      Future.delayed(Duration(milliseconds: _action == null ? 2600 : 4500), () {
         if (mounted && _seen == id) setState(() => _text = null);
       });
     }
@@ -582,6 +588,7 @@ class _ToastHostState extends State<ToastHost> {
         right: 20,
         bottom: MediaQuery.paddingOf(context).bottom + 20,
         child: IgnorePointer(
+          ignoring: _text == null || _action == null,
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
             child: _text == null
@@ -590,9 +597,20 @@ class _ToastHostState extends State<ToastHost> {
                     liveRegion: true,
                     child: Container(
                       key: ValueKey(_seen),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(color: const Color(0xFF163A1B), borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 24, offset: Offset(0, 10))]),
-                      child: Text(_text!, style: T.title(cream, size: 14)),
+                      padding: EdgeInsets.fromLTRB(16, _action == null ? 14 : 4, _action == null ? 16 : 4, _action == null ? 14 : 4),
+                      decoration: BoxDecoration(color: const Color(0xFF163A1B), borderRadius: BorderRadius.circular(R.l), boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 24, offset: Offset(0, 10))]),
+                      child: Row(children: [
+                        Expanded(child: Text(_text!, style: T.title(cream, size: 14))),
+                        if (_action != null)
+                          TextButton(
+                            onPressed: () {
+                              final a = _action!.$2;
+                              setState(() => _text = null);
+                              a();
+                            },
+                            child: Text(_action!.$1, style: T.title(lime, size: 14)),
+                          ),
+                      ]),
                     ),
                   ),
           ),
@@ -673,34 +691,54 @@ class BodyMap extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     label: age.entries.map((e) => '${e.key}: ${e.value == null ? 'not trained yet' : '${e.value} days ago'}').join(', '),
-    child: SizedBox(height: 230, width: double.infinity, child: CustomPaint(painter: _BodyPainter(age, context.c))),
+    child: SizedBox(height: 230, width: double.infinity, child: CustomPaint(painter: _BodyPainter((m) => tone(context.c, age[m]), context.c.ink.withValues(alpha: 0.16)))),
+  );
+}
+
+/// One front-view figure with the worked muscles lit, for dark artwork.
+class BodyFocus extends StatelessWidget {
+  final Set<String> muscles;
+  final double height;
+  const BodyFocus(this.muscles, {super.key, this.height = 220});
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox(
+      height: height,
+      width: height * 0.5,
+      child: CustomPaint(painter: _BodyPainter((m) => muscles.contains(m) ? lime : Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0.22), front: true, glow: muscles)),
+    ),
   );
 }
 
 class _BodyPainter extends CustomPainter {
-  final Map<String, int?> age;
-  final Palette c;
-  _BodyPainter(this.age, this.c);
+  final Color Function(String muscle) tone;
+  final Color base;
+  final bool front;
+  final Set<String> glow;
+  _BodyPainter(this.tone, this.base, {this.front = false, this.glow = const {}});
 
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.height / 230;
-    for (final back in [false, true]) {
+    for (final back in front ? [false] : [false, true]) {
       canvas.save();
-      canvas.translate(size.width * (back ? 0.73 : 0.27), 0);
+      canvas.translate(size.width * (front ? 0.5 : back ? 0.73 : 0.27), 0);
       canvas.scale(s);
       void part(String m, double x, double y, double w, double h, [double r = 8, double turn = 0]) {
-        final paint = Paint()..color = BodyMap.tone(c, age[m]);
+        final paint = Paint()..color = tone(m);
+        final halo = glow.contains(m) ? (Paint()..color = tone(m).withValues(alpha: 0.55)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7)) : null;
         for (final side in [-1.0, 1.0]) {
           canvas.save();
           canvas.translate(side * x, y);
           canvas.rotate(side * turn);
-          canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: w, height: h), Radius.circular(r)), paint);
+          final shape = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: w, height: h), Radius.circular(r));
+          if (halo != null) canvas.drawRRect(shape, halo);
+          canvas.drawRRect(shape, paint);
           canvas.restore();
         }
       }
 
-      final plain = Paint()..color = c.ink.withValues(alpha: 0.16);
+      final plain = Paint()..color = base;
       canvas.drawOval(Rect.fromCenter(center: const Offset(0, 16), width: 25, height: 30), plain);
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: const Offset(0, 36), width: 13, height: 9), const Radius.circular(3)), plain);
       part('Shoulders', 31, 51, 21, 19, 10);

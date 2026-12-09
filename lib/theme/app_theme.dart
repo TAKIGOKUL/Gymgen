@@ -30,6 +30,9 @@ class Palette extends ThemeExtension<Palette> {
   Color get muted => ink.withValues(alpha: 0.66);
   Color get line => ink.withValues(alpha: 0.14);
 
+  /// Borders that must be seen (inputs, outlined buttons): about 3:1.
+  Color get outline => ink.withValues(alpha: 0.38);
+
   @override
   Palette copyWith() => this;
   @override
@@ -104,10 +107,26 @@ ThemeData buildTheme(Brightness b) {
       hintStyle: T.body(p.muted),
       labelStyle: T.body(p.muted),
       contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
-      enabledBorder: border(p.line),
+      enabledBorder: border(p.outline),
       focusedBorder: border(p.accent, 1.6),
-      errorBorder: border(p.accent),
-      focusedErrorBorder: border(p.accent, 1.6),
+      errorBorder: border(p.bad),
+      focusedErrorBorder: border(p.bad, 1.6),
     ),
   );
+}
+
+
+/// Spacing, from docs/DESIGN_LANGUAGE.md. Everything sits on these.
+abstract final class S {
+  static const edge = 20.0, gutter = 12.0, section = 32.0, card = 16.0, hero = 20.0;
+}
+
+/// Corner radii. Cards 24, sheets and the tab bar 28, controls 16, icon tiles 12.
+abstract final class R {
+  static const xs = 4.0, s = 8.0, m = 12.0, l = 16.0, xl = 24.0, xxl = 28.0, full = 999.0;
+}
+
+/// Motion. Toggles 150, cards and sizes 220, fills 300.
+abstract final class M {
+  static const quick = Duration(milliseconds: 150), base = Duration(milliseconds: 220), slow = Duration(milliseconds: 300);
 }

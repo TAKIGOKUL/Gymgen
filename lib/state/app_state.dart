@@ -115,8 +115,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void say(String text) {
+  (String, VoidCallback)? toastAction;
+  void say(String text, {String? action, VoidCallback? onAction}) {
     toast = text;
+    toastAction = action == null || onAction == null ? null : (action, onAction);
     toastId++;
     notifyListeners();
   }
