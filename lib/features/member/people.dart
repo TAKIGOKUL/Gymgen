@@ -7,6 +7,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deck.dart';
 import 'crew.dart';
+import 'you.dart';
 
 /// Ring colour for where someone is today.
 Color? ringFor(AppState s, Person p) {
@@ -154,7 +155,9 @@ class BuddyRow extends StatelessWidget {
         child: Row(children: [
           Ringed(p, ring: ring, size: 40),
           const SizedBox(width: 12),
-          Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink))),
+          Flexible(child: Text(p.first, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink))),
+          MiniBadges(p),
+          const Spacer(),
           Text(text, style: T.body(ring == null ? c.muted : c.good, size: 13)),
         ]),
       ),

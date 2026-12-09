@@ -42,9 +42,7 @@ class YouTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final c = context.c;
     final me = s.me, st = s.streak(me);
-    final ach = achievementsFor(visits: me.visits, st: st, bounces: s.bounces(me), friends: s.friends.length);
     final nextGoal = goalFor(addDays(weekOf(s.now), 7), me.goals);
     return TabPage(
       title: '',
@@ -57,15 +55,20 @@ class YouTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 10),
-              BadgeShelf(ach),
-              if (!me.isTrainer) ...[const SizedBox(height: 18), const MembershipCard()],
-              const Head('Statistics'),
+              const SizedBox(height: 14),
+              Panel(
+                child: Column(children: [
+                  VisitCalendar(me),
+                  const SizedBox(height: 6),
+                  Align(alignment: Alignment.centerRight, child: _GoalButton(goal: st.goal, next: nextGoal, paused: st.paused)),
+                ]),
+              ),
+              const SizedBox(height: 14),
               Row(
                 children: [
-                  Expanded(child: _Stat(Icons.local_fire_department_rounded, ember, '${st.weeks}', st.weeks == 1 ? 'week streak' : 'week streak')),
+                  Expanded(child: _Stat(Icons.local_fire_department_rounded, ember, '${st.weeks}', 'week streak')),
                   const SizedBox(width: 10),
-                  Expanded(child: _Stat(Icons.bolt_rounded, const Color(0xFF2E961A), '${{for (final v in me.visits) dayOf(v)}.length}', 'total visits')),
+                  Expanded(child: _Stat(Icons.bolt_rounded, const Color(0xFF2E961A), '${{for (final v in me.visits) dayOf(v)}.length}', 'visits')),
                 ],
               ),
               const SizedBox(height: 10),
@@ -75,28 +78,41 @@ class YouTab extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: s.inLeague
-                        ? _Stat(Icons.emoji_events_rounded, const Color(0xFFE0A100), '${s.score(me)}%', 'league score')
-                        : _Stat(Icons.emoji_events_outlined, const Color(0xFFE0A100), 'Join', 'the gym league', onTap: () => s.setLeague(true)),
+                        ? _Stat(Icons.emoji_events_rounded, const Color(0xFFE0A100), '${s.score(me)}%', 'league')
+                        : _Stat(Icons.emoji_events_outlined, const Color(0xFFE0A100), 'Join', 'gym league', onTap: () => s.setLeague(true)),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              Text('Best streak ${st.best} ${st.best == 1 ? 'week' : 'weeks'}, ${s.bounces(me)} bounce-${s.bounces(me) == 1 ? 'back' : 'backs'}', style: T.body(c.muted, size: 13)),
-              const SizedBox(height: 26),
-              Row(
-                children: [
-                  Expanded(child: Text('Attendance', style: T.h2(c.ink, size: 21))),
-                  _GoalButton(goal: st.goal, next: nextGoal, paused: st.paused),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Panel(child: VisitCalendar(me)),
+              const SizedBox(height: 16),
+              BadgeShelf(badgesOf(s, me)),
+              if (!me.isTrainer) ...[const SizedBox(height: 16), const MembershipCard()],
               if (s.inLeague) ...[const Head('Gym league'), const LeagueCard()],
               const SizedBox(height: 30),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+List<Achievement> badgesOf(AppState s, Person p) =>
+    achievementsFor(visits: p.visits, st: s.streak(p), bounces: s.bounces(p), friends: s.friendships.where((f) => f.split('|').contains(p.id)).length);
+
+/// Earned badges as tiny icons, for next to a name.
+class MiniBadges extends StatelessWidget {
+  final Person p;
+  const MiniBadges(this.p, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final won = badgesOf(context.watch<AppState>(), p).where((a) => a.earned).toList();
+    if (won.isEmpty) return const SizedBox.shrink();
+    return Semantics(
+      label: '${won.length} badges',
+      excludeSemantics: true,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (final a in won.take(4)) Padding(padding: const EdgeInsets.only(left: 3), child: Icon(Medal.icons[a.id], size: 14, color: Medal.tone(a.tier))),
+      ]),
     );
   }
 }
@@ -233,6 +249,7 @@ void goalSheet(BuildContext context) {
 }
 
 /// Plan, due date, pay, and switching to another plan.
+/// Plan, fee status and Pay. Plans open only when asked.
 class MembershipCard extends StatelessWidget {
   const MembershipCard({super.key});
   @override
@@ -240,30 +257,21 @@ class MembershipCard extends StatelessWidget {
     final s = context.watch<AppState>();
     final c = context.c;
     final me = s.me, due = s.dueIn(me);
-    final (tone, bg, text) = due < 0
-        ? (c.bad, c.badBg, 'Fee was due ${dateText(me.due)}')
+    final (tone, text) = due < 0
+        ? (c.bad, 'Due ${dateText(me.due)}')
         : due <= 5
-        ? (c.warm, c.warmBg, due == 0 ? 'Fee due today' : 'Fee due in $due ${due == 1 ? 'day' : 'days'}')
-        : (c.muted, c.card, 'Paid until ${dateText(me.due)}');
+        ? (c.warm, due == 0 ? 'Due today' : 'Due in $due ${due == 1 ? 'day' : 'days'}')
+        : (c.muted, 'Paid until ${dateText(me.due)}');
     return Panel(
-      color: bg == c.card ? null : bg,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(gradient: fieldGradient, borderRadius: BorderRadius.circular(14)),
-                child: const Icon(Icons.card_membership_rounded, color: cream, size: 22),
-              ),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${me.plan} plan, ₹${money(me.fee)}', style: T.title(c.ink, size: 16.5)),
+                    Text('${me.plan} · ₹${money(me.fee)}', style: T.title(c.ink, size: 16.5)),
                     Text(text, style: T.body(tone, size: 13.5)),
                   ],
                 ),
@@ -271,24 +279,29 @@ class MembershipCard extends StatelessWidget {
               AppButton('Pay', small: true, kind: due <= 5 ? Btn.primary : Btn.outline, onTap: () => paySheet(context)),
             ],
           ),
-          const SizedBox(height: 14),
-          Text('Change plan', style: T.title(c.ink, size: 14)),
-          const SizedBox(height: 8),
-          PlanPicker(plans: s.gym.plans, value: me.plan, onChanged: (p) => s.setPlan(me, p)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Row(
             children: [
-              Expanded(child: Text('A new plan starts from your next payment.', style: T.body(c.muted, size: 12.5))),
-              TextButton(
-                onPressed: () => _receipts(context),
-                child: Text('Receipts', style: T.title(c.good, size: 13)),
-              ),
+              TextButton(onPressed: () => _plans(context), style: TextButton.styleFrom(padding: EdgeInsets.zero), child: Text('Change plan', style: T.title(c.good, size: 13.5))),
+              const Spacer(),
+              TextButton(onPressed: () => _receipts(context), child: Text('Receipts', style: T.title(c.muted, size: 13.5))),
             ],
           ),
         ],
       ),
     );
   }
+
+  void _plans(BuildContext context) => sheet(context, 'Change plan', (ctx) => Consumer<AppState>(
+    builder: (ctx, s, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PlanPicker(plans: s.gym.plans, value: s.me.plan, onChanged: (p) => s.setPlan(s.me, p)),
+        const SizedBox(height: 10),
+        Text('Starts from your next payment', style: T.body(ctx.c.muted, size: 13)),
+      ],
+    ),
+  ));
 
   void _receipts(BuildContext context) {
     final s = context.read<AppState>();
@@ -299,55 +312,105 @@ class MembershipCard extends StatelessWidget {
       (ctx) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (paid.isEmpty) Text('No payments yet.', style: T.body(ctx.c.muted)),
+          if (paid.isEmpty) Text('No payments yet', style: T.body(ctx.c.muted)),
           for (final p in paid.take(12))
-            Line(
-              lead: const IconTile(Icons.receipt_outlined),
-              title: '₹${money(p.amount)} by ${p.method}',
-              sub: dateText(p.at),
-              trail: Icon(Icons.check_rounded, color: ctx.c.good),
-            ),
+            Line(lead: const IconTile(Icons.receipt_outlined), title: '₹${money(p.amount)} · ${p.method}', sub: dateText(p.at), trail: Icon(Icons.check_rounded, color: ctx.c.good)),
         ],
       ),
     );
   }
 }
 
+/// Settings as a short menu. Each row opens its own small page.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
+    Widget more(String v) => Row(mainAxisSize: MainAxisSize.min, children: [Text(v, style: T.body(c.muted, size: 13.5)), Icon(Icons.chevron_right_rounded, color: c.muted)]);
     return SubPage(
       title: 'Settings',
       children: [
-        const Head('Account'),
-        Line(lead: const IconTile(Icons.phone_iphone_rounded), title: s.me.phone.isEmpty ? 'No phone number' : '+91 ${s.me.phone}', sub: 'Your phone number is how you sign in'),
-        const Head('Reminders'),
-        Text('At most one a day, only on days you planned, never after you check in. Sending starts with the live version.', style: T.body(c.muted)),
-        _Switch('Before my usual time', 'Around ${s.usualTime}', s.streakAlerts, (v) => s.setAlerts(streak: v)),
-        _Switch('Buddies', 'Mentions, plans and friend requests', s.buddyAlerts, (v) => s.setAlerts(buddy: v)),
-        _Switch('Gym announcements', 'Closures and changes', s.gymAlerts, (v) => s.setAlerts(gym: v)),
-        if (!s.me.isTrainer) const Line(title: 'Fee reminders', sub: 'Shown on your home page from 5 days before the due date. Always on.'),
-        const Head('Appearance'),
-        const ThemePicker(),
-        const Head('Privacy'),
-        const Line(title: 'What your gym can see', sub: 'Your visits, fee status, weekly goal and days away. Crew chats stay inside the crew.'),
-        const Line(title: 'Instants', sub: 'Photos are seen only by your gym, cannot be screenshotted in the app, and are deleted after 48 hours.', last: true),
-        const SizedBox(height: 18),
+        const SizedBox(height: 6),
+        Line(lead: const IconTile(Icons.person_outline_rounded), title: 'Account', trail: more(s.me.phone.isEmpty ? '' : '+91 ${s.me.phone}'), onTap: () => push(context, const _AccountPage())),
+        Line(lead: const IconTile(Icons.notifications_none_rounded), title: 'Notifications', trail: more(''), onTap: () => push(context, const _NotifyPage())),
+        Line(lead: const IconTile(Icons.contrast_rounded), title: 'Theme', trail: const ThemePicker()),
+        Line(lead: const IconTile(Icons.lock_outline_rounded), title: 'Privacy', trail: more(''), onTap: () => push(context, const _PrivacyPage()), last: true),
+        const SizedBox(height: 24),
         const SessionButtons(),
       ],
     );
   }
 }
 
+class _AccountPage extends StatelessWidget {
+  const _AccountPage();
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    return SubPage(title: 'Account', children: [
+      Line(lead: const IconTile(Icons.phone_iphone_rounded), title: s.me.phone.isEmpty ? 'No phone number' : '+91 ${s.me.phone}', sub: 'Sign-in number'),
+      Line(lead: const IconTile(Icons.storefront_outlined), title: s.gym.name, sub: 'Gym', last: true),
+    ]);
+  }
+}
+
+class _NotifyPage extends StatelessWidget {
+  const _NotifyPage();
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    return SubPage(title: 'Notifications', children: [
+      _Switch('Workout reminder', 'Around ${s.usualTime}', s.streakAlerts, (v) => s.setAlerts(streak: v)),
+      _Switch('Friends', 'Plans and requests', s.buddyAlerts, (v) => s.setAlerts(buddy: v)),
+      _Switch('Gym', 'Closures and changes', s.gymAlerts, (v) => s.setAlerts(gym: v)),
+    ]);
+  }
+}
+
+class _PrivacyPage extends StatelessWidget {
+  const _PrivacyPage();
+  @override
+  Widget build(BuildContext context) => SubPage(title: 'Privacy', children: [
+    const Line(lead: IconTile(Icons.storefront_outlined), title: 'Your gym sees', sub: 'Visits, fees, goal'),
+    const Line(lead: IconTile(Icons.group_outlined), title: 'Friends see', sub: 'Plans, check-ins, badges'),
+    const Line(lead: IconTile(Icons.photo_camera_outlined), title: 'Instants', sub: 'Your gym only, 48 hours'),
+    const Line(lead: IconTile(Icons.forum_outlined), title: 'Crew chats', sub: 'Members only', last: true),
+  ]);
+}
+
+/// Sun, moon and auto as one small switch.
 class ThemePicker extends StatelessWidget {
   const ThemePicker({super.key});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    return Segments(options: const [(ThemeMode.light, 'Light'), (ThemeMode.dark, 'Dark'), (ThemeMode.system, 'Phone setting')], value: s.themeMode, onChanged: s.setTheme);
+    final c = context.c;
+    const modes = [(ThemeMode.light, Icons.light_mode_rounded, 'Light'), (ThemeMode.dark, Icons.dark_mode_rounded, 'Dark'), (ThemeMode.system, Icons.brightness_auto_rounded, 'Phone setting')];
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(18)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (final (m, icon, label) in modes)
+          Semantics(
+            button: true,
+            selected: s.themeMode == m,
+            label: label,
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: () => s.setTheme(m),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                width: 36,
+                height: 30,
+                decoration: BoxDecoration(color: s.themeMode == m ? c.card : null, borderRadius: BorderRadius.circular(15)),
+                child: Icon(icon, size: 17, color: s.themeMode == m ? c.ink : c.muted),
+              ),
+            ),
+          ),
+      ]),
+    );
   }
 }
 
@@ -394,7 +457,7 @@ class SessionButtons extends StatelessWidget {
   }
 }
 
-/// Profile badges, shown the way GitHub shows achievements.
+/// Earned badges in one quiet row. Tap for all of them.
 class BadgeShelf extends StatelessWidget {
   final List<Achievement> all;
   const BadgeShelf(this.all, {super.key});
@@ -402,20 +465,23 @@ class BadgeShelf extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final won = all.where((a) => a.earned).toList();
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () => _all(context),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            if (won.isEmpty)
-              Expanded(child: Text('Check in once to earn your first badge', style: T.body(c.muted)))
-            else
-              Expanded(child: Wrap(spacing: 10, runSpacing: 10, children: [for (final a in won) Medal(a, size: 46)])),
-            Text('${won.length}/${all.length}', style: T.title(c.muted, size: 13)),
-            Icon(Icons.chevron_right_rounded, color: c.muted),
-          ],
+    return Semantics(
+      button: true,
+      label: 'Badges, ${won.length} of ${all.length}',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _all(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              Text('Badges', style: T.title(c.ink, size: 15)),
+              const SizedBox(width: 12),
+              Expanded(child: Wrap(spacing: 6, runSpacing: 6, children: [for (final a in won) Medal(a, size: 30)])),
+              Text('${won.length}/${all.length}', style: T.body(c.muted, size: 13)),
+              Icon(Icons.chevron_right_rounded, color: c.muted, size: 20),
+            ],
+          ),
         ),
       ),
     );
@@ -431,27 +497,26 @@ class BadgeShelf extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
               children: [
-                Medal(a, size: 54),
+                Medal(a, size: 40),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(a.tier > 1 ? '${a.title} x${a.tier}' : a.title, style: T.title(a.earned ? c.ink : c.muted, size: 16)),
-                      Text(a.what, style: T.body(c.muted, size: 13)),
+                      Text(a.tier > 1 ? '${a.title} ×${a.tier}' : a.title, style: T.title(a.earned ? c.ink : c.muted, size: 15)),
+                      Text(a.what, style: T.body(c.muted, size: 12.5)),
                       if (a.next != null) ...[
                         const SizedBox(height: 6),
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(value: a.value / a.next!, minHeight: 6, color: const Color(0xFF2E961A), backgroundColor: c.surface),
+                          borderRadius: BorderRadius.circular(3),
+                          child: LinearProgressIndicator(value: a.value / a.next!, minHeight: 4, color: Medal.tone(a.tier + 1), backgroundColor: c.surface),
                         ),
-                        const SizedBox(height: 3),
-                        Text('${a.value} of ${a.next} for ${a.earned ? 'the next tier' : 'this badge'}', style: T.body(c.muted, size: 12)),
-                      ] else
-                        Text('Highest tier', style: T.title(c.good, size: 12.5)),
+                      ],
                     ],
                   ),
                 ),
+                const SizedBox(width: 10),
+                Text(a.next == null ? 'Max' : '${a.value}/${a.next}', style: T.body(c.muted, size: 12.5)),
               ],
             ),
           ),
@@ -460,12 +525,13 @@ class BadgeShelf extends StatelessWidget {
   });
 }
 
+/// A flat, tinted badge. Colour shows the tier, a small number shows ×2 and up.
 class Medal extends StatelessWidget {
   final Achievement a;
   final double size;
-  const Medal(this.a, {super.key, this.size = 46});
+  const Medal(this.a, {super.key, this.size = 30});
 
-  static const _icons = {
+  static const icons = {
     'visits': Icons.directions_run_rounded,
     'streak': Icons.local_fire_department_rounded,
     'perfect': Icons.star_rounded,
@@ -473,49 +539,38 @@ class Medal extends StatelessWidget {
     'early': Icons.wb_twilight_rounded,
     'friends': Icons.diversity_3_rounded,
   };
-  static const _tiers = [
-    [Color(0xFFF2B98A), Color(0xFFB8662B)],
-    [Color(0xFFF1F4F6), Color(0xFF8E9AA3)],
-    [Color(0xFFFFE892), Color(0xFFD89A00)],
-    [Color(0xFF9DFF85), Color(0xFF1F7A14)],
-  ];
+  static const _tones = [Color(0xFFB8662B), Color(0xFF7D8A94), Color(0xFFD39400), Color(0xFF2E961A)];
+  static Color tone(int tier) => _tones[(tier.clamp(1, 4)) - 1];
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final t = a.tier;
+    final col = t == 0 ? c.muted : tone(t);
     return Semantics(
       label: t == 0 ? '${a.title}, not earned yet' : '${a.title}, tier $t',
       excludeSemantics: true,
       child: SizedBox.square(
-        dimension: size + 6,
+        dimension: size,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
             Container(
               width: size,
               height: size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: t == 0 ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: _tiers[t - 1]),
-                color: t == 0 ? c.surface : null,
-                border: Border.all(color: c.card, width: 2.5),
-                boxShadow: t == 0 ? null : [BoxShadow(color: _tiers[t - 1][1].withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4))],
-              ),
-              child: Icon(t == 0 ? Icons.lock_outline_rounded : _icons[a.id], size: size * 0.5, color: t == 0 ? c.muted : Colors.white),
+              decoration: BoxDecoration(color: t == 0 ? c.surface : col.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(size * 0.32)),
+              child: Icon(t == 0 ? Icons.lock_outline_rounded : icons[a.id], size: size * 0.56, color: col),
             ),
             if (t > 1)
               Positioned(
-                right: 0,
-                bottom: 0,
+                right: -3,
+                bottom: -3,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: c.ink,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: c.card, width: 1.5),
-                  ),
-                  child: Fixed(child: Text('x$t', style: T.label(c.bg, size: 10))),
+                  width: 14,
+                  height: 14,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: col, shape: BoxShape.circle, border: Border.all(color: c.bg, width: 1.5)),
+                  child: Fixed(child: Text('$t', style: T.label(Colors.white, size: 8.5))),
                 ),
               ),
           ],

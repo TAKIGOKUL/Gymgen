@@ -7,6 +7,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import 'notifications.dart';
+import 'you.dart';
 
 class CrewTab extends StatelessWidget {
   const CrewTab({super.key});
@@ -212,7 +213,7 @@ class PlanLine extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(p.id == s.meId ? 'You' : p.first, style: T.title(c.ink)),
+                Row(mainAxisSize: MainAxisSize.min, children: [Text(p.id == s.meId ? 'You' : p.first, style: T.title(c.ink)), MiniBadges(p)]),
                 Text(text, style: T.title(fg, size: 13)),
               ],
             ),
