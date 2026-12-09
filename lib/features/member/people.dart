@@ -50,10 +50,9 @@ class PeopleToday extends StatelessWidget {
         Row(
           children: [
             Expanded(child: Text('Your crew', style: T.h2(c.ink, size: 20))),
-            const RsvpToggle(),
+            const Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [RsvpToggle(), MyPlanLine()]),
           ],
         ),
-        const MyPlanLine(),
         const SizedBox(height: 4),
         if (top.isEmpty)
           Padding(
@@ -149,47 +148,29 @@ class _MyPlanLineState extends State<MyPlanLine> {
     if (s.sharePending) _tick = Timer(s.shareLeft, () => mounted ? setState(() {}) : null);
     if (s.visitedOn(s.me, s.today)) return const SizedBox.shrink();
     final (going, time) = s.intentOf(s.me, s.today);
-    final text = switch (going) {
-      Going.coming => 'Coming',
-      Going.rest => 'Rest day',
-      Going.none => '',
-    };
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 200),
-      child: text.isEmpty
-          ? const SizedBox(key: ValueKey('none'), height: 4)
+    return AnimatedSize(
+      duration: M.base,
+      alignment: Alignment.topRight,
+      child: going != Going.coming
+          ? const SizedBox(height: 0, width: 0)
           : Padding(
-              key: ValueKey(text + s.sharePending.toString()),
-              padding: const EdgeInsets.only(top: 2, bottom: 4),
-              child: Row(
-                children: [
-                  Text(text, style: T.body(c.ink, size: 13.5)),
-                  if (going == Going.coming) ...[
-                    const SizedBox(width: 6),
-                    Material(
-                      color: c.goodBg,
-                      borderRadius: BorderRadius.circular(R.full),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(R.full),
-                        onTap: () => pickTime(context, s.today),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Text(time.isEmpty ? 'Pick a time' : time, style: T.title(c.good, size: 13)),
-                            Icon(Icons.arrow_drop_down_rounded, size: 20, color: c.good),
-                          ]),
-                        ),
-                      ),
+              padding: const EdgeInsets.only(top: 4, right: 6),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(R.s),
+                onTap: () => pickTime(context, s.today),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(time.isEmpty ? 'Pick time' : time, style: T.title(time.isEmpty ? c.good : c.muted, size: 13)),
+                    const SizedBox(width: 4),
+                    Icon(
+                      s.sharePending ? Icons.schedule_rounded : Icons.done_all_rounded,
+                      size: 14,
+                      color: s.sharePending ? c.muted : c.good,
+                      semanticLabel: s.sharePending ? 'Sending to your crew soon' : 'Your crew can see this',
                     ),
-                  ],
-                  const SizedBox(width: 8),
-                  Icon(
-                    s.sharePending ? Icons.schedule_rounded : Icons.done_all_rounded,
-                    size: 15,
-                    color: s.sharePending ? c.muted : c.good,
-                    semanticLabel: s.sharePending ? 'Sending to your crew soon' : 'Your crew can see this',
-                  ),
-                ],
+                  ]),
+                ),
               ),
             ),
     );

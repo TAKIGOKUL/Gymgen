@@ -85,7 +85,7 @@ void main() {
     await tap(t, find.text('Send join request'));
     expect(find.textContaining('Request sent'), findsOneWidget);
     await tap(t, find.text('Demo: accept as the gym'));
-    expect(find.text('TIP OF THE DAY'), findsOneWidget, reason: 'the opening screen comes first');
+    expect(find.byIcon(Icons.lightbulb_outline_rounded), findsOneWidget, reason: 'the opening screen comes first');
     await t.pump(const Duration(seconds: 6));
     expect(find.text('Asha'), findsWidgets);
     await shot(t, 'newcomer');
@@ -210,7 +210,7 @@ void main() {
     expect(find.text('Your gym sees'), findsOneWidget);
     await tap(t, find.byType(BackButton));
     await tap(t, find.byType(BackButton));
-    await tap(t, find.text('See all'));
+    await tap(t, find.text('All badges'));
     await shot(t, 'badges');
     await t.pump(const Duration(seconds: 1));
   });

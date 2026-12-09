@@ -68,9 +68,8 @@ class YouTab extends StatelessWidget {
                   Expanded(child: _Stat('${st.best}', 'best streak')),
                 ],
               ),
-              Head('Activity', action: 'Calendar', onAction: () => push(context, CalendarPage(me))),
-              Panel(onTap: () => push(context, CalendarPage(me)), child: Heatmap(me)),
-              Head('Badges', action: 'See all', onAction: () => BadgeShelf.showAll(context, badgesOf(s, me))),
+              ActivityCard(me),
+              Head('Badges', action: 'All badges', onAction: () => BadgeShelf.showAll(context, badgesOf(s, me))),
             ],
           ),
         ),
@@ -185,7 +184,33 @@ class _StreakHero extends StatelessWidget {
   );
 }
 
-/// Twelve weeks of visits, one column a week.
+/// Attendance as a month calendar, or as a twelve-week heat map, in place.
+class ActivityCard extends StatefulWidget {
+  final Person p;
+  const ActivityCard(this.p, {super.key});
+  @override
+  State<ActivityCard> createState() => _ActivityCardState();
+}
+
+class _ActivityCardState extends State<ActivityCard> {
+  bool _heat = false;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Head('Activity', action: _heat ? 'Calendar' : 'Heat map', onAction: () => setState(() => _heat = !_heat)),
+      Panel(
+        child: AnimatedSwitcher(
+          duration: M.base,
+          switchInCurve: Curves.easeOut,
+          child: _heat ? Heatmap(widget.p, key: const ValueKey('heat')) : VisitCalendar(widget.p, key: const ValueKey('month')),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Twelve weeks, a column a week, with month and weekday labels.
 class Heatmap extends StatelessWidget {
   final Person p;
   const Heatmap(this.p, {super.key});
@@ -197,64 +222,87 @@ class Heatmap extends StatelessWidget {
     final days = {for (final v in p.visits) dayOf(v)};
     final first = addDays(weekOf(s.now), -7 * 11);
     final today = dayOf(s.now);
+    final count = days.where((d) => !d.isBefore(first) && !d.isAfter(today)).length;
+    const gap = 4.0, labelW = 18.0;
     return Semantics(
-      label: '${days.where((d) => !d.isBefore(first)).length} visits in the last 12 weeks',
+      label: '$count visits in the last 12 weeks',
       excludeSemantics: true,
-      child: LayoutBuilder(
-        builder: (_, box) {
-          const gap = 4.0;
-          final cell = ((box.maxWidth - gap * 11) / 12).clamp(8.0, 22.0);
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (var w = 0; w < 12; w++)
-                Column(
-                  children: [
-                    for (var d = 0; d < 7; d++)
-                      () {
-                        final day = addDays(first, w * 7 + d);
-                        final future = day.isAfter(today);
-                        final visit = days.contains(day);
-                        final inStreak = st.streakWeeks.contains(weekOf(day));
-                        return Container(
-                          width: cell,
-                          height: cell,
-                          margin: const EdgeInsets.only(bottom: gap),
-                          decoration: BoxDecoration(
-                            color: future
-                                ? Colors.transparent
-                                : visit
-                                ? c.good
-                                : inStreak
-                                ? c.goodBg
-                                : c.surface,
-                            borderRadius: BorderRadius.circular(R.xs),
-                            border: day == today ? Border.all(color: c.ink, width: 1.5) : null,
-                          ),
-                        );
-                      }(),
-                  ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+            Text('$count', style: T.number(c.ink, size: 26)),
+            const SizedBox(width: 6),
+            Text('visits in 12 weeks', style: T.body(c.muted, size: 13)),
+          ]),
+          const SizedBox(height: S.gutter),
+          LayoutBuilder(builder: (_, box) {
+            final cell = ((box.maxWidth - labelW - gap * 12) / 12).clamp(10.0, 24.0);
+            Widget square(DateTime day) {
+              final future = day.isAfter(today);
+              final visit = days.contains(day);
+              final streak = st.streakWeeks.contains(weekOf(day));
+              return Container(
+                width: cell,
+                height: cell,
+                margin: const EdgeInsets.only(bottom: gap),
+                decoration: BoxDecoration(
+                  gradient: visit ? limeGradient : null,
+                  color: visit ? null : future ? Colors.transparent : streak ? c.goodBg : c.surface,
+                  borderRadius: BorderRadius.circular(cell * 0.3),
+                  border: day == today ? Border.all(color: c.good, width: 2) : future ? Border.all(color: c.line) : null,
                 ),
+              );
+            }
+
+            return Column(children: [
+              Row(children: [
+                const SizedBox(width: labelW + gap),
+                for (var w = 0; w < 12; w++)
+                  SizedBox(
+                    width: cell + gap,
+                    child: () {
+                      final start = addDays(first, w * 7);
+                      final show = w == 0 || addDays(start, -7).month != start.month;
+                      return show ? Fixed(child: Text(monthNames[start.month - 1].substring(0, 3), maxLines: 1, overflow: TextOverflow.visible, softWrap: false, style: T.body(c.muted, size: 11))) : const SizedBox.shrink();
+                    }(),
+                  ),
+              ]),
+              const SizedBox(height: 6),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(
+                  width: labelW,
+                  child: Column(children: [
+                    for (final (i, d) in const ['M', '', 'W', '', 'F', '', 'S'].indexed)
+                      SizedBox(height: cell + gap, child: Align(alignment: Alignment.centerLeft, child: Fixed(child: Text(d, style: T.body(c.muted, size: i.isEven ? 11 : 11))))),
+                  ]),
+                ),
+                const SizedBox(width: gap),
+                for (var w = 0; w < 12; w++)
+                  Padding(
+                    padding: const EdgeInsets.only(right: gap),
+                    child: Column(children: [for (var d = 0; d < 7; d++) square(addDays(first, w * 7 + d))]),
+                  ),
+              ]),
+            ]);
+          }),
+          const SizedBox(height: 8),
+          Row(children: [
+            for (final (fill, grad, text) in [(c.surface, false, 'Missed'), (c.goodBg, false, 'Streak week'), (null, true, 'Visit')]) ...[
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(color: fill, gradient: grad ? limeGradient : null, borderRadius: BorderRadius.circular(3)),
+              ),
+              const SizedBox(width: 5),
+              Text(text, style: T.body(c.muted, size: 11.5)),
+              const SizedBox(width: 14),
             ],
-          );
-        },
+          ]),
+        ],
       ),
     );
   }
-}
-
-/// The full month view, a tap away.
-class CalendarPage extends StatelessWidget {
-  final Person p;
-  const CalendarPage(this.p, {super.key});
-  @override
-  Widget build(BuildContext context) => SubPage(
-    title: 'Calendar',
-    children: [
-      const SizedBox(height: 8),
-      Panel(child: VisitCalendar(p)),
-    ],
-  );
 }
 
 /// One plain number tile.
@@ -662,7 +710,13 @@ class BadgeShelf extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final sorted = [...all.where((a) => a.earned), ...all.where((a) => !a.earned)];
+    final sorted = all.where((a) => a.earned).toList()..sort((x, y) => y.tier.compareTo(x.tier));
+    if (sorted.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: S.edge),
+        child: Text('Your first visit earns your first badge', style: T.body(c.muted)),
+      );
+    }
     return SizedBox(
       height: 96,
       child: ListView(
@@ -694,40 +748,45 @@ class BadgeShelf extends StatelessWidget {
 
   static void showAll(BuildContext context, List<Achievement> all) => sheet(context, 'Badges', (ctx) {
     final c = ctx.c;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final a in all)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
+    final won = all.where((a) => a.earned).toList()..sort((x, y) => y.tier.compareTo(x.tier));
+    final locked = all.where((a) => !a.earned).toList();
+    Widget row(Achievement a) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Medal(a, size: 44),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Medal(a, size: 44),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text(a.tier > 1 ? '${a.title} ×${a.tier}' : a.title, style: T.title(a.earned ? c.ink : c.muted, size: 15))),
-                          Text(a.next == null ? 'Max' : '${a.value}/${a.next}', style: T.body(c.muted, size: 12)),
-                        ],
-                      ),
-                      Text(a.what, style: T.body(c.muted, size: 12.5)),
-                      if (a.next != null) ...[
-                        const SizedBox(height: 6),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(R.xs),
-                          child: LinearProgressIndicator(value: a.value / a.next!, minHeight: 4, color: c.good, backgroundColor: c.surface),
-                        ),
-                      ],
-                    ],
+                Row(children: [
+                  Expanded(child: Text(a.tier > 1 ? '${a.title} ×${a.tier}' : a.title, style: T.title(a.earned ? c.ink : c.muted, size: 15))),
+                  Text(a.next == null ? 'Max' : '${a.value}/${a.next}', style: T.body(c.muted, size: 12)),
+                ]),
+                Text(a.earned ? a.what : 'How: ${a.what.toLowerCase()}, ${a.next ?? 1} to unlock', style: T.body(c.muted, size: 12.5)),
+                if (a.next != null) ...[
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(R.xs),
+                    child: LinearProgressIndicator(value: a.value / a.next!, minHeight: 4, color: c.good, backgroundColor: c.surface),
                   ),
-                ),
+                ],
               ],
             ),
           ),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final a in won) row(a),
+        if (locked.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text('Still to earn', style: T.title(c.ink, size: 16)),
+          for (final a in locked) row(a),
+        ],
       ],
     );
   });

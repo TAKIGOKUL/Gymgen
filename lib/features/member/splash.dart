@@ -100,45 +100,18 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                                 ),
                               ),
                             ),
-                            const Spacer(flex: 2),
+                            const Spacer(flex: 4),
                             Opacity(
                               opacity: tipIn,
-                              child: Transform.translate(
-                                offset: Offset(0, 16 * (1 - tipIn)),
-                                child: Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(18),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0x33000000),
-                                    borderRadius: BorderRadius.circular(22),
-                                    border: Border.all(color: const Color(0x2266FF44)),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          const Icon(Icons.lightbulb_outline_rounded, color: lime, size: 18),
-                                          const SizedBox(width: 6),
-                                          Text('TIP OF THE DAY', style: T.label(lime, size: 12)),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(tip.$1, style: T.title(cream, size: 18)),
-                                      const SizedBox(height: 4),
-                                      Text(tip.$2, style: T.body(cream.withValues(alpha: 0.8), size: 14.5)),
-                                    ],
-                                  ),
-                                ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.lightbulb_outline_rounded, color: lime, size: 16)),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: Text(tip.$1, style: T.body(cream.withValues(alpha: 0.85), size: 13.5))),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 22),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(2),
-                              child: LinearProgressIndicator(value: _t.value, minHeight: 3, color: lime, backgroundColor: const Color(0x33EEF6EA)),
-                            ),
-                            const SizedBox(height: 10),
-                            Center(child: Text('Tap to skip', style: T.body(cream.withValues(alpha: 0.6), size: 12.5))),
                           ],
                         ),
                       );
