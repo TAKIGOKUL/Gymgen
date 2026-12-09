@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/catalog.dart';
-import '../../logic/insights.dart';
 import '../../logic/streak.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -30,74 +29,6 @@ String? reason(AppState s, Workout w) {
   final age = s.muscleAge(s.meId!, muscle);
   final verb = muscle == 'Legs' ? 'have' : 'has';
   return age == null ? 'You have not logged ${muscle.toLowerCase()} yet.' : 'Picked because your ${muscle.toLowerCase()} $verb rested $age ${age == 1 ? 'day' : 'days'}.';
-}
-
-/// The one suggestion that matters now, with one button to act on it.
-class NextMove extends StatelessWidget {
-  const NextMove({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
-    final c = context.c;
-    final a = s.advice;
-    final tomorrow = addDays(s.today, 1);
-    final (label, act) = switch (a.move) {
-      Move.join => ('Join ${a.time}', () => s.setIntent(s.today, Going.coming, a.time!)),
-      Move.plan => (a.time!.isEmpty ? "I'm coming" : 'Coming ${a.time}', () => s.setIntent(s.today, Going.coming, a.time!)),
-      Move.rest => ('Rest today', () => s.setIntent(s.today, Going.rest)),
-      Move.planTomorrow => ('Tomorrow ${a.time}', () => s.setIntent(tomorrow, Going.coming, a.time!)),
-      Move.restTomorrow => ('Rest tomorrow', () => s.setIntent(tomorrow, Going.rest)),
-      Move.none => ('', () {}),
-    };
-    final setAlready = (a.move == Move.planTomorrow || a.move == Move.restTomorrow) && s.intentOf(s.me, tomorrow).$1 != Going.none;
-    final (plan, time) = s.intentOf(s.me, tomorrow);
-    final title = setAlready ? (plan == Going.rest ? 'Tomorrow is a rest day' : 'See you tomorrow${time.isEmpty ? '' : ' at $time'}') : a.title;
-    final resting = a.move == Move.rest || a.move == Move.restTomorrow;
-    return Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (a.buddyId != null)
-                Avatar(s.person(a.buddyId!), size: 42)
-              else
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(color: c.goodBg, borderRadius: BorderRadius.circular(14)),
-                  child: Icon(resting ? Icons.bedtime_outlined : Icons.bolt_rounded, color: c.good),
-                ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: T.title(c.ink, size: 16.5)),
-                    const SizedBox(height: 2),
-                    Text(setAlready ? 'You can change it under Your people today.' : a.body, style: T.body(c.muted)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (a.move != Move.none && !setAlready) ...[
-            const SizedBox(height: 12),
-            AppButton(
-              label,
-              small: true,
-              expand: true,
-              onTap: () {
-                buzz();
-                act();
-              },
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 }
 
 class TodayTab extends StatefulWidget {
@@ -130,7 +61,7 @@ class _TodayTabState extends State<TodayTab> {
       });
     }
     _wasDone = done;
-    final cards = [StreakPanel(me), _WorkoutCard(w), const NextMove()];
+    final cards = [StreakPanel(me), _WorkoutCard(w)];
     return Stack(
       children: [
         Positioned.fill(
