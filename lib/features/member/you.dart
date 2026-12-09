@@ -199,11 +199,19 @@ class _ActivityCardState extends State<ActivityCard> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Head('Activity', action: _heat ? 'Calendar' : 'Heat map', onAction: () => setState(() => _heat = !_heat)),
+      // Both views stay laid out in one box the size of the larger, so the
+      // card and everything below it never move when switching.
       Panel(
-        child: AnimatedSwitcher(
-          duration: M.base,
-          switchInCurve: Curves.easeOut,
-          child: _heat ? Heatmap(widget.p, key: const ValueKey('heat')) : VisitCalendar(widget.p, key: const ValueKey('month')),
+        child: Stack(
+          alignment: Alignment.topLeft,
+          children: [
+            for (final (on, child) in [(!_heat, VisitCalendar(widget.p)), (_heat, Heatmap(widget.p))])
+              AnimatedOpacity(
+                opacity: on ? 1 : 0,
+                duration: M.base,
+                child: IgnorePointer(ignoring: !on, child: ExcludeSemantics(excluding: !on, child: child)),
+              ),
+          ],
         ),
       ),
     ],
@@ -237,7 +245,7 @@ class Heatmap extends StatelessWidget {
           ]),
           const SizedBox(height: S.gutter),
           LayoutBuilder(builder: (_, box) {
-            final cell = ((box.maxWidth - labelW - gap * 12) / 12).clamp(10.0, 24.0);
+            final cell = ((box.maxWidth - labelW - gap * 13) / 12).clamp(10.0, 24.0);
             Widget square(DateTime day) {
               final future = day.isAfter(today);
               final visit = days.contains(day);
@@ -889,8 +897,8 @@ class _VisitCalendarState extends State<VisitCalendar> {
     final c = context.c;
     final month = DateTime(s.today.year, s.today.month - _back);
     final st = s.streak(widget.p);
-    final lastDay = DateTime(month.year, month.month + 1, 0);
-    final weeks = [for (var w = weekOf(month); !w.isAfter(lastDay); w = addDays(w, 7)) w];
+    // Always six rows, so the card never changes height between months.
+    final weeks = [for (var i = 0; i < 6; i++) addDays(weekOf(month), 7 * i)];
     final days = {for (final v in widget.p.visits) dayOf(v)};
     final count = days.where((d) => d.year == month.year && d.month == month.month).length;
     return Column(

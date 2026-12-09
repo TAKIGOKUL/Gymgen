@@ -8,6 +8,8 @@ import 'package:gymgen/models/models.dart';
 import 'package:gymgen/state/app_state.dart';
 import 'package:gymgen/features/member/instants.dart';
 import 'package:gymgen/features/member/shop.dart';
+import 'package:gymgen/features/member/you.dart';
+import 'package:gymgen/widgets/common.dart';
 import 'package:gymgen/widgets/deck.dart';
 
 /// Opens every tab for every role, at normal and large text, so a layout
@@ -189,6 +191,17 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.bySemanticsLabel(RegExp('^Yearly')), findsNothing, reason: 'plans stay hidden until asked');
+    final card = find.descendant(of: find.byType(ActivityCard), matching: find.byType(Panel));
+    final before = t.getRect(card), badges = t.getTopLeft(find.text('Badges'));
+    await t.tap(find.text('Heat map'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await shot(t, 'you_heat');
+    expect(t.getRect(card), before, reason: 'the activity card keeps its size');
+    expect(t.getTopLeft(find.text('Badges')), badges, reason: 'nothing below it moves');
+    await t.tap(find.text('Calendar'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(t.getRect(card), before);
     await tap(t, find.text('Change plan'));
     await tap(t, find.bySemanticsLabel(RegExp('^Yearly')));
     expect(s.me.plan, 'Monthly', reason: 'picking a plan does not switch until confirmed');
