@@ -265,7 +265,7 @@ class StreakPanel extends StatelessWidget {
                     ],
                   ),
                 )
-              : AppButton('Check in', icon: Icons.qr_code_scanner_rounded, expand: true, onTap: () => push(context, const CheckInScreen())),
+              : AppButton('Check in', icon: Icons.qr_code_scanner_rounded, expand: true, lead: true, onTap: () => push(context, const CheckInScreen())),
         ],
       ),
     );

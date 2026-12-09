@@ -29,7 +29,10 @@ class AppButton extends StatelessWidget {
   final Btn kind;
   final IconData? icon;
   final bool expand, small;
-  const AppButton(this.label, {super.key, required this.onTap, this.kind = Btn.primary, this.icon, this.expand = false, this.small = false});
+
+  /// Icon before the label, both centred, instead of the icon at the far end.
+  final bool lead;
+  const AppButton(this.label, {super.key, required this.onTap, this.kind = Btn.primary, this.icon, this.expand = false, this.small = false, this.lead = false});
 
   @override
   Widget build(BuildContext context) {
@@ -61,10 +64,12 @@ class AppButton extends StatelessWidget {
                 padding: EdgeInsets.symmetric(horizontal: small ? 14 : 20),
                 child: Row(
                   mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-                  mainAxisAlignment: expand && icon != null && !small ? MainAxisAlignment.spaceBetween : MainAxisAlignment.center,
+                  mainAxisAlignment: expand && icon != null && !small && !lead ? MainAxisAlignment.spaceBetween : MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(fg, size: small ? 13 : 16))),
-                    if (icon != null) ...[const SizedBox(width: 8), Icon(icon, size: small ? 17 : 21, color: fg)],
+                    if (icon != null && lead) ...[Icon(icon, size: small ? 18 : 22, color: fg), const SizedBox(width: 10)],
+                    Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, textHeightBehavior: const TextHeightBehavior(applyHeightToFirstAscent: false, applyHeightToLastDescent: false), style: T.title(fg, size: small ? 13 : 16))),
+                    if (icon != null && !lead) ...[const SizedBox(width: 8), Icon(icon, size: small ? 17 : 21, color: fg)],
                   ],
                 ),
               ),
