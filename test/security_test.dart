@@ -60,7 +60,7 @@ void main() {
   test('a person who is not accepted yet cannot act', () {
     final s = AppState(demo: true, clock: () => now);
     s.join(s.gyms.first, 'New One', '9000000000', 99);
-    expect(s.me.goals.values.single, 5);
+    expect(s.me.goals.values.single, 6, reason: 'capped at the gym open days, Ironyard closes Sundays');
     expect(s.checkIn(s.me), isFalse);
     expect(s.addCrew('Mine', ['a1']), isNull);
   });

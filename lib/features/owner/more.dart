@@ -50,6 +50,35 @@ class MoreTab extends StatelessWidget {
               Line(lead: const IconTile(Icons.qr_code_scanner_rounded), title: 'Front desk code', sub: 'Show this on a tablet for check-ins', onTap: () => push(context, const DeskCodePage())),
               Line(lead: const IconTile(Icons.assignment_ind_outlined), title: 'Trainers', sub: '${s.trainers.length} with the trainer tag', onTap: () => push(context, const _Trainers())),
               Line(lead: const IconTile(Icons.storefront_outlined), title: 'GymGen shop', sub: 'The same hand-picked products for every gym', onTap: () => push(context, const Scaffold(body: ToastHost(child: ShopTab())))),
+              const Head('Open days'),
+              Row(children: [
+                for (final (i, d) in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'].indexed)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Semantics(
+                        button: true,
+                        selected: !s.offDaysOf(g.id).contains(i + 1),
+                        label: '${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][i]}, ${s.offDaysOf(g.id).contains(i + 1) ? 'closed' : 'open'}',
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          onTap: () => s.setOffDay(i + 1, !s.offDaysOf(g.id).contains(i + 1)),
+                          child: AnimatedContainer(
+                            duration: M.quick,
+                            height: 44,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              gradient: s.offDaysOf(g.id).contains(i + 1) ? null : limeGradient,
+                              color: s.offDaysOf(g.id).contains(i + 1) ? c.surface : null,
+                              borderRadius: BorderRadius.circular(R.m),
+                            ),
+                            child: Text(d, style: T.title(s.offDaysOf(g.id).contains(i + 1) ? c.muted : onLime)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ]),
               const Head('Fee plans'),
               for (final e in g.plans.entries) Line(title: e.key, trail: Text('₹${money(e.value)}', style: T.title(c.ink))),
               const Head('GymGen subscription'),

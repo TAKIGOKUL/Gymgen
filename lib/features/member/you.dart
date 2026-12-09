@@ -204,7 +204,7 @@ void goalSheet(BuildContext context) {
           children: [
             Text('${st.goal} days this week. A change starts on Monday. Two visits always keep your streak.', style: T.body(c.muted)),
             const SizedBox(height: 14),
-            GoalPicker(value: next, onChanged: s.setGoal),
+            GoalPicker(value: next, max: s.openDays(s.gymId), onChanged: s.setGoal),
             if (g != null && g != next) ...[
               const SizedBox(height: 12),
               Panel(

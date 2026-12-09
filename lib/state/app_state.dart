@@ -46,6 +46,24 @@ class AppState extends ChangeNotifier {
   List<Instant> instants = [];
   Set<String> friendships = {}, friendAsks = {};
 
+  /// Days each gym is closed, 1 = Monday ... 7 = Sunday. Set by the owner.
+  Map<String, Set<int>> offDays = {};
+  Set<int> offDaysOf(String gymId) => offDays[gymId] ?? const {};
+  int openDays(String gymId) => 7 - offDaysOf(gymId).length;
+
+  void setOffDay(int weekday, bool closed) {
+    if (role != Role.owner || _blocked()) return;
+    final set = {...offDaysOf(gymId)};
+    closed ? set.add(weekday) : set.remove(weekday);
+    if (set.length > 6) return say('A gym needs at least one open day');
+    offDays[gymId] = set;
+    final most = openDays(gymId);
+    for (final p in people.where((p) => p.gymId == gymId)) {
+      p.goals.updateAll((_, g) => g > most ? most : g);
+    }
+    _commit();
+  }
+
   /// The opening screen shows once each time the app starts.
   bool splashDone = false;
 
@@ -151,7 +169,7 @@ class AppState extends ChangeNotifier {
     if (signedIn || clean(name, 40).isEmpty || !validPhone(phone) || byPhone(phone) != null) return;
     final chosen = g.plans.containsKey(plan) ? plan! : g.plans.keys.first;
     final id = _id('u');
-    people.add(Person(id: id, gymId: g.id, name: clean(name, 40), phone: phoneKey(phone), plan: chosen, fee: g.plans[chosen]!, due: today, approved: false, goals: {weekOf(now): _goal(goal)}));
+    people.add(Person(id: id, gymId: g.id, name: clean(name, 40), phone: phoneKey(phone), plan: chosen, fee: g.plans[chosen]!, due: today, approved: false, goals: {weekOf(now): _goal(goal, g.id)}));
     gymId = g.id;
     meId = id;
     role = Role.member;
@@ -702,7 +720,7 @@ class AppState extends ChangeNotifier {
     return _blocked();
   }
 
-  int _goal(int g) => g.clamp(HabitRules.minGoal, HabitRules.maxGoal);
+  int _goal(int g, [String? gym]) => g.clamp(HabitRules.minGoal, openDays(gym ?? gymId));
 
   bool _blocked() {
     if (locked) say('${gym.name} is read-only until its GymGen plan is renewed');
@@ -720,6 +738,7 @@ class AppState extends ChangeNotifier {
     instants = s.instants;
     friendships = s.friends;
     friendAsks = s.asks;
+    offDays = {'iron': {7}};
   }
 
   void _commit() {
@@ -739,6 +758,7 @@ class AppState extends ChangeNotifier {
         'instants': [for (final x in instants) x.toJson()],
         'friends': friendships.toList(),
         'asks': friendAsks.toList(),
+        'off': {for (final e in offDays.entries) e.key: e.value.toList()},
         'status': {for (final g in gyms) g.id: g.status.name},
         'theme': themeMode.name,
         'alerts': [buddyAlerts, gymAlerts, streakAlerts, inLeague],
@@ -768,6 +788,7 @@ class AppState extends ChangeNotifier {
         instants = list('instants', Instant.fromJson);
         friendships = Set<String>.from(j['friends']);
         friendAsks = Set<String>.from(j['asks']);
+        offDays = {for (final e in ((j['off'] ?? {}) as Map).entries) e.key as String: Set<int>.from(e.value)};
       }
       for (final g in gyms) {
         g.status = GymStatus.values.byName(j['status'][g.id] ?? 'active');

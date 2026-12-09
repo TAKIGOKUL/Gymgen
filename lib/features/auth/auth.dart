@@ -160,12 +160,9 @@ class _JoinScreenState extends State<JoinScreen> {
             const Head('Pick a plan'),
             PlanPicker(plans: gym.plans, value: _plan ?? gym.plans.keys.first, onChanged: (p) => setState(() => _plan = p)),
             const SizedBox(height: 6),
-            Text('You pay at the gym or by UPI after they accept you. You can change plans later.', style: T.body(c.muted, size: 13)),
           ],
-          const Head('How many days a week?'),
-          Text('Start with something you can do in a bad week. Two visits already keep your streak.', style: T.body(c.muted)),
-          const SizedBox(height: 12),
-          GoalPicker(value: _goal, onChanged: (g) => setState(() => _goal = g)),
+          const Head('Days a week'),
+          GoalPicker(value: _goal.clamp(1, gym == null ? 7 : s.openDays(gym.id)), max: gym == null ? 7 : s.openDays(gym.id), onChanged: (g) => setState(() => _goal = g)),
         ],
       ),
     );
@@ -175,13 +172,14 @@ class _JoinScreenState extends State<JoinScreen> {
 class GoalPicker extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
-  const GoalPicker({super.key, required this.value, required this.onChanged});
-  static const _words = {2: 'An easy start', 3: 'Steady', 4: 'Committed', 5: 'All in'};
+  final int max;
+  const GoalPicker({super.key, required this.value, required this.onChanged, this.max = 7});
+  static const _words = {1: 'Just show up', 2: 'An easy start', 3: 'Steady', 4: 'Committed', 5: 'Strong', 6: 'Most days', 7: 'Every day'};
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final lo = value <= HabitRules.minGoal, hi = value >= HabitRules.maxGoal;
+    final lo = value <= HabitRules.minGoal, hi = value >= max;
     Widget round(IconData icon, String tip, bool off, int to) => IconButton(
       tooltip: tip,
       onPressed: off
@@ -226,7 +224,7 @@ class GoalPicker extends StatelessWidget {
           ExcludeSemantics(
             child: Row(
               children: [
-                for (var i = 0; i < 7; i++)
+                for (var i = 0; i < max; i++)
                   Expanded(
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 220),

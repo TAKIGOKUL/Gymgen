@@ -1,6 +1,6 @@
 /// Every habit rule lives here so it can be tuned without touching screens.
 class HabitRules {
-  static const minGoal = 2, maxGoal = 5;
+  static const minGoal = 1, maxGoal = 7;
 
   /// Visits that keep the streak alive, whatever the personal goal is.
   static const floor = 2;
