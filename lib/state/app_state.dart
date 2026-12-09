@@ -172,7 +172,7 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  void join(Gym g, String name, String phone, int goal, {String? plan, int? age, int? heightCm, int? weightKg, String gender = '', String aim = '', String level = 'Beginner', Set<String> health = const {}}) {
+  void join(Gym g, String name, String phone, int goal, {String? plan, int? age, int? heightCm, int? weightKg, String gender = '', String aim = '', String level = 'Beginner', Set<String> health = const {}, String? photo}) {
     if (signedIn || clean(name, 40).isEmpty || !validPhone(phone) || byPhone(phone) != null) return;
     final chosen = g.plans.containsKey(plan) ? plan! : g.plans.keys.first;
     final id = _id('u');
@@ -195,6 +195,7 @@ class AppState extends ChangeNotifier {
         aim: aims.contains(aim) ? aim : '',
         level: levels.contains(level) ? level : 'Beginner',
         health: health.where(conditions.contains).toSet(),
+        photo: photo,
       ),
     );
     gymId = g.id;
@@ -740,6 +741,14 @@ class AppState extends ChangeNotifier {
   void setLevel(Person p, String level) {
     if (_denied(role == Role.trainer && p.trainerId == meId && levels.contains(level))) return;
     p.level = level;
+    _commit();
+  }
+
+  /// A new face photo, after it passed the face check.
+  void setPhoto(String path) {
+    if (_denied(signedIn)) return;
+    me.photo = path;
+    say('Photo updated');
     _commit();
   }
 

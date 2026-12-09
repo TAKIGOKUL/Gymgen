@@ -542,24 +542,24 @@ class TrainerChip extends StatelessWidget {
         Text(s.inNow(t) ? 'Your trainer, at the gym now' : 'Your trainer', style: T.body(c.muted)),
         const SizedBox(height: 16),
         AppButton(
-          'Message ${t.first}',
-          icon: Icons.chat_bubble_outline_rounded,
+          'Call ${t.first}',
+          icon: Icons.call_rounded,
           lead: true,
           expand: true,
-          onTap: () {
-            Navigator.pop(ctx);
-            openChat(context, t);
+          onTap: () async {
+            if (!await System.dial(t.phone)) s.say('Could not open the dialler');
           },
         ),
         const SizedBox(height: 10),
         AppButton(
-          'Call ${t.first}',
-          icon: Icons.call_rounded,
+          'Message ${t.first}',
+          icon: Icons.chat_bubble_outline_rounded,
           lead: true,
           kind: Btn.outline,
           expand: true,
-          onTap: () async {
-            if (!await System.dial(t.phone)) s.say('Could not open the dialler');
+          onTap: () {
+            Navigator.pop(ctx);
+            openChat(context, t);
           },
         ),
       ],

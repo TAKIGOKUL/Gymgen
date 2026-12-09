@@ -34,6 +34,9 @@ class Person {
   int? age, heightCm, weightKg;
   String gender, aim, level;
   final Set<String> health;
+
+  /// A checked face photo on this phone.
+  String? photo;
   Person({
     required this.id,
     required this.gymId,
@@ -57,6 +60,7 @@ class Person {
     this.aim = '',
     this.level = 'Beginner',
     Set<String>? health,
+    this.photo,
   }) : health = health ?? {},
        visits = visits ?? [],
        goals = goals ?? {},
@@ -86,6 +90,7 @@ class Person {
     'aim': aim,
     'lv': level,
     'hc': health.toList(),
+    'ph': photo,
     'v': visits.map(_d).toList(),
     'g': goals.map((k, v) => MapEntry(_d(k), v)),
     'p': pausedWeeks.map(_d).toList(),
@@ -110,6 +115,7 @@ class Person {
     aim: j['aim'] as String? ?? '',
     level: j['lv'] as String? ?? 'Beginner',
     health: Set<String>.from(j['hc'] ?? const []),
+    photo: j['ph'] as String?,
     visits: [for (final v in j['v']) _p(v)],
     goals: {for (final e in (j['g'] as Map).entries) _p(e.key): e.value as int},
     pausedWeeks: {for (final v in j['p']) _p(v)},

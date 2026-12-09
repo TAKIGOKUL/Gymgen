@@ -8,6 +8,7 @@ import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/face.dart';
 import '../auth/auth.dart';
 import 'crew.dart';
 import 'watch.dart';
@@ -551,6 +552,16 @@ class SettingsPage extends StatelessWidget {
       title: 'Settings',
       children: [
         const SizedBox(height: 6),
+        Line(
+          lead: Avatar(s.me, size: 40),
+          title: 'Profile photo',
+          sub: 'Face check with the front camera',
+          trail: more('Change'),
+          onTap: () async {
+            final p = await takeFacePhoto(context);
+            if (p != null) s.setPhoto(p);
+          },
+        ),
         Line(lead: const IconTile(Icons.person_outline_rounded), title: 'Account', trail: more(s.me.phone.isEmpty ? '' : '+91 ${s.me.phone}'), onTap: () => push(context, const _AccountPage())),
         Line(lead: const IconTile(Icons.notifications_none_rounded), title: 'Notifications', trail: more(''), onTap: () => push(context, const _NotifyPage())),
         Line(lead: const IconTile(Icons.contrast_rounded), title: 'Theme', trail: const ThemePicker()),

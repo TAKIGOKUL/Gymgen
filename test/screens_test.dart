@@ -12,6 +12,7 @@ import 'package:gymgen/features/member/today.dart';
 import 'package:gymgen/features/trainer/trainer.dart';
 import 'package:gymgen/features/member/you.dart';
 import 'package:gymgen/widgets/common.dart';
+import 'package:gymgen/widgets/face.dart';
 import 'package:gymgen/widgets/deck.dart';
 
 /// Opens every tab for every role, at normal and large text, so a layout
@@ -94,6 +95,7 @@ void main() {
     expect(find.text('Ironyard Fitness'), findsOneWidget);
     await tap(t, find.text('Send join request'));
     expect(find.text('Enter your name'), findsOneWidget);
+    expect(find.text('A photo of your face is needed to join'), findsOneWidget);
     Future<void> fill(String label, String text) async {
       final f = find.widgetWithText(TextFormField, label);
       await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
@@ -128,8 +130,18 @@ void main() {
     await shot(t, 'join_dark');
     s.setTheme(ThemeMode.light);
     await t.pump(const Duration(milliseconds: 400));
+    FaceCheck.fake = () async => '/nowhere/face.jpg';
+    addTearDown(() => FaceCheck.fake = null);
+    await t.scrollUntilVisible(find.text('Your face photo'), -300, scrollable: find.byType(Scrollable).first);
+    await t.drag(find.byType(Scrollable).first, const Offset(0, 400));
+    await t.pump(const Duration(milliseconds: 600));
+    await t.tap(find.text('Your face photo'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Face photo checked'), findsOneWidget);
     await tap(t, find.text('Send join request'));
     expect(find.textContaining('Request sent'), findsOneWidget);
+    expect(s.me.photo, '/nowhere/face.jpg');
     await tap(t, find.text('Demo: accept as the gym'));
     expect(find.byIcon(Icons.lightbulb_outline_rounded), findsOneWidget, reason: 'the opening screen comes first');
     await t.pump(const Duration(seconds: 6));

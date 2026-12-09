@@ -11,6 +11,7 @@ import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/face.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -93,6 +94,7 @@ class _JoinScreenState extends State<JoinScreen> {
   int _goal = 3;
   String? _plan;
   String _gender = '', _aim = '', _level = 'Beginner';
+  String? _photo;
   final Set<String> _health = {};
 
   @override
@@ -137,6 +139,7 @@ class _JoinScreenState extends State<JoinScreen> {
               aim: _aim,
               level: _level,
               health: _health,
+              photo: _photo,
             );
           },
         ),
@@ -161,6 +164,18 @@ class _JoinScreenState extends State<JoinScreen> {
                   child: Text('Change', style: T.title(c.good, size: 14)),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          FormField<String>(
+            validator: (_) => _photo == null ? 'A photo of your face is needed to join' : null,
+            builder: (field) => FacePhotoField(
+              photo: _photo,
+              error: field.errorText,
+              onPhoto: (p) {
+                setState(() => _photo = p);
+                field.didChange(p);
+              },
             ),
           ),
           const SizedBox(height: 18),
