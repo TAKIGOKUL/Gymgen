@@ -219,7 +219,7 @@ class AppState extends ChangeNotifier {
   /// What the bell counts: announcements not read or archived, and friend requests.
   List<Announcement> get inbox => myNews.where((n) => !n.archivedBy.contains(meId)).toList();
   List<Announcement> get archived => myNews.where((n) => n.archivedBy.contains(meId)).toList();
-  int get unread => inbox.where((n) => !n.readBy.contains(meId)).length + askedMe.length + (feeDue ? 1 : 0);
+  int get unread => role == Role.owner ? requests.length : inbox.where((n) => !n.readBy.contains(meId)).length + askedMe.length + (feeDue ? 1 : 0);
 
   /// Fee reminder from five days before the due date until it is paid.
   bool get feeDue => role == Role.member && meId != null && !me.isTrainer && dueIn(me) <= 5;

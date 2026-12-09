@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../logic/streak.dart';
 import '../../data/catalog.dart';
@@ -108,6 +111,7 @@ class _JoinScreenState extends State<JoinScreen> {
     final s = context.read<AppState>();
     final c = context.c;
     final gym = s.gymByCode(_code.text);
+    if (gym == null) return JoinScan(onGym: (code) => setState(() => _code.text = code));
     return Form(
       key: _form,
       autovalidateMode: AutovalidateMode.disabled,
@@ -121,7 +125,7 @@ class _JoinScreenState extends State<JoinScreen> {
             if (!_form.currentState!.validate()) return;
             Navigator.of(context).popUntil((r) => r.isFirst);
             s.join(
-              gym!,
+              gym,
               _name.text,
               _phone.text,
               _goal,
@@ -138,27 +142,28 @@ class _JoinScreenState extends State<JoinScreen> {
         ),
         children: [
           const SizedBox(height: 12),
-          Text('Get the code at the front desk', style: T.body(c.muted)),
-          const SizedBox(height: 18),
-          TextFormField(
-            controller: _code,
-            textCapitalization: TextCapitalization.characters,
-            decoration: const InputDecoration(labelText: 'Gym code', hintText: 'Try IRON24 or PULSE7'),
-            onChanged: (_) => setState(() {}),
-            validator: (v) => s.gymByCode(v ?? '') == null ? 'No gym uses this code. Check it with the front desk.' : null,
-          ),
-          if (gym != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Row(
-                children: [
-                  Icon(Icons.check_circle_rounded, color: c.good, size: 20),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text('${gym.name}, ${gym.area}', style: T.title(c.good))),
-                ],
-              ),
+          Panel(
+            child: Row(
+              children: [
+                Icon(Icons.check_circle_rounded, color: c.good, size: 24),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(gym.name, style: T.title(c.ink, size: 16)),
+                      Text(gym.area, style: T.body(c.muted, size: 13)),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(_code.clear),
+                  child: Text('Change', style: T.title(c.good, size: 14)),
+                ),
+              ],
             ),
-          const SizedBox(height: 14),
+          ),
+          const SizedBox(height: 18),
           TextFormField(
             controller: _name,
             textCapitalization: TextCapitalization.words,
@@ -178,29 +183,31 @@ class _JoinScreenState extends State<JoinScreen> {
                 ? 'This number already has an account. Sign in instead.'
                 : null,
           ),
-          if (gym != null) ...[
-            const Head('Pick a plan'),
-            PlanPicker(plans: gym.plans, value: _plan ?? gym.plans.keys.first, onChanged: (p) => setState(() => _plan = p)),
-            const SizedBox(height: 6),
-          ],
-          const Head('Days a week'),
-          GoalPicker(value: _goal.clamp(1, gym == null ? 7 : s.openDays(gym.id)), max: gym == null ? 7 : s.openDays(gym.id), onChanged: (g) => setState(() => _goal = g)),
+          const Head('Pick a plan'),
+          PlanPicker(plans: gym.plans, value: _plan ?? gym.plans.keys.first, onChanged: (p) => setState(() => _plan = p)),
+          const SizedBox(height: 6),
+          Head('Days a week', action: 'Open ${s.openDays(gym.id)} days', onAction: null),
+          GoalPicker(value: _goal.clamp(1, s.openDays(gym.id)), max: s.openDays(gym.id), onChanged: (g) => setState(() => _goal = g)),
           const Head('About you'),
           Text('Only your trainer sees this', style: T.body(c.muted, size: 13)),
           const SizedBox(height: 12),
           Row(
             children: [
-              for (final (i, (ctl, label, lo, hi)) in [(_age, 'Age', 12, 100), (_cm, 'Height, cm', 100, 250), (_kg, 'Weight, kg', 25, 300)].indexed) ...[
+              for (final (i, (ctl, label, unit, lo, hi)) in [(_age, 'Age', 'years', minAge, maxAge), (_cm, 'Height', 'cm', minCm, maxCm), (_kg, 'Weight', 'kg', minKg, maxKg)].indexed) ...[
                 if (i > 0) const SizedBox(width: 10),
                 Expanded(
                   child: TextFormField(
                     controller: ctl,
                     keyboardType: TextInputType.number,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
-                    decoration: InputDecoration(labelText: label),
+                    decoration: InputDecoration(labelText: label, suffixText: unit, errorMaxLines: 2),
+                    onChanged: (_) => setState(() {}),
                     validator: (v) {
                       final n = int.tryParse(v ?? '');
-                      return (v ?? '').isEmpty || (n != null && n >= lo && n <= hi) ? null : '$lo to $hi';
+                      if ((v ?? '').isEmpty) return null;
+                      if (n == null || n < lo || n > hi) return '$lo to $hi';
+                      return ctl == _kg && !bodyMakesSense(int.tryParse(_cm.text), n) ? 'Check height and weight' : null;
                     },
                   ),
                 ),
@@ -208,11 +215,24 @@ class _JoinScreenState extends State<JoinScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          Wrap(spacing: 8, runSpacing: 8, children: [for (final g in genders) Choice(g, on: _gender == g, onTap: () => setState(() => _gender = _gender == g ? '' : g))]),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [for (final g in genders) Choice(g, on: _gender == g, onTap: () => setState(() => _gender = _gender == g ? '' : g))],
+          ),
           const Head('Your aim'),
-          Wrap(spacing: 8, runSpacing: 8, children: [for (final a in aims) Choice('$a · ${aimWords[a]}', on: _aim == a, onTap: () => setState(() => _aim = _aim == a ? '' : a))]),
+          Row(
+            children: [
+              for (final (i, a) in aims.indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: OptionCard(a, aimWords[a]!, on: _aim == a, onTap: () => setState(() => _aim = _aim == a ? '' : a)),
+                ),
+              ],
+            ],
+          ),
           const Head('Experience'),
-          Wrap(spacing: 8, runSpacing: 8, children: [for (final l in levels) Choice(l, on: _level == l, onTap: () => setState(() => _level = l))]),
+          Segments(options: [for (final l in levels) (l, l)], value: _level, onChanged: (l) => setState(() => _level = l)),
           const Head('Health'),
           Text('Anything your trainer should plan around', style: T.body(c.muted, size: 13)),
           const SizedBox(height: 12),
@@ -372,7 +392,9 @@ class PlanPicker extends StatelessWidget {
                           Text(months(e.key) == 1 ? 'per month' : '₹${money(per)}/month', style: T.body(c.muted, size: 11.5)),
                           if (save > 0) ...[
                             const SizedBox(height: 4),
-                            Fixed(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Tag.raw('Save $save%', ember.withValues(alpha: 0.25), c.warm))),
+                            Fixed(
+                              child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Tag.raw('Save $save%', ember.withValues(alpha: 0.25), c.warm)),
+                            ),
                           ],
                         ],
                       ),
@@ -474,6 +496,209 @@ class PendingScreen extends StatelessWidget {
               const SizedBox(height: 10),
               AppButton('Sign out', kind: Btn.outline, expand: true, onTap: s.signOut),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sensible body numbers for someone signing up at a gym.
+const minAge = 13, maxAge = 90, minCm = 120, maxCm = 230, minKg = 30, maxKg = 250;
+
+/// False when height and weight together are not believable, which is
+/// almost always a typo such as weight in pounds or height in inches.
+bool bodyMakesSense(int? cm, int? kg) {
+  if (cm == null || kg == null || cm < minCm) return true;
+  final m = cm / 100, bmi = kg / (m * m);
+  return bmi >= 12 && bmi <= 65;
+}
+
+/// A tappable card with a word and a short line under it.
+class OptionCard extends StatelessWidget {
+  final String title, sub;
+  final bool on;
+  final VoidCallback onTap;
+  const OptionCard(this.title, this.sub, {super.key, required this.on, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: Material(
+        color: on ? c.goodBg : c.surface,
+        borderRadius: BorderRadius.circular(R.l),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(R.l),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: M.quick,
+            constraints: const BoxConstraints(minHeight: 72),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(R.l),
+              border: Border.all(color: on ? c.good : Colors.transparent, width: 2),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(title, style: T.title(on ? c.good : c.ink, size: 16)),
+                const SizedBox(height: 2),
+                Text(sub, style: T.body(c.muted, size: 12.5)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Step one of joining: scan the QR code the gym shows at the front desk.
+/// Typing the code is there for when the camera cannot read it.
+class JoinScan extends StatefulWidget {
+  final ValueChanged<String> onGym;
+  const JoinScan({super.key, required this.onGym});
+  @override
+  State<JoinScan> createState() => _JoinScanState();
+}
+
+class _JoinScanState extends State<JoinScan> {
+  bool _done = false;
+  static final _inTest = Platform.environment.containsKey('FLUTTER_TEST');
+
+  /// Reads `gymgen:join:CODE`, or a bare code, and keeps only known gyms.
+  void _read(String raw) {
+    if (_done) return;
+    final s = context.read<AppState>();
+    final code = raw.trim().startsWith('gymgen:join:') ? raw.trim().substring(12) : raw.trim();
+    final gym = s.gymByCode(code);
+    if (gym == null) {
+      s.say('That is not a GymGen gym code');
+      return;
+    }
+    _done = true;
+    HapticFeedback.mediumImpact();
+    widget.onGym(gym.code);
+  }
+
+  void _type() {
+    final s = context.read<AppState>();
+    final ctl = TextEditingController();
+    sheet(
+      context,
+      'Gym code',
+      (ctx) => StatefulBuilder(
+        builder: (ctx, set) {
+          final gym = s.gymByCode(ctl.text);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('It is printed under the QR code at the front desk', style: T.body(ctx.c.muted, size: 13)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctl,
+                autofocus: true,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  labelText: 'Gym code',
+                  helperText: gym == null ? null : '${gym.name}, ${gym.area}',
+                  errorText: ctl.text.length >= 4 && gym == null ? 'No gym uses this code' : null,
+                ),
+                onChanged: (_) => set(() {}),
+              ),
+              const SizedBox(height: 12),
+              AppButton(
+                'Continue',
+                expand: true,
+                onTap: gym == null
+                    ? null
+                    : () {
+                        Navigator.pop(ctx);
+                        _read(gym.code);
+                      },
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.read<AppState>();
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: night,
+        body: ToastHost(
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  IconButton(
+                    tooltip: 'Back',
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(Icons.arrow_back_rounded, color: cream),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(R.xxl),
+                            child: Container(
+                              width: 260,
+                              height: 260,
+                              decoration: BoxDecoration(
+                                color: Colors.black,
+                                border: Border.all(color: lime, width: 3),
+                                borderRadius: BorderRadius.circular(R.xxl),
+                              ),
+                              child: _inTest
+                                  ? Center(child: Icon(Icons.qr_code_2_rounded, size: 140, color: cream.withValues(alpha: 0.16)))
+                                  : MobileScanner(
+                                      onDetect: (capture) {
+                                        for (final b in capture.barcodes) {
+                                          if (b.rawValue != null) _read(b.rawValue!);
+                                        }
+                                      },
+                                      errorBuilder: (_, _) => Center(
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(20),
+                                          child: Text('Camera is off. Allow it in settings, or type the code.', textAlign: TextAlign.center, style: T.body(cream)),
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                          ),
+                          const SizedBox(height: 28),
+                          Text('Scan your gym\u2019s QR code', textAlign: TextAlign.center, style: T.h2(cream, size: 24)),
+                          const SizedBox(height: 8),
+                          Text('It is at the front desk', textAlign: TextAlign.center, style: T.body(cream.withValues(alpha: 0.75))),
+                          const SizedBox(height: 24),
+                          AppButton('Type the code instead', kind: Btn.light, small: true, onTap: _type),
+                          if (s.demo) ...[
+                            const SizedBox(height: 10),
+                            TextButton(
+                              onPressed: () => _read('gymgen:join:IRON24'),
+                              child: Text('Demo: scan Ironyard Fitness', style: T.title(lime, size: 14)),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

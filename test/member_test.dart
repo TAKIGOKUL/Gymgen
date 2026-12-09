@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymgen/features/auth/auth.dart';
 import 'package:gymgen/logic/achievements.dart';
 import 'package:gymgen/logic/fit.dart';
 import 'package:gymgen/models/models.dart';
@@ -240,6 +241,13 @@ void main() {
     final m = make(p)..enter(Role.member);
     m.setPlanPrice('Monthly', 100);
     expect(m.gym.plans['Monthly'], 1500, reason: 'members cannot');
+  });
+
+  test('height and weight have to make sense together', () {
+    expect(bodyMakesSense(170, 70), isTrue);
+    expect(bodyMakesSense(170, 250), isFalse, reason: 'BMI 86, a typo');
+    expect(bodyMakesSense(230, 30), isFalse);
+    expect(bodyMakesSense(null, 70), isTrue, reason: 'optional');
   });
 
   test('badges grow in tiers', () {

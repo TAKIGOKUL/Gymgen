@@ -7,8 +7,6 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deck.dart';
-import '../trainer/trainer.dart';
-import 'people.dart';
 import 'you.dart';
 
 /// Gym announcements and friend requests.
@@ -27,6 +25,7 @@ class _NewsPageState extends State<NewsPage> {
     final s = context.watch<AppState>();
     final c = context.c;
     final inbox = s.inbox, asks = s.askedMe, old = s.archived;
+    if (s.role == Role.owner) return const _OwnerNews();
     return SubPage(
       title: 'Notifications',
       children: [
@@ -41,12 +40,6 @@ class _NewsPageState extends State<NewsPage> {
               ),
           ],
         ),
-        if (s.role == Role.trainer) ...[
-          const TrainerUpdates(),
-          const Head('Gym league'),
-          const LeagueBlock(),
-          if (inbox.isNotEmpty) const Head('From the gym'),
-        ],
         if (s.feeDue)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -235,46 +228,47 @@ Widget bell(BuildContext context) {
   return BellButton(count: s.unread, onTap: () => push(context, const NewsPage()));
 }
 
-/// For trainers, their clients come first: what each said for today and
-/// who has been away.
-class TrainerUpdates extends StatelessWidget {
-  const TrainerUpdates({super.key});
+/// The owner's bell: people waiting to join, then what the gym has sent.
+class _OwnerNews extends StatelessWidget {
+  const _OwnerNews();
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final mine = s.clientsOf(s.meId!);
-    String? line(Person p) {
-      if (s.inNow(p)) return 'is in the gym now';
-      if (s.visitedOn(p, s.today)) return 'trained today';
-      final (going, time) = s.intentOf(p, s.today);
-      if (going == Going.coming) return time.isEmpty ? 'is coming today' : 'is coming at $time';
-      if (going == Going.rest) return 'is resting today';
-      if (s.isSlipping(p)) return 'has been away ${s.daysAway(p)} days';
-      return null;
-    }
-
-    final items = [for (final p in mine) if (line(p) != null) (p, line(p)!)];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final asks = s.requests;
+    return SubPage(
+      title: 'Notifications',
       children: [
-        const Head('Your clients'),
-        if (items.isEmpty) Text('No updates from your clients yet', style: T.body(c.muted)),
-        if (items.isNotEmpty)
-          Panel(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Column(
-              children: [
-                for (final (p, text) in items)
-                  Line(
-                    lead: Ringed(p, ring: ringFor(s, p), size: 40),
-                    title: p.first,
-                    sub: text,
-                    onTap: () => push(context, ClientPage(p)),
+        if (asks.isEmpty && s.gymNews.isEmpty) const Empty('All caught up', 'Join requests appear here.'),
+        for (final p in asks)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Panel(
+              child: Row(
+                children: [
+                  Avatar(p, size: 40),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(p.name, style: T.title(c.ink, size: 16)),
+                        Text('Wants to join \u00b7 ${p.plan}', style: T.body(c.muted, size: 13)),
+                      ],
+                    ),
                   ),
-              ],
+                  IconButton(tooltip: 'Decline ${p.first}', onPressed: () => s.approve(p, false), icon: Icon(Icons.close_rounded, color: c.muted)),
+                  IconButton.filled(
+                    tooltip: 'Accept ${p.first}',
+                    style: IconButton.styleFrom(backgroundColor: accentFill),
+                    onPressed: () => s.approve(p, true),
+                    icon: const Icon(Icons.check_rounded, color: Colors.white),
+                  ),
+                ],
+              ),
             ),
           ),
+        for (final a in s.gymNews) Padding(padding: const EdgeInsets.only(top: 12), child: _Card(a)),
       ],
     );
   }

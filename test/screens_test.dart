@@ -77,6 +77,20 @@ void main() {
     final s = await open(t);
     await shot(t, 'welcome');
     await tap(t, find.text('New here? Join with a gym code'));
+    expect(find.text('Scan your gym\u2019s QR code'), findsOneWidget, reason: 'joining starts with the gym QR');
+    await shot(t, 'join_scan');
+    await t.tap(find.text('Type the code instead'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.enterText(find.byType(TextField).last, 'NOPE99');
+    await t.pump();
+    expect(find.text('No gym uses this code'), findsOneWidget);
+    await t.enterText(find.byType(TextField).last, 'iron24');
+    await t.pump();
+    await t.tap(find.text('Continue'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Ironyard Fitness'), findsOneWidget);
     await tap(t, find.text('Send join request'));
     expect(find.text('Enter your name'), findsOneWidget);
     Future<void> fill(String label, String text) async {
@@ -89,20 +103,30 @@ void main() {
 
     await t.drag(find.byType(ListView).first, const Offset(0, 3000));
     await t.pump(const Duration(milliseconds: 400));
-    await fill('Gym code', 'iron24');
     await fill('Your name', 'Asha K');
     await fill('Phone number', '9000012345');
     await fill('Age', '31');
-    await fill('Height, cm', '165');
-    await fill('Weight, kg', '62');
-    for (final chip in ['Lean · Lose fat', 'Diabetes']) {
+    await fill('Height', '165');
+    await fill('Weight', '620');
+    expect(find.text('30 to 250'), findsOneWidget, reason: 'weight is checked as you type');
+    await fill('Weight', '25');
+    await t.pump();
+    await fill('Weight', '62');
+    for (final chip in ['Lose fat', 'Diabetes']) {
       await t.scrollUntilVisible(find.text(chip), 200, scrollable: find.byType(Scrollable).first);
       await t.drag(find.byType(ListView).first, const Offset(0, -150));
       await t.pump(const Duration(milliseconds: 300));
       await t.tap(find.text(chip));
       await t.pump(const Duration(milliseconds: 300));
     }
+    await t.scrollUntilVisible(find.text('Advanced'), 200, scrollable: find.byType(Scrollable).first);
+    await t.pump(const Duration(milliseconds: 300));
     await shot(t, 'join');
+    s.setTheme(ThemeMode.dark);
+    await t.pump(const Duration(milliseconds: 400));
+    await shot(t, 'join_dark');
+    s.setTheme(ThemeMode.light);
+    await t.pump(const Duration(milliseconds: 400));
     await tap(t, find.text('Send join request'));
     expect(find.textContaining('Request sent'), findsOneWidget);
     await tap(t, find.text('Demo: accept as the gym'));
@@ -420,8 +444,8 @@ void main() {
     expect(s.reaches('to:a1', s.person('a2')), isFalse);
     await t.pump(const Duration(seconds: 3));
     await tap(t, find.byType(BellButton));
-    expect(find.text('Your clients'), findsOneWidget);
-    expect(find.text('Gym league'), findsOneWidget, reason: 'the league lives in notifications for trainers');
+    expect(find.text('Gym league'), findsNothing, reason: 'the league is on You, not in notifications');
+    expect(find.text('Closed this Sunday'), findsOneWidget);
     await shot(t, 'trainer_notifications');
   });
 
@@ -473,6 +497,7 @@ void main() {
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('Say hello'), findsNothing, reason: 'only join requests on the desk');
     expect(find.text('Wants to join, 1'), findsOneWidget);
+    expect(find.byType(BellButton), findsOneWidget, reason: 'owners get the same bell');
     await t.tap(find.byTooltip('Day before'));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Yesterday'), findsOneWidget);
@@ -511,6 +536,26 @@ void main() {
     await t.tap(find.text('Received').first);
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('UPI'), findsWidgets);
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('owner adds a trainer from More, not from a person', (t) async {
+    final s = await open(t, role: Role.owner);
+    s.go(4);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await tap(t, find.text('Trainers'));
+    await t.tap(find.byTooltip('Add a trainer'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'add_trainer');
+    final maya = find.ancestor(of: find.text('Maya George'), matching: find.byType(Line));
+    await t.scrollUntilVisible(maya, 200, scrollable: find.byType(Scrollable).last);
+    await t.tap(find.descendant(of: maya, matching: find.text('Make trainer')));
+    await t.pump(const Duration(seconds: 1));
+    expect(s.person('a8').isTrainer, isTrue);
+    await tap(t, find.text('Maya George'));
+    expect(find.text('Trainer tag'), findsNothing, reason: 'no trainer switch on a person');
     await t.pump(const Duration(seconds: 3));
   });
 

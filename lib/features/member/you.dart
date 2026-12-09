@@ -81,7 +81,8 @@ class YouTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!me.isTrainer) ...[const Head('Membership'), const MembershipCard()],
-              if (!me.isTrainer) ...[const Head('Gym league'), const LeagueBlock()],
+              const Head('Gym league'),
+              const LeagueBlock(),
               const SizedBox(height: S.section),
             ],
           ),
