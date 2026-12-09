@@ -19,7 +19,7 @@ void paySheet(BuildContext context) {
     (ctx) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('${s.me.plan} plan at ${s.gym.name}. Your fee goes straight to your gym.', style: T.body(ctx.c.muted)),
+        Text('${s.me.plan} · ${s.gym.name}', style: T.body(ctx.c.muted)),
         const SizedBox(height: 16),
         AppButton(
           'Demo: pay by UPI',
@@ -31,7 +31,7 @@ void paySheet(BuildContext context) {
           },
         ),
         const SizedBox(height: 10),
-        Text('No money moves in the demo. To pay cash, see the front desk.', style: T.body(ctx.c.muted, size: 13)),
+        Text('Demo: no money moves', style: T.body(ctx.c.muted, size: 13)),
       ],
     ),
   );
@@ -361,7 +361,7 @@ void goalSheet(BuildContext context) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${st.goal} days this week. A change starts on Monday. Two visits always keep your streak.', style: T.body(c.muted)),
+            Text('Changes start Monday', style: T.body(c.muted)),
             const SizedBox(height: 14),
             GoalPicker(value: next, max: s.openDays(s.gymId), onChanged: s.setGoal),
             if (g != null && g != next) ...[

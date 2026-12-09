@@ -49,7 +49,7 @@ class PeopleToday extends StatelessWidget {
         const SizedBox(height: 28),
         Row(
           children: [
-            Expanded(child: Text('Your crew', style: T.h2(c.ink, size: 21))),
+            Expanded(child: Text('Your crew', style: T.h2(c.ink, size: 20))),
             const RsvpToggle(),
           ],
         ),
@@ -58,7 +58,7 @@ class PeopleToday extends StatelessWidget {
         if (top.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text('Add a gym friend and see when they are coming.', style: T.body(c.muted)),
+            child: Text('No crew yet', style: T.body(c.muted)),
           ),
         for (final p in top) BuddyRow(p),
         const SizedBox(height: 6),
@@ -99,12 +99,16 @@ class RsvpToggle extends StatelessWidget {
           onTap: () => set(g),
           onLongPress: g == Going.coming ? () => pickTime(context, s.today) : null,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
+            duration: M.quick,
             curve: Curves.easeOut,
-            width: 36,
-            height: 30,
-            decoration: BoxDecoration(color: lit ? on : null, borderRadius: BorderRadius.circular(15)),
-            child: Icon(icon, size: 18, color: lit ? Colors.white : c.muted),
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(color: lit ? on : null, borderRadius: BorderRadius.circular(R.full)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 18, color: lit ? Colors.white : c.muted),
+              const SizedBox(width: 6),
+              Fixed(child: Text(g == Going.rest ? 'Rest' : 'Coming', style: T.title(lit ? Colors.white : c.muted, size: 13))),
+            ]),
           ),
         ),
       );
@@ -112,10 +116,10 @@ class RsvpToggle extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(17)),
+      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.full)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [slot(Going.rest, Icons.bedtime_rounded, 'Rest day today', const Color(0xFF5B8FB0)), slot(Going.coming, Icons.directions_run_rounded, "I'm coming today", accentFill)],
+        children: [slot(Going.rest, Icons.bedtime_rounded, 'Rest day today', const Color(0xFF4F7C99)), slot(Going.coming, Icons.directions_run_rounded, "I'm coming today", accentFill)],
       ),
     );
   }
@@ -146,7 +150,7 @@ class _MyPlanLineState extends State<MyPlanLine> {
     if (s.visitedOn(s.me, s.today)) return const SizedBox.shrink();
     final (going, time) = s.intentOf(s.me, s.today);
     final text = switch (going) {
-      Going.coming => time.isEmpty ? 'You are coming today' : 'You are coming at $time',
+      Going.coming => 'Coming',
       Going.rest => 'Rest day',
       Going.none => '',
     };
@@ -160,7 +164,25 @@ class _MyPlanLineState extends State<MyPlanLine> {
               child: Row(
                 children: [
                   Text(text, style: T.body(c.ink, size: 13.5)),
-                  const SizedBox(width: 6),
+                  if (going == Going.coming) ...[
+                    const SizedBox(width: 6),
+                    Material(
+                      color: c.goodBg,
+                      borderRadius: BorderRadius.circular(R.full),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(R.full),
+                        onTap: () => pickTime(context, s.today),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Text(time.isEmpty ? 'Pick a time' : time, style: T.title(c.good, size: 13)),
+                            Icon(Icons.arrow_drop_down_rounded, size: 20, color: c.good),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(width: 8),
                   Icon(
                     s.sharePending ? Icons.schedule_rounded : Icons.done_all_rounded,
                     size: 15,

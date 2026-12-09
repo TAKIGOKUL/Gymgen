@@ -482,7 +482,14 @@ class TrainerChip extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         onTap: () => _sheet(context, t),
-        child: Ringed(t, ring: here ? lime : context.c.line, size: 40),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+            Text('Coach', style: T.label(context.c.muted, size: 11)),
+            Text(t.first, style: T.title(context.c.ink, size: 14)),
+          ]),
+          const SizedBox(width: 8),
+          Ringed(t, ring: here ? lime : context.c.line, size: 36),
+        ]),
       ),
     );
   }

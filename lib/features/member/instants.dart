@@ -241,7 +241,7 @@ class _InstantsScreenState extends State<InstantsScreen> with SingleTickerProvid
                 const Spacer(),
                 Text('No instants yet', style: T.h1(cream, size: 34)),
                 const SizedBox(height: 10),
-                Text('Photos from ${s.gym.name} appear here for 48 hours, then disappear. Be the first today.', style: T.body(cream.withValues(alpha: 0.8), size: 16)),
+                Text('No photos yet', style: T.body(cream.withValues(alpha: 0.8), size: 16)),
                 const SizedBox(height: 22),
                 if (s.canPostInstant) AppButton('Post a photo', icon: Icons.add_a_photo_outlined, expand: true, onTap: () => postInstantFlow(context, replace: true)),
                 const Spacer(),
@@ -443,7 +443,7 @@ Future<void> postInstantFlow(BuildContext context, {bool replace = false}) async
     (ctx) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Everyone at ${s.gym.name} can see it for 48 hours. You have ${s.instantsLeft} of ${AppState.instantLimit} left.', style: T.body(ctx.c.muted)),
+        Text(s.instantsLeft == 1 ? 'Last one for now' : '', style: T.body(ctx.c.muted)),
         const SizedBox(height: 16),
         Row(
           children: [
@@ -524,7 +524,7 @@ class StoryStack extends StatelessWidget {
     if (groups.isEmpty) return const SizedBox.shrink();
     final fresh = groups.any((g) => g.any((i) => !i.seenBy.contains(s.meId)));
     final faces = groups.take(3).toList();
-    const d = 30.0, step = 18.0;
+    const d = 32.0, step = 22.0;
     return Semantics(
       button: true,
       label: 'Stories from ${groups.length} ${groups.length == 1 ? 'person' : 'people'}',

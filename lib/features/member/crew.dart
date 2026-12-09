@@ -447,7 +447,7 @@ class _CrewPageState extends State<CrewPage> {
         const SizedBox(height: 14),
         MyPlan(day: day),
         const Head('Chat'),
-        if (crew.chat.isEmpty) Text('No messages yet. Ask who is coming tomorrow.', style: T.body(c.muted)),
+        if (crew.chat.isEmpty) Text('No messages yet', style: T.body(c.muted)),
         for (final m in crew.chat) _Bubble(m),
       ],
     );
@@ -543,7 +543,7 @@ class LeagueCard extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('You are scored on your own goal, not on how much you lift. Three visits out of three beats four out of five. Nobody is ever moved down.', style: T.body(c.muted)),
+          Text('Ranked on your own goal, not your lifts', style: T.body(c.muted)),
           const SizedBox(height: 12),
           AppButton('Join the league', onTap: () => s.setLeague(true)),
         ],
@@ -555,7 +555,6 @@ class LeagueCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Share of your own goal reached in the last four weeks. Ties share a place.', style: T.body(c.muted)),
         const SizedBox(height: 8),
         for (final (p, score) in rows)
           Container(

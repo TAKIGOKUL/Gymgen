@@ -121,7 +121,7 @@ class Ringed extends StatelessWidget {
     padding: const EdgeInsets.all(2.5),
     decoration: BoxDecoration(
       gradient: gradient,
-      border: gradient == null ? Border.all(color: ring ?? Colors.transparent, width: 2.5) : null,
+      border: gradient == null ? Border.all(color: ring ?? context.c.line, width: 2.5) : null,
       borderRadius: BorderRadius.circular(size * 0.4),
     ),
     child: Container(

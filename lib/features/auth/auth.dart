@@ -103,7 +103,7 @@ class _JoinScreenState extends State<JoinScreen> {
     final gym = s.gymByCode(_code.text);
     return Form(
       key: _form,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
+      autovalidateMode: AutovalidateMode.disabled,
       child: SubPage(
         title: 'Join your gym',
         footer: AppButton(
@@ -118,7 +118,7 @@ class _JoinScreenState extends State<JoinScreen> {
         ),
         children: [
           const SizedBox(height: 12),
-          Text('Ask the front desk for the code. GymGen is free for you because your gym pays for it.', style: T.body(c.muted)),
+          Text('Get the code at the front desk', style: T.body(c.muted)),
           const SizedBox(height: 18),
           TextFormField(
             controller: _code,
@@ -149,10 +149,12 @@ class _JoinScreenState extends State<JoinScreen> {
           TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Phone number', prefixText: '+91 ', floatingLabelBehavior: FloatingLabelBehavior.always, helperText: 'This is how you sign in. One account per number.'),
-            validator: (v) => !AppState.validPhone(v ?? '')
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+            decoration: const InputDecoration(labelText: 'Phone number', prefixText: '+91 ', floatingLabelBehavior: FloatingLabelBehavior.always, helperText: 'Your sign-in'),
+            onChanged: (_) => setState(() {}),
+            validator: (_) => !AppState.validPhone(_phone.text)
                 ? 'Enter a 10-digit mobile number'
-                : s.byPhone(v!) != null
+                : s.byPhone(_phone.text) != null
                 ? 'This number already has an account. Sign in instead.'
                 : null,
           ),
@@ -370,7 +372,7 @@ class _SignInScreenState extends State<SignInScreen> {
         ),
         children: [
           const SizedBox(height: 12),
-          Text('Use the number you joined with. We send a one-time code to it, so nobody else can sign in as you.', style: T.body(c.muted)),
+          Text('The number you joined with', style: T.body(c.muted)),
           const SizedBox(height: 18),
           TextFormField(
             controller: _phone,
@@ -383,7 +385,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 ? 'No account uses this number. Join with your gym code first.'
                 : null,
           ),
-          if (s.demo) ...[const SizedBox(height: 12), Text('Demo numbers: 90000 10000 is Dev, a member. 90000 10037 is Anita, a trainer.', style: T.body(c.muted, size: 13))],
+          if (s.demo) ...[const SizedBox(height: 12), Text('Demo: 90000 10000 (member), 90000 10037 (trainer)', style: T.body(c.muted, size: 13))],
         ],
       ),
     );
@@ -406,7 +408,7 @@ class PendingScreen extends StatelessWidget {
               const Spacer(),
               Text('Request sent to ${s.gym.name}', style: T.h1(c.ink, size: 36)),
               const SizedBox(height: 12),
-              Text('The gym accepts new members at the front desk. Your first visit is waiting, ${s.me.first}.', style: T.body(c.muted, size: 16)),
+              Text('Waiting for the front desk to accept you', style: T.body(c.muted, size: 16)),
               const Spacer(),
               AppButton('Demo: accept as the gym', icon: Icons.check_rounded, expand: true, onTap: s.demoAcceptMe),
               const SizedBox(height: 10),
