@@ -182,9 +182,16 @@ DateTime _p(dynamic s) => DateTime.parse(s as String);
 class Message {
   final String from, text;
   final DateTime at;
-  const Message(this.from, this.text, this.at);
-  Map<String, dynamic> toJson() => {'f': from, 't': text, 'a': _d(at)};
-  factory Message.fromJson(Map<String, dynamic> j) => Message(j['f'], j['t'], _p(j['a']));
+
+  /// A shared milestone, as 'badge id:tier'. Empty for a normal message.
+  final String badge;
+
+  /// Crewmates who cheered a milestone.
+  final Set<String> cheers;
+  Message(this.from, this.text, this.at, {this.badge = '', Set<String>? cheers}) : cheers = cheers ?? {};
+  Map<String, dynamic> toJson() => {'f': from, 't': text, 'a': _d(at), if (badge.isNotEmpty) 'b': badge, if (cheers.isNotEmpty) 'ch': cheers.toList()};
+  factory Message.fromJson(Map<String, dynamic> j) =>
+      Message(j['f'], j['t'], _p(j['a']), badge: j['b'] as String? ?? '', cheers: Set<String>.from(j['ch'] ?? const []));
 }
 
 class Crew {

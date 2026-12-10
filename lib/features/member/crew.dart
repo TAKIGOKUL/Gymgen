@@ -672,21 +672,70 @@ class _CrewPageState extends State<CrewPage> {
           if (!s.blocked.contains(m.from))
             GestureDetector(
               onLongPress: m.from == s.meId ? null : () => _flag(context, s, crew, m),
-              child: _Bubble(m, first: i == 0 || crew.chat[i - 1].from != m.from),
+              child: _Bubble(m, crew: crew, first: i == 0 || crew.chat[i - 1].from != m.from),
             ),
       ],
     );
   }
 }
 
-class _Bubble extends StatelessWidget {
+/// A crewmate's shared badge: the medal, what it took, and cheers.
+class _Milestone extends StatelessWidget {
   final Message m;
-  final bool first;
-  const _Bubble(this.m, {this.first = true});
+  final Crew crew;
+  const _Milestone(this.m, this.crew);
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
+    final a = s.badgeOfMessage(m);
+    final mine = m.from == s.meId, cheered = m.cheers.contains(s.meId);
+    final who = mine ? 'You' : s.person(m.from).first;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Panel(
+        color: c.goodBg,
+        child: Row(
+          children: [
+            if (a != null) ...[Medal(a, size: 44), const SizedBox(width: 12)],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(mine ? m.text.replaceFirst(s.person(m.from).first, 'You') : m.text, style: T.title(c.ink, size: 15)),
+                  if (a != null) Text('${a.value} · ${a.what.toLowerCase()}', style: T.body(c.muted, size: 12)),
+                  Text(
+                    m.cheers.isEmpty ? clockText(m.at) : '${m.cheers.length} ${m.cheers.length == 1 ? 'cheer' : 'cheers'} · ${clockText(m.at)}',
+                    style: T.body(c.muted, size: 12),
+                  ),
+                ],
+              ),
+            ),
+            if (!mine)
+              Semantics(
+                label: cheered ? 'Take back your cheer for $who' : 'Cheer $who',
+                child: IconButton(
+                  onPressed: () => s.cheer(crew, m),
+                  icon: Icon(cheered ? Icons.celebration_rounded : Icons.celebration_outlined, color: cheered ? c.good : c.muted),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  final Message m;
+  final Crew crew;
+  final bool first;
+  const _Bubble(this.m, {required this.crew, this.first = true});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    if (m.badge.isNotEmpty) return _Milestone(m, crew);
     final mine = m.from == s.meId;
     final fg = mine ? onLime : c.ink;
     final r = const Radius.circular(R.xl - 6), tail = const Radius.circular(6);

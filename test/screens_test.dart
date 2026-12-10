@@ -396,6 +396,31 @@ void main() {
     expect(s.visitedOn(s.me, now), isTrue);
   });
 
+  testWidgets('a new badge is shared from You and cheered in the crew', (t) async {
+    final s = await open(t, role: Role.member);
+    s.me.visits
+      ..clear()
+      ..addAll([for (var i = 0; i < 9; i++) DateTime(2026, 11, 9 + i, 18)])
+      ..add(DateTime(2026, 12, 3, 17));
+    s.go(3);
+    await t.pump(const Duration(seconds: 1));
+    await t.scrollUntilVisible(find.text('New badge this week'), 300, scrollable: find.byType(Scrollable).first);
+    await t.drag(find.byType(Scrollable).first, const Offset(0, 160));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('New badge this week'), findsOneWidget);
+    await shot(t, 'milestone');
+    await tap(t, find.text('Share with crew'));
+    expect(find.text('New badge this week'), findsNothing, reason: 'offered once');
+    s.go(0);
+    await t.pump(const Duration(seconds: 1));
+    await tap(t, find.textContaining('See all'));
+    await tap(t, find.text('Evening crew'));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('You earned Turned up ×2'), findsOneWidget);
+    await shot(t, 'crew_milestone');
+    await t.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('crew chat from home: join a buddy, mention, chat', (t) async {
     final s = await open(t, role: Role.member);
     await tap(t, find.textContaining('See all'));

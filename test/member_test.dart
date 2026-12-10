@@ -58,6 +58,46 @@ void main() {
     });
   });
 
+  group('milestone badges', () {
+    AppState tenthVisitToday() {
+      final s = make()..enter(Role.member);
+      s.me.visits
+        ..clear()
+        ..addAll([for (var i = 0; i < 9; i++) DateTime(2026, 11, 9 + i, 18)])
+        ..add(DateTime(2026, 12, 3, 17));
+      return s;
+    }
+
+    test('a tier reached this week is offered once; old ones never', () {
+      final s = tenthVisitToday();
+      final fresh = s.newBadge!;
+      expect((fresh.id, fresh.tier), ('visits', 2));
+      s.keepBadge(fresh);
+      expect(s.newBadge?.id, isNot('visits'), reason: 'put aside, not offered again');
+      now = DateTime(2026, 12, 20, 18);
+      final later = make()..enter(Role.member);
+      expect(later.newBadge, isNull, reason: 'no new tier in the last week');
+    });
+    test('shared to the crew, cheered by crewmates, not by yourself', () {
+      final s = tenthVisitToday();
+      s.shareBadge(s.newBadge!);
+      final crew = s.myCrews.first;
+      final m = crew.chat.last;
+      expect((m.badge, m.text), ('visits:2', 'Dev earned Turned up ×2'));
+      expect(s.badgeOfMessage(m)!.value, 10);
+      s.cheer(crew, m);
+      expect(m.cheers, isEmpty, reason: 'no cheering your own badge');
+      s.meId = crew.members.firstWhere((id) => id != 'me' && !s.person(id).isTrainer);
+      s.cheer(crew, m);
+      expect(m.cheers, {s.meId});
+      s.cheer(crew, m);
+      expect(m.cheers, isEmpty, reason: 'tap again to take it back');
+      final back = Message.fromJson(jsonDecode(jsonEncode((Message('me', 'x', now, badge: 'visits:2', cheers: {'a7'})).toJson())));
+      expect(back.badge, 'visits:2');
+      expect(back.cheers, {'a7'}, reason: 'cheers are saved');
+    });
+  });
+
   group('leagues by level', () {
     test('a league holds only one gym and one level', () {
       final s = make();

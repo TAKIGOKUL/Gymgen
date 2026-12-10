@@ -1280,12 +1280,64 @@ class AppState extends ChangeNotifier {
     return ' You promised $goal ${goal == 1 ? 'day' : 'days'} a week${p.why.isEmpty ? '' : ' to ${whyPhrase(p.why.first)}'}.';
   }
 
-  int badgeCount(Person p) => achievementsFor(
-    visits: p.visits,
-    st: streak(p),
-    bounces: bounces(p),
-    friends: friendships.where((f) => f.split('|').contains(p.id)).length,
-  ).where((a) => a.earned).length;
+  int badgeCount(Person p) => badgesOf(p).where((a) => a.earned).length;
+
+  // ---- badges and milestones: a new badge tier is offered to the crew once
+
+  /// Badge tiers this member shared or put aside, as 'id:tier'.
+  Set<String> badgesShared = {};
+  int _friendsOf(Person p) => friendships.where((f) => f.split('|').contains(p.id)).length;
+  List<Achievement> badgesOf(Person p) => achievementsFor(visits: p.visits, st: streak(p), bounces: bounces(p), friends: _friendsOf(p));
+
+  /// The badges [p] had [days] ago, from their history.
+  List<Achievement> _badgesBefore(Person p, int days) {
+    final then = now.subtract(Duration(days: days));
+    final visits = p.visits.where((v) => v.isBefore(then)).toList();
+    final st = computeStreak(visits: visits, goals: p.goals, now: then, pausedWeeks: p.pausedWeeks, closedDays: offDaysOf(p.gymId));
+    final planned = p.intents.entries.where((e) => e.value.$1 == Going.coming && e.key.isBefore(then)).map((e) => e.key);
+    return achievementsFor(visits: visits, st: st, bounces: bounceBacks(visits, planned, then), friends: _friendsOf(p));
+  }
+
+  /// A tier reached in the last week and not yet shared or put aside: the
+  /// milestone card on You. Older badges never pop up as new.
+  Achievement? get newBadge {
+    if (!signedIn || role != Role.member || !me.approved) return null;
+    final before = {for (final a in _badgesBefore(me, 7)) a.id: a.tier};
+    return badgesOf(me).where((a) => a.earned && a.tier > (before[a.id] ?? 0) && !badgesShared.contains('${a.id}:${a.tier}')).firstOrNull;
+  }
+
+  /// The badge a crew message points at, shown at the tier it was earned.
+  Achievement? badgeOfMessage(Message m) {
+    final [id, tier] = m.badge.split(':');
+    final a = badgesOf(person(m.from)).where((a) => a.id == id).firstOrNull;
+    final t = int.tryParse(tier) ?? 0;
+    if (a == null || t < 1 || t > a.tiers.length) return null;
+    return Achievement(a.id, a.title, a.what, a.tiers, a.tiers[t - 1]);
+  }
+
+  /// Posts the milestone to every crew the member is in.
+  void shareBadge(Achievement a) {
+    if (!signedIn || role != Role.member || !a.earned || myCrews.isEmpty) return;
+    final title = a.tier > 1 ? '${a.title} ×${a.tier}' : a.title;
+    for (final c in myCrews) {
+      c.chat.add(Message(me.id, '${me.first} earned $title', now, badge: '${a.id}:${a.tier}'));
+    }
+    badgesShared.add('${a.id}:${a.tier}');
+    say('Shared with your crew');
+    _commit();
+  }
+
+  void keepBadge(Achievement a) {
+    badgesShared.add('${a.id}:${a.tier}');
+    _commit();
+  }
+
+  /// A cheer on a crewmate's milestone; tap again to take it back.
+  void cheer(Crew c, Message m) {
+    if (_denied(signedIn && c.gymId == gymId && c.members.contains(meId) && m.badge.isNotEmpty && m.from != meId)) return;
+    m.cheers.contains(me.id) ? m.cheers.remove(me.id) : m.cheers.add(me.id);
+    _commit();
+  }
 
   /// A gentle message for a member back from 1-6 weeks away, or null.
   ({String title, String body})? get myComeback {
@@ -1506,6 +1558,7 @@ class AppState extends ChangeNotifier {
         'watch': [watchApp, watchLabel],
         'saved': savedWorkouts.toList(),
         'nudges': nudges.toList(),
+        'badgesShared': badgesShared.toList(),
         'instants': [for (final x in instants) x.toJson()],
         'friends': friendships.toList(),
         'asks': friendAsks.toList(),
@@ -1553,6 +1606,7 @@ class AppState extends ChangeNotifier {
       }
       savedWorkouts = Set<String>.from(j['saved']);
       nudges = Set<String>.from(j['nudges'] ?? const []);
+      badgesShared = Set<String>.from(j['badgesShared'] ?? const []);
       if (j['instants'] != null) {
         instants = list('instants', Instant.fromJson);
         friendships = Set<String>.from(j['friends']);

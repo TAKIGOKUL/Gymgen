@@ -82,6 +82,7 @@ class YouTab extends StatelessWidget {
               ),
               ActivityCard(me),
               Head('Badges', action: 'All badges', onAction: () => BadgeShelf.showAll(context, badgesOf(s, me))),
+              if (s.newBadge case final fresh?) MilestoneCard(fresh),
             ],
           ),
         ),
@@ -363,8 +364,57 @@ class _Stat extends StatelessWidget {
   }
 }
 
-List<Achievement> badgesOf(AppState s, Person p) =>
-    achievementsFor(visits: p.visits, st: s.streak(p), bounces: s.bounces(p), friends: s.friendships.where((f) => f.split('|').contains(p.id)).length);
+List<Achievement> badgesOf(AppState s, Person p) => s.badgesOf(p);
+
+/// A badge tier reached this week, offered to the crew as a milestone.
+class MilestoneCard extends StatelessWidget {
+  final Achievement a;
+  const MilestoneCard(this.a, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.read<AppState>();
+    final c = context.c;
+    final title = a.tier > 1 ? '${a.title} ×${a.tier}' : a.title;
+    final reached = a.tiers[a.tier - 1];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: S.gutter),
+      child: Panel(
+        color: c.goodBg,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Medal(a, size: 48),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('New badge this week', style: T.title(c.good, size: 13)),
+                      Text(title, style: T.title(c.ink, size: 17)),
+                      Text('$reached · ${a.what.toLowerCase()}', style: T.body(c.muted, size: 13)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (s.myCrews.isNotEmpty) ...[
+                  Expanded(child: AppButton('Share with crew', small: true, onTap: () => s.shareBadge(a))),
+                  const SizedBox(width: 10),
+                ],
+                AppButton(s.myCrews.isEmpty ? 'Nice' : 'Not now', small: true, kind: Btn.outline, onTap: () => s.keepBadge(a)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// Earned badges as tiny icons, for next to a name.
 class MiniBadges extends StatelessWidget {
