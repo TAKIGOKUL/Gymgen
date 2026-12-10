@@ -104,7 +104,8 @@ class _FullPhoto extends StatefulWidget {
 
 class _FullPhotoState extends State<_FullPhoto> with SingleTickerProviderStateMixin {
   final _zoom = TransformationController();
-  late final AnimationController _back = AnimationController(vsync: this, duration: const Duration(milliseconds: 220))..addListener(() => setState(() => _dy = _from * (1 - Curves.easeOut.transform(_back.value))));
+  late final AnimationController _back = AnimationController(vsync: this, duration: const Duration(milliseconds: 220))
+    ..addListener(() => setState(() => _dy = _from * (1 - Curves.easeOut.transform(_back.value))));
   double _dy = 0, _from = 0;
   Offset _tap = Offset.zero;
 
@@ -174,17 +175,25 @@ class _FullPhotoState extends State<_FullPhoto> with SingleTickerProviderStateMi
             child: Opacity(
               opacity: fade,
               child: DecoratedBox(
-                decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x99000000), Color(0x00000000)])),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x99000000), Color(0x00000000)]),
+                ),
                 child: SafeArea(
                   bottom: false,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(8, 4, 16, 16),
                     child: Row(
                       children: [
-                        IconButton(tooltip: 'Close', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, color: Colors.white, size: 26)),
+                        IconButton(
+                          tooltip: 'Close',
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.close_rounded, color: Colors.white, size: 26),
+                        ),
                         if (widget.title != null) ...[
                           const SizedBox(width: 4),
-                          Expanded(child: Text(widget.title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(Colors.white, size: 16))),
+                          Expanded(
+                            child: Text(widget.title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(Colors.white, size: 16)),
+                          ),
                         ],
                       ],
                     ),

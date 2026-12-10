@@ -41,7 +41,8 @@ class _TrainTabState extends State<TrainTab> {
       padding: pad,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: w),
     );
-    Widget tech(Technique t) => Line(lead: const IconTile(Icons.school_outlined), title: t.title, sub: '${t.level}, ${t.muscle.toLowerCase()}', onTap: () => _technique(context, t));
+    Widget tech(Technique t) =>
+        Line(lead: const IconTile(Icons.school_outlined), title: t.title, sub: '${t.level}, ${t.muscle.toLowerCase()}', onTap: () => _technique(context, t));
     Widget ex(Exercise e) => Line(title: e.name, sub: '${e.muscle}. ${e.cue}');
     final search = Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -222,8 +223,12 @@ class _WorkoutLine extends StatelessWidget {
   final Workout w;
   const _WorkoutLine(this.w);
   @override
-  Widget build(BuildContext context) =>
-      Line(lead: const IconTile(Icons.bookmark_rounded), title: w.title.replaceAll('\n', ' '), sub: '${w.minutes} min, ${w.level.toLowerCase()}', onTap: () => push(context, WorkoutPage(w)));
+  Widget build(BuildContext context) => Line(
+    lead: const IconTile(Icons.bookmark_rounded),
+    title: w.title.replaceAll('\n', ' '),
+    sub: '${w.minutes} min, ${w.level.toLowerCase()}',
+    onTap: () => push(context, WorkoutPage(w)),
+  );
 }
 
 class WorkoutPage extends StatelessWidget {
@@ -240,11 +245,7 @@ class WorkoutPage extends StatelessWidget {
         children: [
           IconButton(
             tooltip: saved ? 'Remove from saved' : 'Save workout',
-            style: IconButton.styleFrom(
-              backgroundColor: c.surface,
-              fixedSize: const Size(54, 54),
-              shape: squircle(R.l),
-            ),
+            style: IconButton.styleFrom(backgroundColor: c.surface, fixedSize: const Size(54, 54), shape: squircle(R.l)),
             onPressed: () => s.toggleSaved(w.id),
             icon: Icon(saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: c.ink),
           ),

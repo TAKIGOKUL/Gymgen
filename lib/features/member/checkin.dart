@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -95,7 +94,11 @@ class _CheckInScreenState extends State<CheckInScreen> {
                           const SizedBox(height: 30),
                           Text('Scan the code at the front desk', textAlign: TextAlign.center, style: T.h2(cream, size: 24)),
                           const SizedBox(height: 8),
-                          Text('${s.gym.name} shows a code that changes every 30 seconds.', textAlign: TextAlign.center, style: T.body(cream.withValues(alpha: 0.75))),
+                          Text(
+                            '${s.gym.name} shows a code that changes every 30 seconds.',
+                            textAlign: TextAlign.center,
+                            style: T.body(cream.withValues(alpha: 0.75)),
+                          ),
                           AnimatedSwitcher(
                             duration: M.base,
                             child: _problem == null
@@ -137,7 +140,10 @@ class _CheckInScreenState extends State<CheckInScreen> {
                               Text('You turned up,', style: T.display(cream, size: 42)),
                               ScriptNameOnDark('${s.me.first}!'),
                               const SizedBox(height: 10),
-                              Text('Visit ${s.me.visits.length}. ${StreakPanel.message(s.streak(s.me))}', style: T.body(cream.withValues(alpha: 0.85), size: 16)),
+                              Text(
+                                'Visit ${s.me.visits.length}. ${StreakPanel.message(s.streak(s.me))}',
+                                style: T.body(cream.withValues(alpha: 0.85), size: 16),
+                              ),
                               const SizedBox(height: 22),
                               WeekStrip(s.me, onDark: true),
                               const SizedBox(height: 16),
@@ -158,7 +164,9 @@ class _CheckInScreenState extends State<CheckInScreen> {
                       ),
               ),
               wins == null
-                  ? (s.demo ? AppButton('Demo: scan the desk', icon: Icons.qr_code_scanner_rounded, expand: true, onTap: () => _scan(s.deskCode())) : const SizedBox.shrink())
+                  ? (s.demo
+                        ? AppButton('Demo: scan the desk', icon: Icons.qr_code_scanner_rounded, expand: true, onTap: () => _scan(s.deskCode()))
+                        : const SizedBox.shrink())
                   : AppButton('Start training', kind: Btn.light, icon: Icons.arrow_forward_rounded, expand: true, onTap: () => Navigator.pop(context)),
             ],
           ),

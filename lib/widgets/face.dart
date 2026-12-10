@@ -83,7 +83,13 @@ class _FacePageState extends State<_FacePage> {
     });
     XFile? x;
     try {
-      x = await ImagePicker().pickImage(source: ImageSource.camera, preferredCameraDevice: CameraDevice.front, maxWidth: 1080, maxHeight: 1080, imageQuality: 88);
+      x = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        preferredCameraDevice: CameraDevice.front,
+        maxWidth: 1080,
+        maxHeight: 1080,
+        imageQuality: 88,
+      );
     } catch (_) {
       _error = 'Could not open the camera';
     }
@@ -185,7 +191,13 @@ class _FacePageState extends State<_FacePage> {
               const Spacer(),
               Text('Step ${_step + 1} of 2', textAlign: TextAlign.center, style: T.label(c.muted)),
               const SizedBox(height: 12),
-              AppButton(_busy ? 'Checking' : (turn ? 'Take the turned photo' : 'Take photo'), icon: Icons.photo_camera_front_outlined, lead: true, expand: true, onTap: _busy ? null : _shoot),
+              AppButton(
+                _busy ? 'Checking' : (turn ? 'Take the turned photo' : 'Take photo'),
+                icon: Icons.photo_camera_front_outlined,
+                lead: true,
+                expand: true,
+                onTap: _busy ? null : _shoot,
+              ),
             ],
           ),
         ),
@@ -227,7 +239,9 @@ class FacePhotoField extends StatelessWidget {
                 height: 64,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: c.surface),
                 clipBehavior: Clip.antiAlias,
-                child: has ? Image.file(File(photo!), fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox()) : Icon(Icons.add_a_photo_outlined, color: c.ink),
+                child: has
+                    ? Image.file(File(photo!), fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox())
+                    : Icon(Icons.add_a_photo_outlined, color: c.ink),
               ),
               const SizedBox(width: 14),
               Expanded(

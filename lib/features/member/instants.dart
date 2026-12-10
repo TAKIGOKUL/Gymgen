@@ -30,8 +30,18 @@ class StoryRow extends StatelessWidget {
     final others = groups.where((g) => g.first.personId != s.instantId).toList();
     if (!s.canPostInstant && others.isEmpty) return const SizedBox.shrink();
     // Unseen: the brand's colours chasing round the ring. Seen: a quiet grey that still reads.
-    final fresh_ = SweepGradient(colors: c.isLight ? const [G.fill, G.primary, ember, Color(0xFFE07A2E), G.fill] : const [G.signature, G.bright, ember, Color(0xFFFF9A4D), G.signature]);
-    Widget circle(Person p, {required bool fresh, required String label, void Function(Rect)? onTap, VoidCallback? onHold, bool add = false, bool pinned = false}) => Builder(
+    final fresh_ = SweepGradient(
+      colors: c.isLight ? const [G.fill, G.primary, ember, Color(0xFFE07A2E), G.fill] : const [G.signature, G.bright, ember, Color(0xFFFF9A4D), G.signature],
+    );
+    Widget circle(
+      Person p, {
+      required bool fresh,
+      required String label,
+      void Function(Rect)? onTap,
+      VoidCallback? onHold,
+      bool add = false,
+      bool pinned = false,
+    }) => Builder(
       builder: (cx) => Semantics(
         button: true,
         label: label,
@@ -49,11 +59,7 @@ class StoryRow extends StatelessWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.all(2.5),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: fresh ? fresh_ : null,
-                        color: fresh ? null : c.outline,
-                      ),
+                      decoration: BoxDecoration(shape: BoxShape.circle, gradient: fresh ? fresh_ : null, color: fresh ? null : c.outline),
                       child: Container(
                         padding: const EdgeInsets.all(2),
                         decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
@@ -66,7 +72,11 @@ class StoryRow extends StatelessWidget {
                         top: -2,
                         child: Container(
                           padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(gradient: limeGradient, shape: BoxShape.circle, border: Border.all(color: c.bg, width: 2)),
+                          decoration: BoxDecoration(
+                            gradient: limeGradient,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: c.bg, width: 2),
+                          ),
                           child: const Icon(Icons.push_pin_rounded, size: 11, color: onLime),
                         ),
                       ),
@@ -295,7 +305,8 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                 const SizedBox(height: 10),
                 Text('No photos yet', style: T.body(cream.withValues(alpha: 0.8), size: 16)),
                 const SizedBox(height: 22),
-                if (s.canPostInstant) AppButton('Post a photo', icon: Icons.add_a_photo_outlined, expand: true, onTap: () => postInstantFlow(context, replace: true)),
+                if (s.canPostInstant)
+                  AppButton('Post a photo', icon: Icons.add_a_photo_outlined, expand: true, onTap: () => postInstantFlow(context, replace: true)),
                 const Spacer(),
               ],
             ),
@@ -336,9 +347,11 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
           } else {
             _armed = false;
             _spring.value = _dy;
-            _spring.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 420, damping: 26), _dy, 0, (d.primaryVelocity ?? 0) / 1000)).whenComplete(() {
-              if (mounted && _dy.abs() < 1) _clock.forward();
-            });
+            _spring
+                .animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 420, damping: 26), _dy, 0, (d.primaryVelocity ?? 0) / 1000))
+                .whenComplete(() {
+                  if (mounted && _dy.abs() < 1) _clock.forward();
+                });
           }
         },
         child: Transform.translate(
@@ -422,11 +435,36 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                     onPressed: () async {
                                       _clock.stop();
                                       final owner = s.role == Role.owner;
-                                      final pick = await sheet<String>(context, owner ? 'This photo' : 'Photo by ${who.first}', (ctx) => Column(children: [
-                                        if (owner) Line(lead: const IconTile(Icons.delete_outline_rounded), title: 'Take it down', sub: 'For everyone in the gym', onTap: () => Navigator.pop(ctx, 'remove')),
-                                        if (!owner && !AppState.isGymInstant(it.personId)) Line(lead: const IconTile(Icons.flag_outlined), title: 'Report to ${s.gym.name}', sub: 'The owner will look at it', onTap: () => Navigator.pop(ctx, 'report')),
-                                        if (!owner && !AppState.isGymInstant(it.personId)) Line(lead: const IconTile(Icons.block_rounded), title: 'Block ${who.first}', sub: 'You will not see their photos or messages', onTap: () => Navigator.pop(ctx, 'block'), last: true),
-                                      ]));
+                                      final pick = await sheet<String>(
+                                        context,
+                                        owner ? 'This photo' : 'Photo by ${who.first}',
+                                        (ctx) => Column(
+                                          children: [
+                                            if (owner)
+                                              Line(
+                                                lead: const IconTile(Icons.delete_outline_rounded),
+                                                title: 'Take it down',
+                                                sub: 'For everyone in the gym',
+                                                onTap: () => Navigator.pop(ctx, 'remove'),
+                                              ),
+                                            if (!owner && !AppState.isGymInstant(it.personId))
+                                              Line(
+                                                lead: const IconTile(Icons.flag_outlined),
+                                                title: 'Report to ${s.gym.name}',
+                                                sub: 'The owner will look at it',
+                                                onTap: () => Navigator.pop(ctx, 'report'),
+                                              ),
+                                            if (!owner && !AppState.isGymInstant(it.personId))
+                                              Line(
+                                                lead: const IconTile(Icons.block_rounded),
+                                                title: 'Block ${who.first}',
+                                                sub: 'You will not see their photos or messages',
+                                                onTap: () => Navigator.pop(ctx, 'block'),
+                                                last: true,
+                                              ),
+                                          ],
+                                        ),
+                                      );
                                       if (!context.mounted) return;
                                       switch (pick) {
                                         case 'remove':
@@ -549,7 +587,13 @@ Future<void> postInstantFlow(BuildContext context, {bool replace = false}) async
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: AppButton('Gallery', kind: Btn.outline, icon: Icons.photo_library_outlined, expand: true, onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
+              child: AppButton(
+                'Gallery',
+                kind: Btn.outline,
+                icon: Icons.photo_library_outlined,
+                expand: true,
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
             ),
           ],
         ),
@@ -623,7 +667,9 @@ class StoryStack extends StatelessWidget {
     final faces = groups.take(3).toList();
     const d = 32.0, step = 22.0;
     // Unseen: the brand's colours chasing round the ring. Seen: a quiet grey that still reads.
-    final fresh_ = SweepGradient(colors: c.isLight ? const [G.fill, G.primary, ember, Color(0xFFE07A2E), G.fill] : const [G.signature, G.bright, ember, Color(0xFFFF9A4D), G.signature]);
+    final fresh_ = SweepGradient(
+      colors: c.isLight ? const [G.fill, G.primary, ember, Color(0xFFE07A2E), G.fill] : const [G.signature, G.bright, ember, Color(0xFFFF9A4D), G.signature],
+    );
     return Semantics(
       button: true,
       label: 'Stories from ${groups.length} ${groups.length == 1 ? 'person' : 'people'}',
@@ -634,29 +680,25 @@ class StoryStack extends StatelessWidget {
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(R.full), boxShadow: c.lift),
           child: SizedBox(
-          width: d + step * (faces.length - 1),
-          height: d,
-          child: Stack(
-            children: [
-              for (var k = faces.length - 1; k >= 0; k--)
-                Positioned(
-                  left: step * k,
-                  child: Container(
-                    padding: const EdgeInsets.all(1.5),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: fresh ? fresh_ : null,
-                      color: fresh ? null : c.outline,
-                    ),
+            width: d + step * (faces.length - 1),
+            height: d,
+            child: Stack(
+              children: [
+                for (var k = faces.length - 1; k >= 0; k--)
+                  Positioned(
+                    left: step * k,
                     child: Container(
                       padding: const EdgeInsets.all(1.5),
-                      decoration: BoxDecoration(color: c.control, shape: BoxShape.circle),
-                      child: ClipOval(child: Avatar(s.instantAuthor(faces[k].first.personId), size: d - 6)),
+                      decoration: BoxDecoration(shape: BoxShape.circle, gradient: fresh ? fresh_ : null, color: fresh ? null : c.outline),
+                      child: Container(
+                        padding: const EdgeInsets.all(1.5),
+                        decoration: BoxDecoration(color: c.control, shape: BoxShape.circle),
+                        child: ClipOval(child: Avatar(s.instantAuthor(faces[k].first.personId), size: d - 6)),
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
           ),
         ),
       ),

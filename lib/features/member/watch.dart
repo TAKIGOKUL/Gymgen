@@ -45,7 +45,31 @@ class WatchButton extends StatelessWidget {
 }
 
 /// Watch and health apps are listed first, then everything else.
-const _healthWords = ['health', 'fit', 'watch', 'wear', 'band', 'sleep', 'heart', 'garmin', 'amazfit', 'zepp', 'huawei', 'noise', 'boat', 'fire-boltt', 'firebolt', 'galaxy', 'oura', 'whoop', 'polar', 'suunto', 'coros', 'strava', 'withings'];
+const _healthWords = [
+  'health',
+  'fit',
+  'watch',
+  'wear',
+  'band',
+  'sleep',
+  'heart',
+  'garmin',
+  'amazfit',
+  'zepp',
+  'huawei',
+  'noise',
+  'boat',
+  'fire-boltt',
+  'firebolt',
+  'galaxy',
+  'oura',
+  'whoop',
+  'polar',
+  'suunto',
+  'coros',
+  'strava',
+  'withings',
+];
 
 bool _looksHealthy(String label, String package) {
   final t = '$label $package'.toLowerCase();
@@ -62,11 +86,18 @@ Future<void> pickWatchApp(BuildContext context) async {
   }
   if (!context.mounted) return;
   final s = context.read<AppState>();
-  sheet(context, 'Your watch app', (ctx) => _Picker(apps, onPick: (label, package) {
-    s.setWatchApp(package, label);
-    Navigator.pop(ctx);
-    s.say('The watch button now opens $label');
-  }));
+  sheet(
+    context,
+    'Your watch app',
+    (ctx) => _Picker(
+      apps,
+      onPick: (label, package) {
+        s.setWatchApp(package, label);
+        Navigator.pop(ctx);
+        s.say('The watch button now opens $label');
+      },
+    ),
+  );
 }
 
 class _Picker extends StatefulWidget {
@@ -112,8 +143,20 @@ class _PickerState extends State<_Picker> {
             height: MediaQuery.sizeOf(context).height * 0.5,
             child: ListView(
               children: [
-                if (top.isNotEmpty) ...[Padding(padding: const EdgeInsets.only(top: 8), child: Text('Watch and health', style: T.label(c.muted))), for (final a in top) row(a)],
-                if (rest.isNotEmpty) ...[Padding(padding: const EdgeInsets.only(top: 12), child: Text('All apps', style: T.label(c.muted))), for (final a in rest) row(a)],
+                if (top.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text('Watch and health', style: T.label(c.muted)),
+                  ),
+                  for (final a in top) row(a),
+                ],
+                if (rest.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text('All apps', style: T.label(c.muted)),
+                  ),
+                  for (final a in rest) row(a),
+                ],
               ],
             ),
           ),

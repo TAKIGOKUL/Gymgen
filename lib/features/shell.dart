@@ -77,7 +77,12 @@ class Shell extends StatelessWidget {
         extendBody: true,
         bottomNavigationBar: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c.bg.withValues(alpha: 0), c.bg], stops: const [0, 0.35]),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [c.bg.withValues(alpha: 0), c.bg],
+              stops: const [0, 0.35],
+            ),
           ),
           child: Container(
             margin: EdgeInsets.fromLTRB(S.edge, 24, S.edge, MediaQuery.paddingOf(context).bottom + 12),

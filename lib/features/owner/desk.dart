@@ -23,7 +23,11 @@ class DeskTab extends StatelessWidget {
     return TabPage(
       title: s.gym.name,
       onTitle: s.gyms.length > 1 ? () => _switchGym(context) : null,
-      actions: [RoundIcon(Icons.qr_code_2_rounded, tip: 'Front desk code', onTap: () => push(context, const DeskCodePage())), const SizedBox(width: 8), bell(context)],
+      actions: [
+        RoundIcon(Icons.qr_code_2_rounded, tip: 'Front desk code', onTap: () => push(context, const DeskCodePage())),
+        const SizedBox(width: 8),
+        bell(context),
+      ],
       children: [
         const Padding(padding: EdgeInsets.only(top: 6, bottom: 8), child: StoryRow()),
         Padding(
@@ -45,26 +49,36 @@ class DeskTab extends StatelessWidget {
                           title: p.name,
                           sub: p.plan,
                           last: i == asks.length - 1,
-                          trail: Row(mainAxisSize: MainAxisSize.min, children: [
-                            IconButton(tooltip: 'Decline ${p.name}', onPressed: () => s.approve(p, false), icon: Icon(Icons.close_rounded, color: c.muted)),
-                            AppButton('Accept', small: true, onTap: () => s.approve(p, true)),
-                          ]),
+                          trail: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Decline ${p.name}',
+                                onPressed: () => s.approve(p, false),
+                                icon: Icon(Icons.close_rounded, color: c.muted),
+                              ),
+                              AppButton('Accept', small: true, onTap: () => s.approve(p, true)),
+                            ],
+                          ),
                         ),
                     ],
                   ),
                 ),
               ],
               const ClaimsPanel(),
+              const ReferralsPanel(),
               const ReportsPanel(),
               const Head('Keep them coming'),
               const AtRiskLine(),
               Head('Money this month', action: 'Details', onAction: () => s.go(2)),
               Panel(
                 onTap: () => s.go(2),
-                child: Row(children: [
-                  Expanded(child: _money(context, 'Collected', s.collected, c.good)),
-                  Expanded(child: _money(context, 'Overdue, $overdue ${overdue == 1 ? 'person' : 'people'}', s.pending, s.pending == 0 ? c.good : c.bad)),
-                ]),
+                child: Row(
+                  children: [
+                    Expanded(child: _money(context, 'Collected', s.collected, c.good)),
+                    Expanded(child: _money(context, 'Overdue, $overdue ${overdue == 1 ? 'person' : 'people'}', s.pending, s.pending == 0 ? c.good : c.bad)),
+                  ],
+                ),
               ),
               const SizedBox(height: S.section),
             ],
@@ -76,26 +90,34 @@ class DeskTab extends StatelessWidget {
 
   static void _switchGym(BuildContext context) {
     final s = context.read<AppState>();
-    sheet(context, 'Your gyms', (ctx) => Column(
-      children: [
-        for (final g in s.gyms)
-          Line(
-            lead: IconTile(Icons.fitness_center_rounded),
-            title: g.name,
-            sub: g.area,
-            trail: g.id == s.gymId ? Icon(Icons.check_rounded, color: ctx.c.good) : null,
-            onTap: () {
-              Navigator.pop(ctx);
-              if (g.id != s.gymId) s.enter(Role.owner, gym: g.id);
-            },
-          ),
-      ],
-    ));
+    sheet(
+      context,
+      'Your gyms',
+      (ctx) => Column(
+        children: [
+          for (final g in s.gyms)
+            Line(
+              lead: IconTile(Icons.fitness_center_rounded),
+              title: g.name,
+              sub: g.area,
+              trail: g.id == s.gymId ? Icon(Icons.check_rounded, color: ctx.c.good) : null,
+              onTap: () {
+                Navigator.pop(ctx);
+                if (g.id != s.gymId) s.enter(Role.owner, gym: g.id);
+              },
+            ),
+        ],
+      ),
+    );
   }
 
   Widget _money(BuildContext context, String label, int n, Color color) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
-    children: [Text('₹${money(n)}', style: T.h1(color, size: 26)), const SizedBox(height: 2), Text(label, style: T.body(context.c.muted, size: 13))],
+    children: [
+      Text('₹${money(n)}', style: T.h1(color, size: 26)),
+      const SizedBox(height: 2),
+      Text(label, style: T.body(context.c.muted, size: 13)),
+    ],
   );
 }
 
@@ -109,27 +131,35 @@ class RushChart extends StatelessWidget {
     return Semantics(
       label: rush.peak == null ? 'No busy hours yet' : 'Busy hours, highest at ${hourText(rush.peak!)}',
       excludeSemantics: true,
-      child: Column(children: [
-        SizedBox(
-          height: 52,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            for (final (i, n) in rush.hours.indexed)
-              Expanded(
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                  height: top == 0 ? 4 : 4 + 48 * n / top,
-                  decoration: BoxDecoration(color: i + Rush.from == hour ? lime : cream.withValues(alpha: 0.32), borderRadius: BorderRadius.circular(4)),
-                ),
-              ),
-          ]),
-        ),
-        const SizedBox(height: 6),
-        Fixed(
-          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            for (final h in [5, 11, 17, 22]) Text(hourText(h), style: T.label(cream.withValues(alpha: 0.75))),
-          ]),
-        ),
-      ]),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 52,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final (i, n) in rush.hours.indexed)
+                  Expanded(
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                      height: top == 0 ? 4 : 4 + 48 * n / top,
+                      decoration: BoxDecoration(color: i + Rush.from == hour ? lime : cream.withValues(alpha: 0.32), borderRadius: BorderRadius.circular(4)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Fixed(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final h in [5, 11, 17, 22]) Text(hourText(h), style: T.label(cream.withValues(alpha: 0.75))),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -168,7 +198,14 @@ class _AttendanceCardState extends State<AttendanceCard> {
               Expanded(
                 child: GestureDetector(
                   onTap: today ? null : () => setState(() => _back = 0),
-                  child: Text(today ? 'Today' : _back == 1 ? 'Yesterday' : dateText(day), style: T.title(cream, size: 15)),
+                  child: Text(
+                    today
+                        ? 'Today'
+                        : _back == 1
+                        ? 'Yesterday'
+                        : dateText(day),
+                    style: T.title(cream, size: 15),
+                  ),
                 ),
               ),
               arrow(Icons.chevron_left_rounded, 'Day before', _back < _limit, _back + 1),
@@ -176,27 +213,53 @@ class _AttendanceCardState extends State<AttendanceCard> {
             ],
           ),
           Fixed(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text('${today ? inNow.length : came.length}', style: T.number(cream, size: 72)),
-              const SizedBox(width: 10),
-              Padding(padding: const EdgeInsets.only(bottom: 9), child: Text(today ? 'in the\ngym now' : came.length == 1 ? 'check-in' : 'check-ins', style: T.h2(cream, size: 20))),
-            ]),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('${today ? inNow.length : came.length}', style: T.number(cream, size: 72)),
+                const SizedBox(width: 10),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 9),
+                  child: Text(
+                    today
+                        ? 'in the\ngym now'
+                        : came.length == 1
+                        ? 'check-in'
+                        : 'check-ins',
+                    style: T.h2(cream, size: 20),
+                  ),
+                ),
+              ],
+            ),
           ),
           if (today) ...[
-            Text('${came.length} ${came.length == 1 ? 'check-in' : 'check-ins'} today${_compare(came.length, rush)}', style: T.body(cream.withValues(alpha: 0.85), size: 15)),
+            Text(
+              '${came.length} ${came.length == 1 ? 'check-in' : 'check-ins'} today${_compare(came.length, rush)}',
+              style: T.body(cream.withValues(alpha: 0.85), size: 15),
+            ),
             const SizedBox(height: 14),
             RushChart(rush, s.now.hour),
             const SizedBox(height: 8),
-            Text(rush.peak == null ? 'Busy hours show after a few weeks' : 'Usually busiest ${hourText(rush.peak!)} to ${hourText(rush.peak! + 1)}', style: T.body(cream.withValues(alpha: 0.85), size: 13)),
+            Text(
+              rush.peak == null ? 'Busy hours show after a few weeks' : 'Usually busiest ${hourText(rush.peak!)} to ${hourText(rush.peak! + 1)}',
+              style: T.body(cream.withValues(alpha: 0.85), size: 13),
+            ),
           ],
           if (faces.isNotEmpty) ...[
             const SizedBox(height: 14),
             SizedBox(
               height: 36,
-              child: Stack(children: [
-                for (final (i, p) in faces.take(8).indexed) Positioned(left: i * 26.0, child: Avatar(p, size: 36)),
-                if (faces.length > 8) Positioned(left: 8 * 26.0 + 6, top: 9, child: Text('+${faces.length - 8}', style: T.title(cream, size: 14))),
-              ]),
+              child: Stack(
+                children: [
+                  for (final (i, p) in faces.take(8).indexed) Positioned(left: i * 26.0, child: Avatar(p, size: 36)),
+                  if (faces.length > 8)
+                    Positioned(
+                      left: 8 * 26.0 + 6,
+                      top: 9,
+                      child: Text('+${faces.length - 8}', style: T.title(cream, size: 14)),
+                    ),
+                ],
+              ),
             ),
           ] else if (!today) ...[
             const SizedBox(height: 6),

@@ -33,7 +33,14 @@ void main() {
     await (FontLoader('MaterialIcons')..addFont(read('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'))).load();
   });
 
-  Future<AppState> open(WidgetTester t, {Role? role, double text = 1, ThemeMode mode = ThemeMode.light, String gym = 'iron', Size size = const Size(360, 800)}) async {
+  Future<AppState> open(
+    WidgetTester t, {
+    Role? role,
+    double text = 1,
+    ThemeMode mode = ThemeMode.light,
+    String gym = 'iron',
+    Size size = const Size(360, 800),
+  }) async {
     t.view.physicalSize = size * 2;
     t.view.devicePixelRatio = 2;
     t.platformDispatcher.textScaleFactorTestValue = text;
@@ -540,7 +547,11 @@ void main() {
     await shot(t, 'client_profile');
     expect(find.text('Intermediate'), findsNothing, reason: 'levels change through a dropdown, not one tap');
     final level = find.byType(DropdownButton<String>);
-    await t.scrollUntilVisible(level, 200, scrollable: find.descendant(of: find.byType(ClientPage), matching: find.byType(Scrollable)).first);
+    await t.scrollUntilVisible(
+      level,
+      200,
+      scrollable: find.descendant(of: find.byType(ClientPage), matching: find.byType(Scrollable)).first,
+    );
     await t.tap(level);
     await t.pump();
     await t.pump(const Duration(seconds: 1));

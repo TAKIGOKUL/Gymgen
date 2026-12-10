@@ -32,59 +32,84 @@ class _PayBodyState extends State<_PayBody> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final me = s.me, g = s.gymOf(me), fee = s.feeOf(me);
+    final me = s.me, g = s.gymOf(me), fee = s.amountDue(me);
     final waiting = s.myClaim;
     final last = s.lastClaimOf(me);
     final ok = AppState.validRef(_ref.text);
     Widget step(int n, String title, Widget body) => Padding(
       padding: const EdgeInsets.only(bottom: 18),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: 26,
-          height: 26,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: c.goodBg, shape: BoxShape.circle),
-          child: Text('$n', style: T.title(c.good, size: 13)),
-        ),
-        const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(title, style: T.title(c.ink, size: 15)), const SizedBox(height: 8), body])),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: c.goodBg, shape: BoxShape.circle),
+            child: Text('$n', style: T.title(c.good, size: 13)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(title, style: T.title(c.ink, size: 15)),
+                const SizedBox(height: 8),
+                body,
+              ],
+            ),
+          ),
+        ],
+      ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Panel(
           color: c.surface,
-          child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${me.plan} · ${g.name}', style: T.body(c.muted, size: 13)),
-                const SizedBox(height: 2),
-                Text('₹${money(fee)}', style: T.h1(c.ink, size: 28)),
-              ]),
-            ),
-            if (s.overdue(me)) Tag(s.lapsed(me) ? 'Lapsed' : '${s.gymOf(me).grace + s.dueIn(me)} days of grace left', bg: s.lapsed(me) ? c.badBg : c.warmBg),
-          ]),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${me.plan} · ${g.name}', style: T.body(c.muted, size: 13)),
+                    const SizedBox(height: 2),
+                    Text('₹${money(fee)}', style: T.h1(c.ink, size: 28)),
+                  ],
+                ),
+              ),
+              if (s.overdue(me)) Tag(s.lapsed(me) ? 'Lapsed' : '${s.gymOf(me).grace + s.dueIn(me)} days of grace left', bg: s.lapsed(me) ? c.badBg : c.warmBg),
+            ],
+          ),
         ),
         const SizedBox(height: 18),
         if (waiting != null)
           Panel(
-            child: Row(children: [
-              Icon(Icons.hourglass_top_rounded, color: c.warm),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Waiting for ${g.name} to confirm', style: T.title(c.ink)),
-                  Text('₹${money(waiting.amount)} · UPI ref ${waiting.ref}', style: T.body(c.muted, size: 13)),
-                ]),
-              ),
-            ]),
+            child: Row(
+              children: [
+                Icon(Icons.hourglass_top_rounded, color: c.warm),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Waiting for ${g.name} to confirm', style: T.title(c.ink)),
+                      Text('₹${money(waiting.amount)} · UPI ref ${waiting.ref}', style: T.body(c.muted, size: 13)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           )
         else ...[
           if (last?.state == ClaimState.rejected)
             Padding(
               padding: const EdgeInsets.only(bottom: 14),
-              child: Text('${g.name} could not find UPI ref ${last!.ref}. Check the number in your UPI app, or pay at the desk.', style: T.body(c.bad, size: 13)),
+              child: Text(
+                '${g.name} could not find UPI ref ${last!.ref}. Check the number in your UPI app, or pay at the desk.',
+                style: T.body(c.bad, size: 13),
+              ),
             ),
           step(
             1,
@@ -127,7 +152,11 @@ class _PayBodyState extends State<_PayBody> {
                 : null,
           ),
           const SizedBox(height: 10),
-          Text('Your fee counts as paid once the gym sees the money arrive. Cash? Pay at the desk.', textAlign: TextAlign.center, style: T.body(c.muted, size: 12)),
+          Text(
+            'Your fee counts as paid once the gym sees the money arrive. Cash? Pay at the desk.',
+            textAlign: TextAlign.center,
+            style: T.body(c.muted, size: 12),
+          ),
         ],
       ],
     );
@@ -149,7 +178,11 @@ class MyPayments extends StatelessWidget {
       subtitle: who == null ? null : p.name,
       children: [
         const SizedBox(height: 8),
-        if (list.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: Center(child: Text('No payments yet', style: T.body(c.muted)))),
+        if (list.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 40),
+            child: Center(child: Text('No payments yet', style: T.body(c.muted))),
+          ),
         for (final x in list) Padding(padding: const EdgeInsets.only(bottom: 10), child: PaymentRow(x)),
       ],
     );
@@ -167,22 +200,32 @@ class PaymentRow extends StatelessWidget {
     final who = s.person(x.personId);
     return Panel(
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-      child: Row(children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('₹${money(x.amount)}${showName ? ' · ${who.name}' : ''}', style: T.title(c.ink, size: 16)),
-            Text('${dateText(x.at)} · ${x.method}${x.ref.isEmpty ? '' : ' · ${x.ref}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.muted, size: 13)),
-          ]),
-        ),
-        TextButton.icon(
-          onPressed: () async {
-            final f = await Outside.invoice(s.gymOf(who), who, x);
-            await Outside.shareFile(f, text: 'Invoice from ${s.gymOf(who).name}');
-          },
-          icon: Icon(Icons.ios_share_rounded, size: 18, color: c.good),
-          label: Text('Invoice', style: T.title(c.good, size: 14)),
-        ),
-      ]),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('₹${money(x.amount)}${showName ? ' · ${who.name}' : ''}', style: T.title(c.ink, size: 16)),
+                Text(
+                  '${dateText(x.at)} · ${x.method}${x.ref.isEmpty ? '' : ' · ${x.ref}'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: T.body(c.muted, size: 13),
+                ),
+              ],
+            ),
+          ),
+          TextButton.icon(
+            onPressed: () async {
+              final f = await Outside.invoice(s.gymOf(who), who, x);
+              await Outside.shareFile(f, text: 'Invoice from ${s.gymOf(who).name}');
+            },
+            icon: Icon(Icons.ios_share_rounded, size: 18, color: c.good),
+            label: Text('Invoice', style: T.title(c.good, size: 14)),
+          ),
+        ],
+      ),
     );
   }
 }

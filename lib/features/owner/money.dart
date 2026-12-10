@@ -34,7 +34,12 @@ class _MoneyTabState extends State<MoneyTab> {
       below: Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: FilterChips(
-          options: [(_View.overview, 'Overview'), (_View.overdue, 'Overdue ${late.length}'), (_View.soon, 'Due soon ${soon.length}'), (_View.received, 'Received')],
+          options: [
+            (_View.overview, 'Overview'),
+            (_View.overdue, 'Overdue ${late.length}'),
+            (_View.soon, 'Due soon ${soon.length}'),
+            (_View.received, 'Received'),
+          ],
           value: _view,
           onChanged: (v) => setState(() => _view = v),
         ),
@@ -65,9 +70,14 @@ class _MoneyTabState extends State<MoneyTab> {
               _View.soon => [
                 const SizedBox(height: 8),
                 if (soon.isEmpty) const Empty('Nothing due soon', 'Fees due in the next two weeks show here.'),
-                for (final p in soon) _due(context, s, p, s.dueIn(p) == 0 ? 'Due today' : 'In ${s.dueIn(p)} days, ${dateText(p.due)}', s.dueIn(p) <= 3 ? c.warm : c.muted),
+                for (final p in soon)
+                  _due(context, s, p, s.dueIn(p) == 0 ? 'Due today' : 'In ${s.dueIn(p)} days, ${dateText(p.due)}', s.dueIn(p) <= 3 ? c.warm : c.muted),
               ],
-              _View.received => [const SizedBox(height: 8), if (paid.isEmpty) const Empty('No payments yet', 'Payments you record show here.'), for (final p in paid) _paidLine(context, s, p)],
+              _View.received => [
+                const SizedBox(height: 8),
+                if (paid.isEmpty) const Empty('No payments yet', 'Payments you record show here.'),
+                for (final p in paid) _paidLine(context, s, p),
+              ],
             },
           ),
         ),
@@ -78,7 +88,7 @@ class _MoneyTabState extends State<MoneyTab> {
   List<Widget> _overview(BuildContext context, AppState s, List<Person> late, List<Person> soon, List<Payment> paid) {
     final c = context.c;
     final month = paid.where((p) => p.at.year == s.now.year && p.at.month == s.now.month).toList();
-    final upcoming = soon.where((p) => s.dueIn(p) <= 7).fold(0, (a, p) => a + s.feeOf(p));
+    final upcoming = soon.where((p) => s.dueIn(p) <= 7).fold(0, (a, p) => a + s.amountDue(p));
     final expected = s.collected + s.pending + upcoming;
     final upi = month.where((p) => p.method == 'UPI').length;
     final members = s.members;
@@ -148,7 +158,11 @@ class _MoneyTabState extends State<MoneyTab> {
             Wrap(
               spacing: 14,
               runSpacing: 6,
-              children: [legend(lime, 'Paid', s.collected), legend(coral, 'Overdue', s.pending), legend(cream.withValues(alpha: 0.35), 'Next 7 days', upcoming)],
+              children: [
+                legend(lime, 'Paid', s.collected),
+                legend(coral, 'Overdue', s.pending),
+                legend(cream.withValues(alpha: 0.35), 'Next 7 days', upcoming),
+              ],
             ),
           ],
         ),
@@ -183,7 +197,12 @@ class _MoneyTabState extends State<MoneyTab> {
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(R.full),
-                      child: LinearProgressIndicator(value: members.isEmpty ? 0 : e.value / members.length, minHeight: 8, color: c.good, backgroundColor: c.surface),
+                      child: LinearProgressIndicator(
+                        value: members.isEmpty ? 0 : e.value / members.length,
+                        minHeight: 8,
+                        color: c.good,
+                        backgroundColor: c.surface,
+                      ),
                     ),
                   ),
                   SizedBox(
@@ -206,7 +225,7 @@ class _MoneyTabState extends State<MoneyTab> {
   Widget _due(BuildContext context, AppState s, Person p, String when, Color color) => Line(
     lead: Avatar(p, size: 40),
     title: p.name,
-    sub: '₹${money(s.feeOf(p))} · $when',
+    sub: '₹${money(s.amountDue(p))} · $when',
     trail: AppButton('Received', small: true, kind: Btn.outline, onTap: () => recordSheet(context, p)),
     onTap: () => push(context, PersonPage(p)),
   );
@@ -357,7 +376,12 @@ class _BroadcastTabState extends State<BroadcastTab> {
                               if (path != null && mounted) setState(() => _image = path);
                             },
                           ),
-                          _ToolChip(icon: _pin ? Icons.push_pin_rounded : Icons.push_pin_outlined, label: _pin ? 'Pinned' : 'Pin to top', on: _pin, onTap: () => setState(() => _pin = !_pin)),
+                          _ToolChip(
+                            icon: _pin ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                            label: _pin ? 'Pinned' : 'Pin to top',
+                            on: _pin,
+                            onTap: () => setState(() => _pin = !_pin),
+                          ),
                           if (_body.text.length > 340)
                             Padding(
                               padding: const EdgeInsets.only(top: 10),

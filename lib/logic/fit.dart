@@ -20,7 +20,9 @@ String? nextLevel(String level) {
 /// their health conditions rule out. Ones meant for their conditions first.
 List<Workout> suitedTo(Person p, [List<Workout> all = workouts]) {
   final open = levelsOpenTo(p.level);
-  final fit = all.where((w) => open.contains(w.level) && (p.aim.isEmpty || w.aims.isEmpty || w.aims.contains(p.aim)) && w.avoid.intersection(p.health).isEmpty).toList();
+  final fit = all
+      .where((w) => open.contains(w.level) && (p.aim.isEmpty || w.aims.isEmpty || w.aims.contains(p.aim)) && w.avoid.intersection(p.health).isEmpty)
+      .toList();
   int score(Workout w) => w.helps.intersection(p.health).length;
   fit.sort((a, b) => score(b).compareTo(score(a)));
   return fit;

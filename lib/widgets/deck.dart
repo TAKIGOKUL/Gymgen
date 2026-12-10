@@ -36,26 +36,32 @@ class _DeckState extends State<Deck> {
       // An invisible copy of every card sets the height in the same layout
       // pass, so the deck is always as tall as its tallest card, with no
       // one-frame jump when text, size or content changes.
-      return Stack(children: [
-        _Ghost(
-          child: TickerMode(
-            enabled: false,
-            child: SizedBox(
-              width: box.maxWidth,
-              child: Stack(alignment: Alignment.topCenter, children: [
-                for (final c in widget.children) SizedBox(width: w, child: c),
-              ]),
+      return Stack(
+        children: [
+          _Ghost(
+            child: TickerMode(
+              enabled: false,
+              child: SizedBox(
+                width: box.maxWidth,
+                child: Stack(
+                  alignment: Alignment.topCenter,
+                  children: [for (final c in widget.children) SizedBox(width: w, child: c)],
+                ),
+              ),
             ),
           ),
-        ),
-        Positioned.fill(
-          child: PageView.builder(
-            controller: widget.controller,
-            onPageChanged: (i) => widget.onPage?.call(i % widget.children.length),
-            itemBuilder: (_, i) => Padding(padding: const EdgeInsets.symmetric(horizontal: Deck.gap), child: widget.children[i % widget.children.length]),
+          Positioned.fill(
+            child: PageView.builder(
+              controller: widget.controller,
+              onPageChanged: (i) => widget.onPage?.call(i % widget.children.length),
+              itemBuilder: (_, i) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Deck.gap),
+                child: widget.children[i % widget.children.length],
+              ),
+            ),
           ),
-        ),
-      ]);
+        ],
+      );
     },
   );
 }
@@ -177,19 +183,36 @@ class _BellButtonState extends State<BellButton> with SingleTickerProviderStateM
       child: IconButton(
         tooltip: on ? 'Notifications, ${widget.count} new' : 'Notifications',
         onPressed: widget.onTap,
-        style: IconButton.styleFrom(backgroundColor: c.control, elevation: c.isLight ? 3 : 0, shadowColor: const Color(0x8822601F), fixedSize: const Size(46, 46), shape: squircle(R.l)),
-        icon: Stack(clipBehavior: Clip.none, children: [
-          Icon(Icons.notifications_none_rounded, size: 22, color: c.ink),
-          if (on)
-            Positioned(
-              right: 1,
-              top: 1,
-              child: FadeTransition(
-                opacity: Tween(begin: 0.45, end: 1.0).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut)),
-                child: Container(width: 8, height: 8, decoration: BoxDecoration(color: c.good, shape: BoxShape.circle, border: Border.all(color: c.control, width: 1.5))),
+        style: IconButton.styleFrom(
+          backgroundColor: c.control,
+          elevation: c.isLight ? 3 : 0,
+          shadowColor: const Color(0x8822601F),
+          fixedSize: const Size(46, 46),
+          shape: squircle(R.l),
+        ),
+        icon: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Icon(Icons.notifications_none_rounded, size: 22, color: c.ink),
+            if (on)
+              Positioned(
+                right: 1,
+                top: 1,
+                child: FadeTransition(
+                  opacity: Tween(begin: 0.45, end: 1.0).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut)),
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: c.good,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: c.control, width: 1.5),
+                    ),
+                  ),
+                ),
               ),
-            ),
-        ]),
+          ],
+        ),
       ),
     );
   }

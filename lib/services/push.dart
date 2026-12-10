@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+
 import '../theme/app_theme.dart' show G;
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../state/app_state.dart';
@@ -56,7 +58,13 @@ class Push {
               priority: Priority.high,
               color: G.primary,
               styleInformation: picture
-                  ? BigPictureStyleInformation(FilePathAndroidBitmap(a.image!), largeIcon: FilePathAndroidBitmap(a.image!), contentTitle: a.title, summaryText: a.body, hideExpandedLargeIcon: true)
+                  ? BigPictureStyleInformation(
+                      FilePathAndroidBitmap(a.image!),
+                      largeIcon: FilePathAndroidBitmap(a.image!),
+                      contentTitle: a.title,
+                      summaryText: a.body,
+                      hideExpandedLargeIcon: true,
+                    )
                   : BigTextStyleInformation(a.body),
             ),
           ),

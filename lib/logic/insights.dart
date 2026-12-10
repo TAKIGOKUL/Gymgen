@@ -66,7 +66,13 @@ Advice nextMove({
   if (row >= 3) return Advice(Move.rest, 'Rest today', 'You trained $row days in a row. Resting will not cost you anything.');
   if (open.isNotEmpty) {
     final b = open.first;
-    return Advice(Move.join, '${b.name} is coming at ${b.time}', missedPlan ? 'Join in and it counts as a bounce-back.' : 'Go together. It is close to your usual time.', buddyId: b.id, time: b.time);
+    return Advice(
+      Move.join,
+      '${b.name} is coming at ${b.time}',
+      missedPlan ? 'Join in and it counts as a bounce-back.' : 'Go together. It is close to your usual time.',
+      buddyId: b.id,
+      time: b.time,
+    );
   }
   if (missedPlan && !tooLate) return Advice(Move.plan, 'Plans change', 'Come back today and it counts as a bounce-back.', time: today);
   if (st.perfect) return const Advice(Move.none, 'Your week is complete', 'Enjoy it. Extra days are optional.');

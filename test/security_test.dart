@@ -6,7 +6,10 @@ void main() {
   final now = DateTime(2026, 12, 3, 18);
   AppState as(Role r, {String gym = 'iron'}) => AppState(demo: true, clock: () => now)..enter(r, gym: gym);
   String dump(AppState s) => [
-    for (final p in s.people) p.toJson(), for (final n in s.news) n.toJson(), for (final p in s.payments) p.toJson(), for (final c in s.crews) c.toJson(),
+    for (final p in s.people) p.toJson(),
+    for (final n in s.news) n.toJson(),
+    for (final p in s.payments) p.toJson(),
+    for (final c in s.crews) c.toJson(),
     for (final g in s.gyms) g.status,
   ].toString();
 
@@ -35,7 +38,13 @@ void main() {
 
   test('an owner cannot change another gym', () {
     final s = as(Role.owner, gym: 'pulse'), before = dump(s), p = s.person('a3');
-    s..setPlan(p, 'Monthly')..setTrainer(p, true)..assign(p, 'bt')..pay(p, 'Cash')..checkIn(p)..approve(s.person('r1'), true);
+    s
+      ..setPlan(p, 'Monthly')
+      ..setTrainer(p, true)
+      ..assign(p, 'bt')
+      ..pay(p, 'Cash')
+      ..checkIn(p)
+      ..approve(s.person('r1'), true);
     expect(dump(s), before);
   });
   test('a member cannot mark their own fee as paid in cash', () {
@@ -70,7 +79,10 @@ void main() {
     expect(clean('💪' * 5, 2), '💪💪');
   });
   test('shop quantities are limited and unknown products ignored', () {
-    final s = as(Role.member)..addToCart('p1', 999)..addToCart('nope')..addToCart('w1', -5);
+    final s = as(Role.member)
+      ..addToCart('p1', 999)
+      ..addToCart('nope')
+      ..addToCart('w1', -5);
     expect(s.cart, {'p1': 20});
   });
   test('without the demo switch there is no sample data and no role bypass', () {

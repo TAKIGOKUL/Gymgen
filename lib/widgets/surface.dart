@@ -51,7 +51,10 @@ class Backdrop {
     if (!dark) {
       // A second, cooler glow from the bottom left, so the light page has depth too.
       final mint = Color.alphaBlend(const Color(0xFF4CAE38).withValues(alpha: 0.16), bg);
-      canvas.drawRect(rect, Paint()..shader = RadialGradient(center: const Alignment(-1.1, 1.1), radius: 1.0, colors: [mint, mint.withValues(alpha: 0)]).createShader(rect));
+      canvas.drawRect(
+        rect,
+        Paint()..shader = RadialGradient(center: const Alignment(-1.1, 1.1), radius: 1.0, colors: [mint, mint.withValues(alpha: 0)]).createShader(rect),
+      );
     }
     if (grain) {
       // One grain dot is about two physical pixels: fine, but still felt.
@@ -82,7 +85,8 @@ class BackdropPainter extends CustomPainter {
   final double ratio;
   final Color bg, glow;
   final bool dark, grain;
-  BackdropPainter({required this.screen, required this.ratio, required this.bg, required this.glow, required this.dark, required this.grain}) : super(repaint: Grain.image);
+  BackdropPainter({required this.screen, required this.ratio, required this.bg, required this.glow, required this.dark, required this.grain})
+    : super(repaint: Grain.image);
 
   @override
   void paint(Canvas canvas, Size size) {

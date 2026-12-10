@@ -7,6 +7,62 @@ void main() {
   final now = DateTime(2026, 12, 3, 18);
   AppState make([SharedPreferences? p]) => AppState(demo: true, prefs: p, clock: () => now);
 
+  group('referrals', () {
+    test('invite, join, owner approves, both discounts apply once', () {
+      final s = make()..enter(Role.member);
+      expect(s.refer('Asha K', '12345'), isNotNull, reason: 'bad number');
+      expect(s.refer('Copy', '90000 10000'), isNotNull, reason: 'already has an account');
+      expect(s.refer('Asha K', '98765 00001'), isNull);
+      expect(s.refer('Asha again', '9876500001'), isNotNull, reason: 'one invite per number');
+      expect(s.myReferrals.first.state, ReferState.invited);
+      expect(s.amountDue(s.me), 1200, reason: 'nothing off before approval');
+
+      s.signOut();
+      s.join(s.gymByCode('IRON24')!, 'Asha K', '9876500001', 3, plan: 'Monthly');
+      final asha = s.me;
+      final r = s.referrals.firstWhere((r) => r.name == 'Asha K');
+      expect((r.state, r.joinedId), (ReferState.joined, asha.id));
+
+      s.signOut();
+      s.enter(Role.owner);
+      expect(s.referralAsks.map((r) => r.name), containsAll(['Asha K', 'Kiran Paul']));
+      s.approve(asha, true);
+      s.decideReferral(r, true);
+      final dev = s.person('me');
+      expect(s.amountDue(asha), 720, reason: '40% off one month of 1200');
+      expect(s.amountDue(dev), 0, reason: 'a free month for referring');
+
+      s.pay(asha, 'Cash');
+      s.pay(dev, 'Cash');
+      expect(s.payments.where((p) => p.personId == asha.id).last.amount, 720);
+      expect(s.amountDue(asha), 1200, reason: 'the discount is used once');
+      expect(s.amountDue(dev), 1200, reason: 'the free month is used once');
+    });
+    test('only the owner decides, and the offer stays 30-50%', () {
+      final s = make()..enter(Role.member);
+      final kiran = s.referrals.first;
+      s.decideReferral(kiran, true);
+      expect(kiran.state, ReferState.joined, reason: 'a member cannot approve');
+      s.signOut();
+      s.enter(Role.owner);
+      s.setGymPay(referPct: 70);
+      expect(s.gym.referPct, 40);
+      s.setGymPay(referPct: 50);
+      expect(s.gym.referPct, 50);
+      s.decideReferral(kiran, false);
+      expect(s.referralAsks, isEmpty);
+      expect(s.amountDue(s.person('me')), 1200, reason: 'declined offers give nothing');
+    });
+    test('referrals survive a restart', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final s = make(prefs)..enter(Role.member);
+      s.refer('Asha K', '9876500001');
+      final again = make(prefs);
+      expect(again.referrals.map((r) => r.name), containsAll(['Asha K', 'Kiran Paul']));
+    });
+  });
+
   test('each gym only sees its own data', () {
     final s = make()..enter(Role.owner, gym: 'pulse');
     expect(s.roster.every((p) => p.gymId == 'pulse'), isTrue);

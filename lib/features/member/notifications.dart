@@ -32,36 +32,52 @@ class _NewsPageState extends State<NewsPage> {
       title: 'Notifications',
       children: [
         const SizedBox(height: 4),
-        if (inbox.any((n) => !n.readBy.contains(s.meId))) Row(
-          children: [
-            const Spacer(),
-            if (inbox.any((n) => !n.readBy.contains(s.meId)))
-              TextButton(
-                onPressed: s.readNews,
-                child: Text('Read all', style: T.title(c.good, size: 13)),
-              ),
-          ],
-        ),
+        if (inbox.any((n) => !n.readBy.contains(s.meId)))
+          Row(
+            children: [
+              const Spacer(),
+              if (inbox.any((n) => !n.readBy.contains(s.meId)))
+                TextButton(
+                  onPressed: s.readNews,
+                  child: Text('Read all', style: T.title(c.good, size: 13)),
+                ),
+            ],
+          ),
         if (s.feeDue)
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Panel(
-              child: Row(children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: sq(color: s.dueIn(s.me) < 0 ? c.badBg : c.warmBg, borderRadius: BorderRadius.circular(R.m)),
-                  child: Icon(Icons.event_rounded, size: 20, color: s.dueIn(s.me) < 0 ? c.bad : c.warm),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s.dueIn(s.me) < 0 ? 'Fee was due ${dateText(s.me.due)}' : s.dueIn(s.me) == 0 ? 'Fee due today' : 'Fee due ${dateText(s.me.due)}', style: T.title(c.ink)),
-                    Text('₹${money(s.feeOf(s.me))}, ${s.me.plan.toLowerCase()}${s.myClaim != null ? ', waiting for the gym to confirm' : ''}', style: T.body(c.muted, size: 13)),
-                  ]),
-                ),
-                AppButton('Pay', small: true, onTap: () => paySheet(context)),
-              ]),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: sq(color: s.dueIn(s.me) < 0 ? c.badBg : c.warmBg, borderRadius: BorderRadius.circular(R.m)),
+                    child: Icon(Icons.event_rounded, size: 20, color: s.dueIn(s.me) < 0 ? c.bad : c.warm),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.dueIn(s.me) < 0
+                              ? 'Fee was due ${dateText(s.me.due)}'
+                              : s.dueIn(s.me) == 0
+                              ? 'Fee due today'
+                              : 'Fee due ${dateText(s.me.due)}',
+                          style: T.title(c.ink),
+                        ),
+                        Text(
+                          '₹${money(s.amountDue(s.me))}, ${s.me.plan.toLowerCase()}${s.myClaim != null ? ', waiting for the gym to confirm' : ''}',
+                          style: T.body(c.muted, size: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AppButton('Pay', small: true, onTap: () => paySheet(context)),
+                ],
+              ),
             ),
           ),
         for (final p in asks)
@@ -242,7 +258,8 @@ class _OwnerNews extends StatelessWidget {
     return SubPage(
       title: 'Notifications',
       children: [
-        if (asks.isEmpty && s.gymNews.isEmpty && s.gymClaims.isEmpty && s.openReports.isEmpty) const Empty('All caught up', 'Join requests, payments to confirm and reports appear here.'),
+        if (asks.isEmpty && s.gymNews.isEmpty && s.gymClaims.isEmpty && s.openReports.isEmpty)
+          const Empty('All caught up', 'Join requests, payments to confirm and reports appear here.'),
         const ClaimsPanel(),
         const ReportsPanel(),
         for (final p in asks)
@@ -262,7 +279,11 @@ class _OwnerNews extends StatelessWidget {
                       ],
                     ),
                   ),
-                  IconButton(tooltip: 'Decline ${p.first}', onPressed: () => s.approve(p, false), icon: Icon(Icons.close_rounded, color: c.muted)),
+                  IconButton(
+                    tooltip: 'Decline ${p.first}',
+                    onPressed: () => s.approve(p, false),
+                    icon: Icon(Icons.close_rounded, color: c.muted),
+                  ),
                   IconButton.filled(
                     tooltip: 'Accept ${p.first}',
                     style: IconButton.styleFrom(backgroundColor: accentFill),

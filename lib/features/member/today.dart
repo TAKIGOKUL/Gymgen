@@ -29,7 +29,9 @@ String? reason(AppState s, Workout w) {
   if (muscle == null) return null;
   final age = s.muscleAge(s.meId!, muscle);
   final verb = muscle == 'Legs' ? 'have' : 'has';
-  return age == null ? 'You have not logged ${muscle.toLowerCase()} yet.' : 'Picked because your ${muscle.toLowerCase()} $verb rested $age ${age == 1 ? 'day' : 'days'}.';
+  return age == null
+      ? 'You have not logged ${muscle.toLowerCase()} yet.'
+      : 'Picked because your ${muscle.toLowerCase()} $verb rested $age ${age == 1 ? 'day' : 'days'}.';
 }
 
 class TodayTab extends StatefulWidget {
@@ -167,7 +169,12 @@ class _TodayTabState extends State<TodayTab> {
                           duration: const Duration(milliseconds: 260),
                           curve: Curves.easeOutCubic,
                           alignment: Alignment.topCenter,
-                          child: _stories ? Padding(padding: const EdgeInsets.only(top: 10, bottom: 6), child: StoryRow(onHide: () => setState(() => _stories = false))) : const SizedBox(width: double.infinity, height: 14),
+                          child: _stories
+                              ? Padding(
+                                  padding: const EdgeInsets.only(top: 10, bottom: 6),
+                                  child: StoryRow(onHide: () => setState(() => _stories = false)),
+                                )
+                              : const SizedBox(width: double.infinity, height: 14),
                         ),
                 ),
                 Deck(controller: _deck, onPage: (i) => setState(() => _page = i), children: cards),
@@ -208,7 +215,10 @@ class _WorkoutCard extends StatelessWidget {
                 children: [
                   Text(w.title, style: T.h1(Colors.white, size: 34)),
                   const SizedBox(height: 6),
-                  Text('${w.minutes} min · ${w.exercises.length} moves · ${w.level.toLowerCase()}', style: T.title(Colors.white.withValues(alpha: 0.85), size: 14)),
+                  Text(
+                    '${w.minutes} min · ${w.exercises.length} moves · ${w.level.toLowerCase()}',
+                    style: T.title(Colors.white.withValues(alpha: 0.85), size: 14),
+                  ),
                   const Spacer(),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -364,14 +374,20 @@ class _PullHint extends StatelessWidget {
                                     duration: const Duration(milliseconds: 180),
                                     curve: Curves.easeOutBack,
                                     scale: armed ? 1 : 0.6,
-                                    child: Icon(stories ? Icons.play_arrow_rounded : Icons.keyboard_arrow_down_rounded, size: 16, color: armed ? c.good : c.muted),
+                                    child: Icon(
+                                      stories ? Icons.play_arrow_rounded : Icons.keyboard_arrow_down_rounded,
+                                      size: 16,
+                                      color: armed ? c.good : c.muted,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
                             const SizedBox(width: 10),
                             Text(
-                              armed ? (stories ? 'Let go to open instants' : 'Let go to show instants') : (stories ? 'Pull more to open yours' : 'Pull for instants'),
+                              armed
+                                  ? (stories ? 'Let go to open instants' : 'Let go to show instants')
+                                  : (stories ? 'Pull more to open yours' : 'Pull for instants'),
                               style: T.title(armed ? c.good : c.muted, size: 13),
                             ),
                           ],

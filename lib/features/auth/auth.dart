@@ -89,9 +89,20 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                             const SizedBox(height: 14),
                             Text('Your gym, your buddies and your streak in one place.', style: T.body(cream.withValues(alpha: 0.8), size: 16)),
                             const SizedBox(height: 26),
-                            AppButton('Sign in with your phone', icon: Icons.arrow_forward_rounded, expand: true, onTap: () => push(context, const SignInScreen())),
+                            AppButton(
+                              'Sign in with your phone',
+                              icon: Icons.arrow_forward_rounded,
+                              expand: true,
+                              onTap: () => push(context, const SignInScreen()),
+                            ),
                             const SizedBox(height: 10),
-                            AppButton('New here? Join with a gym code', kind: Btn.light, small: true, expand: true, onTap: () => push(context, const JoinScreen())),
+                            AppButton(
+                              'New here? Join with a gym code',
+                              kind: Btn.light,
+                              small: true,
+                              expand: true,
+                              onTap: () => push(context, const JoinScreen()),
+                            ),
                             if (s.demo) ...[
                               const SizedBox(height: 22),
                               Text('Or look around the demo as', style: T.title(cream.withValues(alpha: 0.8), size: 13)),
@@ -102,7 +113,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                     Expanded(
                                       child: Padding(
                                         padding: EdgeInsets.only(right: r == Role.owner ? 0 : 8),
-                                        child: AppButton(label, kind: Btn.light, small: true, expand: true, onTap: () => WelcomeScreen.signIn(() => s.enter(r))),
+                                        child: AppButton(
+                                          label,
+                                          kind: Btn.light,
+                                          small: true,
+                                          expand: true,
+                                          onTap: () => WelcomeScreen.signIn(() => s.enter(r)),
+                                        ),
                                       ),
                                     ),
                                 ],
@@ -234,7 +251,12 @@ class _JoinScreenState extends State<JoinScreen> {
             controller: _phone,
             keyboardType: TextInputType.phone,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
-            decoration: const InputDecoration(labelText: 'Phone number', prefixText: '+91 ', floatingLabelBehavior: FloatingLabelBehavior.always, helperText: 'Your sign-in'),
+            decoration: const InputDecoration(
+              labelText: 'Phone number',
+              prefixText: '+91 ',
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+              helperText: 'Your sign-in',
+            ),
             onChanged: (_) => setState(() {}),
             validator: (_) => !AppState.validPhone(_phone.text)
                 ? 'Enter a 10-digit mobile number'
@@ -252,7 +274,11 @@ class _JoinScreenState extends State<JoinScreen> {
           const SizedBox(height: 12),
           Row(
             children: [
-              for (final (i, (ctl, label, unit, lo, hi)) in [(_age, 'Age', 'years', minAge, maxAge), (_cm, 'Height', 'cm', minCm, maxCm), (_kg, 'Weight', 'kg', minKg, maxKg)].indexed) ...[
+              for (final (i, (ctl, label, unit, lo, hi)) in [
+                (_age, 'Age', 'years', minAge, maxAge),
+                (_cm, 'Height', 'cm', minCm, maxCm),
+                (_kg, 'Weight', 'kg', minKg, maxKg),
+              ].indexed) ...[
                 if (i > 0) const SizedBox(width: 10),
                 Expanded(
                   child: TextFormField(
@@ -300,7 +326,8 @@ class _JoinScreenState extends State<JoinScreen> {
             runSpacing: 8,
             children: [
               Choice('None', on: _health.isEmpty, onTap: () => setState(_health.clear)),
-              for (final h in conditions) Choice(h, on: _health.contains(h), onTap: () => setState(() => _health.contains(h) ? _health.remove(h) : _health.add(h))),
+              for (final h in conditions)
+                Choice(h, on: _health.contains(h), onTap: () => setState(() => _health.contains(h) ? _health.remove(h) : _health.add(h))),
             ],
           ),
           const Head('Your consent'),
@@ -477,7 +504,11 @@ class PlanPicker extends StatelessWidget {
                           if (save > 0) ...[
                             const SizedBox(height: 4),
                             Fixed(
-                              child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Tag.raw('Save $save%', ember.withValues(alpha: 0.25), c.warm)),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Tag.raw('Save $save%', ember.withValues(alpha: 0.25), c.warm),
+                              ),
                             ),
                           ],
                         ],

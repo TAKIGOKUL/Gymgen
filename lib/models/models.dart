@@ -16,7 +16,23 @@ class Gym {
   /// due date before self check-in stops.
   String upi, gstin;
   int grace;
-  Gym(this.id, this.name, this.area, this.code, this.plans, {this.status = GymStatus.active, Map<String, String>? perks, this.upi = '', this.gstin = '', this.grace = 10}) : perks = perks ?? {};
+
+  /// Referral offer: the friend's discount on one month, in percent (30-50).
+  /// The member who referred them gets a month free.
+  int referPct;
+  Gym(
+    this.id,
+    this.name,
+    this.area,
+    this.code,
+    this.plans, {
+    this.status = GymStatus.active,
+    Map<String, String>? perks,
+    this.upi = '',
+    this.gstin = '',
+    this.grace = 10,
+    this.referPct = 40,
+  }) : perks = perks ?? {};
 
   List<String> perksOf(String plan) => (perks[plan] ?? '').split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
 }
@@ -198,10 +214,33 @@ class Announcement {
   /// For audiences that change over time, like 'Fee overdue': the people it
   /// was sent to, fixed at the moment of sending.
   final Set<String>? to;
-  Announcement(this.id, this.gymId, this.title, this.body, this.audience, this.at, {this.pinned = false, Set<String>? readBy, Set<String>? archivedBy, this.image, this.to})
-    : readBy = readBy ?? {},
-      archivedBy = archivedBy ?? {};
-  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 't': title, 'b': body, 'u': audience, 'a': _d(at), 'p': pinned, 'r': readBy.toList(), 'x': archivedBy.toList(), 'img': image, 'to': to?.toList()};
+  Announcement(
+    this.id,
+    this.gymId,
+    this.title,
+    this.body,
+    this.audience,
+    this.at, {
+    this.pinned = false,
+    Set<String>? readBy,
+    Set<String>? archivedBy,
+    this.image,
+    this.to,
+  }) : readBy = readBy ?? {},
+       archivedBy = archivedBy ?? {};
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'g': gymId,
+    't': title,
+    'b': body,
+    'u': audience,
+    'a': _d(at),
+    'p': pinned,
+    'r': readBy.toList(),
+    'x': archivedBy.toList(),
+    'img': image,
+    'to': to?.toList(),
+  };
   factory Announcement.fromJson(Map<String, dynamic> j) => Announcement(
     j['id'],
     j['g'],
@@ -229,11 +268,43 @@ class Instant {
   /// Kept after deletion so deleting does not reset the three-a-day limit.
   bool removed;
   final Set<String> seenBy, likedBy;
-  Instant(this.id, this.gymId, this.personId, this.at, {this.path, this.art = 0, this.caption = '', this.removed = false, Set<String>? seenBy, Set<String>? likedBy})
-    : seenBy = seenBy ?? {},
-      likedBy = likedBy ?? {};
-  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 'p': personId, 'a': _d(at), 'f': path, 'r': art, 'c': caption, 'x': removed, 's': seenBy.toList(), 'l': likedBy.toList()};
-  factory Instant.fromJson(Map<String, dynamic> j) => Instant(j['id'], j['g'], j['p'], _p(j['a']), path: j['f'], art: j['r'], caption: j['c'], removed: j['x'], seenBy: Set<String>.from(j['s']), likedBy: Set<String>.from(j['l'] ?? const []));
+  Instant(
+    this.id,
+    this.gymId,
+    this.personId,
+    this.at, {
+    this.path,
+    this.art = 0,
+    this.caption = '',
+    this.removed = false,
+    Set<String>? seenBy,
+    Set<String>? likedBy,
+  }) : seenBy = seenBy ?? {},
+       likedBy = likedBy ?? {};
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'g': gymId,
+    'p': personId,
+    'a': _d(at),
+    'f': path,
+    'r': art,
+    'c': caption,
+    'x': removed,
+    's': seenBy.toList(),
+    'l': likedBy.toList(),
+  };
+  factory Instant.fromJson(Map<String, dynamic> j) => Instant(
+    j['id'],
+    j['g'],
+    j['p'],
+    _p(j['a']),
+    path: j['f'],
+    art: j['r'],
+    caption: j['c'],
+    removed: j['x'],
+    seenBy: Set<String>.from(j['s']),
+    likedBy: Set<String>.from(j['l'] ?? const []),
+  );
 }
 
 class Payment {
@@ -285,6 +356,63 @@ class Claim {
   factory Claim.fromJson(Map<String, dynamic> j) => Claim(j['id'], j['g'], j['p'], j['n'], j['ref'], _p(j['a']), state: ClaimState.values.byName(j['s']));
 }
 
+/// invited -> joined (the friend signed up with that number) -> approved or
+/// declined by the owner. Nothing is discounted until the owner approves.
+enum ReferState { invited, joined, approved, declined }
+
+/// A member invited a friend to their gym.
+class Referral {
+  final String id, gymId, from, name, phone;
+
+  /// The friend's discount on one month, fixed when the invite was sent.
+  final int pct;
+  final DateTime at;
+  String? joinedId;
+  ReferState state;
+
+  /// Each side's reward is spent on their next payment.
+  bool friendUsed, referrerUsed;
+  Referral(
+    this.id,
+    this.gymId,
+    this.from,
+    this.name,
+    this.phone,
+    this.pct,
+    this.at, {
+    this.joinedId,
+    this.state = ReferState.invited,
+    this.friendUsed = false,
+    this.referrerUsed = false,
+  });
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'g': gymId,
+    'f': from,
+    'n': name,
+    'p': phone,
+    'pc': pct,
+    'a': _d(at),
+    'j': joinedId,
+    's': state.name,
+    'fu': friendUsed,
+    'ru': referrerUsed,
+  };
+  factory Referral.fromJson(Map<String, dynamic> j) => Referral(
+    j['id'],
+    j['g'],
+    j['f'],
+    j['n'],
+    j['p'],
+    j['pc'],
+    _p(j['a']),
+    joinedId: j['j'] as String?,
+    state: ReferState.values.byName(j['s']),
+    friendUsed: j['fu'] as bool? ?? false,
+    referrerUsed: j['ru'] as bool? ?? false,
+  );
+}
+
 /// Someone flagged a photo or a message for the owner to look at.
 class Report {
   final String id, gymId, by, kind, target, about, text;
@@ -292,7 +420,8 @@ class Report {
   bool closed;
   Report(this.id, this.gymId, this.by, this.kind, this.target, this.about, this.text, this.at, {this.closed = false});
   Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 'b': by, 'k': kind, 't': target, 'o': about, 'x': text, 'a': _d(at), 'c': closed};
-  factory Report.fromJson(Map<String, dynamic> j) => Report(j['id'], j['g'], j['b'], j['k'], j['t'], j['o'], j['x'], _p(j['a']), closed: j['c'] as bool? ?? false);
+  factory Report.fromJson(Map<String, dynamic> j) =>
+      Report(j['id'], j['g'], j['b'], j['k'], j['t'], j['o'], j['x'], _p(j['a']), closed: j['c'] as bool? ?? false);
 }
 
 class Order {
@@ -330,7 +459,18 @@ class Workout {
   /// Aims it serves (Lean, Bulk, Fit), conditions it is meant for, and
   /// conditions it should not be given to. Empty means no restriction.
   final Set<String> aims, helps, avoid;
-  const Workout(this.id, this.title, this.level, this.minutes, this.art, this.blurb, this.exercises, {this.aims = const {}, this.helps = const {}, this.avoid = const {}});
+  const Workout(
+    this.id,
+    this.title,
+    this.level,
+    this.minutes,
+    this.art,
+    this.blurb,
+    this.exercises, {
+    this.aims = const {},
+    this.helps = const {},
+    this.avoid = const {},
+  });
 }
 
 class Program {

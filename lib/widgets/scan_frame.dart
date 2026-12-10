@@ -65,7 +65,9 @@ class _ScanFrameState extends State<ScanFrame> with SingleTickerProviderStateMix
                     child: ColoredBox(
                       color: Colors.black,
                       child: _inTest
-                          ? Center(child: Icon(Icons.qr_code_2_rounded, size: side * 0.5, color: cream.withValues(alpha: 0.16)))
+                          ? Center(
+                              child: Icon(Icons.qr_code_2_rounded, size: side * 0.5, color: cream.withValues(alpha: 0.16)),
+                            )
                           : MobileScanner(
                               onDetect: (capture) {
                                 for (final b in capture.barcodes) {
@@ -107,10 +109,13 @@ class _FramePainter extends CustomPainter {
     final r = Rect.fromLTWH(1.5, 1.5, size.width - 3, size.height - 3);
     final shape = RSuperellipse.fromRectAndRadius(r, const Radius.circular(R.xxl + 3));
     // Thin green frame all round.
-    canvas.drawRSuperellipse(shape, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..color = color);
+    canvas.drawRSuperellipse(
+      shape,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = color,
+    );
     // Bold corner marks so the eye lands on the middle.
     final mark = Paint()
       ..style = PaintingStyle.stroke
@@ -134,7 +139,11 @@ class _FramePainter extends CustomPainter {
     canvas.drawRect(
       Rect.fromLTWH(line.left, y - 26, line.width, 26),
       Paint()
-        ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [color.withValues(alpha: 0), color.withValues(alpha: 0.22)]).createShader(Rect.fromLTWH(line.left, y - 26, line.width, 26)),
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [color.withValues(alpha: 0), color.withValues(alpha: 0.22)],
+        ).createShader(Rect.fromLTWH(line.left, y - 26, line.width, 26)),
     );
     canvas.drawRRect(RRect.fromRectAndRadius(line, const Radius.circular(2)), Paint()..color = color);
   }

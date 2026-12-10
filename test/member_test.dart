@@ -325,7 +325,8 @@ void main() {
     expect(due.any((a) => a.title == 'Holiday' && a.kind == AlertKind.news), isTrue);
     m.markAlerted(due);
     expect(m.dueAlerts().where((a) => a.title == 'Holiday'), isEmpty, reason: 'shown once');
-    expect(o.dueAlerts().where((a) => a.kind == AlertKind.news), isEmpty, reason: 'the owner wrote it');
+    expect(o.dueAlerts().where((a) => a.title == 'Holiday'), isEmpty, reason: 'the owner wrote it');
+    expect(o.dueAlerts().map((a) => a.title), contains('Referral offer to approve'), reason: 'the owner hears about offers to approve');
   });
 
   test('members cannot mark themselves paid; the gym confirms a UPI claim', () {

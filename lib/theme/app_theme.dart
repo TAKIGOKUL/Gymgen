@@ -68,12 +68,30 @@ class Palette extends ThemeExtension<Palette> {
   });
 
   static const light = Palette(
-    bg: Color(0xFFEDF5E8), card: Colors.white, surface: Color(0xFFDCEBD3), ink: Color(0xFF12251A), accent: G.leaf,
-    good: G.leaf, goodBg: Color(0xFFD6F2CB), badBg: Color(0xFFFFE3DD), bad: Color(0xFFA8200D), warm: Color(0xFF85500A), warmBg: Color(0xFFFFEED2),
+    bg: Color(0xFFEDF5E8),
+    card: Colors.white,
+    surface: Color(0xFFDCEBD3),
+    ink: Color(0xFF12251A),
+    accent: G.leaf,
+    good: G.leaf,
+    goodBg: Color(0xFFD6F2CB),
+    badBg: Color(0xFFFFE3DD),
+    bad: Color(0xFFA8200D),
+    warm: Color(0xFF85500A),
+    warmBg: Color(0xFFFFEED2),
   );
   static const dark = Palette(
-    bg: G.night, card: G.deep, surface: G.moss, ink: cream, accent: G.signature,
-    good: G.signature, goodBg: G.base, badBg: Color(0xFF4A1D15), bad: Color(0xFFFFA996), warm: ember, warmBg: Color(0xFF3A2C12),
+    bg: G.night,
+    card: G.deep,
+    surface: G.moss,
+    ink: cream,
+    accent: G.signature,
+    good: G.signature,
+    goodBg: G.base,
+    badBg: Color(0xFF4A1D15),
+    bad: Color(0xFFFFA996),
+    warm: ember,
+    warmBg: Color(0xFF3A2C12),
   );
 
   Color get muted => ink.withValues(alpha: 0.66);
@@ -93,7 +111,12 @@ class Palette extends ThemeExtension<Palette> {
   Color get control => isLight ? Colors.white : surface;
 
   /// The lift that goes with [control]: a green-tinted shadow in light only.
-  List<BoxShadow>? get lift => isLight ? const [BoxShadow(color: Color(0x3322601F), blurRadius: 10, offset: Offset(0, 3)), BoxShadow(color: Color(0x1A22601F), blurRadius: 1, offset: Offset(0, 0.5))] : null;
+  List<BoxShadow>? get lift => isLight
+      ? const [
+          BoxShadow(color: Color(0x3322601F), blurRadius: 10, offset: Offset(0, 3)),
+          BoxShadow(color: Color(0x1A22601F), blurRadius: 1, offset: Offset(0, 0.5)),
+        ]
+      : null;
 
   /// Light only: cards catch the light at the top left and sink into mint.
   Gradient get cardGradient => const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFF1FAEC)]);
@@ -104,10 +127,17 @@ class Palette extends ThemeExtension<Palette> {
   Palette lerp(Palette? o, double t) => o == null
       ? this
       : Palette(
-          bg: Color.lerp(bg, o.bg, t)!, card: Color.lerp(card, o.card, t)!, surface: Color.lerp(surface, o.surface, t)!,
-          ink: Color.lerp(ink, o.ink, t)!, accent: Color.lerp(accent, o.accent, t)!, good: Color.lerp(good, o.good, t)!,
-          goodBg: Color.lerp(goodBg, o.goodBg, t)!, badBg: Color.lerp(badBg, o.badBg, t)!, bad: Color.lerp(bad, o.bad, t)!,
-          warm: Color.lerp(warm, o.warm, t)!, warmBg: Color.lerp(warmBg, o.warmBg, t)!,
+          bg: Color.lerp(bg, o.bg, t)!,
+          card: Color.lerp(card, o.card, t)!,
+          surface: Color.lerp(surface, o.surface, t)!,
+          ink: Color.lerp(ink, o.ink, t)!,
+          accent: Color.lerp(accent, o.accent, t)!,
+          good: Color.lerp(good, o.good, t)!,
+          goodBg: Color.lerp(goodBg, o.goodBg, t)!,
+          badBg: Color.lerp(badBg, o.badBg, t)!,
+          bad: Color.lerp(bad, o.bad, t)!,
+          warm: Color.lerp(warm, o.warm, t)!,
+          warmBg: Color.lerp(warmBg, o.warmBg, t)!,
         );
 }
 
@@ -157,6 +187,7 @@ TextStyle type(double size, int weight, Color color, {double? height, double spa
 
 class T {
   static TextStyle display(Color c, {double size = 50}) => type(size, 900, c, height: 0.98, spacing: -size * 0.035);
+
   /// Wide numerals for the one big number on a screen.
   static TextStyle number(Color c, {double size = 84}) => type(size, 900, c, height: 0.98, spacing: -size * 0.04, width: 118);
 
@@ -171,8 +202,10 @@ class T {
 
 ThemeData buildTheme(Brightness b) {
   final p = b == Brightness.light ? Palette.light : Palette.dark;
-  OutlineInputBorder border(Color c, [double w = 1]) =>
-      OutlineInputBorder(borderRadius: BorderRadius.circular(R.m), borderSide: BorderSide(color: c, width: w));
+  OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(R.m),
+    borderSide: BorderSide(color: c, width: w),
+  );
   return ThemeData(
     useMaterial3: true,
     brightness: b,
@@ -195,7 +228,6 @@ ThemeData buildTheme(Brightness b) {
   );
 }
 
-
 /// Spacing, from docs/DESIGN_LANGUAGE.md. Everything sits on these.
 abstract final class S {
   static const edge = 20.0, gutter = 12.0, section = 32.0, card = 16.0, hero = 20.0;
@@ -215,7 +247,14 @@ abstract final class M {
 /// eases into the straight edge instead of meeting it at a hard point. Takes
 /// the same arguments as [BoxDecoration].
 Decoration sq({Color? color, Gradient? gradient, List<BoxShadow>? boxShadow, BoxBorder? border, required BorderRadius borderRadius, DecorationImage? image}) =>
-    SqDecoration(color: color, gradient: gradient, shadows: boxShadow, side: border is Border ? border.top : BorderSide.none, radius: borderRadius, image: image);
+    SqDecoration(
+      color: color,
+      gradient: gradient,
+      shadows: boxShadow,
+      side: border is Border ? border.top : BorderSide.none,
+      radius: borderRadius,
+      image: image,
+    );
 
 class SqDecoration extends Decoration {
   final Color? color;
@@ -226,7 +265,12 @@ class SqDecoration extends Decoration {
   final DecorationImage? image;
   const SqDecoration({this.color, this.gradient, this.shadows, this.side = BorderSide.none, required this.radius, this.image});
 
-  ShapeDecoration get _fill => ShapeDecoration(color: color, gradient: gradient, image: image, shape: RoundedSuperellipseBorder(borderRadius: radius, side: side));
+  ShapeDecoration get _fill => ShapeDecoration(
+    color: color,
+    gradient: gradient,
+    image: image,
+    shape: RoundedSuperellipseBorder(borderRadius: radius, side: side),
+  );
 
   @override
   bool get isComplex => true;
@@ -257,7 +301,13 @@ class SqDecoration extends Decoration {
 
   @override
   bool operator ==(Object other) =>
-      other is SqDecoration && other.color == color && other.gradient == gradient && listEquals(other.shadows, shadows) && other.side == side && other.radius == radius && other.image == image;
+      other is SqDecoration &&
+      other.color == color &&
+      other.gradient == gradient &&
+      listEquals(other.shadows, shadows) &&
+      other.side == side &&
+      other.radius == radius &&
+      other.image == image;
 
   @override
   int get hashCode => Object.hash(color, gradient, Object.hashAll(shadows ?? const []), side, radius, image);
@@ -287,4 +337,5 @@ class _SqPainter extends BoxPainter {
 }
 
 /// Continuous-corner shape for buttons, sheets and ink.
-RoundedSuperellipseBorder squircle(double r, {BorderSide side = BorderSide.none}) => RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(r), side: side);
+RoundedSuperellipseBorder squircle(double r, {BorderSide side = BorderSide.none}) =>
+    RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(r), side: side);

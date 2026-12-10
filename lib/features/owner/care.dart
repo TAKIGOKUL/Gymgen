@@ -24,19 +24,73 @@ class ClaimsPanel extends StatelessWidget {
         Head('Payments to confirm, ${list.length}'),
         Panel(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Column(children: [
-            for (final (i, cl) in list.indexed)
-              Line(
-                lead: Avatar(s.person(cl.personId), size: 40),
-                title: '₹${money(cl.amount)} · ${s.person(cl.personId).name}',
-                sub: 'UPI ref ${cl.ref}. Check it in your bank app',
-                last: i == list.length - 1,
-                trail: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(tooltip: 'Not received', onPressed: () => s.settleClaim(cl, false), icon: Icon(Icons.close_rounded, color: c.muted)),
-                  AppButton('Received', small: true, onTap: () => s.settleClaim(cl, true)),
-                ]),
-              ),
-          ]),
+          child: Column(
+            children: [
+              for (final (i, cl) in list.indexed)
+                Line(
+                  lead: Avatar(s.person(cl.personId), size: 40),
+                  title: '₹${money(cl.amount)} · ${s.person(cl.personId).name}',
+                  sub: 'UPI ref ${cl.ref}. Check it in your bank app',
+                  last: i == list.length - 1,
+                  trail: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Not received',
+                        onPressed: () => s.settleClaim(cl, false),
+                        icon: Icon(Icons.close_rounded, color: c.muted),
+                      ),
+                      AppButton('Received', small: true, onTap: () => s.settleClaim(cl, true)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Friends who joined on a member's invite. Nothing is discounted until the
+/// owner approves: the friend gets the gym's % off one month, the member
+/// who invited them a free month.
+class ReferralsPanel extends StatelessWidget {
+  const ReferralsPanel({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final list = s.referralAsks;
+    if (list.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Head('Referral offers, ${list.length}'),
+        Panel(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Column(
+            children: [
+              for (final (i, r) in list.indexed)
+                Line(
+                  lead: Avatar(s.person(r.joinedId!), size: 40),
+                  title: '${r.name}, invited by ${s.person(r.from).first}',
+                  sub: '${r.pct}% off ${r.name.split(' ').first}\'s first month, a free month for ${s.person(r.from).first}',
+                  last: i == list.length - 1,
+                  trail: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Decline the offer',
+                        onPressed: () => s.decideReferral(r, false),
+                        icon: Icon(Icons.close_rounded, color: c.muted),
+                      ),
+                      AppButton('Approve', small: true, onTap: () => s.decideReferral(r, true)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ],
     );
@@ -60,25 +114,40 @@ class ReportsPanel extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Panel(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Icon(r.kind == 'instant' ? Icons.photo_outlined : Icons.chat_bubble_outline_rounded, size: 18, color: c.bad),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text('${r.kind == 'instant' ? 'Photo' : 'Message'} by ${s.person(r.about).name}', style: T.title(c.ink))),
-                  Text(agoText(r.at, s.now), style: T.body(c.muted, size: 12)),
-                ]),
-                const SizedBox(height: 8),
-                if (r.kind == 'instant')
-                  for (final i in s.instants.where((i) => i.id == r.target && !i.removed && i.path != null)) Padding(padding: const EdgeInsets.only(bottom: 8), child: SizedBox(height: 140, child: PhotoPreview(i.path!))),
-                if (r.text.isNotEmpty) Text('“${r.text}”', style: T.body(c.ink)),
-                Text('Reported by ${s.person(r.by).first}', style: T.body(c.muted, size: 12)),
-                const SizedBox(height: 10),
-                Row(children: [
-                  Expanded(child: AppButton('Keep', small: true, kind: Btn.outline, expand: true, onTap: () => s.closeReport(r, remove: false))),
-                  const SizedBox(width: 10),
-                  Expanded(child: AppButton('Take down', small: true, kind: Btn.dark, expand: true, onTap: () => s.closeReport(r, remove: true))),
-                ]),
-              ]),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(r.kind == 'instant' ? Icons.photo_outlined : Icons.chat_bubble_outline_rounded, size: 18, color: c.bad),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text('${r.kind == 'instant' ? 'Photo' : 'Message'} by ${s.person(r.about).name}', style: T.title(c.ink))),
+                      Text(agoText(r.at, s.now), style: T.body(c.muted, size: 12)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (r.kind == 'instant')
+                    for (final i in s.instants.where((i) => i.id == r.target && !i.removed && i.path != null))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: SizedBox(height: 140, child: PhotoPreview(i.path!)),
+                      ),
+                  if (r.text.isNotEmpty) Text('“${r.text}”', style: T.body(c.ink)),
+                  Text('Reported by ${s.person(r.by).first}', style: T.body(c.muted, size: 12)),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppButton('Keep', small: true, kind: Btn.outline, expand: true, onTap: () => s.closeReport(r, remove: false)),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: AppButton('Take down', small: true, kind: Btn.dark, expand: true, onTap: () => s.closeReport(r, remove: true)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
       ],
@@ -96,22 +165,27 @@ class AtRiskLine extends StatelessWidget {
     final n = s.atRisk.length;
     return Panel(
       onTap: () => push(context, const AtRiskPage()),
-      child: Row(children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: sq(color: n == 0 ? c.goodBg : c.warmBg, borderRadius: BorderRadius.circular(R.m)),
-          child: Icon(n == 0 ? Icons.favorite_border_rounded : Icons.trending_down_rounded, size: 20, color: n == 0 ? c.good : c.warm),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(n == 0 ? 'Nobody at risk right now' : '$n ${n == 1 ? 'member' : 'members'} may stop coming', style: T.title(c.ink)),
-            Text('A friendly message now brings most of them back', style: T.body(c.muted, size: 13)),
-          ]),
-        ),
-        Icon(Icons.chevron_right_rounded, color: c.muted),
-      ]),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: sq(color: n == 0 ? c.goodBg : c.warmBg, borderRadius: BorderRadius.circular(R.m)),
+            child: Icon(n == 0 ? Icons.favorite_border_rounded : Icons.trending_down_rounded, size: 20, color: n == 0 ? c.good : c.warm),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(n == 0 ? 'Nobody at risk right now' : '$n ${n == 1 ? 'member' : 'members'} may stop coming', style: T.title(c.ink)),
+                Text('A friendly message now brings most of them back', style: T.body(c.muted, size: 13)),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right_rounded, color: c.muted),
+        ],
+      ),
     );
   }
 }
@@ -137,31 +211,59 @@ class AtRiskPage extends StatelessWidget {
       subtitle: 'Visits, fees and company, scored',
       children: [
         const SizedBox(height: 8),
-        if (list.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: Center(child: Text('Everyone is coming. Nice.', style: T.body(c.muted)))),
+        if (list.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 40),
+            child: Center(child: Text('Everyone is coming. Nice.', style: T.body(c.muted))),
+          ),
         for (final p in list)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Panel(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Avatar(p, size: 40),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(p.name, style: T.title(c.ink, size: 16))),
-                  _Score(s.churnRisk(p).score),
-                ]),
-                const SizedBox(height: 10),
-                Wrap(spacing: 6, runSpacing: 6, children: [for (final w in s.churnRisk(p).why) Tag(w)]),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(
-                    child: AppButton('WhatsApp', small: true, icon: Icons.chat_rounded, lead: true, expand: true, onTap: () async {
-                      if (!await Outside.whatsapp(p.phone, note(s, p))) await Outside.shareText(note(s, p));
-                    }),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Avatar(p, size: 40),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(p.name, style: T.title(c.ink, size: 16))),
+                      _Score(s.churnRisk(p).score),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(child: AppButton('Share', small: true, kind: Btn.outline, icon: Icons.ios_share_rounded, lead: true, expand: true, onTap: () => Outside.shareText(note(s, p)))),
-                ]),
-              ]),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 6, runSpacing: 6, children: [for (final w in s.churnRisk(p).why) Tag(w)]),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppButton(
+                          'WhatsApp',
+                          small: true,
+                          icon: Icons.chat_rounded,
+                          lead: true,
+                          expand: true,
+                          onTap: () async {
+                            if (!await Outside.whatsapp(p.phone, note(s, p))) await Outside.shareText(note(s, p));
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: AppButton(
+                          'Share',
+                          small: true,
+                          kind: Btn.outline,
+                          icon: Icons.ios_share_rounded,
+                          lead: true,
+                          expand: true,
+                          onTap: () => Outside.shareText(note(s, p)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
       ],
@@ -195,23 +297,30 @@ class RenewalsCard extends StatelessWidget {
     final total = soon.fold(0, (a, r) => a + r.$2);
     final week = soon.where((r) => s.dueIn(r.$1) <= 7).fold(0, (a, r) => a + r.$2);
     return Panel(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Next 30 days', style: T.label(c.muted)),
-        const SizedBox(height: 4),
-        Text('₹${money(total)}', style: T.h1(c.ink, size: 28)),
-        Text('${soon.length} renewals · ₹${money(week)} this week', style: T.body(c.muted, size: 13)),
-        if (soon.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          for (final (p, fee) in soon.take(4))
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(children: [
-                Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.ink, size: 14))),
-                Text('${dateText(p.due)} · ₹${money(fee)}', style: T.body(c.muted, size: 13)),
-              ]),
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Next 30 days', style: T.label(c.muted)),
+          const SizedBox(height: 4),
+          Text('₹${money(total)}', style: T.h1(c.ink, size: 28)),
+          Text('${soon.length} renewals · ₹${money(week)} this week', style: T.body(c.muted, size: 13)),
+          if (soon.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            for (final (p, fee) in soon.take(4))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.ink, size: 14)),
+                    ),
+                    Text('${dateText(p.due)} · ₹${money(fee)}', style: T.body(c.muted, size: 13)),
+                  ],
+                ),
+              ),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }

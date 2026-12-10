@@ -70,8 +70,19 @@ class MoreTab extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: Column(
                   children: [
-                    Line(lead: const IconTile(Icons.qr_code_scanner_rounded), title: 'Front desk code', sub: 'Show on a tablet for check-ins', onTap: () => push(context, const DeskCodePage())),
-                    Line(lead: const IconTile(Icons.assignment_ind_outlined), title: 'Trainers', sub: '${s.trainers.length} trainers', onTap: () => push(context, const _Trainers()), last: true),
+                    Line(
+                      lead: const IconTile(Icons.qr_code_scanner_rounded),
+                      title: 'Front desk code',
+                      sub: 'Show on a tablet for check-ins',
+                      onTap: () => push(context, const DeskCodePage()),
+                    ),
+                    Line(
+                      lead: const IconTile(Icons.assignment_ind_outlined),
+                      title: 'Trainers',
+                      sub: '${s.trainers.length} trainers',
+                      onTap: () => push(context, const _Trainers()),
+                      last: true,
+                    ),
                   ],
                 ),
               ),
@@ -85,7 +96,8 @@ class MoreTab extends StatelessWidget {
                         child: Semantics(
                           button: true,
                           selected: !s.offDaysOf(g.id).contains(i + 1),
-                          label: '${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][i]}, ${s.offDaysOf(g.id).contains(i + 1) ? 'closed' : 'open'}',
+                          label:
+                              '${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][i]}, ${s.offDaysOf(g.id).contains(i + 1) ? 'closed' : 'open'}',
                           excludeSemantics: true,
                           child: GestureDetector(
                             onTap: () => s.setOffDay(i + 1, !s.offDaysOf(g.id).contains(i + 1)),
@@ -116,9 +128,9 @@ class MoreTab extends StatelessWidget {
                         lead: const IconTile(Icons.receipt_long_outlined),
                         title: e.key,
                         sub: [
-                        '${s.members.where((p) => p.plan == e.key).length} members',
-                        if (g.perksOf(e.key).isNotEmpty) '${g.perksOf(e.key).length} benefits' else 'Add benefits',
-                      ].join(' \u00b7 '),
+                          '${s.members.where((p) => p.plan == e.key).length} members',
+                          if (g.perksOf(e.key).isNotEmpty) '${g.perksOf(e.key).length} benefits' else 'Add benefits',
+                        ].join(' \u00b7 '),
                         trail: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -160,7 +172,25 @@ class MoreTab extends StatelessWidget {
                     ),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: Segments<int>(options: const [(7, '7 days'), (10, '10 days')], value: g.grace, onChanged: (v) => s.setGymPay(grace: v)),
+                      child: Segments<int>(
+                        options: const [(7, '7 days'), (10, '10 days')],
+                        value: g.grace,
+                        onChanged: (v) => s.setGymPay(grace: v),
+                      ),
+                    ),
+                    const Line(
+                      lead: IconTile(Icons.card_giftcard_rounded),
+                      title: 'Referral offer',
+                      sub: 'A friend\'s discount on one month. The member who invited them gets a month free. You approve each one',
+                      last: true,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Segments<int>(
+                        options: const [(30, '30%'), (40, '40%'), (50, '50%')],
+                        value: g.referPct,
+                        onChanged: (v) => s.setGymPay(referPct: v),
+                      ),
                     ),
                   ],
                 ),
@@ -196,14 +226,11 @@ class MoreTab extends StatelessWidget {
                         (ctx) => Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              switch (g.status) {
-                                GymStatus.active => 'Your plan is active. Members, payments and check-ins all work.',
-                                GymStatus.grace => 'Your GymGen payment is late. Everything works for 7 more days.',
-                                GymStatus.readOnly => 'Your owner tools are paused until the plan is renewed. Members can still check in and pay you.',
-                              },
-                              style: T.body(ctx.c.ink),
-                            ),
+                            Text(switch (g.status) {
+                              GymStatus.active => 'Your plan is active. Members, payments and check-ins all work.',
+                              GymStatus.grace => 'Your GymGen payment is late. Everything works for 7 more days.',
+                              GymStatus.readOnly => 'Your owner tools are paused until the plan is renewed. Members can still check in and pay you.',
+                            }, style: T.body(ctx.c.ink)),
                             const SizedBox(height: 12),
                             Text('This changes only when GymGen receives your payment. It cannot be edited here.', style: T.body(ctx.c.muted, size: 13)),
                           ],
@@ -226,35 +253,58 @@ void _price(BuildContext context, String plan, int now) {
   final s = context.read<AppState>();
   final ctl = TextEditingController(text: '$now');
   final perks = TextEditingController(text: s.gym.perks[plan] ?? '');
-  sheet(context, plan, (ctx) => StatefulBuilder(
-    builder: (ctx, set) {
-      final v = int.tryParse(ctl.text);
-      final ok = v != null && v >= 100 && v <= 200000;
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        TextField(
-          controller: ctl,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-          decoration: InputDecoration(prefixText: '₹ ', labelText: 'Price', helperText: 'New members and plan changes pay this', errorText: ctl.text.isEmpty || ok ? null : '₹100 to ₹2,00,000'),
-          onChanged: (_) => set(() {}),
-        ),
-        const SizedBox(height: 14),
-        TextField(
-          controller: perks,
-          minLines: 3,
-          maxLines: 8,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'What it includes', hintText: 'One benefit a line\nFull gym access\nLocker room', alignLabelWithHint: true, helperText: 'Members see this when they pick a plan'),
-        ),
-        const SizedBox(height: 14),
-        AppButton('Save', expand: true, onTap: ok ? () {
-          if (v != now) s.setPlanPrice(plan, v);
-          s.setPlanPerks(plan, perks.text);
-          Navigator.pop(ctx);
-        } : null),
-      ]);
-    },
-  ));
+  sheet(
+    context,
+    plan,
+    (ctx) => StatefulBuilder(
+      builder: (ctx, set) {
+        final v = int.tryParse(ctl.text);
+        final ok = v != null && v >= 100 && v <= 200000;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: ctl,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+              decoration: InputDecoration(
+                prefixText: '₹ ',
+                labelText: 'Price',
+                helperText: 'New members and plan changes pay this',
+                errorText: ctl.text.isEmpty || ok ? null : '₹100 to ₹2,00,000',
+              ),
+              onChanged: (_) => set(() {}),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: perks,
+              minLines: 3,
+              maxLines: 8,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'What it includes',
+                hintText: 'One benefit a line\nFull gym access\nLocker room',
+                alignLabelWithHint: true,
+                helperText: 'Members see this when they pick a plan',
+              ),
+            ),
+            const SizedBox(height: 14),
+            AppButton(
+              'Save',
+              expand: true,
+              onTap: ok
+                  ? () {
+                      if (v != now) s.setPlanPrice(plan, v);
+                      s.setPlanPerks(plan, perks.text);
+                      Navigator.pop(ctx);
+                    }
+                  : null,
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 class _Trainers extends StatelessWidget {
@@ -284,7 +334,10 @@ class _Trainers extends StatelessWidget {
                 (ctx) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('${t.first} becomes a member again. Their ${s.clientsOf(t.id).length} clients go without a trainer until you assign one.', style: T.body(ctx.c.muted)),
+                    Text(
+                      '${t.first} becomes a member again. Their ${s.clientsOf(t.id).length} clients go without a trainer until you assign one.',
+                      style: T.body(ctx.c.muted),
+                    ),
                     const SizedBox(height: 16),
                     AppButton(
                       'Remove as trainer',
@@ -388,7 +441,11 @@ class _DeskCodePageState extends State<DeskCodePage> {
               const SizedBox(height: 20),
               Text('New code in $left seconds', style: T.title(cream, size: 16)),
               const Spacer(),
-              Text('Each code is signed for this gym and lasts 30 seconds, so a photo of it stops working.', textAlign: TextAlign.center, style: T.body(cream.withValues(alpha: 0.75))),
+              Text(
+                'Each code is signed for this gym and lasts 30 seconds, so a photo of it stops working.',
+                textAlign: TextAlign.center,
+                style: T.body(cream.withValues(alpha: 0.75)),
+              ),
             ],
           ),
         ),
@@ -400,12 +457,27 @@ class _DeskCodePageState extends State<DeskCodePage> {
 /// A one-field editor in a sheet.
 void _text(BuildContext context, String title, String now, String hint, void Function(String) save) {
   final ctl = TextEditingController(text: now);
-  sheet(context, title, (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    TextField(controller: ctl, autofocus: true, decoration: InputDecoration(hintText: hint)),
-    const SizedBox(height: 14),
-    AppButton('Save', expand: true, onTap: () {
-      save(ctl.text);
-      Navigator.pop(ctx);
-    }),
-  ]));
+  sheet(
+    context,
+    title,
+    (ctx) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: ctl,
+          autofocus: true,
+          decoration: InputDecoration(hintText: hint),
+        ),
+        const SizedBox(height: 14),
+        AppButton(
+          'Save',
+          expand: true,
+          onTap: () {
+            save(ctl.text);
+            Navigator.pop(ctx);
+          },
+        ),
+      ],
+    ),
+  );
 }

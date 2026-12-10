@@ -118,7 +118,10 @@ class RsvpToggle extends StatelessWidget {
       decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(R.full), boxShadow: c.lift),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [slot(Going.rest, Icons.bedtime_rounded, 'Rest day today', ice), slot(Going.coming, Icons.directions_run_rounded, "I'm coming today", accentFill)],
+        children: [
+          slot(Going.rest, Icons.bedtime_rounded, 'Rest day today', ice),
+          slot(Going.coming, Icons.directions_run_rounded, "I'm coming today", accentFill),
+        ],
       ),
     );
   }
@@ -210,7 +213,11 @@ class BuddyRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Text(text, textAlign: TextAlign.right, style: T.title(s.inNow(p) ? c.good : (s.intentOf(p, s.today).$1 == Going.coming && !s.visitedOn(p, s.today) ? c.warm : c.muted), size: 13)),
+            Text(
+              text,
+              textAlign: TextAlign.right,
+              style: T.title(s.inNow(p) ? c.good : (s.intentOf(p, s.today).$1 == Going.coming && !s.visitedOn(p, s.today) ? c.warm : c.muted), size: 13),
+            ),
           ],
         ),
       ),
@@ -226,7 +233,12 @@ void personSheet(BuildContext context, Person p) {
       builder: (ctx, s, _) {
         final c = ctx.c;
         final (going, time) = s.intentOf(p, s.today);
-        final canJoin = going == Going.coming && time.isNotEmpty && !s.timePassed(s.today, time) && s.intentOf(s.me, s.today) != (Going.coming, time) && !s.visitedOn(s.me, s.today);
+        final canJoin =
+            going == Going.coming &&
+            time.isNotEmpty &&
+            !s.timePassed(s.today, time) &&
+            s.intentOf(s.me, s.today) != (Going.coming, time) &&
+            !s.visitedOn(s.me, s.today);
         final crew = s.myCrews.where((cr) => cr.members.contains(p.id)).firstOrNull;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

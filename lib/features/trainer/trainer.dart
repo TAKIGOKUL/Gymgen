@@ -232,7 +232,10 @@ void messageSheet(BuildContext context, {Person? to}) {
       builder: (ctx, set) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(to == null ? 'Goes to all ${s.clientsOf(s.meId!).length} of your clients' : 'Shows in ${to.first}\'s notifications', style: T.body(c.muted, size: 13)),
+          Text(
+            to == null ? 'Goes to all ${s.clientsOf(s.meId!).length} of your clients' : 'Shows in ${to.first}\'s notifications',
+            style: T.body(c.muted, size: 13),
+          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -335,14 +338,29 @@ class _ClientPageState extends State<ClientPage> {
           Panel(
             child: Column(
               children: [
-                Row(children: [fact('Age', p.age?.toString() ?? '—'), fact('Gender', p.gender.isEmpty ? '—' : p.gender), fact('Aim', p.aim.isEmpty ? '—' : p.aim)]),
+                Row(
+                  children: [
+                    fact('Age', p.age?.toString() ?? '—'),
+                    fact('Gender', p.gender.isEmpty ? '—' : p.gender),
+                    fact('Aim', p.aim.isEmpty ? '—' : p.aim),
+                  ],
+                ),
                 const SizedBox(height: 14),
-                Row(children: [fact('Height', p.heightCm == null ? '—' : '${p.heightCm} cm'), fact('Weight', p.weightKg == null ? '—' : '${p.weightKg} kg'), fact('BMI', bmi?.toString() ?? '—')]),
+                Row(
+                  children: [
+                    fact('Height', p.heightCm == null ? '—' : '${p.heightCm} cm'),
+                    fact('Weight', p.weightKg == null ? '—' : '${p.weightKg} kg'),
+                    fact('BMI', bmi?.toString() ?? '—'),
+                  ],
+                ),
               ],
             ),
           ),
           const Head('Health'),
-          if (p.health.isEmpty) Text('Nothing reported', style: T.body(c.muted)) else Wrap(spacing: 8, runSpacing: 8, children: [for (final h in p.health) Tag.raw(h, c.warmBg, c.warm)]),
+          if (p.health.isEmpty)
+            Text('Nothing reported', style: T.body(c.muted))
+          else
+            Wrap(spacing: 8, runSpacing: 8, children: [for (final h in p.health) Tag.raw(h, c.warmBg, c.warm)]),
         ],
         const Head('Level'),
         Panel(
@@ -371,7 +389,11 @@ class _ClientPageState extends State<ClientPage> {
           Line(
             lead: IconTile(Icons.fitness_center_rounded),
             title: w.title.replaceAll('\n', ' '),
-            sub: [w.level, '${w.minutes} min', if (w.helps.intersection(p.health).isNotEmpty) 'good for ${w.helps.intersection(p.health).join(', ').toLowerCase()}'].join(' · '),
+            sub: [
+              w.level,
+              '${w.minutes} min',
+              if (w.helps.intersection(p.health).isNotEmpty) 'good for ${w.helps.intersection(p.health).join(', ').toLowerCase()}',
+            ].join(' · '),
             onTap: () => push(context, WorkoutPage(w)),
           ),
         const Head('This week'),

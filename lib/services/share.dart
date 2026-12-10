@@ -26,7 +26,8 @@ abstract final class Outside {
 
   static String _date(DateTime d) => '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
 
-  static String invoiceNumber(Gym g, Payment p) => 'INV-${g.code}-${p.at.year}-${p.id.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase().padLeft(6, '0').substring(0, 6)}';
+  static String invoiceNumber(Gym g, Payment p) =>
+      'INV-${g.code}-${p.at.year}-${p.id.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase().padLeft(6, '0').substring(0, 6)}';
 
   /// A GST invoice for one payment. Membership fees include 18% GST, shown
   /// as CGST and SGST for a gym in the member's own state.
@@ -39,10 +40,14 @@ abstract final class Outside {
     const grey = PdfColor.fromInt(0xFF6B7368);
     pw.Widget row(String a, String b, {bool bold = false}) => pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 4),
-      child: pw.Row(children: [
-        pw.Expanded(child: pw.Text(a, style: pw.TextStyle(fontWeight: bold ? pw.FontWeight.bold : null))),
-        pw.Text(b, style: pw.TextStyle(fontWeight: bold ? pw.FontWeight.bold : null)),
-      ]),
+      child: pw.Row(
+        children: [
+          pw.Expanded(
+            child: pw.Text(a, style: pw.TextStyle(fontWeight: bold ? pw.FontWeight.bold : null)),
+          ),
+          pw.Text(b, style: pw.TextStyle(fontWeight: bold ? pw.FontWeight.bold : null)),
+        ],
+      ),
     );
     doc.addPage(
       pw.Page(
@@ -51,20 +56,32 @@ abstract final class Outside {
         build: (_) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-              pw.Expanded(
-                child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                  pw.Text(g.name, style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: green)),
-                  pw.Text(g.area, style: const pw.TextStyle(color: grey)),
-                  if (g.gstin.isNotEmpty) pw.Text('GSTIN ${g.gstin}', style: const pw.TextStyle(color: grey)),
-                ]),
-              ),
-              pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-                pw.Text(g.gstin.isEmpty ? 'RECEIPT' : 'TAX INVOICE', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
-                pw.Text(invoiceNumber(g, p)),
-                pw.Text('Date ${_date(p.at)}', style: const pw.TextStyle(color: grey)),
-              ]),
-            ]),
+            pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        g.name,
+                        style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: green),
+                      ),
+                      pw.Text(g.area, style: const pw.TextStyle(color: grey)),
+                      if (g.gstin.isNotEmpty) pw.Text('GSTIN ${g.gstin}', style: const pw.TextStyle(color: grey)),
+                    ],
+                  ),
+                ),
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.end,
+                  children: [
+                    pw.Text(g.gstin.isEmpty ? 'RECEIPT' : 'TAX INVOICE', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                    pw.Text(invoiceNumber(g, p)),
+                    pw.Text('Date ${_date(p.at)}', style: const pw.TextStyle(color: grey)),
+                  ],
+                ),
+              ],
+            ),
             pw.SizedBox(height: 28),
             pw.Text('Billed to', style: const pw.TextStyle(color: grey)),
             pw.Text(member.name, style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
@@ -72,18 +89,23 @@ abstract final class Outside {
             pw.SizedBox(height: 24),
             pw.Container(
               padding: const pw.EdgeInsets.all(14),
-              decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.grey300), borderRadius: pw.BorderRadius.circular(8)),
-              child: pw.Column(children: [
-                row('Description', 'Amount (INR)', bold: true),
-                pw.Divider(color: PdfColors.grey300),
-                row(
-                  'Gym membership, ${p.plan.isEmpty ? member.plan : p.plan}${p.from != null && p.until != null ? ' (${_date(p.from!)} to ${_date(p.until!)})' : ''}\nSAC 999723',
-                  _money(g.gstin.isEmpty ? p.amount : base),
-                ),
-                if (g.gstin.isNotEmpty) ...[row('CGST 9%', _money(half)), row('SGST 9%', _money(tax - half))],
-                pw.Divider(color: PdfColors.grey300),
-                row('Total', 'Rs ${_money(p.amount)}', bold: true),
-              ]),
+              decoration: pw.BoxDecoration(
+                border: pw.Border.all(color: PdfColors.grey300),
+                borderRadius: pw.BorderRadius.circular(8),
+              ),
+              child: pw.Column(
+                children: [
+                  row('Description', 'Amount (INR)', bold: true),
+                  pw.Divider(color: PdfColors.grey300),
+                  row(
+                    'Gym membership, ${p.plan.isEmpty ? member.plan : p.plan}${p.from != null && p.until != null ? ' (${_date(p.from!)} to ${_date(p.until!)})' : ''}\nSAC 999723',
+                    _money(g.gstin.isEmpty ? p.amount : base),
+                  ),
+                  if (g.gstin.isNotEmpty) ...[row('CGST 9%', _money(half)), row('SGST 9%', _money(tax - half))],
+                  pw.Divider(color: PdfColors.grey300),
+                  row('Total', 'Rs ${_money(p.amount)}', bold: true),
+                ],
+              ),
             ),
             pw.SizedBox(height: 16),
             pw.Text('Paid by ${p.method}${p.ref.isNotEmpty ? ', UPI ref ${p.ref}' : ''} on ${_date(p.at)}.'),
@@ -103,7 +125,13 @@ abstract final class Outside {
   /// The phone's own share sheet: WhatsApp, Gmail, Drive, Bluetooth, anything.
   static Future<void> shareFile(File f, {required String text}) async {
     try {
-      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: f.path.endsWith('.pdf') ? 'application/pdf' : 'application/json')], text: text, subject: text));
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(f.path, mimeType: f.path.endsWith('.pdf') ? 'application/pdf' : 'application/json')],
+          text: text,
+          subject: text,
+        ),
+      );
     } catch (_) {}
   }
 

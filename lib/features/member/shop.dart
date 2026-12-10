@@ -458,7 +458,9 @@ class CategoryPage extends StatelessWidget {
   const CategoryPage(this.name, {super.key});
   @override
   Widget build(BuildContext context) {
-    final items = name == dealsName ? [for (final id in deals.keys) products.firstWhere((p) => p.id == id)] : products.where((p) => p.category == name).toList();
+    final items = name == dealsName
+        ? [for (final id in deals.keys) products.firstWhere((p) => p.id == id)]
+        : products.where((p) => p.category == name).toList();
     return SubPage(title: name, children: [const SizedBox(height: 8), _Grid(items)]);
   }
 }
@@ -470,7 +472,13 @@ class WishlistPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final items = products.where((p) => s.wish.contains(p.id)).toList();
-    return SubPage(title: 'Wishlist', children: [const SizedBox(height: 8), if (items.isEmpty) const Empty('Nothing saved yet', 'Tap the heart on a product to keep it here.') else _Grid(items)]);
+    return SubPage(
+      title: 'Wishlist',
+      children: [
+        const SizedBox(height: 8),
+        if (items.isEmpty) const Empty('Nothing saved yet', 'Tap the heart on a product to keep it here.') else _Grid(items),
+      ],
+    );
   }
 }
 
@@ -619,7 +627,10 @@ class ProductPage extends StatelessWidget {
         Line(title: 'Good for', sub: p.suits),
         Line(title: 'Take care', sub: p.avoid),
         if (p.category == 'Supplements' || p.category == 'Nutrition')
-          const Line(title: 'Checked before it goes on sale', sub: 'FSSAI licence, seal, batch, expiry and an authorised seller. Not done yet for this sample.'),
+          const Line(
+            title: 'Checked before it goes on sale',
+            sub: 'FSSAI licence, seal, batch, expiry and an authorised seller. Not done yet for this sample.',
+          ),
         if (p.category == 'Recovery & relief') const Line(title: 'If pain lasts', sub: 'See a doctor before buying anything for it.'),
         const Line(title: 'Returns', sub: 'Unopened items within 7 days. Sample policy.', last: true),
       ],

@@ -318,7 +318,12 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: color == null && Theme.of(context).brightness == Brightness.light
-        ? sq(gradient: context.c.cardGradient, borderRadius: BorderRadius.circular(R.xl), boxShadow: softShadow, border: Border.all(color: const Color(0x1A4CAE38)))
+        ? sq(
+            gradient: context.c.cardGradient,
+            borderRadius: BorderRadius.circular(R.xl),
+            boxShadow: softShadow,
+            border: Border.all(color: const Color(0x1A4CAE38)),
+          )
         : sq(color: color ?? context.c.card, borderRadius: BorderRadius.circular(R.xl)),
     child: Material(
       color: Colors.transparent,
@@ -332,7 +337,10 @@ class Panel extends StatelessWidget {
   );
 }
 
-const softShadow = [BoxShadow(color: Color(0x2422601F), blurRadius: 22, offset: Offset(0, 6)), BoxShadow(color: Color(0x0A22601F), blurRadius: 3, offset: Offset(0, 1))];
+const softShadow = [
+  BoxShadow(color: Color(0x2422601F), blurRadius: 22, offset: Offset(0, 6)),
+  BoxShadow(color: Color(0x0A22601F), blurRadius: 3, offset: Offset(0, 1)),
+];
 
 /// The one rich surface on a screen: field green with a lime glow.
 class Hero2 extends StatelessWidget {
@@ -502,7 +510,18 @@ class TabPage extends StatelessWidget {
   /// Makes the title a button, with a small arrow, such as to switch gyms.
   final VoidCallback? onTitle;
   final ScrollPhysics? physics;
-  const TabPage({super.key, required this.title, this.script, this.over, this.actions = const [], this.below, this.controller, this.onTitle, this.physics, required this.children});
+  const TabPage({
+    super.key,
+    required this.title,
+    this.script,
+    this.over,
+    this.actions = const [],
+    this.below,
+    this.controller,
+    this.onTitle,
+    this.physics,
+    required this.children,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -631,7 +650,13 @@ class RoundIcon extends StatelessWidget {
       child: IconButton(
         tooltip: tip,
         onPressed: onTap,
-        style: IconButton.styleFrom(backgroundColor: context.c.control, elevation: context.c.isLight ? 3 : 0, shadowColor: const Color(0x8822601F), fixedSize: const Size(48, 48), shape: squircle(R.l)),
+        style: IconButton.styleFrom(
+          backgroundColor: context.c.control,
+          elevation: context.c.isLight ? 3 : 0,
+          shadowColor: const Color(0x8822601F),
+          fixedSize: const Size(48, 48),
+          shape: squircle(R.l),
+        ),
         icon: Icon(icon, size: 21, color: context.c.ink),
       ),
     ),
@@ -929,7 +954,14 @@ class BodyFocus extends StatelessWidget {
     child: SizedBox(
       height: height,
       width: height * 0.5,
-      child: CustomPaint(painter: _BodyPainter((m) => muscles.contains(m) ? lime : Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0.22), front: true, glow: muscles)),
+      child: CustomPaint(
+        painter: _BodyPainter(
+          (m) => muscles.contains(m) ? lime : Colors.white.withValues(alpha: 0.22),
+          Colors.white.withValues(alpha: 0.22),
+          front: true,
+          glow: muscles,
+        ),
+      ),
     ),
   );
 }
@@ -1036,9 +1068,14 @@ class WeekStrip extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: hit ? (onDark ? lime : accentFill) : Colors.transparent,
                           shape: BoxShape.circle,
-                          border: Border.all(color: hit ? (onDark ? lime : accentFill) : (isToday ? ink : ink.withValues(alpha: 0.2)), width: isToday ? 2 : 1.2),
+                          border: Border.all(
+                            color: hit ? (onDark ? lime : accentFill) : (isToday ? ink : ink.withValues(alpha: 0.2)),
+                            width: isToday ? 2 : 1.2,
+                          ),
                         ),
-                        child: hit ? Icon(Icons.check_rounded, size: 18, color: onDark ? onLime : Colors.white) : Text('${d.day}', style: T.label(ink.withValues(alpha: 0.66), size: 12)),
+                        child: hit
+                            ? Icon(Icons.check_rounded, size: 18, color: onDark ? onLime : Colors.white)
+                            : Text('${d.day}', style: T.label(ink.withValues(alpha: 0.66), size: 12)),
                       ),
                     ],
                   ),

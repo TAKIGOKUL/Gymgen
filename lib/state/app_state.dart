@@ -37,6 +37,7 @@ class AppState extends ChangeNotifier {
       logs = [];
       claims = [];
       reports = [];
+      referrals = [];
     }
     _prune();
   }
@@ -221,6 +222,12 @@ class AppState extends ChangeNotifier {
         consent: consent.where(const {'face', 'health'}.contains).toSet(),
       ),
     );
+    // Joined on a friend's invite: the owner now sees the offer to approve.
+    final invite = referrals.where((r) => r.gymId == g.id && r.phone == phoneKey(phone) && r.state == ReferState.invited).firstOrNull;
+    if (invite != null) {
+      invite.joinedId = id;
+      invite.state = ReferState.joined;
+    }
     gymId = g.id;
     meId = id;
     role = Role.member;
@@ -531,6 +538,15 @@ class AppState extends ChangeNotifier {
         out.add(Alert('g:$week', 'Weekly goal done', '${st.done} of ${st.goal} visits this week. Nice work.', AlertKind.streak));
       }
     }
+    if (role == Role.member) {
+      for (final r in referrals.where((r) => r.from == meId && r.state == ReferState.approved && !r.referrerUsed)) {
+        out.add(Alert('rf:${r.id}', '${r.name} joined ${gym.name}', 'Thanks for bringing a friend. Your next month is free.', AlertKind.news));
+      }
+    } else if (role == Role.owner) {
+      for (final r in referralAsks) {
+        out.add(Alert('ra:${r.id}', 'Referral offer to approve', '${r.name} joined on ${person(r.from).first}\'s invite.', AlertKind.news));
+      }
+    }
     bool wanted(Alert a) => switch (a.kind) {
       AlertKind.message => buddyAlerts,
       AlertKind.news => gymAlerts,
@@ -802,7 +818,7 @@ class AppState extends ChangeNotifier {
   bool overdue(Person p) => !p.isTrainer && p.due.isBefore(today);
   int dueIn(Person p) => dayOf(p.due).difference(today).inDays;
   int get collected => gymPayments.where((p) => p.at.year == now.year && p.at.month == now.month).fold(0, (s, p) => s + p.amount);
-  int get pending => members.where(overdue).fold(0, (s, p) => s + feeOf(p));
+  int get pending => members.where(overdue).fold(0, (s, p) => s + amountDue(p));
   Gym gymOf(Person p) => gyms.firstWhere((g) => g.id == p.gymId, orElse: () => gym);
 
   /// What the next payment costs: today's price for their plan. A price
@@ -831,16 +847,70 @@ class AppState extends ChangeNotifier {
   /// confirms after seeing it in their bank app.
   void pay(Person p, String method, {String ref = ''}) {
     if (_denied(_isOwnerOf(p) && const ['Cash', 'UPI'].contains(method) && !p.isTrainer && p.approved)) return;
-    final fee = feeOf(p);
+    final bill = billOf(p), fee = bill.amount;
     // Paid within grace: the period runs on from the due date, so late days
     // are not free. Paid after it lapsed: they had no access, so it starts today.
     final from = lapsed(p) ? today : dayOf(p.due);
     final until = addMonths(from, monthsOf(p.plan));
     payments.add(Payment(_id('p'), p.gymId, p.id, fee, method, now, ref: ref, plan: p.plan, from: from, until: until));
-    p.fee = fee;
+    p.fee = feeOf(p);
     p.due = until;
+    _spendRewards(p, bill);
     say('₹${money(fee)} received from ${p.first}');
     _commit();
+  }
+
+  // ---- referrals: a member invites a friend, the owner approves the offer
+  late List<Referral> referrals;
+  static const maxOpenInvites = 10;
+  List<Referral> get myReferrals => referrals.where((r) => r.from == meId).toList()..sort((a, b) => b.at.compareTo(a.at));
+  List<Referral> get referralAsks => referrals.where((r) => r.gymId == gymId && r.state == ReferState.joined).toList();
+  Referral? referralOf(Person p) => referrals.where((r) => r.joinedId == p.id && r.state != ReferState.declined).firstOrNull;
+
+  /// Invites a friend. Returns why it could not, or null once sent.
+  String? refer(String name, String phone) {
+    if (!signedIn || role != Role.member || !me.approved) return 'Only members can invite friends';
+    final n = clean(name, 40);
+    if (n.isEmpty) return 'Add your friend\'s name';
+    if (!validPhone(phone)) return 'Enter a 10-digit mobile number';
+    if (byPhone(phone) != null) return 'That number already has a GymGen account';
+    final key = phoneKey(phone);
+    if (referrals.any((r) => r.gymId == me.gymId && r.phone == key && r.state != ReferState.declined)) return 'This number already has an invite';
+    if (myReferrals.where((r) => r.state == ReferState.invited).length >= maxOpenInvites) return 'Up to $maxOpenInvites open invites at a time';
+    referrals.add(Referral(_id('rf'), me.gymId, me.id, n, key, gymOf(me).referPct, now));
+    _commit();
+    return null;
+  }
+
+  /// The owner approves or declines the offer once the friend has joined.
+  void decideReferral(Referral r, bool ok) {
+    if (_denied(role == Role.owner && r.gymId == gymId && r.state == ReferState.joined)) return;
+    r.state = ok ? ReferState.approved : ReferState.declined;
+    say(ok ? 'Offer approved. ${person(r.from).first} gets a month free' : 'Offer declined');
+    _commit();
+  }
+
+  /// One month at [p]'s gym: the monthly price, or the plan spread over its months.
+  int monthFee(Person p) => gymOf(p).plans['Monthly'] ?? (feeOf(p) / monthsOf(p.plan)).round();
+
+  /// What [p] pays next: the plan price, less the friend's discount on one
+  /// month (once) and a free month for each approved referral, never below 0.
+  ({int amount, int off, int free}) billOf(Person p) {
+    final base = feeOf(p), month = monthFee(p);
+    final mine = referralOf(p);
+    final off = mine != null && mine.state == ReferState.approved && !mine.friendUsed ? (month * mine.pct / 100).round() : 0;
+    final credits = referrals.where((r) => r.from == p.id && r.state == ReferState.approved && !r.referrerUsed).length;
+    final free = min(credits, monthsOf(p.plan));
+    return (amount: max(0, base - off - free * month), off: off, free: free);
+  }
+
+  int amountDue(Person p) => billOf(p).amount;
+
+  void _spendRewards(Person p, ({int amount, int off, int free}) bill) {
+    if (bill.off > 0) referralOf(p)?.friendUsed = true;
+    for (final r in referrals.where((r) => r.from == p.id && r.state == ReferState.approved && !r.referrerUsed).take(bill.free)) {
+      r.referrerUsed = true;
+    }
   }
 
   // ---- claims: member says "I paid", the gym confirms
@@ -853,7 +923,7 @@ class AppState extends ChangeNotifier {
   void claimPaid(String ref) {
     final ok = _isMe(me) && !me.isTrainer && validRef(ref) && myClaim == null && !claims.any((c) => c.ref == ref.trim());
     if (_denied(ok)) return;
-    claims.add(Claim(_id('c'), me.gymId, me.id, feeOf(me), ref.trim(), now));
+    claims.add(Claim(_id('c'), me.gymId, me.id, amountDue(me), ref.trim(), now));
     say('Sent to ${gym.name} to confirm');
     _commit();
   }
@@ -871,7 +941,7 @@ class AppState extends ChangeNotifier {
 
   /// Payments that will fall due in the next [days], at today's prices.
   List<(Person, int)> renewals(int days) => [
-    for (final p in members.where((p) => !overdue(p) && dueIn(p) <= days).toList()..sort((a, b) => a.due.compareTo(b.due))) (p, feeOf(p)),
+    for (final p in members.where((p) => !overdue(p) && dueIn(p) <= days).toList()..sort((a, b) => a.due.compareTo(b.due))) (p, amountDue(p)),
   ];
 
   /// Puts a membership on hold: the due date moves and the streak is safe.
@@ -926,13 +996,15 @@ class AppState extends ChangeNotifier {
 
   List<Person> get atRisk => members.where((p) => !frozen(p) && churnRisk(p).score >= 40).toList()..sort((a, b) => churnRisk(b).score - churnRisk(a).score);
 
-  void setGymPay({String? upi, String? gstin, int? grace}) {
+  void setGymPay({String? upi, String? gstin, int? grace, int? referPct}) {
     final upiOk = upi == null || RegExp(r'^[\w.\-]{2,64}@[a-zA-Z]{2,32}$').hasMatch(upi.trim());
     final gstOk = gstin == null || gstin.trim().isEmpty || RegExp(r'^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$').hasMatch(gstin.trim().toUpperCase());
-    if (_denied(role == Role.owner && upiOk && gstOk && (grace == null || grace == 7 || grace == 10))) return;
+    final referOk = referPct == null || (referPct >= 30 && referPct <= 50);
+    if (_denied(role == Role.owner && upiOk && gstOk && (grace == null || grace == 7 || grace == 10) && referOk)) return;
     if (upi != null) gym.upi = upi.trim();
     if (gstin != null) gym.gstin = gstin.trim().toUpperCase();
     if (grace != null) gym.grace = grace;
+    if (referPct != null) gym.referPct = referPct;
     _commit();
   }
 
@@ -1340,6 +1412,10 @@ class AppState extends ChangeNotifier {
     };
     claims = [];
     reports = [];
+    final kiran = people.firstWhere((p) => p.id == 'r1');
+    referrals = [
+      Referral('rf1', 'iron', 'me', kiran.name, phoneKey(kiran.phone), 40, now.subtract(const Duration(days: 3)), joinedId: 'r1', state: ReferState.joined),
+    ];
     // The demo people agreed to share their photo and health details.
     for (final p in people) {
       p.consent.addAll(const {'face', 'health'});
@@ -1356,11 +1432,12 @@ class AppState extends ChangeNotifier {
         'news': [for (final x in news) x.toJson()],
         'payments': [for (final x in payments) x.toJson()],
         'claims': [for (final x in claims) x.toJson()],
+        'refs': [for (final x in referrals) x.toJson()],
         'reports': [for (final x in reports) x.toJson()],
         'blocked': blocked.toList(),
         'secrets': secrets,
         'gymcfg': {
-          for (final g in gyms) g.id: {'upi': g.upi, 'gst': g.gstin, 'grace': g.grace},
+          for (final g in gyms) g.id: {'upi': g.upi, 'gst': g.gstin, 'grace': g.grace, 'ref': g.referPct},
         },
         'logs': [for (final x in logs) x.toJson()],
         'orders': [for (final x in orders) x.toJson()],
@@ -1402,6 +1479,7 @@ class AppState extends ChangeNotifier {
       payments = list('payments', Payment.fromJson);
       claims = j['claims'] == null ? [] : list('claims', Claim.fromJson);
       reports = j['reports'] == null ? [] : list('reports', Report.fromJson);
+      if (j['refs'] != null) referrals = list('refs', Referral.fromJson);
       blocked = Set<String>.from(j['blocked'] ?? const []);
       secrets = Map<String, String>.from(j['secrets'] ?? const {});
       logs = list('logs', SetLog.fromJson);
@@ -1429,6 +1507,7 @@ class AppState extends ChangeNotifier {
           g.upi = cfg['upi'] as String? ?? g.upi;
           g.gstin = cfg['gst'] as String? ?? g.gstin;
           g.grace = cfg['grace'] as int? ?? g.grace;
+          g.referPct = cfg['ref'] as int? ?? g.referPct;
         }
         if (j['perks']?[g.id] case Map saved) {
           for (final e in saved.entries) {

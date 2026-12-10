@@ -10,7 +10,16 @@ void main() {
   final goals = {DateTime(2026, 1, 5): 4};
   Advice ask(List<DateTime> v, {DateTime? at, bool rest = false, String? planned, bool missed = false, List<Buddy> buddies = const []}) {
     final t = at ?? now;
-    return nextMove(st: computeStreak(visits: v, goals: goals, now: t), visits: v, now: t, usual: '6:00 PM', restToday: rest, plannedAt: planned, missedPlan: missed, buddies: buddies);
+    return nextMove(
+      st: computeStreak(visits: v, goals: goals, now: t),
+      visits: v,
+      now: t,
+      usual: '6:00 PM',
+      restToday: rest,
+      plannedAt: planned,
+      missedPlan: missed,
+      buddies: buddies,
+    );
   }
 
   const arun = (id: 'a', name: 'Arun', time: '6:30 PM'), early = (id: 'b', name: 'Neha', time: '7:00 AM'), late = (id: 'c', name: 'Vishnu', time: '9:00 PM');
@@ -18,7 +27,16 @@ void main() {
 
   test('three days running means rest, even when buddies are coming', () {
     expect(ask(days([0, 1, 2]), buddies: [arun]).move, Move.rest);
-    expect(ask([...days([1, 2]), now], buddies: [arun]).move, Move.restTomorrow);
+    expect(
+      ask(
+        [
+          ...days([1, 2]),
+          now,
+        ],
+        buddies: [arun],
+      ).move,
+      Move.restTomorrow,
+    );
   });
   test('offers the buddy closest to the usual time who has not started yet', () {
     final a = ask(days([0]), buddies: [early, late, arun]);
@@ -36,7 +54,11 @@ void main() {
     expect((a.move, a.time), (Move.planTomorrow, '6:00 PM'));
     expect(ask(days([0]), at: seven).time, '');
     expect(ask(days([0]), at: night, planned: '6:00 PM').title, 'Running late?');
-    final sunday = ask([...days([0, 2], 1), ...days([0, 2], 2), ...days([0])], at: DateTime(2026, 12, 6, 21));
+    final sunday = ask([
+      ...days([0, 2], 1),
+      ...days([0, 2], 2),
+      ...days([0]),
+    ], at: DateTime(2026, 12, 6, 21));
     expect((sunday.move, sunday.time), (Move.plan, ''), reason: 'tomorrow would be too late for this week');
   });
   test('passed times are only hidden for today', () {
@@ -47,15 +69,32 @@ void main() {
   });
   test('never pushes on a rest day', () => expect(ask(days([0]), rest: true, buddies: [arun]).move, Move.none));
   test('goal changes are suggested only on clear evidence', () {
-    final over = [for (var w = 1; w <= 4; w++) ...days([0, 1, 2, 3, 4], w)];
-    final under = [for (var w = 1; w <= 4; w++) ...days([0, 1], w)];
+    final over = [
+      for (var w = 1; w <= 4; w++) ...days([0, 1, 2, 3, 4], w),
+    ];
+    final under = [
+      for (var w = 1; w <= 4; w++) ...days([0, 1], w),
+    ];
     expect(suggestedGoal(over, goals, now), 5);
     expect(suggestedGoal(under, goals, now), 3);
-    expect(suggestedGoal([for (var w = 1; w <= 4; w++) ...days([0, 1, 2, 3], w)], goals, now), isNull);
+    expect(
+      suggestedGoal(
+        [
+          for (var w = 1; w <= 4; w++) ...days([0, 1, 2, 3], w),
+        ],
+        goals,
+        now,
+      ),
+      isNull,
+    );
     expect(suggestedGoal(days([0, 1], 1), goals, now), isNull);
   });
   test('busy hours come from the same weekday, without today', () {
-    final r = rushFor([now, for (var w = 1; w <= 4; w++) ...days([3], w), ...days([2], 1)], now);
+    final r = rushFor([
+      now,
+      for (var w = 1; w <= 4; w++) ...days([3], w),
+      ...days([2], 1),
+    ], now);
     expect((r.peak, r.hours[18 - Rush.from], r.usualByNow), (18, 1.0, 0.0));
   });
   test('owner list is ranked, shows each person once, and stays in one gym', () {

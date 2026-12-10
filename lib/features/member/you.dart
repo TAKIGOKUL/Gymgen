@@ -462,7 +462,7 @@ class MembershipCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final me = s.me, due = s.dueIn(me);
+    final me = s.me, due = s.dueIn(me), bill = s.billOf(me);
     final (tone, text) = due < 0
         ? (c.bad, 'Due ${dateText(me.due)}')
         : due <= 5
@@ -486,9 +486,17 @@ class MembershipCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${me.plan} · ₹${money(s.feeOf(me))}', style: T.title(c.ink, size: 16)),
+                    Text('${me.plan} · ₹${money(bill.amount)}', style: T.title(c.ink, size: 16)),
                     const SizedBox(height: 2),
                     Text(text, style: T.body(tone, size: 13)),
+                    if (bill.amount < s.feeOf(me))
+                      Text(
+                        [
+                          if (bill.off > 0) '₹${money(bill.off)} friend discount',
+                          if (bill.free > 0) '${bill.free} free ${bill.free == 1 ? 'month' : 'months'} for referring',
+                        ].join(' · '),
+                        style: T.body(c.good, size: 12),
+                      ),
                   ],
                 ),
               ),
@@ -498,6 +506,12 @@ class MembershipCard extends StatelessWidget {
           ),
           const SizedBox(height: S.gutter),
           Divider(height: 1, color: c.line),
+          Line(
+            lead: const IconTile(Icons.card_giftcard_rounded),
+            title: 'Invite a friend',
+            sub: '${s.gymOf(me).referPct}% off a month for them, a free month for you',
+            onTap: () => sheet(context, 'Invite a friend', (_) => const ReferForm()),
+          ),
           Line(lead: const IconTile(Icons.swap_horiz_rounded), title: 'Change plan', onTap: () => _plans(context)),
           Line(lead: const IconTile(Icons.receipt_long_outlined), title: 'Payments and invoices', last: true, onTap: () => push(context, const MyPayments())),
         ],
@@ -534,6 +548,86 @@ class MembershipCard extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// Invite a friend by number, and see how earlier invites are going.
+class ReferForm extends StatefulWidget {
+  const ReferForm({super.key});
+  @override
+  State<ReferForm> createState() => _ReferFormState();
+}
+
+class _ReferFormState extends State<ReferForm> {
+  final _name = TextEditingController(), _phone = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  void _send(AppState s) {
+    final name = _name.text.trim(), phone = _phone.text;
+    final why = s.refer(name, phone);
+    setState(() => _error = why);
+    if (why != null) return;
+    final g = s.gymOf(s.me);
+    Outside.whatsapp(
+      phone,
+      'Hi $name, join me at ${g.name}! Get the GymGen app and use gym code ${g.code} with this number. '
+      'You get ${g.referPct}% off your first month once the gym approves.',
+    );
+    _name.clear();
+    _phone.clear();
+    s.say('Invite sent to $name');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final g = s.gymOf(s.me);
+    (String, Color, Color) status(Referral r) => switch (r.state) {
+      ReferState.invited => ('Invited', c.surface, c.muted),
+      ReferState.joined => ('Joined, gym to approve', c.warmBg, c.warm),
+      ReferState.approved => (r.referrerUsed ? 'Free month used' : 'Free month earned', c.goodBg, c.good),
+      ReferState.declined => ('Not approved', c.surface, c.muted),
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Bring a friend to ${g.name}. They get ${g.referPct}% off one month and you get a month free, once the gym approves.', style: T.body(c.muted)),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _name,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(labelText: 'Friend\'s name'),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _phone,
+          keyboardType: TextInputType.phone,
+          decoration: InputDecoration(labelText: 'Their phone number', prefixText: '+91 ', errorText: _error, errorMaxLines: 2),
+        ),
+        const SizedBox(height: 14),
+        AppButton('Send invite on WhatsApp', expand: true, onTap: () => _send(s)),
+        if (s.myReferrals.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text('Your invites', style: T.title(c.ink)),
+          for (final (i, r) in s.myReferrals.indexed)
+            Line(
+              lead: const IconTile(Icons.person_add_alt_rounded),
+              title: r.name,
+              sub: 'Invited ${dateText(r.at)}',
+              last: i == s.myReferrals.length - 1,
+              trail: Tag.raw(status(r).$1, status(r).$2, status(r).$3),
+            ),
+        ],
+      ],
     );
   }
 }

@@ -33,7 +33,9 @@ class GymGenApp extends StatelessWidget {
     value: state,
     child: Builder(
       builder: (context) {
-        final (mode, signedIn, splash) = context.select((AppState s) => (s.themeMode, s.signedIn, !s.splashDone && s.signedIn && (s.role == Role.owner || s.me.approved)));
+        final (mode, signedIn, splash) = context.select(
+          (AppState s) => (s.themeMode, s.signedIn, !s.splashDone && s.signedIn && (s.role == Role.owner || s.me.approved)),
+        );
         final zoom = context.select((AppState s) => s.zoom);
         return MaterialApp(
           title: 'GymGen',
