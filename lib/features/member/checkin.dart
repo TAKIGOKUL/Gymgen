@@ -1,13 +1,12 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 
 import '../../logic/streak.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/scan_frame.dart';
 import 'today.dart';
 
 /// Scans the signed code on the front desk screen. A photo of an old code,
@@ -18,12 +17,10 @@ class CheckInScreen extends StatefulWidget {
   State<CheckInScreen> createState() => _CheckInScreenState();
 }
 
-class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProviderStateMixin {
-  late final _sweep = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))..repeat(reverse: true);
+class _CheckInScreenState extends State<CheckInScreen> {
   List<String>? _wins;
   String? _problem;
   bool _busy = false;
-  static final _inTest = Platform.environment.containsKey('FLUTTER_TEST');
 
   static String? explain(CheckIn r, AppState s) => switch (r) {
     CheckIn.done => null,
@@ -51,7 +48,6 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
       return;
     }
     buzz();
-    _sweep.stop();
     final after = s.streak(s.me), n = s.me.visits.length;
     setState(
       () => _wins = [
@@ -67,7 +63,6 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
 
   @override
   void dispose() {
-    _sweep.dispose();
     super.dispose();
   }
 
@@ -96,51 +91,7 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
                     ? Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          SizedBox.square(
-                            dimension: 250,
-                            child: AnimatedBuilder(
-                              animation: _sweep,
-                              builder: (_, _) => Stack(
-                                children: [
-                                  Container(
-                                    decoration: sq(
-                                      borderRadius: BorderRadius.circular(R.xxl),
-                                      border: Border.all(color: cream.withValues(alpha: 0.7), width: 3),
-                                    ),
-                                  ),
-                                  Positioned.fill(
-                                    child: ClipRSuperellipse(
-                                      borderRadius: BorderRadius.circular(R.xxl - 3),
-                                      child: _inTest
-                                          ? Center(child: Icon(Icons.qr_code_2_rounded, size: 150, color: cream.withValues(alpha: 0.16)))
-                                          : MobileScanner(
-                                              onDetect: (capture) {
-                                                for (final b in capture.barcodes) {
-                                                  if (b.rawValue != null) _scan(b.rawValue!);
-                                                }
-                                              },
-                                              errorBuilder: (_, _) => Center(
-                                                child: Padding(
-                                                  padding: const EdgeInsets.all(20),
-                                                  child: Text('Camera is off. Allow it in settings.', textAlign: TextAlign.center, style: T.body(cream)),
-                                                ),
-                                              ),
-                                            ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 18,
-                                    right: 18,
-                                    top: 24 + 200 * _sweep.value,
-                                    child: Container(
-                                      height: 3,
-                                      decoration: BoxDecoration(color: Palette.dark.accent, borderRadius: BorderRadius.circular(2)),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                          ScanFrame(onCode: _scan),
                           const SizedBox(height: 30),
                           Text('Scan the code at the front desk', textAlign: TextAlign.center, style: T.h2(cream, size: 24)),
                           const SizedBox(height: 8),

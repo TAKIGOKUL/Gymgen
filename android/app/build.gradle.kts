@@ -64,6 +64,15 @@ android {
     }
 }
 
+// The release Dart code is built for 64-bit ARM only, so the face and barcode
+// libraries' x86_64 and 32-bit copies (about 23 MB) could never run there.
+// Debug builds keep them for emulators.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { v ->
+        v.packaging.jniLibs.excludes.addAll(listOf("lib/x86_64/**", "lib/x86/**", "lib/armeabi-v7a/**"))
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

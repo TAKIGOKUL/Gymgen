@@ -19,4 +19,13 @@ class System {
       return false;
     }
   }
+
+  /// The phone's own screen corner radius in pixels, 0 when unknown.
+  static Future<double> corner() async {
+    try {
+      return (await _ch.invokeMethod<int>('corner') ?? 0).toDouble();
+    } catch (_) {
+      return 0;
+    }
+  }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymgen/main.dart';
+import 'package:gymgen/widgets/login_fx.dart';
 import 'package:gymgen/models/models.dart';
 import 'package:gymgen/state/app_state.dart';
 import 'package:gymgen/features/member/instants.dart';
@@ -655,5 +656,21 @@ void main() {
     expect(chat.keepDays, 30);
     expect(s.myCrews.any((c) => c.direct), isFalse, reason: 'private chats are not crews');
     await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('sign-in plays rings and the edge trace, then opens the app', (t) async {
+    LoginFx.enabled = true;
+    addTearDown(() => LoginFx.enabled = false);
+    final s = AppState(demo: true, clock: () => DateTime(2026, 12, 3, 18));
+    await t.pumpWidget(GymGenApp(s));
+    await t.pump();
+    await t.tap(find.text('Owner'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 200));
+    expect(s.signedIn, isFalse, reason: 'the screen is covered first');
+    await t.pump(const Duration(milliseconds: 600));
+    expect(s.signedIn, isTrue);
+    await t.pump(const Duration(seconds: 2));
+    await t.pump(const Duration(seconds: 1));
   });
 }

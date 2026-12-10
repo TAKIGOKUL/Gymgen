@@ -35,6 +35,14 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     }
                 }
+                // The display's rounded corner radius in pixels, so animations can trace the real screen edge.
+                "corner" -> {
+                    var r = 0
+                    if (android.os.Build.VERSION.SDK_INT >= 31) {
+                        r = window.decorView.rootWindowInsets?.getRoundedCorner(android.view.RoundedCorner.POSITION_TOP_LEFT)?.radius ?: 0
+                    }
+                    result.success(r)
+                }
                 else -> result.notImplemented()
             }
         }

@@ -1,9 +1,7 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../logic/streak.dart';
 import '../../data/catalog.dart';
@@ -11,6 +9,8 @@ import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/scan_frame.dart';
+import '../../widgets/login_fx.dart';
 import '../../widgets/face.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -19,6 +19,7 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
+    LoginFx.warm(MediaQuery.devicePixelRatioOf(context));
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -60,7 +61,12 @@ class WelcomeScreen extends StatelessWidget {
                                     Expanded(
                                       child: Padding(
                                         padding: EdgeInsets.only(right: r == Role.owner ? 0 : 8),
-                                        child: AppButton(label, kind: Btn.light, small: true, expand: true, onTap: () => s.enter(r)),
+                                        child: Builder(
+                                          builder: (b) => AppButton(label, kind: Btn.light, small: true, expand: true, onTap: () {
+                                            final box = b.findRenderObject() as RenderBox?;
+                                            LoginFx.play(context, from: box?.localToGlobal(box.size.center(Offset.zero)), during: () => s.enter(r));
+                                          }),
+                                        ),
                                       ),
                                     ),
                                 ],
@@ -522,8 +528,12 @@ class _SignInScreenState extends State<SignInScreen> {
               s.say('Sign-in codes are sent by the live version');
               return;
             }
-            Navigator.of(context).popUntil((r) => r.isFirst);
-            s.signInDemo(_phone.text);
+            final phone = _phone.text;
+            FocusScope.of(context).unfocus();
+            LoginFx.play(context, during: () {
+              Navigator.of(context).popUntil((r) => r.isFirst);
+              s.signInDemo(phone);
+            });
           },
         ),
         children: [
@@ -641,7 +651,6 @@ class JoinScan extends StatefulWidget {
 
 class _JoinScanState extends State<JoinScan> {
   bool _done = false;
-  static final _inTest = Platform.environment.containsKey('FLUTTER_TEST');
 
   /// Reads `gymgen:join:CODE`, or a bare code, and keeps only known gyms.
   void _read(String raw) {
@@ -725,40 +734,15 @@ class _JoinScanState extends State<JoinScan> {
                       padding: EdgeInsets.zero,
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          ClipRSuperellipse(
-                            borderRadius: BorderRadius.circular(R.xxl),
-                            child: Container(
-                              width: 260,
-                              height: 260,
-                              decoration: sq(
-                                color: Colors.black,
-                                border: Border.all(color: lime, width: 3),
-                                borderRadius: BorderRadius.circular(R.xxl),
-                              ),
-                              child: _inTest
-                                  ? Center(child: Icon(Icons.qr_code_2_rounded, size: 140, color: cream.withValues(alpha: 0.16)))
-                                  : MobileScanner(
-                                      onDetect: (capture) {
-                                        for (final b in capture.barcodes) {
-                                          if (b.rawValue != null) _read(b.rawValue!);
-                                        }
-                                      },
-                                      errorBuilder: (_, _) => Center(
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(20),
-                                          child: Text('Camera is off. Allow it in settings, or type the code.', textAlign: TextAlign.center, style: T.body(cream)),
-                                        ),
-                                      ),
-                                    ),
-                            ),
-                          ),
+                          ScanFrame(onCode: _read, cameraOff: 'Camera is off. Allow it in settings, or type the code.'),
                           const SizedBox(height: 28),
                           Text('Scan your gym\u2019s QR code', textAlign: TextAlign.center, style: T.h2(cream, size: 24)),
                           const SizedBox(height: 8),
                           Text('It is at the front desk', textAlign: TextAlign.center, style: T.body(cream.withValues(alpha: 0.75))),
                           const SizedBox(height: 24),
-                          AppButton('Type the code instead', kind: Btn.light, small: true, onTap: _type),
+                          Center(child: AppButton('Type the code instead', kind: Btn.light, small: true, icon: Icons.keyboard_rounded, lead: true, onTap: _type)),
                           if (s.demo) ...[
                             const SizedBox(height: 10),
                             TextButton(
