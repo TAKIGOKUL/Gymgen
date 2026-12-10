@@ -17,13 +17,17 @@ class Grain {
     final r = Random(7);
     final px = Uint8List(n * n * 4);
     for (var i = 0; i < n * n; i++) {
-      // Mostly mid grey, with a soft spread either side, so it neither
-      // lightens nor darkens the page on average.
-      final v = (128 + (r.nextDouble() + r.nextDouble() + r.nextDouble() - 1.5) * 120).clamp(0, 255).toInt();
+      // A soft spread either side of nothing: some dots a touch lighter,
+      // some a touch darker, so it neither lightens nor darkens the page on
+      // average. Baked as white or black dots with their own transparency,
+      // so drawing it is a plain blend: no reading back the screen, which
+      // an overlay blend needs on every frame and which made swipes stutter.
+      final d = ((r.nextDouble() + r.nextDouble() + r.nextDouble() - 1.5) * 120 / 128).clamp(-1.0, 1.0);
+      final v = d > 0 ? 255 : 0;
       px[i * 4] = v;
       px[i * 4 + 1] = v;
       px[i * 4 + 2] = v;
-      px[i * 4 + 3] = 255;
+      px[i * 4 + 3] = (d.abs() * 255).round();
     }
     ui.decodeImageFromPixels(px, n, n, ui.PixelFormat.rgba8888, (img) => image.value = img);
   }
@@ -50,8 +54,7 @@ class GrainPainter extends CustomPainter {
       Offset.zero & size,
       Paint()
         ..shader = ImageShader(img, TileMode.repeated, TileMode.repeated, m, filterQuality: FilterQuality.none)
-        ..blendMode = BlendMode.overlay
-        ..color = Color.fromRGBO(0, 0, 0, dark ? 0.16 : 0.11),
+        ..color = Color.fromRGBO(0, 0, 0, dark ? 0.09 : 0.06),
     );
   }
 

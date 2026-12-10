@@ -254,12 +254,22 @@ class _TabPagerState extends State<TabPager> with TickerProviderStateMixin {
         if (i != widget.tab) widget.onTab(i);
         return false;
       },
-      child: PageView.builder(
+      // Like a PageView, but every tab is built and laid out up front (while
+      // the opening screen plays), so a swipe only ever moves finished pages.
+      child: Scrollable(
+        axisDirection: AxisDirection.right,
         controller: _pages,
         physics: const _TabPhysics(),
-        allowImplicitScrolling: true,
-        itemCount: widget.pages.length,
-        itemBuilder: (_, i) => _Keep(child: widget.pages[i]),
+        viewportBuilder: (context, position) => Viewport(
+          axisDirection: AxisDirection.right,
+          offset: position,
+          scrollCacheExtent: ScrollCacheExtent.viewport(widget.pages.length.toDouble()),
+          slivers: [
+            SliverFillViewport(
+              delegate: SliverChildBuilderDelegate((_, i) => _Keep(child: widget.pages[i]), childCount: widget.pages.length),
+            ),
+          ],
+        ),
       ),
     ),
   );

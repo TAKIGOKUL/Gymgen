@@ -16,27 +16,36 @@ import '../../widgets/face.dart';
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
-  /// Off in widget tests so they need not wait five seconds; a test can turn it on.
+  /// Off in widget tests so they need not wait; a test can turn it on.
   static bool animate = !Platform.environment.containsKey('FLUTTER_TEST');
 
-  /// Asks the welcome screen to play the sign-in rings, then runs [then].
-  static final _go = ValueNotifier<VoidCallback?>(null);
-  static void signIn(VoidCallback then) => _go.value = then;
+  /// Signs in at once. The opening screen then carries on from this plate,
+  /// so welcome, opening and home read as one moment.
+  static void signIn(VoidCallback then) {
+    _handoff = true;
+    then();
+  }
+
+  static bool _handoff = false;
+
+  /// True once, right after a sign-in from here.
+  static bool takeHandoff() {
+    final h = _handoff;
+    _handoff = false;
+    return h;
+  }
 
   @override
   State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateMixin {
+class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProviderStateMixin {
   // The plate's rings grow in when the app opens.
   late final _grow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
-  // On sign-in they ripple out for five seconds while the app gets ready.
-  late final _burst = AnimationController(vsync: this, duration: const Duration(seconds: 5));
 
   @override
   void initState() {
     super.initState();
-    WelcomeScreen._go.addListener(_play);
     if (WelcomeScreen.animate) {
       _grow.forward();
     } else {
@@ -46,22 +55,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
 
   @override
   void dispose() {
-    WelcomeScreen._go.removeListener(_play);
     _grow.dispose();
-    _burst.dispose();
     super.dispose();
-  }
-
-  void _play() {
-    final then = WelcomeScreen._go.value;
-    if (then == null) return;
-    WelcomeScreen._go.value = null;
-    if (!WelcomeScreen.animate || MediaQuery.of(context).disableAnimations || _burst.isAnimating) {
-      if (!_burst.isAnimating) then();
-      return;
-    }
-    _grow.value = 1;
-    _burst.forward(from: 0).whenComplete(then);
   }
 
   @override
@@ -72,58 +67,51 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
       child: Scaffold(
         backgroundColor: night,
         body: AnimatedBuilder(
-          animation: Listenable.merge([_grow, _burst]),
-          builder: (context, child) => Art(0, radius: 0, height: double.infinity, grow: _grow.value, burst: _burst.value, child: child),
-          child: IgnorePointer(
-            ignoring: _burst.isAnimating,
-            child: AnimatedBuilder(
-              animation: _burst,
-              builder: (_, child) => Opacity(opacity: 1 - Curves.easeOut.transform((_burst.value / 0.12).clamp(0.0, 1.0)), child: child),
-              child: SafeArea(
-                child: LayoutBuilder(
-                  builder: (context, box) => SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: box.maxHeight - 48),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('GymGen', style: T.h2(cream, size: 22)),
-                          Padding(
-                            padding: const EdgeInsets.only(top: 160),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Turn up.\nKeep going.', style: T.display(cream, size: 54)),
-                                const SizedBox(height: 14),
-                                Text('Your gym, your buddies and your streak in one place.', style: T.body(cream.withValues(alpha: 0.8), size: 16)),
-                                const SizedBox(height: 26),
-                                AppButton('Sign in with your phone', icon: Icons.arrow_forward_rounded, expand: true, onTap: () => push(context, const SignInScreen())),
-                                const SizedBox(height: 10),
-                                AppButton('New here? Join with a gym code', kind: Btn.light, small: true, expand: true, onTap: () => push(context, const JoinScreen())),
-                                if (s.demo) ...[
-                                  const SizedBox(height: 22),
-                                  Text('Or look around the demo as', style: T.title(cream.withValues(alpha: 0.8), size: 13)),
-                                  const SizedBox(height: 10),
-                                  Row(
-                                    children: [
-                                      for (final (r, label) in [(Role.member, 'Member'), (Role.trainer, 'Trainer'), (Role.owner, 'Owner')])
-                                        Expanded(
-                                          child: Padding(
-                                            padding: EdgeInsets.only(right: r == Role.owner ? 0 : 8),
-                                            child: AppButton(label, kind: Btn.light, small: true, expand: true, onTap: () => WelcomeScreen.signIn(() => s.enter(r))),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
+          animation: _grow,
+          builder: (context, child) => Art(0, radius: 0, height: double.infinity, grow: _grow.value, child: child),
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight - 48),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('GymGen', style: T.h2(cream, size: 22)),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 160),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Turn up.\nKeep going.', style: T.display(cream, size: 54)),
+                            const SizedBox(height: 14),
+                            Text('Your gym, your buddies and your streak in one place.', style: T.body(cream.withValues(alpha: 0.8), size: 16)),
+                            const SizedBox(height: 26),
+                            AppButton('Sign in with your phone', icon: Icons.arrow_forward_rounded, expand: true, onTap: () => push(context, const SignInScreen())),
+                            const SizedBox(height: 10),
+                            AppButton('New here? Join with a gym code', kind: Btn.light, small: true, expand: true, onTap: () => push(context, const JoinScreen())),
+                            if (s.demo) ...[
+                              const SizedBox(height: 22),
+                              Text('Or look around the demo as', style: T.title(cream.withValues(alpha: 0.8), size: 13)),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  for (final (r, label) in [(Role.member, 'Member'), (Role.trainer, 'Trainer'), (Role.owner, 'Owner')])
+                                    Expanded(
+                                      child: Padding(
+                                        padding: EdgeInsets.only(right: r == Role.owner ? 0 : 8),
+                                        child: AppButton(label, kind: Btn.light, small: true, expand: true, onTap: () => WelcomeScreen.signIn(() => s.enter(r))),
+                                      ),
+                                    ),
                                 ],
-                              ],
-                            ),
-                          ),
-                        ],
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),

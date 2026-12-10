@@ -7,6 +7,7 @@ import 'package:gymgen/main.dart';
 import 'package:gymgen/models/models.dart';
 import 'package:gymgen/state/app_state.dart';
 import 'package:gymgen/features/auth/auth.dart';
+import 'package:gymgen/features/launch.dart';
 import 'package:gymgen/features/member/instants.dart';
 import 'package:gymgen/features/member/shop.dart';
 import 'package:gymgen/features/member/today.dart';
@@ -144,7 +145,7 @@ void main() {
     expect(find.textContaining('Request sent'), findsOneWidget);
     expect(s.me.photo, '/nowhere/face.jpg');
     await tap(t, find.text('Demo: accept as the gym'));
-    expect(find.byIcon(Icons.lightbulb_outline_rounded), findsOneWidget, reason: 'the opening screen comes first');
+    expect(find.byType(LaunchOverlay), findsOneWidget, reason: 'the opening screen comes first');
     await t.pump(const Duration(seconds: 6));
     expect(find.text('Asha'), findsWidgets);
     final asha = s.byPhone('9000012345')!;
@@ -180,18 +181,21 @@ void main() {
     }
   }
 
-  testWidgets('opening screen shows the gym, then the tip, then home', (t) async {
+  testWidgets('opening screen: app and gym name over growing rings, home already underneath', (t) async {
     final s = await open(t, role: Role.member);
     s.splashDone = false;
     s.say('');
     await t.pump();
-    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(milliseconds: 1200));
     expect(find.text('GymGen'), findsOneWidget);
+    expect(find.descendant(of: find.byType(LaunchOverlay), matching: find.text(s.gym.name)), findsOneWidget);
+    expect(find.text('Your crew'), findsOneWidget, reason: 'home is built under the rings, so it fades straight through');
     await shot(t, 'splash_a');
     await t.pump(const Duration(milliseconds: 2400));
     await shot(t, 'splash_b');
-    await t.pump(const Duration(seconds: 3));
-    expect(find.text('Your crew'), findsOneWidget);
+    await t.pump(const Duration(seconds: 2));
+    expect(s.splashDone, isTrue);
+    expect(find.text('GymGen'), findsNothing);
   });
 
   testWidgets('home: rsvp icon, notifications swipe, friends, instants', (t) async {
@@ -658,7 +662,7 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('sign-in grows the plate rings for five seconds, then opens the app', (t) async {
+  testWidgets('sign-in goes straight into the one opening screen, for every role', (t) async {
     WelcomeScreen.animate = true;
     addTearDown(() => WelcomeScreen.animate = false);
     final s = AppState(demo: true, clock: () => DateTime(2026, 12, 3, 18));
@@ -666,10 +670,12 @@ void main() {
     await t.pump(const Duration(seconds: 2));
     await t.tap(find.text('Owner'));
     await t.pump();
-    await t.pump(const Duration(seconds: 3));
-    expect(s.signedIn, isFalse, reason: 'the rings are still growing');
-    await t.pump(const Duration(milliseconds: 2100));
-    expect(s.signedIn, isTrue);
-    await t.pump(const Duration(seconds: 1));
+    expect(s.signedIn, isTrue, reason: 'no wait before the opening screen');
+    await t.pump(const Duration(milliseconds: 1500));
+    expect(find.text('GymGen'), findsOneWidget);
+    expect(find.descendant(of: find.byType(LaunchOverlay), matching: find.text(s.gym.name)), findsOneWidget);
+    await t.pump(const Duration(seconds: 4));
+    expect(s.splashDone, isTrue);
+    expect(find.text('GymGen'), findsNothing);
   });
 }
