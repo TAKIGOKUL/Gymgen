@@ -678,4 +678,20 @@ void main() {
     expect(s.splashDone, isTrue);
     expect(find.text('GymGen'), findsNothing);
   });
+
+  testWidgets('tapping during the opening screen skips ahead and never leaves it stuck', (t) async {
+    final s = await open(t, role: Role.trainer);
+    s.splashDone = false;
+    s.say('');
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 1500));
+    for (var i = 0; i < 3; i++) {
+      await t.tap(find.byType(LaunchOverlay));
+      await t.pump(const Duration(milliseconds: 120));
+    }
+    await t.pump(const Duration(milliseconds: 900));
+    expect(s.splashDone, isTrue, reason: 'a tap hurries the end, it does not freeze it');
+    expect(find.byType(LaunchOverlay), findsNothing);
+    await t.pump(const Duration(seconds: 2));
+  });
 }

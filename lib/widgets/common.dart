@@ -504,7 +504,7 @@ class TabPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return DecoratedBox(
-      decoration: wash(context),
+      decoration: const BoxDecoration(),
       child: Matte(
         child: Material(
           type: MaterialType.transparency,
@@ -600,15 +600,6 @@ class TabPage extends StatelessWidget {
   }
 }
 
-/// Faint light from the top corner, so the ground is never flat.
-BoxDecoration wash(BuildContext context) {
-  final dark = Theme.of(context).brightness == Brightness.dark;
-  return BoxDecoration(
-    color: context.c.bg,
-    gradient: RadialGradient(center: const Alignment(0.9, -1.1), radius: 1.2, colors: [Color.alphaBlend(dark ? const Color(0x552E961A) : const Color(0x3366FF44), context.c.bg), context.c.bg]),
-  );
-}
-
 class RoundIcon extends StatelessWidget {
   final IconData icon;
   final String tip;
@@ -647,7 +638,7 @@ class SubPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     body: ToastHost(
       child: DecoratedBox(
-        decoration: wash(context),
+        decoration: const BoxDecoration(),
         child: Matte(
           child: Material(
             type: MaterialType.transparency,
@@ -1109,8 +1100,17 @@ class Matte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final on = context.select((AppState s) => s.grain);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final bg = context.c.bg;
     return CustomPaint(
-      painter: on ? GrainPainter(dark: Theme.of(context).brightness == Brightness.dark, ratio: MediaQuery.devicePixelRatioOf(context)) : null,
+      painter: BackdropPainter(
+        screen: MediaQuery.sizeOf(context),
+        ratio: MediaQuery.devicePixelRatioOf(context),
+        bg: bg,
+        glow: Color.alphaBlend(dark ? const Color(0x552E961A) : const Color(0x3366FF44), bg),
+        dark: dark,
+        grain: on,
+      ),
       child: child,
     );
   }

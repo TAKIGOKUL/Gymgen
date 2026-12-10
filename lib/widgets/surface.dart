@@ -17,49 +17,83 @@ class Grain {
     final r = Random(7);
     final px = Uint8List(n * n * 4);
     for (var i = 0; i < n * n; i++) {
-      // A soft spread either side of nothing: some dots a touch lighter,
-      // some a touch darker, so it neither lightens nor darkens the page on
-      // average. Baked as white or black dots with their own transparency,
-      // so drawing it is a plain blend: no reading back the screen, which
-      // an overlay blend needs on every frame and which made swipes stutter.
-      final d = ((r.nextDouble() + r.nextDouble() + r.nextDouble() - 1.5) * 120 / 128).clamp(-1.0, 1.0);
-      final v = d > 0 ? 255 : 0;
+      // Mostly mid grey, with a soft spread either side, so it neither
+      // lightens nor darkens the page on average.
+      final v = (128 + (r.nextDouble() + r.nextDouble() + r.nextDouble() - 1.5) * 120).clamp(0, 255).toInt();
       px[i * 4] = v;
       px[i * 4 + 1] = v;
       px[i * 4 + 2] = v;
-      px[i * 4 + 3] = (d.abs() * 255).round();
+      px[i * 4 + 3] = 255;
     }
     ui.decodeImageFromPixels(px, n, n, ui.PixelFormat.rgba8888, (img) => image.value = img);
   }
 }
 
-/// Paints the grain behind whatever it wraps.
-class GrainPainter extends CustomPainter {
-  final bool dark;
+/// The page background: a soft green glow from the top right and the matte
+/// grain blended over it. Both never change for a given screen and theme,
+/// so the whole thing is drawn once into a picture and reused. Each frame
+/// then just places that picture, which keeps swipes smooth while the
+/// surface looks exactly as before.
+class Backdrop {
+  static final _baked = <String, ui.Image>{};
+
+  static ui.Image? of({required Size screen, required double ratio, required Color bg, required Color glow, required bool dark, required bool grain}) {
+    final noise = Grain.image.value;
+    if (grain && noise == null) return null;
+    final key = '${screen.width.round()}x${screen.height.round()}@$ratio ${bg.toARGB32()} ${glow.toARGB32()} $dark $grain';
+    final hit = _baked[key];
+    if (hit != null) return hit;
+    final rec = ui.PictureRecorder();
+    final canvas = Canvas(rec)..scale(ratio);
+    final rect = Offset.zero & screen;
+    canvas.drawRect(rect, Paint()..color = bg);
+    canvas.drawRect(rect, Paint()..shader = RadialGradient(center: const Alignment(0.9, -1.1), radius: 1.2, colors: [glow, bg]).createShader(rect));
+    if (grain) {
+      // One grain dot is about two physical pixels: fine, but still felt.
+      final k = 2 / ratio;
+      final m = Float64List(16)
+        ..[0] = k
+        ..[5] = k
+        ..[10] = 1
+        ..[15] = 1;
+      canvas.drawRect(
+        rect,
+        Paint()
+          ..shader = ImageShader(noise!, TileMode.repeated, TileMode.repeated, m, filterQuality: FilterQuality.none)
+          ..blendMode = BlendMode.overlay
+          ..color = Color.fromRGBO(0, 0, 0, dark ? 0.16 : 0.11),
+      );
+    }
+    final img = rec.endRecording().toImageSync((screen.width * ratio).ceil(), (screen.height * ratio).ceil());
+    // Only a few variants ever exist (light, dark, a rotation); drop old ones.
+    if (_baked.length >= 4) _baked.remove(_baked.keys.first)?.dispose();
+    return _baked[key] = img;
+  }
+}
+
+/// Draws the baked background, lined up with the screen, behind a page.
+class BackdropPainter extends CustomPainter {
+  final Size screen;
   final double ratio;
-  GrainPainter({required this.dark, required this.ratio}) : super(repaint: Grain.image);
+  final Color bg, glow;
+  final bool dark, grain;
+  BackdropPainter({required this.screen, required this.ratio, required this.bg, required this.glow, required this.dark, required this.grain}) : super(repaint: Grain.image);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final img = Grain.image.value;
-    if (img == null) return;
-    // One grain dot is about two physical pixels: fine, but still felt.
-    final s = 2 / ratio;
-    final m = Float64List(16)
-      ..[0] = s
-      ..[5] = s
-      ..[10] = 1
-      ..[15] = 1;
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = ImageShader(img, TileMode.repeated, TileMode.repeated, m, filterQuality: FilterQuality.none)
-        ..color = Color.fromRGBO(0, 0, 0, dark ? 0.09 : 0.06),
-    );
+    final img = Backdrop.of(screen: screen, ratio: ratio, bg: bg, glow: glow, dark: dark, grain: grain);
+    if (img == null) {
+      canvas.drawRect(Offset.zero & size, Paint()..color = bg);
+      return;
+    }
+    final w = (size.width * ratio).clamp(0.0, img.width.toDouble()), h = (size.height * ratio).clamp(0.0, img.height.toDouble());
+    canvas.drawImageRect(img, Rect.fromLTWH(0, 0, w, h), Rect.fromLTWH(0, 0, w / ratio, h / ratio), Paint());
+    if (size.height * ratio > h) canvas.drawRect(Rect.fromLTRB(0, h / ratio, size.width, size.height), Paint()..color = bg);
   }
 
   @override
-  bool shouldRepaint(GrainPainter old) => old.dark != dark || old.ratio != ratio;
+  bool shouldRepaint(BackdropPainter old) =>
+      old.screen != screen || old.ratio != ratio || old.bg != bg || old.glow != glow || old.dark != dark || old.grain != grain;
 }
 
 /// Scales the whole app like a phone's display zoom. Layout happens in a
