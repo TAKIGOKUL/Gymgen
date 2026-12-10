@@ -16,7 +16,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 from data import MUSCLE_ORDER, REFS, load  # noqa: E402
 from plans import GUIDE, PLANS  # noqa: E402
 
-T = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Usage: python3 tool/exercise_library/build.py OUT.pdf OUT.json   (needs: pip install reportlab)
+# Fonts are static Archivo instances (OFL) named uniquely so PDF viewers keep the weights apart.
+T = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts')
 pdfmetrics.registerFont(TTFont('A', f'{T}/archivo-r.ttf'))
 pdfmetrics.registerFont(TTFont('AS', f'{T}/archivo-s.ttf'))
 pdfmetrics.registerFont(TTFont('AB', f'{T}/archivo-b.ttf'))
