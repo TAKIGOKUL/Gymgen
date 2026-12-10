@@ -24,22 +24,49 @@ void main() {
     s.demoAcceptMe();
     expect(s.roster.contains(s.me), isTrue);
   });
-  test('one check-in a day', () {
+  test('one check-in a day, only with a live desk code', () {
     final s = make()..enter(Role.member);
-    expect(s.checkIn(s.me), isTrue);
-    expect(s.checkIn(s.me), isFalse);
+    expect(s.checkIn(s.me), isFalse, reason: 'members cannot mark themselves in');
+    expect(s.checkInWith(s.deskCode()), CheckIn.done);
+    expect(s.checkInWith(s.deskCode()), CheckIn.already);
   });
-  test('a read-only gym blocks changes but keeps history', () {
+  test('desk codes cannot be faked, reused later or taken to another gym', () {
+    var t = DateTime(2026, 12, 3, 18);
+    final s = AppState(demo: true, clock: () => t)..enter(Role.member);
+    final code = s.deskCode();
+    expect(s.checkInWith(code.replaceRange(code.length - 4, null, 'abcd')), CheckIn.notOurs);
+    expect(s.checkInWith('hello'), CheckIn.notOurs);
+    expect(s.checkInWith(code.replaceFirst(':iron:', ':pulse:')), CheckIn.otherGym);
+    t = t.add(const Duration(minutes: 5));
+    expect(s.checkInWith(code), CheckIn.old, reason: 'a photo of an old code stops working');
+  });
+  test('no check-in on a closed day or after the grace days', () {
+    final s = make()..enter(Role.member);
+    s.offDays['iron'] = {DateTime(2026, 12, 3).weekday};
+    expect(s.checkInWith(s.deskCode()), CheckIn.closed);
+    s.offDays['iron'] = {7};
+    s.me.due = DateTime(2026, 11, 1);
+    expect(s.lapsed(s.me), isTrue);
+    expect(s.checkInWith(s.deskCode()), CheckIn.lapsed);
+    s.me.due = DateTime(2026, 11, 28);
+    expect(s.inGrace(s.me), isTrue);
+    expect(s.checkInWith(s.deskCode()), CheckIn.done, reason: 'inside the grace days they still get in');
+  });
+  test('a lapsed GymGen plan locks the owner, not the members', () {
     final s = make()..enter(Role.member);
     final weeks = s.streak(s.me).weeks;
     s.gym.status = GymStatus.readOnly;
-    expect(s.checkIn(s.me), isFalse);
-    expect(s.streak(s.me).weeks, weeks);
+    expect(s.checkInWith(s.deskCode()), CheckIn.done);
+    expect(s.streak(s.me).weeks, greaterThanOrEqualTo(weeks));
+    final o = make()..enter(Role.owner);
+    o.gym.status = GymStatus.readOnly;
+    o.broadcast('Hi', 'There', 'Everyone', false);
+    expect(o.gymNews.any((n) => n.title == 'Hi'), isFalse);
   });
-  test('late fee renews from today, early fee from the due date', () {
+  test('late fee inside grace renews from the due date, so late days are not free', () {
     final s = make()..enter(Role.owner);
     s.pay(s.person('a3'), 'Cash');
-    expect(s.person('a3').due, DateTime(2027, 1, 3));
+    expect(s.person('a3').due, DateTime(2026, 12, 30));
     s.pay(s.person('me'), 'UPI');
     expect(s.person('me').due, DateTime(2027, 1, 7));
     s.person('a1').due = DateTime(2027, 1, 31);

@@ -56,13 +56,14 @@ class LocalPhoto extends StatelessWidget {
 class PhotoPreview extends StatelessWidget {
   final String path;
   final double ratio;
-  const PhotoPreview(this.path, {super.key, this.ratio = 16 / 9});
+  final String? title;
+  const PhotoPreview(this.path, {super.key, this.ratio = 16 / 9, this.title});
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: 'Photo. Open full size',
     child: GestureDetector(
-      onTap: () => openPhoto(context, path),
+      onTap: () => openPhoto(context, path, title: title),
       child: ClipRSuperellipse(
         borderRadius: BorderRadius.circular(R.s),
         child: AspectRatio(
@@ -74,45 +75,126 @@ class PhotoPreview extends StatelessWidget {
   );
 }
 
-void openPhoto(BuildContext context, String path) => Navigator.of(context).push(
+void openPhoto(BuildContext context, String path, {String? title}) => Navigator.of(context).push(
   PageRouteBuilder(
     opaque: false,
-    barrierColor: Colors.black,
-    pageBuilder: (_, _, _) => _FullPhoto(path),
-    transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
+    barrierColor: Colors.transparent,
+    transitionDuration: const Duration(milliseconds: 260),
+    reverseTransitionDuration: const Duration(milliseconds: 200),
+    pageBuilder: (_, _, _) => _FullPhoto(path, title: title),
+    transitionsBuilder: (_, a, _, child) {
+      final t = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: t,
+        child: ScaleTransition(scale: Tween(begin: 0.94, end: 1.0).animate(t), child: child),
+      );
+    },
   ),
 );
 
-class _FullPhoto extends StatelessWidget {
+/// The photo fills the screen, centred, letterboxed if needed. Pinch or
+/// double-tap to zoom, swipe down to close.
+class _FullPhoto extends StatefulWidget {
   final String path;
-  const _FullPhoto(this.path);
+  final String? title;
+  const _FullPhoto(this.path, {this.title});
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.black,
-    body: Stack(
-      children: [
-        Positioned.fill(
-          child: InteractiveViewer(
-            maxScale: 5,
-            child: Center(
-              child: Hero(
-                tag: path,
-                child: LocalPhoto(path, fit: BoxFit.contain),
+  State<_FullPhoto> createState() => _FullPhotoState();
+}
+
+class _FullPhotoState extends State<_FullPhoto> with SingleTickerProviderStateMixin {
+  final _zoom = TransformationController();
+  late final AnimationController _back = AnimationController(vsync: this, duration: const Duration(milliseconds: 220))..addListener(() => setState(() => _dy = _from * (1 - Curves.easeOut.transform(_back.value))));
+  double _dy = 0, _from = 0;
+  Offset _tap = Offset.zero;
+
+  bool get _zoomed => _zoom.value.getMaxScaleOnAxis() > 1.01;
+
+  @override
+  void dispose() {
+    _zoom.dispose();
+    _back.dispose();
+    super.dispose();
+  }
+
+  void _toggleZoom() {
+    if (_zoomed) {
+      _zoom.value = Matrix4.identity();
+    } else {
+      const k = 2.5;
+      _zoom.value = Matrix4.identity()
+        ..translateByDouble(-_tap.dx * (k - 1), -_tap.dy * (k - 1), 0, 1)
+        ..scaleByDouble(k, k, 1, 1);
+    }
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fade = (1 - _dy.abs() / 400).clamp(0.0, 1.0);
+    return Scaffold(
+      backgroundColor: Colors.black.withValues(alpha: fade),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              onDoubleTapDown: (d) => _tap = d.localPosition,
+              onDoubleTap: _toggleZoom,
+              onVerticalDragUpdate: _zoomed ? null : (d) => setState(() => _dy += d.delta.dy),
+              onVerticalDragEnd: _zoomed
+                  ? null
+                  : (d) {
+                      if (_dy.abs() > 120 || (d.primaryVelocity ?? 0).abs() > 900) {
+                        Navigator.pop(context);
+                      } else {
+                        _from = _dy;
+                        _back.forward(from: 0);
+                      }
+                    },
+              child: Transform.translate(
+                offset: Offset(0, _dy),
+                child: Transform.scale(
+                  scale: 1 - (_dy.abs() / 2000).clamp(0.0, 0.15),
+                  child: InteractiveViewer(
+                    transformationController: _zoom,
+                    minScale: 1,
+                    maxScale: 5,
+                    onInteractionEnd: (_) => setState(() {}),
+                    // Fit inside the screen whatever the photo's own size.
+                    child: SizedBox.expand(child: LocalPhoto(widget.path, fit: BoxFit.contain)),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: IconButton(
-              tooltip: 'Close',
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: Opacity(
+              opacity: fade,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x99000000), Color(0x00000000)])),
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 16, 16),
+                    child: Row(
+                      children: [
+                        IconButton(tooltip: 'Close', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, color: Colors.white, size: 26)),
+                        if (widget.title != null) ...[
+                          const SizedBox(width: 4),
+                          Expanded(child: Text(widget.title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(Colors.white, size: 16))),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

@@ -354,7 +354,7 @@ void main() {
     final s = await open(t, role: Role.member);
     await tap(t, find.text('Check in'));
     await shot(t, 'scan');
-    await tap(t, find.text('Demo: scan now'));
+    await tap(t, find.text('Demo: scan the desk'));
     expect(find.text('You turned up,'), findsOneWidget);
     await shot(t, 'checked');
     await tap(t, find.text('Start training'));
@@ -499,7 +499,7 @@ void main() {
     await tap(t, find.text('See you at the gym today'));
     await tap(t, find.text('Send'));
     final sent = s.news.last;
-    expect(sent.audience, s.me.name);
+    expect(sent.audience, 'tr:${s.meId}', reason: 'by id, not by name');
     expect(s.reaches(sent.audience, s.person('a1')), isTrue);
     expect(s.reaches(sent.audience, s.person('a3')), isFalse, reason: 'not their client');
     await t.pump(const Duration(seconds: 3));
@@ -611,7 +611,8 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.text('Received').first);
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('UPI'), findsWidgets);
+    expect(find.textContaining('UPI'), findsWidgets);
+    expect(find.byTooltip('Share invoice'), findsWidgets);
     await t.pump(const Duration(seconds: 3));
   });
 

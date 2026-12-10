@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 
 import '../../logic/streak.dart';
@@ -7,8 +10,8 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import 'today.dart';
 
-/// Demo scanner. The camera is added together with the server that issues the
-/// changing code; without it a scan proves nothing.
+/// Scans the signed code on the front desk screen. A photo of an old code,
+/// another gym's code or a made-up one is turned away.
 class CheckInScreen extends StatefulWidget {
   const CheckInScreen({super.key});
   @override
@@ -18,12 +21,33 @@ class CheckInScreen extends StatefulWidget {
 class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProviderStateMixin {
   late final _sweep = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))..repeat(reverse: true);
   List<String>? _wins;
+  String? _problem;
+  bool _busy = false;
+  static final _inTest = Platform.environment.containsKey('FLUTTER_TEST');
 
-  void _scan() {
+  static String? explain(CheckIn r, AppState s) => switch (r) {
+    CheckIn.done => null,
+    CheckIn.already => 'You are already checked in today',
+    CheckIn.closed => '${s.gym.name} is closed today',
+    CheckIn.lapsed => 'Your membership ended on ${dateText(addDays(s.me.due, s.gymOf(s.me).grace))}. Pay to check in',
+    CheckIn.old => 'That code has changed. Scan the screen again',
+    CheckIn.otherGym => 'That code is for another gym',
+    CheckIn.notOurs => 'That is not a GymGen desk code',
+    CheckIn.notMember => 'Only members check in here',
+  };
+
+  void _scan(String code) {
+    if (_busy || _wins != null) return;
+    _busy = true;
     final s = context.read<AppState>();
     final before = s.streak(s.me), bounces = s.bounces(s.me);
-    if (!s.checkIn(s.me)) {
-      Navigator.pop(context);
+    final r = s.checkInWith(code);
+    if (r != CheckIn.done) {
+      setState(() => _problem = explain(r, s));
+      // Final answers stay; a bad scan lets the camera try again shortly.
+      if (r != CheckIn.already && r != CheckIn.closed && r != CheckIn.lapsed) {
+        Future.delayed(const Duration(milliseconds: 1500), () => _busy = false);
+      }
       return;
     }
     buzz();
@@ -84,7 +108,26 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
                                       border: Border.all(color: cream.withValues(alpha: 0.7), width: 3),
                                     ),
                                   ),
-                                  Center(child: Icon(Icons.qr_code_2_rounded, size: 150, color: cream.withValues(alpha: 0.16))),
+                                  Positioned.fill(
+                                    child: ClipRSuperellipse(
+                                      borderRadius: BorderRadius.circular(R.xxl - 3),
+                                      child: _inTest
+                                          ? Center(child: Icon(Icons.qr_code_2_rounded, size: 150, color: cream.withValues(alpha: 0.16)))
+                                          : MobileScanner(
+                                              onDetect: (capture) {
+                                                for (final b in capture.barcodes) {
+                                                  if (b.rawValue != null) _scan(b.rawValue!);
+                                                }
+                                              },
+                                              errorBuilder: (_, _) => Center(
+                                                child: Padding(
+                                                  padding: const EdgeInsets.all(20),
+                                                  child: Text('Camera is off. Allow it in settings.', textAlign: TextAlign.center, style: T.body(cream)),
+                                                ),
+                                              ),
+                                            ),
+                                    ),
+                                  ),
                                   Positioned(
                                     left: 18,
                                     right: 18,
@@ -102,6 +145,20 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
                           Text('Scan the code at the front desk', textAlign: TextAlign.center, style: T.h2(cream, size: 24)),
                           const SizedBox(height: 8),
                           Text('${s.gym.name} shows a code that changes every 30 seconds.', textAlign: TextAlign.center, style: T.body(cream.withValues(alpha: 0.75))),
+                          AnimatedSwitcher(
+                            duration: M.base,
+                            child: _problem == null
+                                ? const SizedBox(height: 56)
+                                : Padding(
+                                    key: ValueKey(_problem),
+                                    padding: const EdgeInsets.only(top: 16),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                      decoration: sq(color: ember.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(R.m)),
+                                      child: Text(_problem!, textAlign: TextAlign.center, style: T.title(cream, size: 14)),
+                                    ),
+                                  ),
+                          ),
                         ],
                       )
                     : Center(
@@ -150,7 +207,7 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
                       ),
               ),
               wins == null
-                  ? AppButton('Demo: scan now', icon: Icons.qr_code_scanner_rounded, expand: true, onTap: _scan)
+                  ? (s.demo ? AppButton('Demo: scan the desk', icon: Icons.qr_code_scanner_rounded, expand: true, onTap: () => _scan(s.deskCode())) : const SizedBox.shrink())
                   : AppButton('Start training', kind: Btn.light, icon: Icons.arrow_forward_rounded, expand: true, onTap: () => Navigator.pop(context)),
             ],
           ),

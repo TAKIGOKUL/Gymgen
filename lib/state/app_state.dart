@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/catalog.dart';
 import '../data/seed.dart';
+import '../logic/desk_code.dart';
 import '../logic/insights.dart';
 import '../logic/streak.dart';
 import '../models/models.dart';
@@ -33,6 +35,8 @@ class AppState extends ChangeNotifier {
       news = [];
       payments = [];
       logs = [];
+      claims = [];
+      reports = [];
     }
     _prune();
   }
@@ -59,7 +63,9 @@ class AppState extends ChangeNotifier {
     offDays[gymId] = set;
     final most = openDays(gymId);
     for (final p in people.where((p) => p.gymId == gymId)) {
-      p.goals.updateAll((_, g) => g > most ? most : g);
+      final week = weekOf(now);
+      p.goals.updateAll((w, g) => !w.isBefore(week) && g > most ? most : g);
+      if (goalFor(week, p.goals) > most) p.goals[week] = most;
     }
     _commit();
   }
@@ -172,7 +178,7 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  void join(Gym g, String name, String phone, int goal, {String? plan, int? age, int? heightCm, int? weightKg, String gender = '', String aim = '', String level = 'Beginner', Set<String> health = const {}, String? photo}) {
+  void join(Gym g, String name, String phone, int goal, {String? plan, int? age, int? heightCm, int? weightKg, String gender = '', String aim = '', String level = 'Beginner', Set<String> health = const {}, String? photo, Set<String> consent = const {}}) {
     if (signedIn || clean(name, 40).isEmpty || !validPhone(phone) || byPhone(phone) != null) return;
     final chosen = g.plans.containsKey(plan) ? plan! : g.plans.keys.first;
     final id = _id('u');
@@ -196,6 +202,7 @@ class AppState extends ChangeNotifier {
         level: levels.contains(level) ? level : 'Beginner',
         health: health.where(conditions.contains).toSet(),
         photo: photo,
+        consent: consent.where(const {'face', 'health'}.contains).toSet(),
       ),
     );
     gymId = g.id;
@@ -214,13 +221,13 @@ class AppState extends ChangeNotifier {
   List<Person> clientsOf(String id) => roster.where((p) => p.trainerId == id).toList();
   List<Crew> get myCrews => crews.where((c) => c.gymId == gymId && !c.direct && c.members.contains(meId)).toList();
   List<Announcement> get gymNews => news.where((n) => n.gymId == gymId).toList()..sort((a, b) => a.pinned == b.pinned ? b.at.compareTo(a.at) : (a.pinned ? -1 : 1));
-  List<Announcement> get myNews => gymNews.where((n) => reaches(n.audience, me)).toList();
+  List<Announcement> get myNews => gymNews.where((n) => gets(n, me)).toList();
   List<Payment> get gymPayments => payments.where((p) => p.gymId == gymId).toList()..sort((a, b) => b.at.compareTo(a.at));
 
   /// What the bell counts: announcements not read or archived, and friend requests.
   List<Announcement> get inbox => myNews.where((n) => !n.archivedBy.contains(meId)).toList();
   List<Announcement> get archived => myNews.where((n) => n.archivedBy.contains(meId)).toList();
-  int get unread => role == Role.owner ? requests.length : inbox.where((n) => !n.readBy.contains(meId)).length + askedMe.length + (feeDue ? 1 : 0);
+  int get unread => role == Role.owner ? requests.length + gymClaims.length + openReports.length : inbox.where((n) => !n.readBy.contains(meId)).length + askedMe.length + (feeDue ? 1 : 0);
 
   /// Fee reminder from five days before the due date until it is paid.
   bool get feeDue => role == Role.member && meId != null && !me.isTrainer && dueIn(me) <= 5;
@@ -228,20 +235,30 @@ class AppState extends ChangeNotifier {
   bool reaches(String audience, Person p) => switch (audience) {
     'Everyone' => true,
     _ when audience.startsWith('to:') => p.id == audience.substring(3),
+    // A trainer's clients, by the trainer's id, so a rename or two trainers
+    // with one name never send a message to the wrong people.
+    _ when audience.startsWith('tr:') => p.trainerId == audience.substring(3),
     'Fee overdue' => overdue(p),
     'Trainers' => p.isTrainer,
     _ => p.trainerId != null && person(p.trainerId!).name == audience,
   };
+
+  /// Whether [p] got this post. Posts to a changing group, like people with
+  /// a late fee, keep the list from the moment they were sent.
+  bool gets(Announcement n, Person p) => n.to != null ? n.to!.contains(p.id) : reaches(n.audience, p);
   int reachOf(String audience) => roster.where((p) => reaches(audience, p)).length;
 
   // ---- habit
-  StreakState streak(Person p) => computeStreak(visits: p.visits, goals: p.goals, now: now, pausedWeeks: p.pausedWeeks);
+  StreakState streak(Person p) => computeStreak(visits: p.visits, goals: p.goals, now: now, pausedWeeks: p.pausedWeeks, closedDays: offDaysOf(p.gymId));
   int score(Person p) => consistencyScore(p.visits, p.goals, now);
   bool visitedOn(Person p, DateTime d) => p.visits.any((v) => dayOf(v) == dayOf(d));
   bool inNow(Person p) => p.visits.any((v) => !v.isAfter(now) && now.difference(v).inMinutes < 90);
-  int daysAway(Person p) => p.lastVisit == null ? 0 : today.difference(dayOf(p.lastVisit!)).inDays;
+  int daysAway(Person p) {
+    final since = p.lastVisit ?? p.joined;
+    return since == null ? 0 : today.difference(dayOf(since)).inDays;
+  }
   bool isNew(Person p) => p.visits.isEmpty || today.difference(dayOf(p.visits.reduce((a, b) => a.isBefore(b) ? a : b))).inDays <= 42;
-  bool isSlipping(Person p) => p.lastVisit != null && !streak(p).paused && daysAway(p) >= HabitRules.slippingAfter(streak(p).goal, isNew: isNew(p));
+  bool isSlipping(Person p) => (p.lastVisit != null || p.joined != null) && !frozen(p) && !streak(p).paused && daysAway(p) >= HabitRules.slippingAfter(streak(p).goal, isNew: isNew(p));
   List<Person> get slipping => members.where(isSlipping).toList()..sort((a, b) => daysAway(b) - daysAway(a));
   int bounces(Person p) => bounceBacks(p.visits, p.intents.entries.where((e) => e.value.$1 == Going.coming).map((e) => e.key), now);
 
@@ -267,7 +284,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Health details are for the person and their own trainer only.
-  bool canSeeHealth(Person p) => meId != null && (p.id == meId || (role == Role.trainer && p.gymId == gymId && p.trainerId == meId));
+  bool canSeeHealth(Person p) => meId != null && (p.id == meId || (role == Role.trainer && p.gymId == gymId && p.trainerId == meId && p.consent.contains('health')));
 
   /// The time to offer first: the one picked last, else the usual hour.
   String get myTime => lastTime.isNotEmpty ? lastTime : usualTime;
@@ -329,13 +346,56 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  /// The front desk marks someone in by hand.
   bool checkIn(Person p) {
-    if (_denied(_isOwnerOf(p) || _isMe(p))) return false;
+    if (_denied(_isOwnerOf(p))) return false;
+    if (closedOn(p.gymId, today)) {
+      say('${gym.name} is closed today');
+      return false;
+    }
     if (visitedOn(p, now)) return false;
     p.visits.add(now);
     _commit();
     return true;
   }
+
+  /// A member scans the code on the desk screen. Each rule gives its own
+  /// answer, so the screen can say exactly what to do.
+  CheckIn checkInWith(String scanned) {
+    if (!_isMe(me) || me.isTrainer && role != Role.trainer) return CheckIn.notMember;
+    final code = DeskCode.check(scanned, gymId: me.gymId, secret: _secret(me.gymId), at: now);
+    final result = switch (code) {
+      CodeCheck.notOurs => CheckIn.notOurs,
+      CodeCheck.otherGym => CheckIn.otherGym,
+      CodeCheck.forged => CheckIn.notOurs,
+      CodeCheck.old => CheckIn.old,
+      CodeCheck.ok when closedOn(me.gymId, today) => CheckIn.closed,
+      CodeCheck.ok when lapsed(me) => CheckIn.lapsed,
+      CodeCheck.ok when visitedOn(me, now) => CheckIn.already,
+      CodeCheck.ok => CheckIn.done,
+    };
+    if (result == CheckIn.done) {
+      me.visits.add(now);
+      if (frozen(me)) me.frozenUntil = null;
+      _commit();
+    }
+    return result;
+  }
+
+  /// The code the desk screen shows now. Only the owner's phone makes it;
+  /// in the live app it comes from the server.
+  String deskCode() => role == Role.owner || demo ? DeskCode.make(role == Role.owner ? gymId : me.gymId, _secret(role == Role.owner ? gymId : me.gymId), now) : '';
+
+  /// Per gym, made once. The live app keeps these on the server only.
+  Map<String, String> secrets = {};
+  String _secret(String gymId) => secrets.putIfAbsent(gymId, () {
+    final r = Random.secure();
+    return List.generate(24, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  });
+
+  static String _day(DateTime d) => '${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]}';
+
+  bool closedOn(String gymId, DateTime day) => offDaysOf(gymId).contains(day.weekday);
 
   void setIntent(DateTime day, Going i, [String time = '']) {
     if (_blocked()) return;
@@ -360,10 +420,25 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  /// A pause covers one week, once every four weeks, and has to be set by
+  /// Thursday, so it cannot rescue a week that is already lost.
+  static const pauseGap = 4;
+  String? get pauseBlock {
+    final w = weekOf(now);
+    if (me.pausedWeeks.contains(w)) return null;
+    if (now.weekday > DateTime.thursday) return 'A pause has to be set by Thursday';
+    final last = me.pausedWeeks.where((p) => p.isBefore(w)).fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
+    if (last != null && w.difference(last).inDays < 7 * pauseGap) {
+      return 'One pause every $pauseGap weeks. Next from ${_day(addDays(last, 7 * pauseGap))}';
+    }
+    return null;
+  }
+
   void togglePause() {
     final w = weekOf(now);
-    final on = !me.pausedWeeks.remove(w);
-    if (on) me.pausedWeeks.add(w);
+    final on = !me.pausedWeeks.contains(w);
+    if (on && pauseBlock != null) return say(pauseBlock!);
+    on ? me.pausedWeeks.add(w) : me.pausedWeeks.remove(w);
     say(on ? 'This week is paused. Your streak is safe' : 'Welcome back. This week counts again');
     _commit();
   }
@@ -371,7 +446,7 @@ class AppState extends ChangeNotifier {
   // ---- crew
   void send(Crew c, String text) {
     final t = clean(text, 500);
-    if (t.isEmpty || _denied(c.gymId == gymId && c.members.contains(meId))) return;
+    if (t.isEmpty || _denied(c.gymId == gymId && c.members.contains(meId) && chatOpen(c))) return;
     c.chat.add(Message(meId!, t, now));
     if (c.direct) dmSeen[c.id] = now;
     _commit();
@@ -396,7 +471,7 @@ class AppState extends ChangeNotifier {
       }
     }
     if (role != Role.owner) {
-      for (final n in gymNews.where((n) => reaches(n.audience, me) && !n.readBy.contains(meId) && now.difference(n.at).inDays < 3)) {
+      for (final n in gymNews.where((n) => gets(n, me) && !n.readBy.contains(meId) && now.difference(n.at).inDays < 3)) {
         out.add(Alert('n:${n.id}', n.title, n.body, AlertKind.news, image: n.image));
       }
     }
@@ -446,6 +521,15 @@ class AppState extends ChangeNotifier {
     return c;
   }
 
+  /// A private chat stays open only while the two are trainer and client.
+  /// After a client moves to another trainer it is closed and read-only, and
+  /// the old trainer no longer sees it.
+  bool chatOpen(Crew c) {
+    if (!c.direct) return true;
+    final client = person(c.members[1]);
+    return client.trainerId == c.members[0] && person(c.members[0]).isTrainer;
+  }
+
   /// The other person in a private chat.
   Person otherIn(Crew c) => person(c.members.firstWhere((m) => m != meId, orElse: () => c.members.first));
 
@@ -462,6 +546,7 @@ class AppState extends ChangeNotifier {
 
   void markSeen(Crew c) {
     dmSeen[c.id] = now;
+    _purgeChats();
     _commit();
   }
 
@@ -565,7 +650,7 @@ class AppState extends ChangeNotifier {
 
   /// Visible to everyone at this gym, grouped by person, mine first, then newest.
   List<List<Instant>> get instantGroups {
-    final live = instants.where((i) => i.gymId == gymId && !i.removed && _live(i) && roster.any((p) => p.id == i.personId)).toList()..sort((a, b) => a.at.compareTo(b.at));
+    final live = instants.where((i) => i.gymId == gymId && !i.removed && !blocked.contains(i.personId) && _live(i) && roster.any((p) => p.id == i.personId)).toList()..sort((a, b) => a.at.compareTo(b.at));
     final groups = <String, List<Instant>>{};
     for (final i in live) {
       groups.putIfAbsent(i.personId, () => []).add(i);
@@ -597,7 +682,7 @@ class AppState extends ChangeNotifier {
   }
 
   void removeInstant(Instant i) {
-    if (_denied(i.personId == meId)) return;
+    if (_denied(i.personId == meId || (role == Role.owner && i.gymId == gymId))) return;
     i.removed = true;
     _deleteFile(i);
     _commit();
@@ -651,21 +736,137 @@ class AppState extends ChangeNotifier {
   bool overdue(Person p) => !p.isTrainer && p.due.isBefore(today);
   int dueIn(Person p) => dayOf(p.due).difference(today).inDays;
   int get collected => gymPayments.where((p) => p.at.year == now.year && p.at.month == now.month).fold(0, (s, p) => s + p.amount);
-  int get pending => members.where(overdue).fold(0, (s, p) => s + p.fee);
+  int get pending => members.where(overdue).fold(0, (s, p) => s + feeOf(p));
+  Gym gymOf(Person p) => gyms.firstWhere((g) => g.id == p.gymId, orElse: () => gym);
 
-  void pay(Person p, String method) {
-    final allowed = _isOwnerOf(p) ? const ['Cash', 'UPI'] : const ['UPI'];
-    if (_denied((_isOwnerOf(p) || _isMe(p)) && allowed.contains(method) && !p.isTrainer)) return;
-    payments.add(Payment(_id('p'), p.gymId, p.id, p.fee, method, now));
-    final months = switch (p.plan) {
-      'Quarterly' => 3,
-      'Yearly' => 12,
-      _ => 1,
-    };
-    final from = p.due.isBefore(today) ? today : p.due;
+  /// What the next payment costs: today's price for their plan. A price
+  /// change reaches everyone at their next renewal, never mid-period.
+  int feeOf(Person p) => gymOf(p).plans[p.plan] ?? p.fee;
+
+  /// Past the due date but inside the gym's grace days: still let in.
+  bool inGrace(Person p) => overdue(p) && !lapsed(p);
+
+  /// Past the grace days too: self check-in stops until they pay.
+  bool lapsed(Person p) => !p.isTrainer && today.isAfter(addDays(dayOf(p.due), gymOf(p).grace));
+  bool frozen(Person p) => p.frozenUntil != null && !today.isAfter(dayOf(p.frozenUntil!));
+
+  static int monthsOf(String plan) => switch (plan) {
+    'Quarterly' => 3,
+    'Yearly' => 12,
+    _ => 1,
+  };
+
+  static DateTime addMonths(DateTime from, int months) {
     final last = DateTime(from.year, from.month + months + 1, 0).day;
-    p.due = DateTime(from.year, from.month + months, from.day > last ? last : from.day);
-    say('₹${money(p.fee)} received from ${p.first}');
+    return DateTime(from.year, from.month + months, from.day > last ? last : from.day);
+  }
+
+  /// Only the gym records money. Members send a [Claim] that the owner
+  /// confirms after seeing it in their bank app.
+  void pay(Person p, String method, {String ref = ''}) {
+    if (_denied(_isOwnerOf(p) && const ['Cash', 'UPI'].contains(method) && !p.isTrainer && p.approved)) return;
+    final fee = feeOf(p);
+    // Paid within grace: the period runs on from the due date, so late days
+    // are not free. Paid after it lapsed: they had no access, so it starts today.
+    final from = lapsed(p) ? today : dayOf(p.due);
+    final until = addMonths(from, monthsOf(p.plan));
+    payments.add(Payment(_id('p'), p.gymId, p.id, fee, method, now, ref: ref, plan: p.plan, from: from, until: until));
+    p.fee = fee;
+    p.due = until;
+    say('₹${money(fee)} received from ${p.first}');
+    _commit();
+  }
+
+  // ---- claims: member says "I paid", the gym confirms
+  late List<Claim> claims;
+  static bool validRef(String ref) => RegExp(r'^\d{12}$').hasMatch(ref.trim());
+  Claim? get myClaim => claims.where((c) => c.personId == meId && c.state == ClaimState.waiting).firstOrNull;
+  List<Claim> get gymClaims => claims.where((c) => c.gymId == gymId && c.state == ClaimState.waiting).toList();
+  Claim? lastClaimOf(Person p) => claims.where((c) => c.personId == p.id).fold<Claim?>(null, (a, b) => a == null || b.at.isAfter(a.at) ? b : a);
+
+  void claimPaid(String ref) {
+    final ok = _isMe(me) && !me.isTrainer && validRef(ref) && myClaim == null && !claims.any((c) => c.ref == ref.trim());
+    if (_denied(ok)) return;
+    claims.add(Claim(_id('c'), me.gymId, me.id, feeOf(me), ref.trim(), now));
+    say('Sent to ${gym.name} to confirm');
+    _commit();
+  }
+
+  void settleClaim(Claim c, bool ok) {
+    if (_denied(role == Role.owner && c.gymId == gymId && c.state == ClaimState.waiting)) return;
+    c.state = ok ? ClaimState.confirmed : ClaimState.rejected;
+    if (ok) {
+      pay(person(c.personId), 'UPI', ref: c.ref);
+    } else {
+      say('Marked as not received');
+      _commit();
+    }
+  }
+
+  /// Payments that will fall due in the next [days], at today's prices.
+  List<(Person, int)> renewals(int days) => [
+    for (final p in members.where((p) => !overdue(p) && dueIn(p) <= days).toList()..sort((a, b) => a.due.compareTo(b.due))) (p, feeOf(p)),
+  ];
+
+  /// Puts a membership on hold: the due date moves and the streak is safe.
+  void freeze(Person p, int weeks) {
+    if (_denied(_isOwnerOf(p) && weeks >= 1 && weeks <= 4 && !p.isTrainer && !frozen(p))) return;
+    p.due = addDays(dayOf(p.due), 7 * weeks);
+    p.frozenUntil = addDays(today, 7 * weeks - 1);
+    for (var i = 0; i < weeks; i++) {
+      p.pausedWeeks.add(addDays(weekOf(now), 7 * i));
+    }
+    say('${p.first} is on hold until ${_day(p.frozenUntil!)}');
+    _commit();
+  }
+
+  /// How likely someone is to stop coming, 0 to 100, with the reasons.
+  ({int score, List<String> why}) churnRisk(Person p) {
+    var score = 0;
+    final why = <String>[];
+    final away = daysAway(p);
+    if (p.lastVisit == null && p.joined != null) {
+      score += 45;
+      why.add('Has not come yet');
+    } else if (away >= 14) {
+      score += 40;
+      why.add('Away $away days');
+    } else if (away >= 7) {
+      score += 22;
+      why.add('Away $away days');
+    }
+    int count(int from, int to) => p.visits.where((v) {
+      final d = today.difference(dayOf(v)).inDays;
+      return d >= from && d < to;
+    }).length;
+    final recent = count(0, 28), before = count(28, 56);
+    if (before >= 4 && recent <= before / 2) {
+      score += 25;
+      why.add('Visits fell from $before to $recent a month');
+    }
+    if (lapsed(p)) {
+      score += 25;
+      why.add('Membership lapsed');
+    } else if (overdue(p)) {
+      score += 12;
+      why.add('Fee is late');
+    }
+    if (p.trainerId == null && !crews.any((c) => !c.direct && c.members.contains(p.id))) {
+      score += 8;
+      why.add('No trainer or crew');
+    }
+    return (score: score.clamp(0, 100), why: why);
+  }
+
+  List<Person> get atRisk => members.where((p) => !frozen(p) && churnRisk(p).score >= 40).toList()..sort((a, b) => churnRisk(b).score - churnRisk(a).score);
+
+  void setGymPay({String? upi, String? gstin, int? grace}) {
+    final upiOk = upi == null || RegExp(r'^[\w.\-]{2,64}@[a-zA-Z]{2,32}$').hasMatch(upi.trim());
+    final gstOk = gstin == null || gstin.trim().isEmpty || RegExp(r'^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$').hasMatch(gstin.trim().toUpperCase());
+    if (_denied(role == Role.owner && upiOk && gstOk && (grace == null || grace == 7 || grace == 10))) return;
+    if (upi != null) gym.upi = upi.trim();
+    if (gstin != null) gym.gstin = gstin.trim().toUpperCase();
+    if (grace != null) gym.grace = grace;
     _commit();
   }
 
@@ -702,8 +903,12 @@ class AppState extends ChangeNotifier {
   void _approve(Person p, bool ok) {
     if (ok) {
       p.approved = true;
+      // The membership starts on the day the gym accepts them.
+      p.joined = today;
+      p.due = today;
     } else {
       people.remove(p);
+      _dropPhoto(p);
     }
     say(ok ? '${p.first} can now use GymGen' : 'Request declined');
     _commit();
@@ -762,14 +967,15 @@ class AppState extends ChangeNotifier {
   }
 
   void broadcast(String title, String body, String audience, bool pin, {String? image}) {
-    final known = const ['Everyone', 'Fee overdue', 'Trainers'].contains(audience) || trainers.any((t) => t.name == audience);
+    final known = const ['Everyone', 'Fee overdue', 'Trainers'].contains(audience) || trainers.any((t) => audience == 'tr:${t.id}');
     if (_denied(role == Role.owner && known && clean(title, 60).isNotEmpty && clean(body, 400).isNotEmpty)) return;
     if (pin) {
       for (final n in gymNews) {
         n.pinned = false;
       }
     }
-    news.add(Announcement(_id('n'), gymId, clean(title, 60), clean(body, 400), audience, now, pinned: pin, image: image));
+    final snapshot = audience == 'Fee overdue' ? {for (final p in roster.where((p) => reaches(audience, p))) p.id} : null;
+    news.add(Announcement(_id('n'), gymId, clean(title, 60), clean(body, 400), audience, now, pinned: pin, image: image, to: snapshot));
     say('Posted to ${reachOf(audience)} people');
     _commit();
   }
@@ -780,7 +986,7 @@ class AppState extends ChangeNotifier {
     final ok = role == Role.trainer && body.isNotEmpty && (to == null || (to.gymId == gymId && to.trainerId == meId));
     if (_denied(ok)) return;
     final title = to == null ? '${me.first}, to all clients' : '${me.first}, your trainer';
-    news.add(Announcement(_id('n'), gymId, title, body, to == null ? me.name : 'to:${to.id}', now, readBy: {meId!}));
+    news.add(Announcement(_id('n'), gymId, title, body, to == null ? 'tr:$meId' : 'to:${to.id}', now, readBy: {meId!}));
     say(to == null ? 'Sent to ${clientsOf(meId!).length} clients' : 'Sent to ${to.first}');
     _commit();
   }
@@ -807,11 +1013,12 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
-  /// Owners set their own plan prices. New members and plan changes pay the new price.
+  /// Owners set their own plan prices. Everyone on the plan pays the new
+  /// price from their next renewal; nothing already paid changes.
   void setPlanPrice(String plan, int price) {
     if (_denied(role == Role.owner && gym.plans.containsKey(plan) && price >= 100 && price <= 200000)) return;
     gym.plans[plan] = price;
-    say('$plan is now ₹${money(price)}');
+    say('$plan is now ₹${money(price)} from each member\u2019s next renewal');
     _commit();
   }
 
@@ -824,12 +1031,6 @@ class AppState extends ChangeNotifier {
     return hit;
   }
 
-  /// Demo switch. In the live app only the GymGen server can change this.
-  void setGymStatus(GymStatus s) {
-    if (!demo || role != Role.owner) return;
-    gym.status = s;
-    _commit();
-  }
 
   // ---- shop: one GymGen catalogue, shared by every gym
   Product product(String id) => products.firstWhere((p) => p.id == id);
@@ -923,6 +1124,106 @@ class AppState extends ChangeNotifier {
   String _id(String prefix) => '$prefix${now.millisecondsSinceEpoch.toRadixString(36)}${_n++}';
 
   bool _isMe(Person p) => signedIn && p.id == meId && p.approved && role != Role.owner;
+
+  // ---- safety: report, block, remove
+  late List<Report> reports;
+
+  /// People this phone has blocked: their photos and messages are hidden.
+  Set<String> blocked = {};
+  List<Report> get openReports => reports.where((r) => r.gymId == gymId && !r.closed).toList();
+
+  void report(String kind, String target, String about, String text) {
+    if (_denied(signedIn && about != meId && !reports.any((r) => r.by == meId && r.target == target))) return;
+    reports.add(Report(_id('r'), gymId, meId!, kind, target, about, clean(text, 120), now));
+    say('Reported. ${gym.name} will take a look');
+    _commit();
+  }
+
+  /// The owner decides: take the photo or message down, or leave it.
+  void closeReport(Report r, {required bool remove}) {
+    if (_denied(role == Role.owner && r.gymId == gymId)) return;
+    r.closed = true;
+    if (remove) {
+      if (r.kind == 'instant') {
+        for (final i in instants.where((i) => i.id == r.target)) {
+          i.removed = true;
+          _deleteFile(i);
+        }
+      } else {
+        final [crewId, at, from] = r.target.split('|');
+        for (final c in crews.where((c) => c.id == crewId)) {
+          c.chat.removeWhere((m) => m.from == from && '${m.at.millisecondsSinceEpoch}' == at);
+        }
+      }
+    }
+    say(remove ? 'Taken down' : 'Left as it is');
+    _commit();
+  }
+
+  static String messageKey(Crew c, Message m) => '${c.id}|${m.at.millisecondsSinceEpoch}|${m.from}';
+
+  void setBlocked(String personId, bool on) {
+    if (personId == meId) return;
+    on ? blocked.add(personId) : blocked.remove(personId);
+    say(on ? '${person(personId).first} is blocked. You will not see their photos or messages' : 'Unblocked');
+    _commit();
+  }
+
+  // ---- consent and your data
+  void setConsent(String what, bool on) {
+    if (_denied(signedIn && const {'face', 'health'}.contains(what))) return;
+    on ? me.consent.add(what) : me.consent.remove(what);
+    if (what == 'face' && !on) _dropPhoto(me);
+    say(on ? 'Thanks, saved' : (what == 'health' ? 'Your trainer can no longer see your health details' : 'Your photo is removed'));
+    _commit();
+  }
+
+  /// Everything GymGen keeps about you, as JSON, for you to keep or share.
+  String myData() {
+    final p = me;
+    return const JsonEncoder.withIndent('  ').convert({
+      'exported': now.toIso8601String(),
+      'profile': p.toJson()..remove('ph'),
+      'gym': gymOf(p).name,
+      'payments': [for (final x in payments.where((x) => x.personId == p.id)) x.toJson()],
+      'paymentClaims': [for (final x in claims.where((x) => x.personId == p.id)) x.toJson()],
+      'crewMessages': [
+        for (final c in crews)
+          for (final m in c.chat.where((m) => m.from == p.id)) {'crew': c.direct ? 'private' : c.name, ...m.toJson()},
+      ],
+    });
+  }
+
+  /// Removes you, your photo, your messages and posts, then signs out.
+  void deleteMe() {
+    if (_denied(signedIn && role != Role.owner)) return;
+    final p = me;
+    _dropPhoto(p);
+    for (final i in instants.where((i) => i.personId == p.id)) {
+      i.removed = true;
+      _deleteFile(i);
+    }
+    for (final c in crews) {
+      c.members.remove(p.id);
+      c.chat.removeWhere((m) => m.from == p.id);
+    }
+    crews.removeWhere((c) => c.direct && c.members.length < 2);
+    claims.removeWhere((c) => c.personId == p.id);
+    people.remove(p);
+    role = null;
+    meId = null;
+    say('Your account and data are deleted');
+    _commit();
+  }
+
+  void _dropPhoto(Person p) {
+    final path = p.photo;
+    p.photo = null;
+    if (path == null) return;
+    try {
+      File(path).deleteSync();
+    } catch (_) {}
+  }
   bool _isOwnerOf(Person p) => role == Role.owner && p.gymId == gymId;
 
   /// Every write that touches shared data passes through here. Hiding a button
@@ -937,9 +1238,12 @@ class AppState extends ChangeNotifier {
 
   int _goal(int g, [String? gym]) => g.clamp(HabitRules.minGoal, openDays(gym ?? gymId));
 
+  /// A lapsed GymGen plan locks the owner's tools only. Members keep checking
+  /// in and the gym keeps collecting its own fees.
   bool _blocked() {
-    if (locked) say('${gym.name} is read-only until its GymGen plan is renewed');
-    return locked;
+    if (role != Role.owner || !locked) return false;
+    say('${gym.name} is read-only until its GymGen plan is renewed');
+    return true;
   }
 
   void _seed() {
@@ -954,6 +1258,12 @@ class AppState extends ChangeNotifier {
     friendships = s.friends;
     friendAsks = s.asks;
     offDays = {'iron': {7}};
+    claims = [];
+    reports = [];
+    // The demo people agreed to share their photo and health details.
+    for (final p in people) {
+      p.consent.addAll(const {'face', 'health'});
+    }
   }
 
   void _commit() {
@@ -965,6 +1275,11 @@ class AppState extends ChangeNotifier {
         'crews': [for (final x in crews) x.toJson()],
         'news': [for (final x in news) x.toJson()],
         'payments': [for (final x in payments) x.toJson()],
+        'claims': [for (final x in claims) x.toJson()],
+        'reports': [for (final x in reports) x.toJson()],
+        'blocked': blocked.toList(),
+        'secrets': secrets,
+        'gymcfg': {for (final g in gyms) g.id: {'upi': g.upi, 'gst': g.gstin, 'grace': g.grace}},
         'logs': [for (final x in logs) x.toJson()],
         'orders': [for (final x in orders) x.toJson()],
         'cart': cart,
@@ -1003,6 +1318,10 @@ class AppState extends ChangeNotifier {
       crews = list('crews', Crew.fromJson);
       news = list('news', Announcement.fromJson);
       payments = list('payments', Payment.fromJson);
+      claims = j['claims'] == null ? [] : list('claims', Claim.fromJson);
+      reports = j['reports'] == null ? [] : list('reports', Report.fromJson);
+      blocked = Set<String>.from(j['blocked'] ?? const []);
+      secrets = Map<String, String>.from(j['secrets'] ?? const {});
       logs = list('logs', SetLog.fromJson);
       orders = list('orders', Order.fromJson);
       cart = Map<String, int>.from(j['cart']);
@@ -1024,6 +1343,11 @@ class AppState extends ChangeNotifier {
       }
       for (final g in gyms) {
         g.status = GymStatus.values.byName(j['status'][g.id] ?? 'active');
+        if (j['gymcfg']?[g.id] case Map cfg) {
+          g.upi = cfg['upi'] as String? ?? g.upi;
+          g.gstin = cfg['gst'] as String? ?? g.gstin;
+          g.grace = cfg['grace'] as int? ?? g.grace;
+        }
         if (j['perks']?[g.id] case Map saved) {
           for (final e in saved.entries) {
             if (g.plans.containsKey(e.key) && e.value is String) g.perks[e.key as String] = e.value as String;
@@ -1079,3 +1403,6 @@ class Alert {
   final String? image;
   const Alert(this.key, this.title, this.body, this.kind, {this.image});
 }
+
+/// What happened when a member scanned the desk code.
+enum CheckIn { done, already, closed, lapsed, old, otherGym, notOurs, notMember }

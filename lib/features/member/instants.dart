@@ -374,6 +374,34 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                       Navigator.maybePop(context);
                                     },
                                     icon: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+                                  )
+                                else
+                                  IconButton(
+                                    tooltip: 'More',
+                                    onPressed: () async {
+                                      _clock.stop();
+                                      final owner = s.role == Role.owner;
+                                      final pick = await sheet<String>(context, owner ? 'This photo' : 'Photo by ${who.first}', (ctx) => Column(children: [
+                                        if (owner) Line(lead: const IconTile(Icons.delete_outline_rounded), title: 'Take it down', sub: 'For everyone in the gym', onTap: () => Navigator.pop(ctx, 'remove')),
+                                        if (!owner) Line(lead: const IconTile(Icons.flag_outlined), title: 'Report to ${s.gym.name}', sub: 'The owner will look at it', onTap: () => Navigator.pop(ctx, 'report')),
+                                        if (!owner) Line(lead: const IconTile(Icons.block_rounded), title: 'Block ${who.first}', sub: 'You will not see their photos or messages', onTap: () => Navigator.pop(ctx, 'block'), last: true),
+                                      ]));
+                                      if (!context.mounted) return;
+                                      switch (pick) {
+                                        case 'remove':
+                                          s.removeInstant(it);
+                                          Navigator.maybePop(context);
+                                        case 'report':
+                                          s.report('instant', it.id, it.personId, it.caption);
+                                          _clock.forward();
+                                        case 'block':
+                                          s.setBlocked(it.personId, true);
+                                          Navigator.maybePop(context);
+                                        default:
+                                          _clock.forward();
+                                      }
+                                    },
+                                    icon: const Icon(Icons.more_horiz_rounded, color: Colors.white),
                                   ),
                                 IconButton(
                                   tooltip: 'Close',

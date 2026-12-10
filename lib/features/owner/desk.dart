@@ -8,6 +8,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../member/instants.dart';
+import 'care.dart';
 import '../member/notifications.dart';
 import 'more.dart';
 
@@ -53,6 +54,10 @@ class DeskTab extends StatelessWidget {
                   ),
                 ),
               ],
+              const ClaimsPanel(),
+              const ReportsPanel(),
+              const Head('Keep them coming'),
+              const AtRiskLine(),
               Head('Money this month', action: 'Details', onAction: () => s.go(2)),
               Panel(
                 onTap: () => s.go(2),

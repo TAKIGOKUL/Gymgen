@@ -566,56 +566,65 @@ class _CrewPageState extends State<CrewPage> {
           ),
       ],
       controller: _list,
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (mentions.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final p in mentions)
-                      Choice(
-                        '@${p.first}',
-                        on: false,
-                        onTap: () {
-                          final t = '${_text.text.substring(0, at!.start)}@${p.first} ';
-                          _text.value = TextEditingValue(
-                            text: t,
-                            selection: TextSelection.collapsed(offset: t.length),
-                          );
-                          setState(() {});
-                        },
+      footer: !s.chatOpen(crew)
+          ? Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                '${other?.first ?? 'They'} ${other?.isTrainer == true ? 'is no longer your trainer' : 'is no longer your client'}. This chat is closed.',
+                textAlign: TextAlign.center,
+                style: T.body(c.muted, size: 13),
+              ),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (mentions.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final p in mentions)
+                            Choice(
+                              '@${p.first}',
+                              on: false,
+                              onTap: () {
+                                final t = '${_text.text.substring(0, at!.start)}@${p.first} ';
+                                _text.value = TextEditingValue(
+                                  text: t,
+                                  selection: TextSelection.collapsed(offset: t.length),
+                                );
+                                setState(() {});
+                              },
+                            ),
+                        ],
                       ),
+                    ),
+                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _text,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(hintText: 'Message, or @ to mention'),
+                        onChanged: (_) => setState(() {}),
+                        onSubmitted: (_) => _send(s),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      tooltip: 'Send',
+                      style: IconButton.styleFrom(backgroundColor: accentFill, foregroundColor: Colors.white, fixedSize: const Size(50, 50)),
+                      onPressed: () => _send(s),
+                      icon: const Icon(Icons.arrow_upward_rounded),
+                    ),
                   ],
                 ),
-              ),
+              ],
             ),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _text,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(hintText: 'Message, or @ to mention'),
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (_) => _send(s),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                tooltip: 'Send',
-                style: IconButton.styleFrom(backgroundColor: accentFill, foregroundColor: Colors.white, fixedSize: const Size(50, 50)),
-                onPressed: () => _send(s),
-                icon: const Icon(Icons.arrow_upward_rounded),
-              ),
-            ],
-          ),
-        ],
-      ),
       children: [
         if (other != null)
           Padding(
@@ -640,7 +649,12 @@ class _CrewPageState extends State<CrewPage> {
             padding: const EdgeInsets.only(top: 40),
             child: Center(child: Text('No messages yet', style: T.body(c.muted))),
           ),
-        for (final (i, m) in crew.chat.indexed) _Bubble(m, first: i == 0 || crew.chat[i - 1].from != m.from),
+        for (final (i, m) in crew.chat.indexed)
+          if (!s.blocked.contains(m.from))
+            GestureDetector(
+              onLongPress: m.from == s.meId ? null : () => _flag(context, s, crew, m),
+              child: _Bubble(m, first: i == 0 || crew.chat[i - 1].from != m.from),
+            ),
       ],
     );
   }
@@ -802,4 +816,21 @@ class LeagueCard extends StatelessWidget {
 void openChat(BuildContext context, Person other) {
   final c = context.read<AppState>().chatWith(other);
   if (c != null) push(context, CrewPage(c));
+}
+
+/// Long-press on someone else's message: report it or block them.
+Future<void> _flag(BuildContext context, AppState s, Crew crew, Message m) async {
+  final who = s.person(m.from);
+  final pick = await sheet<String>(
+    context,
+    'Message from ${who.first}',
+    (ctx) => Column(
+      children: [
+        Line(lead: const IconTile(Icons.flag_outlined), title: 'Report to ${s.gym.name}', sub: 'The owner will look at it', onTap: () => Navigator.pop(ctx, 'report')),
+        Line(lead: const IconTile(Icons.block_rounded), title: 'Block ${who.first}', sub: 'You will not see their photos or messages', onTap: () => Navigator.pop(ctx, 'block'), last: true),
+      ],
+    ),
+  );
+  if (pick == 'report') s.report('message', AppState.messageKey(crew, m), m.from, m.text);
+  if (pick == 'block') s.setBlocked(m.from, true);
 }

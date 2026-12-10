@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../logic/achievements.dart';
@@ -7,37 +9,13 @@ import '../../logic/streak.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
+import '../../services/share.dart';
 import '../../widgets/common.dart';
 import '../../widgets/face.dart';
 import '../auth/auth.dart';
 import 'crew.dart';
+import 'pay.dart';
 import 'watch.dart';
-
-void paySheet(BuildContext context) {
-  final s = context.read<AppState>();
-  sheet(
-    context,
-    'Pay ₹${money(s.me.fee)}',
-    (ctx) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('${s.me.plan} · ${s.gym.name}', style: T.body(ctx.c.muted)),
-        const SizedBox(height: 16),
-        AppButton(
-          'Demo: pay by UPI',
-          expand: true,
-          icon: Icons.arrow_forward_rounded,
-          onTap: () {
-            s.pay(s.me, 'UPI');
-            Navigator.pop(ctx);
-          },
-        ),
-        const SizedBox(height: 10),
-        Text('Demo: no money moves', style: T.body(ctx.c.muted, size: 13)),
-      ],
-    ),
-  );
-}
 
 class YouTab extends StatelessWidget {
   const YouTab({super.key});
@@ -445,7 +423,7 @@ void goalSheet(BuildContext context) {
               ),
             ],
             const SizedBox(height: 6),
-            _Switch('Pause this week', 'For illness, travel or exams. No freeze is used.', st.paused, (_) => s.togglePause()),
+            _Switch('Pause this week', st.paused ? 'Paused. Your streak is safe this week' : (s.pauseBlock ?? 'Illness, travel or exams. One week, once every ${AppState.pauseGap} weeks, set by Thursday'), st.paused, st.paused || s.pauseBlock == null ? (_) => s.togglePause() : null),
           ],
         );
       },
@@ -485,7 +463,7 @@ class MembershipCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${me.plan} · ₹${money(me.fee)}', style: T.title(c.ink, size: 16)),
+                    Text('${me.plan} · ₹${money(s.feeOf(me))}', style: T.title(c.ink, size: 16)),
                     const SizedBox(height: 2),
                     Text(text, style: T.body(tone, size: 13)),
                   ],
@@ -498,7 +476,7 @@ class MembershipCard extends StatelessWidget {
           const SizedBox(height: S.gutter),
           Divider(height: 1, color: c.line),
           Line(lead: const IconTile(Icons.swap_horiz_rounded), title: 'Change plan', onTap: () => _plans(context)),
-          Line(lead: const IconTile(Icons.receipt_long_outlined), title: 'Receipts', last: true, onTap: () => _receipts(context)),
+          Line(lead: const IconTile(Icons.receipt_long_outlined), title: 'Payments and invoices', last: true, onTap: () => push(context, const MyPayments())),
         ],
       ),
     );
@@ -536,27 +514,6 @@ class MembershipCard extends StatelessWidget {
     );
   }
 
-  void _receipts(BuildContext context) {
-    final s = context.read<AppState>();
-    final paid = s.payments.where((p) => p.personId == s.meId).toList()..sort((a, b) => b.at.compareTo(a.at));
-    sheet(
-      context,
-      'Receipts',
-      (ctx) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (paid.isEmpty) Text('No payments yet', style: T.body(ctx.c.muted)),
-          for (final p in paid.take(12))
-            Line(
-              lead: const IconTile(Icons.receipt_outlined),
-              title: '₹${money(p.amount)} · ${p.method}',
-              sub: dateText(p.at),
-              trail: Icon(Icons.check_rounded, color: ctx.c.good),
-            ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Settings as a short menu. Each row opens its own small page.
@@ -641,15 +598,54 @@ class _NotifyPage extends StatelessWidget {
 class _PrivacyPage extends StatelessWidget {
   const _PrivacyPage();
   @override
-  Widget build(BuildContext context) => SubPage(
-    title: 'Privacy',
-    children: [
-      const Line(lead: IconTile(Icons.storefront_outlined), title: 'Your gym sees', sub: 'Visits, fees, goal'),
-      const Line(lead: IconTile(Icons.group_outlined), title: 'Friends see', sub: 'Plans, check-ins, badges'),
-      const Line(lead: IconTile(Icons.photo_camera_outlined), title: 'Instants', sub: 'Your gym only, 48 hours'),
-      const Line(lead: IconTile(Icons.forum_outlined), title: 'Crew chats', sub: 'Members only', last: true),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final blocked = s.blocked.map(s.person).toList();
+    return SubPage(
+      title: 'Privacy',
+      children: [
+        const Line(lead: IconTile(Icons.storefront_outlined), title: 'Your gym sees', sub: 'Visits, fees, goal'),
+        const Line(lead: IconTile(Icons.group_outlined), title: 'Friends see', sub: 'Plans, check-ins, badges'),
+        const Line(lead: IconTile(Icons.photo_camera_outlined), title: 'Instants', sub: 'Your gym only, 48 hours'),
+        const Line(lead: IconTile(Icons.forum_outlined), title: 'Crew chats', sub: 'Members only', last: true),
+        const Head('What you agreed to'),
+        _Switch('Face photo', s.me.consent.contains('face') ? 'Your gym sees it at the desk' : 'Off. Your photo is removed', s.me.consent.contains('face'), (v) => s.setConsent('face', v)),
+        _Switch('Health details for my trainer', s.me.health.isEmpty ? 'You have not added any' : 'Only your own trainer, to plan around them', s.me.consent.contains('health'), (v) => s.setConsent('health', v)),
+        if (blocked.isNotEmpty) ...[
+          const Head('Blocked'),
+          for (final p in blocked) Line(lead: Avatar(p, size: 40), title: p.name, trail: TextButton(onPressed: () => s.setBlocked(p.id, false), child: Text('Unblock', style: T.title(c.good, size: 14)))),
+        ],
+        const Head('Your data'),
+        Line(
+          lead: const IconTile(Icons.download_rounded),
+          title: 'Download my data',
+          sub: 'Profile, visits, payments and messages, as a file',
+          onTap: () async {
+            final dir = await getTemporaryDirectory();
+            final f = File('${dir.path}/gymgen-my-data.json');
+            await f.writeAsString(s.myData());
+            await Outside.shareFile(f, text: 'My GymGen data');
+          },
+        ),
+        Line(
+          lead: IconTile(Icons.delete_outline_rounded),
+          title: 'Delete my account',
+          sub: 'Removes you, your photo, posts and messages',
+          last: true,
+          onTap: () => sheet(context, 'Delete your account?', (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('This cannot be undone. Payments stay with your gym as their records require.', style: T.body(ctx.c.muted)),
+            const SizedBox(height: 16),
+            AppButton('Delete everything', kind: Btn.dark, expand: true, onTap: () {
+              Navigator.of(context).popUntil((r) => r.isFirst);
+              s.deleteMe();
+            }),
+          ])),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
 }
 
 /// Sun, moon and auto as one small switch.
@@ -896,7 +892,7 @@ class Medal extends StatelessWidget {
 class _Switch extends StatelessWidget {
   final String title, sub;
   final bool on;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
   const _Switch(this.title, this.sub, this.on, this.onChanged);
   @override
   Widget build(BuildContext context) => SwitchListTile(

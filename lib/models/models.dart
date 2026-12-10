@@ -11,7 +11,12 @@ class Gym {
 
   /// What each plan includes, one benefit a line, written by the owner.
   final Map<String, String> perks;
-  Gym(this.id, this.name, this.area, this.code, this.plans, {this.status = GymStatus.active, Map<String, String>? perks}) : perks = perks ?? {};
+
+  /// Where members pay, the GST number on invoices, and the days after the
+  /// due date before self check-in stops.
+  String upi, gstin;
+  int grace;
+  Gym(this.id, this.name, this.area, this.code, this.plans, {this.status = GymStatus.active, Map<String, String>? perks, this.upi = '', this.gstin = '', this.grace = 10}) : perks = perks ?? {};
 
   List<String> perksOf(String plan) => (perks[plan] ?? '').split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
 }
@@ -37,6 +42,16 @@ class Person {
 
   /// A checked face photo on this phone.
   String? photo;
+
+  /// The day the gym accepted them. Null for people from before this was kept.
+  DateTime? joined;
+
+  /// What they agreed to share: 'face' (photo for the desk) and 'health'
+  /// (conditions, seen by their own trainer only). Withdrawable any time.
+  final Set<String> consent;
+
+  /// Membership on hold until this day. The due date already moved.
+  DateTime? frozenUntil;
   Person({
     required this.id,
     required this.gymId,
@@ -61,7 +76,11 @@ class Person {
     this.level = 'Beginner',
     Set<String>? health,
     this.photo,
-  }) : health = health ?? {},
+    this.joined,
+    Set<String>? consent,
+    this.frozenUntil,
+  }) : consent = consent ?? {},
+       health = health ?? {},
        visits = visits ?? [],
        goals = goals ?? {},
        pausedWeeks = pausedWeeks ?? {},
@@ -91,6 +110,9 @@ class Person {
     'lv': level,
     'hc': health.toList(),
     'ph': photo,
+    'jn': joined == null ? null : _d(joined!),
+    'cs': consent.toList(),
+    'fz': frozenUntil == null ? null : _d(frozenUntil!),
     'v': visits.map(_d).toList(),
     'g': goals.map((k, v) => MapEntry(_d(k), v)),
     'p': pausedWeeks.map(_d).toList(),
@@ -116,6 +138,9 @@ class Person {
     level: j['lv'] as String? ?? 'Beginner',
     health: Set<String>.from(j['hc'] ?? const []),
     photo: j['ph'] as String?,
+    joined: j['jn'] == null ? null : _p(j['jn']),
+    consent: Set<String>.from(j['cs'] ?? const []),
+    frozenUntil: j['fz'] == null ? null : _p(j['fz']),
     visits: [for (final v in j['v']) _p(v)],
     goals: {for (final e in (j['g'] as Map).entries) _p(e.key): e.value as int},
     pausedWeeks: {for (final v in j['p']) _p(v)},
@@ -169,10 +194,14 @@ class Announcement {
 
   /// A photo on this phone attached to the post, if any.
   final String? image;
-  Announcement(this.id, this.gymId, this.title, this.body, this.audience, this.at, {this.pinned = false, Set<String>? readBy, Set<String>? archivedBy, this.image})
+
+  /// For audiences that change over time, like 'Fee overdue': the people it
+  /// was sent to, fixed at the moment of sending.
+  final Set<String>? to;
+  Announcement(this.id, this.gymId, this.title, this.body, this.audience, this.at, {this.pinned = false, Set<String>? readBy, Set<String>? archivedBy, this.image, this.to})
     : readBy = readBy ?? {},
       archivedBy = archivedBy ?? {};
-  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 't': title, 'b': body, 'u': audience, 'a': _d(at), 'p': pinned, 'r': readBy.toList(), 'x': archivedBy.toList(), 'img': image};
+  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 't': title, 'b': body, 'u': audience, 'a': _d(at), 'p': pinned, 'r': readBy.toList(), 'x': archivedBy.toList(), 'img': image, 'to': to?.toList()};
   factory Announcement.fromJson(Map<String, dynamic> j) => Announcement(
     j['id'],
     j['g'],
@@ -184,6 +213,7 @@ class Announcement {
     readBy: Set<String>.from(j['r']),
     archivedBy: Set<String>.from(j['x'] ?? const []),
     image: j['img'] as String?,
+    to: j['to'] == null ? null : Set<String>.from(j['to']),
   );
 }
 
@@ -210,9 +240,59 @@ class Payment {
   final String id, gymId, personId, method;
   final int amount;
   final DateTime at;
-  const Payment(this.id, this.gymId, this.personId, this.amount, this.method, this.at);
-  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 'p': personId, 'n': amount, 'm': method, 'a': _d(at)};
-  factory Payment.fromJson(Map<String, dynamic> j) => Payment(j['id'], j['g'], j['p'], j['n'], j['m'], _p(j['a']));
+
+  /// UPI reference (UTR), plan, and the period this payment covers.
+  final String ref, plan;
+  final DateTime? from, until;
+  const Payment(this.id, this.gymId, this.personId, this.amount, this.method, this.at, {this.ref = '', this.plan = '', this.from, this.until});
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'g': gymId,
+    'p': personId,
+    'n': amount,
+    'm': method,
+    'a': _d(at),
+    'ref': ref,
+    'pl': plan,
+    'fr': from == null ? null : _d(from!),
+    'un': until == null ? null : _d(until!),
+  };
+  factory Payment.fromJson(Map<String, dynamic> j) => Payment(
+    j['id'],
+    j['g'],
+    j['p'],
+    j['n'],
+    j['m'],
+    _p(j['a']),
+    ref: j['ref'] as String? ?? '',
+    plan: j['pl'] as String? ?? '',
+    from: j['fr'] == null ? null : _p(j['fr']),
+    until: j['un'] == null ? null : _p(j['un']),
+  );
+}
+
+enum ClaimState { waiting, confirmed, rejected }
+
+/// A member says they paid by UPI. Nothing changes until the gym confirms it
+/// in their bank app; then it becomes a [Payment].
+class Claim {
+  final String id, gymId, personId, ref;
+  final int amount;
+  final DateTime at;
+  ClaimState state;
+  Claim(this.id, this.gymId, this.personId, this.amount, this.ref, this.at, {this.state = ClaimState.waiting});
+  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 'p': personId, 'n': amount, 'ref': ref, 'a': _d(at), 's': state.name};
+  factory Claim.fromJson(Map<String, dynamic> j) => Claim(j['id'], j['g'], j['p'], j['n'], j['ref'], _p(j['a']), state: ClaimState.values.byName(j['s']));
+}
+
+/// Someone flagged a photo or a message for the owner to look at.
+class Report {
+  final String id, gymId, by, kind, target, about, text;
+  final DateTime at;
+  bool closed;
+  Report(this.id, this.gymId, this.by, this.kind, this.target, this.about, this.text, this.at, {this.closed = false});
+  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 'b': by, 'k': kind, 't': target, 'o': about, 'x': text, 'a': _d(at), 'c': closed};
+  factory Report.fromJson(Map<String, dynamic> j) => Report(j['id'], j['g'], j['b'], j['k'], j['t'], j['o'], j['x'], _p(j['a']), closed: j['c'] as bool? ?? false);
 }
 
 class Order {

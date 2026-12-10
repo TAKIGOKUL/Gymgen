@@ -6,6 +6,8 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/photo.dart';
+import '../../services/share.dart';
+import 'care.dart';
 import 'people.dart';
 
 enum _View { overview, overdue, soon, received }
@@ -76,7 +78,7 @@ class _MoneyTabState extends State<MoneyTab> {
   List<Widget> _overview(BuildContext context, AppState s, List<Person> late, List<Person> soon, List<Payment> paid) {
     final c = context.c;
     final month = paid.where((p) => p.at.year == s.now.year && p.at.month == s.now.month).toList();
-    final upcoming = soon.where((p) => s.dueIn(p) <= 7).fold(0, (a, p) => a + p.fee);
+    final upcoming = soon.where((p) => s.dueIn(p) <= 7).fold(0, (a, p) => a + s.feeOf(p));
     final expected = s.collected + s.pending + upcoming;
     final upi = month.where((p) => p.method == 'UPI').length;
     final members = s.members;
@@ -167,6 +169,8 @@ class _MoneyTabState extends State<MoneyTab> {
       Head('Due this week', action: soon.isEmpty ? null : 'See all', onAction: () => setState(() => _view = _View.soon)),
       if (soon.where((p) => s.dueIn(p) <= 7).isEmpty) Text('Nothing due this week', style: T.body(c.muted)),
       for (final p in soon.where((p) => s.dueIn(p) <= 7).take(3)) _due(context, s, p, s.dueIn(p) == 0 ? 'Due today' : 'In ${s.dueIn(p)} days', c.muted),
+      const Head('Renewal forecast'),
+      const RenewalsCard(),
       const Head('Members by plan'),
       Panel(
         child: Column(
@@ -202,7 +206,7 @@ class _MoneyTabState extends State<MoneyTab> {
   Widget _due(BuildContext context, AppState s, Person p, String when, Color color) => Line(
     lead: Avatar(p, size: 40),
     title: p.name,
-    sub: '₹${money(p.fee)} · $when',
+    sub: '₹${money(s.feeOf(p))} · $when',
     trail: AppButton('Received', small: true, kind: Btn.outline, onTap: () => recordSheet(context, p)),
     onTap: () => push(context, PersonPage(p)),
   );
@@ -212,13 +216,20 @@ class _MoneyTabState extends State<MoneyTab> {
     return Line(
       lead: Avatar(s.person(p.personId), size: 40),
       title: s.person(p.personId).name,
-      sub: '${dateText(p.at)} · ${agoText(p.at, s.now)}',
+      sub: '${dateText(p.at)} · ${p.method}${p.ref.isEmpty ? '' : ' · ${p.ref}'}',
       trail: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Tag(p.method),
-          const SizedBox(width: 8),
           Text('₹${money(p.amount)}', style: T.title(c.good, size: 15)),
+          IconButton(
+            tooltip: 'Share invoice',
+            onPressed: () async {
+              final who = s.person(p.personId);
+              final f = await Outside.invoice(s.gymOf(who), who, p);
+              await Outside.shareFile(f, text: 'Invoice from ${s.gymOf(who).name}');
+            },
+            icon: Icon(Icons.ios_share_rounded, size: 20, color: c.ink),
+          ),
         ],
       ),
     );
@@ -238,7 +249,11 @@ class _BroadcastTabState extends State<BroadcastTab> {
   bool _pin = false;
   String? _image;
 
-  static String audienceName(AppState s, String a) => s.trainers.any((t) => t.name == a) ? '${a.split(' ').first}’s clients' : a;
+  static String audienceName(AppState s, String a) => a.startsWith('tr:')
+      ? '${s.person(a.substring(3)).first}\u2019s clients'
+      : s.trainers.any((t) => t.name == a)
+      ? '${a.split(' ').first}\u2019s clients'
+      : a;
 
   @override
   void dispose() {
@@ -263,7 +278,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
     final s = context.watch<AppState>();
     final c = context.c;
     final ready = _title.text.trim().isNotEmpty && _body.text.trim().isNotEmpty && !s.locked;
-    final audiences = ['Everyone', 'Fee overdue', 'Trainers', ...s.trainers.map((t) => t.name)];
+    final audiences = ['Everyone', 'Fee overdue', 'Trainers', ...s.trainers.map((t) => 'tr:${t.id}')];
     final sent = s.gymNews.where((n) => !n.audience.startsWith('to:') && !s.trainers.any((t) => n.title.startsWith('${t.first},'))).toList();
     InputDecoration bare(String hint) => InputDecoration(
       hintText: hint,
@@ -471,8 +486,8 @@ class _Sent extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final reach = s.reachOf(n.audience);
-    final read = n.readBy.where((id) => s.roster.any((p) => p.id == id && s.reaches(n.audience, p))).length;
+    final reach = n.to?.length ?? s.reachOf(n.audience);
+    final read = n.readBy.where((id) => s.roster.any((p) => p.id == id && s.gets(n, p))).length;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.l), boxShadow: softShadow),

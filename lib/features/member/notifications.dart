@@ -8,7 +8,8 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deck.dart';
 import '../../widgets/photo.dart';
-import 'you.dart';
+import 'pay.dart';
+import '../owner/care.dart';
 
 /// Gym announcements and friend requests.
 /// Swipe right to mark as read, left to archive.
@@ -56,7 +57,7 @@ class _NewsPageState extends State<NewsPage> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(s.dueIn(s.me) < 0 ? 'Fee was due ${dateText(s.me.due)}' : s.dueIn(s.me) == 0 ? 'Fee due today' : 'Fee due ${dateText(s.me.due)}', style: T.title(c.ink)),
-                    Text('₹${money(s.me.fee)}, ${s.me.plan.toLowerCase()}', style: T.body(c.muted, size: 13)),
+                    Text('₹${money(s.feeOf(s.me))}, ${s.me.plan.toLowerCase()}${s.myClaim != null ? ', waiting for the gym to confirm' : ''}', style: T.body(c.muted, size: 13)),
                   ]),
                 ),
                 AppButton('Pay', small: true, onTap: () => paySheet(context)),
@@ -211,7 +212,7 @@ class _Card extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(n.body, style: T.body(unread ? c.ink : c.muted)),
-                if (n.image != null) ...[const SizedBox(height: 10), PhotoPreview(n.image!)],
+                if (n.image != null) ...[const SizedBox(height: 10), PhotoPreview(n.image!, title: n.title)],
                 const SizedBox(height: 6),
                 Text('${s.gym.name} · ${agoText(n.at, s.now)}', style: T.body(c.muted, size: 12)),
               ],
@@ -241,7 +242,9 @@ class _OwnerNews extends StatelessWidget {
     return SubPage(
       title: 'Notifications',
       children: [
-        if (asks.isEmpty && s.gymNews.isEmpty) const Empty('All caught up', 'Join requests appear here.'),
+        if (asks.isEmpty && s.gymNews.isEmpty && s.gymClaims.isEmpty && s.openReports.isEmpty) const Empty('All caught up', 'Join requests, payments to confirm and reports appear here.'),
+        const ClaimsPanel(),
+        const ReportsPanel(),
         for (final p in asks)
           Padding(
             padding: const EdgeInsets.only(top: 12),

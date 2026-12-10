@@ -6,6 +6,7 @@ import 'package:gymgen/features/auth/auth.dart';
 import 'package:gymgen/logic/achievements.dart';
 import 'package:gymgen/logic/fit.dart';
 import 'package:gymgen/models/models.dart';
+import 'package:gymgen/logic/streak.dart';
 import 'package:gymgen/state/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -280,6 +281,94 @@ void main() {
     m.markAlerted(due);
     expect(m.dueAlerts().where((a) => a.title == 'Holiday'), isEmpty, reason: 'shown once');
     expect(o.dueAlerts().where((a) => a.kind == AlertKind.news), isEmpty, reason: 'the owner wrote it');
+  });
+
+  test('members cannot mark themselves paid; the gym confirms a UPI claim', () {
+    final m = make()..enter(Role.member);
+    final due = m.me.due;
+    m.pay(m.me, 'UPI');
+    expect(m.me.due, due, reason: 'only the gym records money');
+    m.claimPaid('12345');
+    expect(m.myClaim, isNull, reason: 'a UPI reference is 12 digits');
+    m.claimPaid('123456789012');
+    expect(m.myClaim, isNotNull);
+    expect(m.me.due, due, reason: 'a claim alone changes nothing');
+    m.claimPaid('123456789013');
+    expect(m.claims.length, 1, reason: 'one claim at a time');
+    m.enter(Role.owner);
+    m.settleClaim(m.gymClaims.single, true);
+    expect(m.person('me').due.isAfter(due), isTrue);
+    expect(m.payments.last.ref, '123456789012');
+  });
+
+  test('pause: one week, once every four weeks, set by Thursday', () {
+    final m = make()..enter(Role.member);
+    m.togglePause();
+    expect(m.streak(m.me).paused, isTrue);
+    m.me.pausedWeeks
+      ..clear()
+      ..add(weekOf(now).subtract(const Duration(days: 14)));
+    expect(m.pauseBlock, contains('One pause every'));
+    m.togglePause();
+    expect(m.streak(m.me).paused, isFalse);
+    final sat = AppState(demo: true, clock: () => DateTime(2026, 12, 5, 21))..enter(Role.member);
+    sat.me.pausedWeeks.clear();
+    sat.togglePause();
+    expect(sat.streak(sat.me).paused, isFalse, reason: 'too late to rescue the week');
+  });
+
+  test('a new price reaches members at their next renewal', () {
+    final o = make()..enter(Role.owner);
+    final p = o.person('a1');
+    final paid = p.fee;
+    o.setPlanPrice(p.plan, paid + 300);
+    expect(p.fee, paid, reason: 'nothing changes mid-period');
+    expect(o.feeOf(p), paid + 300);
+    o.pay(p, 'Cash');
+    expect(o.payments.last.amount, paid + 300);
+  });
+
+  test('a hold moves the due date and keeps the streak safe', () {
+    final o = make()..enter(Role.owner);
+    final p = o.person('a2');
+    final due = p.due;
+    o.freeze(p, 2);
+    expect(p.due, due.add(const Duration(days: 14)));
+    expect(o.frozen(p), isTrue);
+    expect(o.streak(p).paused, isTrue);
+  });
+
+  test('health needs consent; private chat closes when the client moves', () {
+    final t = make()..enter(Role.trainer);
+    final me = t.person('me');
+    expect(t.canSeeHealth(me), isTrue);
+    me.consent.remove('health');
+    expect(t.canSeeHealth(me), isFalse);
+    final c = t.chatWith(me)!;
+    me.trainerId = 't2';
+    t.send(c, 'still here?');
+    expect(c.chat.where((m) => m.text == 'still here?'), isEmpty);
+    expect(t.chatOpen(c), isFalse);
+  });
+
+  test('reports reach the owner, who can take a photo down', () {
+    final m = make()..enter(Role.member);
+    final other = m.instantGroups.firstWhere((g) => g.first.personId != m.meId).first;
+    m.report('instant', other.id, other.personId, other.caption);
+    m.enter(Role.owner);
+    expect(m.openReports.length, 1);
+    m.closeReport(m.openReports.single, remove: true);
+    expect(other.removed, isTrue);
+  });
+
+  test('fee-overdue posts keep the people they were sent to', () {
+    final o = make()..enter(Role.owner);
+    o.broadcast('Fees', 'Please pay', 'Fee overdue', false);
+    final n = o.gymNews.firstWhere((n) => n.title == 'Fees');
+    final late = o.roster.firstWhere(o.overdue);
+    expect(o.gets(n, late), isTrue);
+    o.pay(late, 'Cash');
+    expect(o.gets(n, late), isTrue, reason: 'paying later does not unsend it');
   });
 
   test('badges grow in tiers', () {

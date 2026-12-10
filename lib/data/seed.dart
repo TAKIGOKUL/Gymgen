@@ -15,8 +15,10 @@ List<Gym> seedGyms() => [
       'Quarterly': 'Full gym access\nLocker room\nOne trainer session a month',
       'Yearly': 'Full gym access\nPersonal locker\nTwo trainer sessions a month\nFree guest pass every month',
     },
+    upi: 'ironyard.demo@upi',
+    gstin: '32AAAAA0000A1Z5',
   ),
-  Gym('pulse', 'Pulse House', 'Station Street', 'PULSE7', {'Monthly': 1500, 'Quarterly': 4000}),
+  Gym('pulse', 'Pulse House', 'Station Street', 'PULSE7', {'Monthly': 1500, 'Quarterly': 4000}, upi: 'pulsehouse.demo@upi', gstin: '32BBBBB0000B1Z5'),
 ];
 
 class Seed {

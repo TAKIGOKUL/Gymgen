@@ -96,6 +96,7 @@ class _JoinScreenState extends State<JoinScreen> {
   String _gender = '', _aim = '', _level = 'Beginner';
   String? _photo;
   final Set<String> _health = {};
+  bool _faceOk = false, _healthOk = true;
 
   @override
   void dispose() {
@@ -140,6 +141,7 @@ class _JoinScreenState extends State<JoinScreen> {
               level: _level,
               health: _health,
               photo: _photo,
+              consent: {'face', if (_healthOk && _health.isNotEmpty) 'health'},
             );
           },
         ),
@@ -259,6 +261,27 @@ class _JoinScreenState extends State<JoinScreen> {
               for (final h in conditions) Choice(h, on: _health.contains(h), onTap: () => setState(() => _health.contains(h) ? _health.remove(h) : _health.add(h))),
             ],
           ),
+          const Head('Your consent'),
+          FormField<bool>(
+            validator: (_) => _faceOk ? null : 'Needed to join, so the gym can recognise you',
+            builder: (field) => _Consent(
+              on: _faceOk,
+              title: 'Use my photo to recognise me',
+              sub: field.errorText ?? '${gym.name} sees your face photo at the desk. You can remove it in Privacy any time.',
+              error: field.hasError,
+              onChanged: (v) {
+                setState(() => _faceOk = v);
+                field.didChange(v);
+              },
+            ),
+          ),
+          if (_health.isNotEmpty)
+            _Consent(
+              on: _healthOk,
+              title: 'Share my health details with my trainer',
+              sub: 'Only your own trainer sees them, to plan around them. Nobody else.',
+              onChanged: (v) => setState(() => _healthOk = v),
+            ),
           const SizedBox(height: 12),
         ],
       ),
@@ -751,6 +774,42 @@ class _JoinScanState extends State<JoinScan> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Consent extends StatelessWidget {
+  final bool on, error;
+  final String title, sub;
+  final ValueChanged<bool> onChanged;
+  const _Consent({required this.on, required this.title, required this.sub, required this.onChanged, this.error = false});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      checked: on,
+      label: title,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(R.m),
+        onTap: () => onChanged(!on),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Checkbox(value: on, onChanged: (v) => onChanged(v ?? false), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)), side: BorderSide(color: error ? c.bad : c.outline, width: 1.6)),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: T.title(c.ink, size: 15)),
+                  const SizedBox(height: 2),
+                  Text(sub, style: T.body(error ? c.bad : c.muted, size: 13)),
+                ]),
+              ),
+            ),
+          ]),
         ),
       ),
     );

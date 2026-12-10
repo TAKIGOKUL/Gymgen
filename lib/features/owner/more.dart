@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../logic/desk_code.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
@@ -132,6 +133,38 @@ class MoreTab extends StatelessWidget {
                   ],
                 ),
               ),
+              const Head('Collecting fees'),
+              Panel(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Column(
+                  children: [
+                    Line(
+                      lead: const IconTile(Icons.account_balance_outlined),
+                      title: 'UPI ID',
+                      sub: g.upi.isEmpty ? 'Members pay you here' : g.upi,
+                      trail: Icon(Icons.edit_outlined, size: 18, color: c.muted),
+                      onTap: () => _text(context, 'UPI ID', g.upi, 'name@bank', (v) => s.setGymPay(upi: v)),
+                    ),
+                    Line(
+                      lead: const IconTile(Icons.description_outlined),
+                      title: 'GST number',
+                      sub: g.gstin.isEmpty ? 'Add it to send tax invoices' : g.gstin,
+                      trail: Icon(Icons.edit_outlined, size: 18, color: c.muted),
+                      onTap: () => _text(context, 'GST number', g.gstin, '15 characters, like 32ABCDE1234F1Z5', (v) => s.setGymPay(gstin: v)),
+                    ),
+                    const Line(
+                      lead: IconTile(Icons.hourglass_bottom_rounded),
+                      title: 'Grace after the due date',
+                      sub: 'Members can still check in, then it stops until they pay',
+                      last: true,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Segments<int>(options: const [(7, '7 days'), (10, '10 days')], value: g.grace, onChanged: (v) => s.setGymPay(grace: v)),
+                    ),
+                  ],
+                ),
+              ),
               const Head('GymGen'),
               Panel(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -159,19 +192,20 @@ class MoreTab extends StatelessWidget {
                       },
                       onTap: () => sheet(
                         context,
-                        'Subscription (demo)',
+                        'GymGen subscription',
                         (ctx) => Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text('Only GymGen changes this in the live app', style: T.body(ctx.c.muted, size: 13)),
-                            const SizedBox(height: 12),
-                            Consumer<AppState>(
-                              builder: (ctx, s, _) => Segments(
-                                options: const [(GymStatus.active, 'Active'), (GymStatus.grace, 'Grace'), (GymStatus.readOnly, 'Read-only')],
-                                value: s.gym.status,
-                                onChanged: s.setGymStatus,
-                              ),
+                            Text(
+                              switch (g.status) {
+                                GymStatus.active => 'Your plan is active. Members, payments and check-ins all work.',
+                                GymStatus.grace => 'Your GymGen payment is late. Everything works for 7 more days.',
+                                GymStatus.readOnly => 'Your owner tools are paused until the plan is renewed. Members can still check in and pay you.',
+                              },
+                              style: T.body(ctx.c.ink),
                             ),
+                            const SizedBox(height: 12),
+                            Text('This changes only when GymGen receives your payment. It cannot be edited here.', style: T.body(ctx.c.muted, size: 13)),
                           ],
                         ),
                       ),
@@ -327,7 +361,7 @@ class _DeskCodePageState extends State<DeskCodePage> {
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
-    final sec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final left = DeskCode.secondsLeft(s.now);
     return Scaffold(
       backgroundColor: night,
       body: SafeArea(
@@ -349,16 +383,29 @@ class _DeskCodePageState extends State<DeskCodePage> {
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: sq(color: Colors.white, borderRadius: BorderRadius.circular(R.xxl)),
-                child: QrImageView(data: 'gymgen:demo-checkin:${s.gymId}:${sec ~/ 30}', size: 240, padding: EdgeInsets.zero),
+                child: QrImageView(data: s.deskCode(), size: 240, padding: EdgeInsets.zero),
               ),
               const SizedBox(height: 20),
-              Text('New code in ${30 - sec % 30} seconds', style: T.title(cream, size: 16)),
+              Text('New code in $left seconds', style: T.title(cream, size: 16)),
               const Spacer(),
-              Text('Demo code. The live app uses signed codes from the server, so nobody can make their own.', textAlign: TextAlign.center, style: T.body(cream.withValues(alpha: 0.75))),
+              Text('Each code is signed for this gym and lasts 30 seconds, so a photo of it stops working.', textAlign: TextAlign.center, style: T.body(cream.withValues(alpha: 0.75))),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// A one-field editor in a sheet.
+void _text(BuildContext context, String title, String now, String hint, void Function(String) save) {
+  final ctl = TextEditingController(text: now);
+  sheet(context, title, (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    TextField(controller: ctl, autofocus: true, decoration: InputDecoration(hintText: hint)),
+    const SizedBox(height: 14),
+    AppButton('Save', expand: true, onTap: () {
+      save(ctl.text);
+      Navigator.pop(ctx);
+    }),
+  ]));
 }

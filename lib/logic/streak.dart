@@ -73,6 +73,7 @@ StreakState computeStreak({
   required Map<DateTime, int> goals,
   required DateTime now,
   Set<DateTime> pausedWeeks = const {},
+  Set<int> closedDays = const {},
 }) {
   final days = {for (final v in visits) dayOf(v)};
   final today = dayOf(now);
@@ -122,7 +123,9 @@ StreakState computeStreak({
     freezes: freezes,
     done: done,
     goal: goal,
-    daysLeft: 7 - (today.weekday - 1) - (days.contains(today) ? 1 : 0),
+    // Days still open to visit this week: closed days and a day already
+    // visited do not count, since only one visit a day counts.
+    daysLeft: [for (var d = today.weekday; d <= 7; d++) d].where((d) => !closedDays.contains(d) && !(d == today.weekday && days.contains(today))).length,
     perfectWeeks: perfect,
     frozenWeeks: frozen,
     streakWeeks: run,

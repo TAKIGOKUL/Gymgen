@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../logic/streak.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../member/pay.dart';
 import '../member/you.dart';
 
 class PeopleTab extends StatefulWidget {
@@ -142,11 +144,30 @@ class PersonPage extends StatelessWidget {
         }),
         if (!p.isTrainer) ...[
           const Head('Membership'),
-          Text(s.overdue(p) ? '₹${money(p.fee)} overdue since ${dateText(p.due)}' : 'Paid until ${dateText(p.due)}', style: T.title(s.overdue(p) ? c.bad : c.good)),
+          Text(
+            s.frozen(p)
+                ? 'On hold until ${dateText(p.frozenUntil!)}. Paid until ${dateText(p.due)}'
+                : s.lapsed(p)
+                ? 'Lapsed. ₹${money(s.feeOf(p))} was due ${dateText(p.due)}'
+                : s.overdue(p)
+                ? '₹${money(s.feeOf(p))} late since ${dateText(p.due)}, in grace'
+                : 'Paid until ${dateText(p.due)}',
+            style: T.title(s.frozen(p) ? c.ink : s.overdue(p) ? c.bad : c.good),
+          ),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [for (final e in s.gym.plans.entries) Choice('${e.key} ₹${money(e.value)}', on: p.plan == e.key, onTap: () => s.setPlan(p, e.key))]),
           const SizedBox(height: 12),
           AppButton('Record payment', kind: Btn.outline, expand: true, onTap: () => recordSheet(context, p)),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(
+              child: AppButton('Put on hold', small: true, kind: Btn.outline, icon: Icons.ac_unit_rounded, lead: true, expand: true, onTap: s.frozen(p) ? null : () => _freezeSheet(context, p)),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: AppButton('Payments', small: true, kind: Btn.outline, icon: Icons.receipt_long_outlined, lead: true, expand: true, onTap: () => push(context, MyPayments(who: p))),
+            ),
+          ]),
           const Head('Trainer'),
           Wrap(spacing: 8, runSpacing: 8, children: [
             Choice('No trainer', on: p.trainerId == null, onTap: () => s.assign(p, null)),
@@ -168,7 +189,7 @@ class PersonPage extends StatelessWidget {
 
 void recordSheet(BuildContext context, Person p) {
   final s = context.read<AppState>();
-  sheet(context, '₹${money(p.fee)} from ${p.first}', (ctx) => Column(
+  sheet(context, '₹${money(s.feeOf(p))} from ${p.first}', (ctx) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text('${p.plan} plan. Record it only after you have the money.', style: T.body(ctx.c.muted)),
@@ -186,5 +207,24 @@ void recordSheet(BuildContext context, Person p) {
           ),
       ]),
     ],
+  ));
+}
+
+/// Holds a membership for one to four weeks: travel, illness, exams. The due
+/// date moves by the same time and the streak is kept safe.
+void _freezeSheet(BuildContext context, Person p) {
+  final s = context.read<AppState>();
+  var weeks = 1;
+  sheet(context, 'Put ${p.first} on hold', (ctx) => StatefulBuilder(
+    builder: (ctx, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('The due date moves to ${dateText(addDays(p.due, 7 * weeks))}. Their streak stays safe while away.', style: T.body(ctx.c.muted)),
+      const SizedBox(height: 14),
+      Segments<int>(options: const [(1, '1 week'), (2, '2 weeks'), (3, '3 weeks'), (4, '4 weeks')], value: weeks, onChanged: (w) => set(() => weeks = w)),
+      const SizedBox(height: 16),
+      AppButton('Hold for $weeks ${weeks == 1 ? 'week' : 'weeks'}', expand: true, onTap: () {
+        s.freeze(p, weeks);
+        Navigator.pop(ctx);
+      }),
+    ]),
   ));
 }

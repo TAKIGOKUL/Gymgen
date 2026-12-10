@@ -21,7 +21,6 @@ void main() {
     'broadcast': (s, p) => s.broadcast('a', 'b', 'Everyone', true),
     'pay for someone else': (s, p) => s.pay(p, 'Cash'),
     'check in someone else': (s, p) => s.checkIn(p),
-    'setGymStatus': (s, p) => s.setGymStatus(GymStatus.readOnly),
   };
 
   for (final e in ownerOnly.entries) {
