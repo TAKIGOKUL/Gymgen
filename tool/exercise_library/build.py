@@ -15,6 +15,9 @@ from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Flowable, Frame,
 sys.path.insert(0, os.path.dirname(__file__))
 from data import MUSCLE_ORDER, REFS, load  # noqa: E402
 from plans import GUIDE, PLANS  # noqa: E402
+from purposes import PURPOSES, REFS as PREFS  # noqa: E402
+
+REFS = {**REFS, **PREFS}
 
 # Usage: python3 tool/exercise_library/build.py OUT.pdf OUT.json   (needs: pip install reportlab)
 # Fonts are static Archivo instances (OFL) named uniquely so PDF viewers keep the weights apart.
@@ -142,10 +145,10 @@ def cover(c, doc):
     c.drawString(M, H * 0.36 - 37 * mm, 'Library')
     c.setFont('A', 12)
     c.setFillColor(HexColor('#BFD8B6'))
-    c.drawString(M + 2, H * 0.36 - 50 * mm, 'Equipment, muscle groups, workout days and levels,')
-    c.drawString(M + 2, H * 0.36 - 56 * mm, 'ranked by the evidence for gains.')
+    c.drawString(M + 2, H * 0.36 - 50 * mm, 'Equipment, muscle groups, purposes, workout days')
+    c.drawString(M + 2, H * 0.36 - 56 * mm, 'and levels, ranked by the evidence for gains.')
     eq = len({e['equipment'] for e in EX})
-    stats = [(str(len(EX)), 'exercises'), (str(eq), 'equipment types'), (str(len(MUSCLE_ORDER)), 'muscle groups'), ('3', 'programmes')]
+    stats = [(str(len(EX)), 'exercises'), (str(eq), 'equipment types'), (str(len(PURPOSES)), 'purposes'), ('3', 'programmes')]
     x = M + 2
     for n, label in stats:
         c.setFillColor(SIG)
@@ -154,7 +157,7 @@ def cover(c, doc):
         c.setFillColor(HexColor('#BFD8B6'))
         c.setFont('A', 9)
         c.drawString(x, 24 * mm, label)
-        x += 42 * mm
+        x += 44 * mm
 
 
 class Doc(BaseDocTemplate):
@@ -210,7 +213,7 @@ def intro(story):
     story += [Section('How to use'), Paragraph('How to read this library', H1),
               Paragraph('Every exercise below is one row of the same data set, viewed five ways: by the <b>equipment</b> it needs, by the '
                         '<b>muscle group</b> it trains (an exercise can appear in several groups: its primary muscle and what it also works), '
-                        'by the <b>workout days</b> it fits, by <b>level</b>, and inside three ready programmes. Studies are cited in brackets '
+                        'by the <b>purpose</b> it serves, by the <b>workout days</b> it fits, by <b>level</b>, and inside three ready programmes. Studies are cited in brackets '
                         'and listed at the end.', BODY), Spacer(1, 6)]
     story.append(Paragraph('Levels', H2))
     lv = [[P('Level', HEAD), P('What it means', HEAD), P('Typical examples', HEAD)],
@@ -257,6 +260,31 @@ def top_picks(story):
     story.append(table(rows, [28 * mm, 102 * mm, 48 * mm]))
     story.append(Spacer(1, 3))
     story.append(Paragraph('(B) beginner, (I) intermediate, (A) advanced.', SMALL))
+
+
+def by_purpose(story):
+    story += [PageBreak(), Section('Purposes'), Paragraph('Train for your purpose', H1),
+              Paragraph('The same exercise does different jobs depending on how it is dosed. Pick your main purpose, find your level, '
+                        'and use that row: it sets reps, rest and weekly work. The exercises listed for each purpose are the best fits, '
+                        'grouped by level so you can start where you are.', BODY), Spacer(1, 6)]
+    rows = [[P('Purpose', HEAD)] + [Pill(l) for l in ('Beginner', 'Intermediate', 'Advanced')]]
+    for p in PURPOSES:
+        rows.append([P(f'<b>{p["key"]}</b><br/><font size="7" color="#55655A">{p["aim"]}</font>', CELL)] + [P(p['dose'][l], CELLM) for l in ('Beginner', 'Intermediate', 'Advanced')])
+    story.append(table(rows, [44 * mm, 44 * mm, 45 * mm, 45 * mm], extra=[('BACKGROUND', (1, 0), (-1, 0), BASE)]))
+    story.append(Spacer(1, 4))
+    story.append(Paragraph('Most people mix purposes: build muscle and get stronger share most exercises; add a purpose-specific block '
+                           '(power at the start of a session, endurance or conditioning at the end).', SMALL))
+    for p in PURPOSES:
+        xs = [BY[n] for n in p['names']]
+        block = [CondPageBreak(90 * mm), Paragraph(p['key'], H2), Paragraph(f'<b>Goal:</b> {p["aim"]}', BODY),
+                 Paragraph(f'<b>What the evidence says:</b> {p["rule"]}', SMALL), Spacer(1, 4)]
+        rows = [[P(h, HEAD) for h in ('Level', 'Exercise', 'Muscle', 'Equipment', 'Gains')]]
+        for lvl in ('Beginner', 'Intermediate', 'Advanced'):
+            group = sorted([e for e in xs if e['level'] == lvl], key=lambda e: (MUSCLE_ORDER.index(e['primary']), -e['gains']))
+            for k, e in enumerate(group):
+                # The level label heads its group; doses are in the overview table.
+                rows.append([Pill(lvl) if k == 0 else '', P(e['name'], CELLB), P(e['primary']), P(e['equipment'], CELLM), Dots(e['gains'])])
+        story += block + [table(rows, [40 * mm, 52 * mm, 28 * mm, 38 * mm, 20 * mm], extra=[('VALIGN', (0, 1), (0, -1), 'TOP')])]
 
 
 def by_equipment(story):
@@ -331,10 +359,10 @@ def by_level(story):
                       'Beginner': 'Start here. Everything on this list is safe to learn alone with light weights.',
                       'Intermediate': 'Add these after about six months, or once the beginner versions feel easy and controlled.',
                       'Advanced': 'Heavy, technical or strength-demanding. Learn with a coach and build up slowly.'}[lvl], BODY), Spacer(1, 6)]
-        rows = [[P(h, HEAD) for h in ('Exercise', 'Muscle', 'Also works', 'Equipment', 'Days', 'Gains')]]
+        rows = [[P(h, HEAD) for h in ('Exercise', 'Muscle', 'Also works', 'Equipment', 'Purposes', 'Gains')]]
         for e in xs:
             rows.append([P(e['name'], CELLB), P(e['primary']), P(', '.join(e['secondary']) or '-', CELLM), P(e['equipment'], CELLM),
-                         P(', '.join(d for d in e['days'] if d != 'Full body'), CELLM), Dots(e['gains'])])
+                         P(', '.join(e['purposes']) or '-', CELLM), Dots(e['gains'])])
         story.append(table(rows, [44 * mm, 22 * mm, 36 * mm, 32 * mm, 28 * mm, 16 * mm]))
 
 
@@ -356,6 +384,7 @@ def main(out_pdf, out_json):
     story = [NextPageTemplate('body'), PageBreak()]
     intro(story)
     top_picks(story)
+    by_purpose(story)
     by_equipment(story)
     by_muscle(story)
     by_day(story)

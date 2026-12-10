@@ -130,26 +130,36 @@ DAYS = {
     'Forearms': ['Pull', 'Upper'], 'Lower back': ['Pull', 'Lower'],
     'Quads': ['Legs', 'Lower'], 'Hamstrings': ['Legs', 'Lower'], 'Glutes': ['Legs', 'Lower'],
     'Calves': ['Legs', 'Lower'], 'Adductors': ['Legs', 'Lower'],
-    'Core': ['Any day'], 'Conditioning': ['Any day'],
+    'Core': ['Any day'], 'Conditioning': ['Any day'], 'Power': ['Any day'], 'Mobility': ['Any day'],
 }
 
 MUSCLE_ORDER = ['Chest', 'Back', 'Lower back', 'Traps', 'Shoulders', 'Rear delts', 'Biceps', 'Triceps', 'Forearms',
-                'Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Calves', 'Core', 'Conditioning']
+                'Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Calves', 'Core', 'Power', 'Mobility', 'Conditioning']
 
 
 def load():
+    from purposes import EXTRA, PURPOSES
     out = []
-    for line in RAW.strip().splitlines():
+    for line in (RAW.strip() + '\n' + EXTRA.strip()).splitlines():
         name, eq, prim, sec, lvl, gains, cue, refs = line.split('|')
         days = list(DAYS[prim])
         if name in ('Conventional deadlift', 'Rack pull'):
             days = ['Pull', 'Legs', 'Lower']
         if name == 'Sumo deadlift':
             days = ['Legs', 'Lower', 'Pull']
-        if prim not in ('Core', 'Conditioning'):
+        if prim not in ('Core', 'Conditioning', 'Power', 'Mobility'):
             days.append('Full body')
         out.append(dict(name=name, equipment=eq, primary=prim, secondary=[s for s in sec.split(',') if s],
                         level=LEVEL[lvl], gains=int(gains), cue=cue, refs=[int(r) for r in refs.split(',') if r], days=days))
+    names = {e['name'] for e in out}
+    for e in out:
+        e['purposes'] = [p['key'] for p in PURPOSES if e['name'] in p['names']]
+        # Any solid lift builds muscle too, even when it is not a top pick.
+        if not e['purposes'] and e['gains'] >= 2 and e['primary'] not in ('Power', 'Mobility', 'Conditioning'):
+            e['purposes'] = ['Build muscle']
+    for p in PURPOSES:
+        missing = [n for n in p['names'] if n not in names]
+        assert not missing, (p['key'], missing)
     return out
 
 
