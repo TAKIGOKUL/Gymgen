@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/catalog.dart';
 import '../data/seed.dart';
+import '../logic/achievements.dart';
+import '../logic/comeback.dart';
 import '../logic/desk_code.dart';
 import '../logic/insights.dart';
 import '../logic/streak.dart';
@@ -525,12 +527,14 @@ class AppState extends ChangeNotifier {
     if (role == Role.member) {
       final st = streak(me);
       final week = weekOf(now).millisecondsSinceEpoch;
+      final back = myComeback;
+      if (back != null) out.add(Alert('cb:$week', back.title, back.body, AlertKind.streak));
       if (st.weeks > 0 && st.atRisk) {
         out.add(
           Alert(
             's:$week',
             'Your ${st.weeks}-week streak is at risk',
-            '${st.toKeep} more ${st.toKeep == 1 ? 'visit' : 'visits'} this week keeps it. ${st.daysLeft} ${st.daysLeft == 1 ? 'day' : 'days'} left.',
+            '${st.toKeep} more ${st.toKeep == 1 ? 'visit' : 'visits'} this week keeps it. ${st.daysLeft} ${st.daysLeft == 1 ? 'day' : 'days'} left.${promise(me)}',
             AlertKind.streak,
           ),
         );
@@ -1244,6 +1248,59 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  /// Whether the member wants workout reminders: '' not asked yet, 'yes' or 'no'.
+  /// Android's permission box only appears after they say yes.
+  String remind = '';
+
+  /// New members are asked after they commit, while waiting for the gym;
+  /// everyone else (owners, trainers, members from before) as the app opens.
+  bool get askPermission => signedIn && remind != 'no' && (remind == 'yes' || role != Role.member || me.approved);
+
+  /// The member's reasons and the moment they committed to their goal.
+  void commitTo(Set<String> why) {
+    if (!signedIn || role != Role.member) return;
+    me.why
+      ..clear()
+      ..addAll(why.where(whys.contains));
+    me.committed = now;
+    _commit();
+  }
+
+  void answerRemind(bool yes) {
+    if (!signedIn) return;
+    remind = yes ? 'yes' : 'no';
+    streakAlerts = yes;
+    _commit();
+  }
+
+  /// Their own promise, quoted back: " You promised 4 days a week to build muscle."
+  String promise(Person p) {
+    final goal = streak(p).goal;
+    if (p.committed == null || goal == 0) return '';
+    return ' You promised $goal ${goal == 1 ? 'day' : 'days'} a week${p.why.isEmpty ? '' : ' to ${whyPhrase(p.why.first)}'}.';
+  }
+
+  int badgeCount(Person p) => achievementsFor(
+    visits: p.visits,
+    st: streak(p),
+    bounces: bounces(p),
+    friends: friendships.where((f) => f.split('|').contains(p.id)).length,
+  ).where((a) => a.earned).length;
+
+  /// A gentle message for a member back from 1-6 weeks away, or null.
+  ({String title, String body})? get myComeback {
+    if (!signedIn || role != Role.member || !me.approved || frozen(me) || streak(me).paused) return null;
+    return comeback(
+      daysAway: daysAway(me),
+      visits: {for (final v in me.visits) dayOf(v)}.length,
+      bestWeeks: streak(me).best,
+      badges: badgeCount(me),
+      aim: me.aim,
+      why: me.why,
+      goal: goalFor(weekOf(now), me.goals),
+    );
+  }
+
   void setLeague(bool on) {
     inLeague = on;
     _commit();
@@ -1460,6 +1517,7 @@ class AppState extends ChangeNotifier {
         'zoom': zoom,
         'grain': grain,
         'alerts': [buddyAlerts, gymAlerts, streakAlerts, inLeague],
+        'remind': remind,
         'me': meId,
         'gym': gymId,
         'role': role?.name,
@@ -1529,6 +1587,7 @@ class AppState extends ChangeNotifier {
       gymAlerts = alerts[1];
       streakAlerts = alerts[2];
       inLeague = alerts[3];
+      remind = j['remind'] as String? ?? '';
       meId = j['me'];
       gymId = j['gym'];
       role = j['role'] == null ? null : Role.values.byName(j['role']);

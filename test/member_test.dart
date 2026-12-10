@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymgen/features/auth/auth.dart';
 import 'package:gymgen/logic/achievements.dart';
+import 'package:gymgen/logic/comeback.dart';
 import 'package:gymgen/logic/fit.dart';
 import 'package:gymgen/models/models.dart';
 import 'package:gymgen/logic/streak.dart';
@@ -14,6 +15,48 @@ void main() {
   var now = DateTime(2026, 12, 3, 18);
   AppState make([SharedPreferences? p]) => AppState(demo: true, prefs: p, clock: () => now);
   setUp(() => now = DateTime(2026, 12, 3, 18));
+
+  group('comeback and promises', () {
+    ({String title, String body})? at(int days, {int visits = 30}) =>
+        comeback(daysAway: days, visits: visits, bestWeeks: 6, badges: 4, aim: 'Bulk', why: {'Build muscle'}, goal: 4);
+    test('quiet in the first week and after six weeks', () {
+      expect(at(6), isNull);
+      expect(at(comebackStopDays), isNull);
+      expect(at(10, visits: 0), isNull, reason: 'never came, nothing to come back to');
+    });
+    test('each week asks for less', () {
+      expect(at(9)!.body, contains('30 visits, 4 badges and a best streak of 6 weeks'));
+      expect(at(9)!.body, contains('You started to build muscle'));
+      expect(at(20)!.body, contains('Muscle comes back faster'));
+      expect(at(20)!.body, contains('Trust the process'));
+      expect(at(30)!.body, contains('Plan 2 light sessions this week, not 4'));
+    });
+    test('a member away ten days sees it on You and once as an alert', () {
+      final s = make()..enter(Role.member);
+      expect(s.myComeback, isNull, reason: 'Dev trains this week');
+      now = s.me.lastVisit!.add(const Duration(days: 10));
+      final back = s.myComeback!;
+      expect(back.title, 'Your progress is still here');
+      final due = s.dueAlerts().where((a) => a.key.startsWith('cb:')).toList();
+      expect(due, hasLength(1));
+      s.markAlerted(due);
+      expect(s.dueAlerts().where((a) => a.key.startsWith('cb:')), isEmpty, reason: 'once a week');
+    });
+    test('promises are quoted back; reminders wait for a yes', () {
+      final s = make();
+      s.join(s.gymByCode('IRON24')!, 'New Person', '9876543210', 4);
+      expect(s.askPermission, isFalse, reason: 'not before they commit');
+      s.commitTo({'Lose weight', 'Not a reason'});
+      expect(s.me.why, {'Lose weight'});
+      expect(s.promise(s.me), ' You promised 4 days a week to lose weight.');
+      s.answerRemind(false);
+      expect((s.askPermission, s.streakAlerts), (false, false));
+      s.answerRemind(true);
+      expect((s.askPermission, s.streakAlerts), (true, true));
+      final old = make()..enter(Role.member);
+      expect(old.askPermission, isTrue, reason: 'members from before are asked as the app opens');
+    });
+  });
 
   group('leagues by level', () {
     test('a league holds only one gym and one level', () {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../logic/comeback.dart';
 import '../../logic/streak.dart';
 import '../../data/catalog.dart';
 import '../../models/models.dart';
@@ -627,12 +628,112 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 }
 
-class PendingScreen extends StatelessWidget {
+/// While the gym decides, the new member makes their promise: why they are
+/// starting, an "I'm committed" moment, then the offer of reminders. Only
+/// "Remind me" brings up Android's permission box, so it is asked once,
+/// with a reason. Then the usual waiting screen.
+class PendingScreen extends StatefulWidget {
   const PendingScreen({super.key});
+  @override
+  State<PendingScreen> createState() => _PendingScreenState();
+}
+
+class _PendingScreenState extends State<PendingScreen> {
+  final Set<String> _why = {};
+  int _step = 0;
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
+    final goal = s.streak(s.me).goal;
+    final step = s.me.committed != null && _step < 2 ? (s.remind.isEmpty ? 2 : 3) : _step;
+    Widget page({required String over, required String title, String? sub, Widget? body, required List<Widget> buttons}) => Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: s.signOut,
+                  child: Text('Sign out', style: T.title(c.muted, size: 14)),
+                ),
+              ),
+              const Spacer(),
+              Text(over, style: T.title(c.good, size: 14)),
+              const SizedBox(height: 8),
+              Text(title, style: T.h1(c.ink, size: 32)),
+              if (sub != null) ...[const SizedBox(height: 12), Text(sub, style: T.body(c.muted, size: 16))],
+              if (body != null) ...[const SizedBox(height: 20), body],
+              const Spacer(),
+              for (final (i, b) in buttons.indexed) ...[if (i > 0) const SizedBox(height: 10), b],
+            ],
+          ),
+        ),
+      ),
+    );
+    switch (step) {
+      case 0:
+        return page(
+          over: 'Request sent to ${s.gym.name}',
+          title: 'Why are you starting?',
+          sub: 'Pick any. We will remind you of it on the hard days.',
+          body: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [for (final w in whys) Choice(w, on: _why.contains(w), onTap: () => setState(() => _why.contains(w) ? _why.remove(w) : _why.add(w)))],
+          ),
+          buttons: [AppButton('Continue', expand: true, onTap: _why.isEmpty ? null : () => setState(() => _step = 1))],
+        );
+      case 1:
+        return page(
+          over: 'Your promise',
+          title: '$goal ${goal == 1 ? 'day' : 'days'} a week',
+          sub:
+              'That is ${goal * 4} sessions in your first month, enough to feel the change. '
+              'Most people who quit do it in the first three weeks; showing up matters more than a perfect workout.',
+          body: Text('You are starting to ${whyPhrase(_why.first)}.', style: T.title(c.ink, size: 16)),
+          buttons: [
+            AppButton(
+              'I\'m committed',
+              expand: true,
+              onTap: () {
+                s.commitTo(_why);
+                setState(() => _step = 2);
+              },
+            ),
+          ],
+        );
+      case 2:
+        return page(
+          over: 'One last thing',
+          title: 'I\'ll remind you on your gym days',
+          sub: 'Around ${s.usualTime}, only on days you plan to come, never on rest days. Turn it off any time in Settings.',
+          buttons: [
+            AppButton(
+              'Remind me',
+              icon: Icons.notifications_active_outlined,
+              expand: true,
+              onTap: () {
+                s.answerRemind(true);
+                setState(() => _step = 3);
+              },
+            ),
+            AppButton(
+              'Not now',
+              kind: Btn.outline,
+              expand: true,
+              onTap: () {
+                s.answerRemind(false);
+                setState(() => _step = 3);
+              },
+            ),
+          ],
+        );
+    }
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -644,6 +745,7 @@ class PendingScreen extends StatelessWidget {
               Text('Request sent to ${s.gym.name}', style: T.h1(c.ink, size: 36)),
               const SizedBox(height: 12),
               Text('Waiting for the front desk to accept you', style: T.body(c.muted, size: 16)),
+              if (s.promise(s.me).isNotEmpty) ...[const SizedBox(height: 16), Text(s.promise(s.me).trim(), style: T.title(c.good, size: 15))],
               const Spacer(),
               AppButton('Demo: accept as the gym', icon: Icons.check_rounded, expand: true, onTap: s.demoAcceptMe),
               const SizedBox(height: 10),

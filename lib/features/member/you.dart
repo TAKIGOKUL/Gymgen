@@ -42,6 +42,29 @@ class YouTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: S.card),
+              if (s.myComeback case final back?) ...[
+                Panel(
+                  color: context.c.goodBg,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.wb_sunny_outlined, color: context.c.good),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(back.title, style: T.title(context.c.ink, size: 15)),
+                            const SizedBox(height: 4),
+                            Text(back.body, style: T.body(context.c.muted, size: 13)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: S.gutter),
+              ],
               _StreakHero(st: st, next: nextGoal),
               const SizedBox(height: S.gutter),
               // Siblings share one height, so the row reads as a single unit.

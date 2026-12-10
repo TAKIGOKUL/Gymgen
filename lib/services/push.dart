@@ -12,18 +12,29 @@ import '../state/app_state.dart';
 /// the phone: there is no server, so alerts appear when the app has the news.
 class Push {
   static final _plugin = FlutterLocalNotificationsPlugin();
-  static bool _ready = false, _busy = false;
+  static bool _ready = false, _busy = false, _asked = false;
 
   static Future<void> start(AppState s) async {
     if (kIsWeb || !Platform.isAndroid || Platform.environment.containsKey('FLUTTER_TEST')) return;
     try {
       await _plugin.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
-      await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
       _ready = true;
     } catch (_) {
       return;
     }
-    s.addListener(() => _flush(s));
+    s.addListener(() => _tick(s));
+    _tick(s);
+  }
+
+  /// Android's permission box appears once, and only after the person has a
+  /// reason to say yes: a new member taps "Remind me" after committing.
+  static Future<void> _tick(AppState s) async {
+    if (!_asked && s.askPermission) {
+      _asked = true;
+      try {
+        await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+      } catch (_) {}
+    }
     _flush(s);
   }
 
