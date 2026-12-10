@@ -25,6 +25,18 @@ String agoText(DateTime d, DateTime now) {
 
 enum Btn { primary, dark, outline, light }
 
+/// Counts taps on the shared controls by their label, for the "what people
+/// use" numbers. The app sets [record]; widgets only call [wrap].
+abstract final class Taps {
+  static void Function(String id)? record;
+  static VoidCallback? wrap(String id, VoidCallback? f) => f == null
+      ? null
+      : () {
+          record?.call(id);
+          f();
+        };
+}
+
 class AppButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
@@ -63,7 +75,7 @@ class AppButton extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             customBorder: RoundedSuperellipseBorder(borderRadius: r),
-            onTap: onTap,
+            onTap: Taps.wrap('button:$label', onTap),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: small ? 44 : 56),
               child: Padding(
@@ -126,7 +138,7 @@ class Choice extends StatelessWidget {
         shape: StadiumBorder(side: BorderSide(color: on ? c.ink : c.ink.withValues(alpha: 0.24))),
         child: InkWell(
           customBorder: const StadiumBorder(),
-          onTap: onTap,
+          onTap: Taps.wrap('chip:$text', onTap),
           child: Container(
             constraints: const BoxConstraints(minHeight: 40),
             padding: const EdgeInsets.symmetric(horizontal: 15),
@@ -269,7 +281,7 @@ class Line extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return InkWell(
-      onTap: onTap,
+      onTap: Taps.wrap('row:$title', onTap),
       child: Container(
         constraints: BoxConstraints(minHeight: sub == null || sub!.isEmpty ? 56 : 64),
         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -470,7 +482,7 @@ class Head extends StatelessWidget {
         Expanded(child: Text(text, style: T.h2(context.c.ink, size: 20))),
         if (action != null)
           TextButton(
-            onPressed: onAction,
+            onPressed: Taps.wrap('link:${action ?? text}', onAction),
             style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(48, 40)),
             child: Text(action!, style: T.title(context.c.good, size: 14)),
           ),
@@ -649,7 +661,7 @@ class RoundIcon extends StatelessWidget {
       textColor: Colors.white,
       child: IconButton(
         tooltip: tip,
-        onPressed: onTap,
+        onPressed: Taps.wrap('icon:$tip', onTap),
         style: IconButton.styleFrom(
           backgroundColor: context.c.control,
           elevation: context.c.isLight ? 3 : 0,

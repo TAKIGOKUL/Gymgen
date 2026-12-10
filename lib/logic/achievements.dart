@@ -18,7 +18,7 @@ List<Achievement> achievementsFor({required List<DateTime> visits, required Stre
   final early = {for (final v in visits.where((v) => v.hour < 8)) dayOf(v)}.length;
   return [
     Achievement('visits', 'Turned up', 'Visits to the gym', const [1, 10, 50, 100], {for (final v in visits) dayOf(v)}.length),
-    Achievement('streak', 'Streak keeper', 'Best streak, in weeks', const [4, 12, 26, 52], st.best),
+    Achievement('streak', 'Iron Society', 'Weeks in a row on your plan', const [4, 12, 26, 52], st.best),
     Achievement('perfect', 'Perfect week', 'Weeks you hit your goal', const [1, 5, 10, 25], st.perfectWeeks),
     Achievement('bounce', 'Bounce back', 'Came back within 4 days of a missed plan', const [1, 3, 10], bounces),
     Achievement('early', 'Early bird', 'Visits before 8 AM', const [1, 10, 25], early),

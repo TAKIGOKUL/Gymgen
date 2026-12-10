@@ -73,6 +73,11 @@ class Person {
   /// they committed. Reminders quote these back to them.
   final Set<String> why;
   DateTime? committed;
+
+  /// Why a week was paused (Illness, Travel, ...), and weeks taken easy
+  /// after time away.
+  final Map<DateTime, String> pauseWhy;
+  final Set<DateTime> easyWeeks;
   Person({
     required this.id,
     required this.gymId,
@@ -102,8 +107,12 @@ class Person {
     this.frozenUntil,
     Set<String>? why,
     this.committed,
+    Map<DateTime, String>? pauseWhy,
+    Set<DateTime>? easyWeeks,
   }) : consent = consent ?? {},
        why = why ?? {},
+       pauseWhy = pauseWhy ?? {},
+       easyWeeks = easyWeeks ?? {},
        health = health ?? {},
        visits = visits ?? [],
        goals = goals ?? {},
@@ -139,6 +148,8 @@ class Person {
     'fz': frozenUntil == null ? null : _d(frozenUntil!),
     'why': why.toList(),
     'cmt': committed == null ? null : _d(committed!),
+    'pw': pauseWhy.map((k, v) => MapEntry(_d(k), v)),
+    'ew': easyWeeks.map(_d).toList(),
     'v': visits.map(_d).toList(),
     'g': goals.map((k, v) => MapEntry(_d(k), v)),
     'p': pausedWeeks.map(_d).toList(),
@@ -169,6 +180,8 @@ class Person {
     frozenUntil: j['fz'] == null ? null : _p(j['fz']),
     why: Set<String>.from(j['why'] ?? const []),
     committed: j['cmt'] == null ? null : _p(j['cmt']),
+    pauseWhy: {for (final e in ((j['pw'] ?? {}) as Map).entries) _p(e.key as String): e.value as String},
+    easyWeeks: {for (final d in (j['ew'] ?? const []) as List) _p(d as String)},
     visits: [for (final v in j['v']) _p(v)],
     goals: {for (final e in (j['g'] as Map).entries) _p(e.key): e.value as int},
     pausedWeeks: {for (final v in j['p']) _p(v)},

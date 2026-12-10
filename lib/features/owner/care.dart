@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../logic/reminders.dart';
 import '../../models/models.dart';
 import '../../services/share.dart';
 import '../../state/app_state.dart';
@@ -89,6 +90,72 @@ class ReferralsPanel extends StatelessWidget {
                     ],
                   ),
                 ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Which reminder wordings bring people in, and which controls get used.
+/// Counted on this phone; with a server these add up across every member.
+class WhatWorksPanel extends StatelessWidget {
+  const WhatWorksPanel({super.key});
+
+  static String _label(String id) {
+    final parts = id.split(':');
+    return switch (parts.first) {
+      'tab' => 'Tab ${(int.tryParse(parts.last) ?? 0) + 1}',
+      'notification' => 'Opened a reminder',
+      _ => '${parts.skip(1).join(':')} (${parts.first})',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final sent = [
+      for (final t in nudgeTemplates)
+        if ((s.nudgeStats[t.id]?.sent ?? 0) > 0) (t, s.nudgeStats[t.id]!),
+    ]..sort((a, b) => b.$2.rate.compareTo(a.$2.rate));
+    final used = s.usage.entries.where((e) => !e.key.startsWith('notification:')).toList()..sort((a, b) => b.value - a.value);
+    final most = used.take(5).toList();
+    final least = used.length > 5 ? used.reversed.take(5).toList() : <MapEntry<String, int>>[];
+    Widget sub(String t) => Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 4),
+      child: Text(t, style: T.title(c.ink, size: 14)),
+    );
+    Widget row(String a, String b) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(a, style: T.body(c.ink, size: 13), maxLines: 2, overflow: TextOverflow.ellipsis),
+          ),
+          const SizedBox(width: 10),
+          Text(b, style: T.body(c.muted, size: 12)),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Head('What works'),
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Counted on this phone. Reminders that bring people in are sent more often.', style: T.body(c.muted, size: 13)),
+              sub('Reminders'),
+              if (sent.isEmpty) Text('None sent yet', style: T.body(c.muted, size: 13)),
+              for (final (t, st) in sent)
+                row(t.title.replaceAll(RegExp(r'\{\w+\}'), '…'), '${st.sent} sent · ${st.opened} opened · ${(st.won / st.sent * 100).round()}% came'),
+              sub('Most used'),
+              if (most.isEmpty) Text('Nothing tapped yet', style: T.body(c.muted, size: 13)),
+              for (final e in most) row(_label(e.key), '${e.value}'),
+              if (least.isNotEmpty) ...[sub('Least used'), for (final e in least) row(_label(e.key), '${e.value}')],
             ],
           ),
         ),

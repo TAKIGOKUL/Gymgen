@@ -11,6 +11,7 @@ import '../logic/achievements.dart';
 import '../logic/comeback.dart';
 import '../logic/desk_code.dart';
 import '../logic/insights.dart';
+import '../logic/reminders.dart';
 import '../logic/streak.dart';
 import '../models/models.dart';
 
@@ -147,6 +148,7 @@ class AppState extends ChangeNotifier {
 
   void go(int i) {
     tab = i;
+    used('tab:$i');
     notifyListeners();
   }
 
@@ -424,6 +426,7 @@ class AppState extends ChangeNotifier {
     };
     if (result == CheckIn.done) {
       me.visits.add(now);
+      _nudgeWorked();
       if (frozen(me)) me.frozenUntil = null;
       _commit();
     }
@@ -472,10 +475,15 @@ class AppState extends ChangeNotifier {
   /// A pause covers one week, once every four weeks, and has to be set by
   /// Thursday, so it cannot rescue a week that is already lost.
   static const pauseGap = 4;
-  String? get pauseBlock {
+
+  /// Why someone pauses. Illness can be set any day of the week, since
+  /// nobody plans to get sick; travel, exams and family by Thursday.
+  static const pauseReasons = ['Illness', 'Travel', 'Exams', 'Family'];
+  String? get pauseBlock => pauseBlockFor('Travel');
+  String? pauseBlockFor(String reason) {
     final w = weekOf(now);
     if (me.pausedWeeks.contains(w)) return null;
-    if (now.weekday > DateTime.thursday) return 'A pause has to be set by Thursday';
+    if (reason != 'Illness' && now.weekday > DateTime.thursday) return 'A ${reason.toLowerCase()} pause has to be set by Thursday. Illness can be set any day';
     final last = me.pausedWeeks.where((p) => p.isBefore(w)).fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
     if (last != null && w.difference(last).inDays < 7 * pauseGap) {
       return 'One pause every $pauseGap weeks. Next from ${_day(addDays(last, 7 * pauseGap))}';
@@ -483,11 +491,26 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
+  /// Pauses this week for a reason. The streak is safe and reminders stop.
+  void pauseFor(String reason) {
+    if (!pauseReasons.contains(reason)) return;
+    final w = weekOf(now);
+    final block = pauseBlockFor(reason);
+    if (block != null) return say(block);
+    me.pausedWeeks.add(w);
+    me.pauseWhy[w] = reason;
+    say(reason == 'Illness' ? 'Get well soon. Your streak is safe this week' : 'This week is paused. Your streak is safe');
+    _commit();
+  }
+
+  String? get pausedFor => streak(me).paused ? (me.pauseWhy[weekOf(now)] ?? 'Other') : null;
+
   void togglePause() {
     final w = weekOf(now);
     final on = !me.pausedWeeks.contains(w);
     if (on && pauseBlock != null) return say(pauseBlock!);
     on ? me.pausedWeeks.add(w) : me.pausedWeeks.remove(w);
+    if (!on) me.pauseWhy.remove(w);
     say(on ? 'This week is paused. Your streak is safe' : 'Welcome back. This week counts again');
     _commit();
   }
@@ -529,16 +552,11 @@ class AppState extends ChangeNotifier {
       final week = weekOf(now).millisecondsSinceEpoch;
       final back = myComeback;
       if (back != null) out.add(Alert('cb:$week', back.title, back.body, AlertKind.streak));
-      if (st.weeks > 0 && st.atRisk) {
-        out.add(
-          Alert(
-            's:$week',
-            'Your ${st.weeks}-week streak is at risk',
-            '${st.toKeep} more ${st.toKeep == 1 ? 'visit' : 'visits'} this week keeps it. ${st.daysLeft} ${st.daysLeft == 1 ? 'day' : 'days'} left.${promise(me)}',
-            AlertKind.streak,
-          ),
-        );
-      } else if (st.goal > 0 && st.perfect) {
+      final nudge = habitNudge;
+      if (nudge != null) {
+        out.add(Alert('${nudge.kind == Nudge.finish ? 'f' : 'h'}:${today.millisecondsSinceEpoch}', nudge.title, nudge.body, AlertKind.streak, nudge: nudge.id));
+      }
+      if (st.goal > 0 && st.perfect) {
         out.add(Alert('g:$week', 'Weekly goal done', '${st.done} of ${st.goal} visits this week. Nice work.', AlertKind.streak));
       }
     }
@@ -563,6 +581,9 @@ class AppState extends ChangeNotifier {
   void markAlerted(Iterable<Alert> list) {
     if (list.isEmpty) return;
     alerted.addAll(list.map((a) => a.key));
+    for (final a in list.where((a) => a.nudge.isNotEmpty)) {
+      nudgeSent(a.nudge);
+    }
     if (alerted.length > 400) alerted = alerted.skip(alerted.length - 300).toSet();
     _commit();
   }
@@ -804,6 +825,7 @@ class AppState extends ChangeNotifier {
   // ---- training
   void logSet(Exercise e, int reps) {
     logs.add(SetLog(meId!, e.name, e.muscle, reps.clamp(1, 300), now));
+    if (lastNudgeId.startsWith('fw.')) _nudgeWorked();
     _commit();
   }
 
@@ -1339,6 +1361,166 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  // ---- habit reminders and what people use
+
+  /// How each reminder template has done for this person.
+  Map<String, NudgeStats> nudgeStats = {};
+  String lastNudgeId = '';
+  DateTime? lastNudgeAt;
+
+  /// Gym-day reminders handed to Android, counted as sent once their time passes.
+  List<({String id, DateTime at})> plannedNudges = [];
+
+  /// Taps per control ('button:Pay', 'tab:3', ...) on this phone.
+  Map<String, int> usage = {};
+  Random rng = Random();
+
+  /// Counts a tap. Saved, but nothing redraws.
+  void used(String id) {
+    usage[id] = (usage[id] ?? 0) + 1;
+    _save();
+  }
+
+  void nudgeSent(String id, [DateTime? at]) {
+    final s = nudgeStats.putIfAbsent(id, NudgeStats.new);
+    s.sent++;
+    s.last = at ?? now;
+    lastNudgeId = id;
+    lastNudgeAt = at ?? now;
+    _save();
+  }
+
+  /// The member tapped the notification.
+  void nudgeOpened(String id) {
+    nudgeStats.putIfAbsent(id, NudgeStats.new).opened++;
+    used('notification:$id');
+  }
+
+  /// They came (or finished their workout) within six hours of a reminder.
+  static const nudgeWindow = Duration(hours: 6);
+  void _nudgeWorked() {
+    if (lastNudgeAt == null || lastNudgeId.isEmpty || now.difference(lastNudgeAt!) > nudgeWindow) return;
+    nudgeStats.putIfAbsent(lastNudgeId, NudgeStats.new).won++;
+    lastNudgeAt = null;
+  }
+
+  NudgeFacts nudgeFacts({DateTime? day}) {
+    final st = streak(me), d = dayOf(day ?? now);
+    final going = <String>{
+      for (final c in myCrews)
+        for (final id in c.members)
+          if (id != meId && intentOf(person(id), d).$1 == Going.coming) person(id).first,
+    }.toList();
+    return NudgeFacts(
+      name: me.first,
+      why: me.why.isEmpty ? '' : whyPhrase(me.why.first),
+      crew: going.isEmpty ? '' : (going.length == 1 ? '${going.first} is' : '${going.take(2).join(' and ')} are'),
+      goal: st.goal,
+      done: st.done,
+      toKeep: st.toKeep,
+      daysLeft: st.daysLeft,
+      weeks: st.weeks,
+      visits: {for (final v in me.visits) dayOf(v)}.length,
+      freezes: st.freezes,
+    );
+  }
+
+  bool get _quiet => !signedIn || role != Role.member || !me.approved || frozen(me) || streak(me).paused;
+
+  /// Whether [d] is one of the member's gym days: they said they are coming,
+  /// or it is one of their usual weekdays and they did not say they rest.
+  bool plannedOn(DateTime d) {
+    final (going, _) = intentOf(me, d);
+    if (going != Going.none) return going == Going.coming;
+    if (closedOn(me.gymId, d)) return false;
+    return habitDays(me.visits, now, goalFor(weekOf(d), me.goals), offDaysOf(me.gymId)).contains(d.weekday);
+  }
+
+  /// The one habit reminder that fits this moment, or null. Hopeful only.
+  ({Nudge kind, String id, String title, String body})? get habitNudge {
+    if (_quiet) return null;
+    final st = streak(me), f = nudgeFacts();
+    ({Nudge kind, String id, String title, String body}) say(Nudge k, NudgeFacts facts) {
+      final t = pickNudge(k, facts, nudgeStats, now, Random(today.millisecondsSinceEpoch ~/ 1000 + k.index));
+      return (kind: k, id: t.id, title: fillNudge(t.title, facts), body: fillNudge(t.body, facts));
+    }
+
+    final todayLogs = logs.where((l) => l.person == meId && dayOf(l.at) == today).toList();
+    if (todayLogs.isNotEmpty) {
+      final last = todayLogs.map((l) => l.at).reduce((a, b) => a.isAfter(b) ? a : b);
+      final idle = now.difference(last);
+      final done = todayLogs.map((l) => l.exercise).toSet();
+      final w = workouts
+          .where((w) => w.exercises.any((e) => done.contains(e.name)))
+          .fold<Workout?>(
+            null,
+            (best, w) =>
+                best == null || w.exercises.where((e) => done.contains(e.name)).length > best.exercises.where((e) => done.contains(e.name)).length ? w : best,
+          );
+      if (w != null && idle.inMinutes >= 30 && idle.inHours < 3) {
+        final left = w.exercises.where((e) => !done.contains(e.name)).length;
+        if (left > 0) {
+          final pct = ((w.exercises.length - left) / w.exercises.length * 100).round();
+          return say(Nudge.finish, NudgeFacts(name: me.first, workout: w.title.replaceAll('\n', ' '), goal: st.goal, left: left, pct: pct));
+        }
+      }
+    }
+    if (visitedOn(me, now)) return null;
+    final yesterday = addDays(today, -1);
+    if (!st.secured && st.daysLeft == 1 && (st.toKeep == 1 || st.freezes > 0) && st.weeks >= 1) return say(Nudge.lastChance, f);
+    if (weekOf(yesterday) == weekOf(today) && plannedOn(yesterday) && !visitedOn(me, yesterday)) return say(Nudge.missedDay, f);
+    if (!st.secured && st.daysLeft > 1 && st.daysLeft <= st.toKeep + 1) return say(Nudge.oneLeft, f);
+    if (now.weekday == DateTime.monday && st.done == 0) return say(Nudge.weekStart, f);
+    return null;
+  }
+
+  /// Gym-day reminders for the next [days] days, to hand to Android so they
+  /// arrive even when the app is closed. Worded the same way every time for
+  /// a given day, so planning again changes nothing.
+  List<({String id, DateTime at, String title, String body})> upcomingNudges({int days = 3}) {
+    if (_quiet || !streakAlerts) return const [];
+    final out = <({String id, DateTime at, String title, String body})>[];
+    for (var i = 0; i < days; i++) {
+      final d = addDays(today, i);
+      if (me.pausedWeeks.contains(weekOf(d)) || !plannedOn(d) || (i == 0 && visitedOn(me, now))) continue;
+      final at = remindAt(d, said: intentOf(me, d).$2, usualHour: usualHour(me.visits) ?? 18);
+      if (!at.isAfter(now)) continue;
+      final f = nudgeFacts(day: d);
+      final t = pickNudge(Nudge.gymDay, f, nudgeStats, now, Random(d.millisecondsSinceEpoch ~/ 1000));
+      out.add((id: t.id, at: at, title: fillNudge(t.title, f), body: fillNudge(t.body, f)));
+    }
+    return out;
+  }
+
+  /// Records what was handed to Android; reminders whose time has passed
+  /// count as sent.
+  void planNudges(Iterable<({String id, DateTime at})> next) {
+    for (final p in plannedNudges.where((p) => !p.at.isAfter(now))) {
+      nudgeSent(p.id, p.at);
+    }
+    plannedNudges = next.where((p) => p.at.isAfter(now)).toList();
+    _save();
+  }
+
+  /// The backup plan after time away: this week asks for less, next week
+  /// goes back to the old goal.
+  bool get canEasyWeek {
+    if (myComeback == null) return false;
+    final w = weekOf(now), g = goalFor(w, me.goals);
+    return g > 1 && !me.easyWeeks.contains(w);
+  }
+
+  void easyWeek() {
+    if (!canEasyWeek) return;
+    final w = weekOf(now), g = goalFor(w, me.goals);
+    final next = addDays(w, 7);
+    me.goals.putIfAbsent(next, () => goalFor(next, me.goals));
+    me.goals[w] = g > 2 ? 2 : 1;
+    me.easyWeeks.add(w);
+    say('Easy week: ${me.goals[w]} ${me.goals[w] == 1 ? 'visit' : 'visits'} keeps everything. Back to $g next week');
+    _commit();
+  }
+
   /// A gentle message for a member back from 1-6 weeks away, or null.
   ({String title, String body})? get myComeback {
     if (!signedIn || role != Role.member || !me.approved || frozen(me) || streak(me).paused) return null;
@@ -1533,6 +1715,10 @@ class AppState extends ChangeNotifier {
 
   void _commit() {
     notifyListeners();
+    _save();
+  }
+
+  void _save() {
     prefs?.setString(
       _key,
       jsonEncode({
@@ -1559,6 +1745,12 @@ class AppState extends ChangeNotifier {
         'saved': savedWorkouts.toList(),
         'nudges': nudges.toList(),
         'badgesShared': badgesShared.toList(),
+        'nudgeStats': nudgeStats.map((k, v) => MapEntry(k, v.toJson())),
+        'lastNudge': [lastNudgeId, lastNudgeAt?.toIso8601String()],
+        'planned': [
+          for (final p in plannedNudges) [p.id, p.at.toIso8601String()],
+        ],
+        'usage': usage,
         'instants': [for (final x in instants) x.toJson()],
         'friends': friendships.toList(),
         'asks': friendAsks.toList(),
@@ -1607,6 +1799,13 @@ class AppState extends ChangeNotifier {
       savedWorkouts = Set<String>.from(j['saved']);
       nudges = Set<String>.from(j['nudges'] ?? const []);
       badgesShared = Set<String>.from(j['badgesShared'] ?? const []);
+      nudgeStats = {for (final e in ((j['nudgeStats'] ?? {}) as Map).entries) e.key as String: NudgeStats.fromJson(Map<String, dynamic>.from(e.value))};
+      if (j['lastNudge'] case [String id, String? at]) {
+        lastNudgeId = id;
+        lastNudgeAt = at == null ? null : DateTime.parse(at);
+      }
+      plannedNudges = [for (final p in (j['planned'] ?? const []) as List) (id: p[0] as String, at: DateTime.parse(p[1] as String))];
+      usage = Map<String, int>.from(j['usage'] ?? const {});
       if (j['instants'] != null) {
         instants = list('instants', Instant.fromJson);
         friendships = Set<String>.from(j['friends']);
@@ -1675,7 +1874,10 @@ class Alert {
   final String key, title, body;
   final AlertKind kind;
   final String? image;
-  const Alert(this.key, this.title, this.body, this.kind, {this.image});
+
+  /// The reminder template it was worded with, for the response numbers.
+  final String nudge;
+  const Alert(this.key, this.title, this.body, this.kind, {this.image, this.nudge = ''});
 }
 
 /// What happened when a member scanned the desk code.

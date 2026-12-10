@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import '../theme/app_theme.dart' show G;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 import '../state/app_state.dart';
 
@@ -17,7 +19,14 @@ class Push {
   static Future<void> start(AppState s) async {
     if (kIsWeb || !Platform.isAndroid || Platform.environment.containsKey('FLUTTER_TEST')) return;
     try {
-      await _plugin.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+      tzdata.initializeTimeZones();
+      tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
+      await _plugin.initialize(
+        settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+        onDidReceiveNotificationResponse: (r) => _opened(s, r.payload),
+      );
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp ?? false) _opened(s, launch!.notificationResponse?.payload);
       _ready = true;
     } catch (_) {
       return;
@@ -36,6 +45,43 @@ class Push {
       } catch (_) {}
     }
     _flush(s);
+    _schedule(s);
+  }
+
+  /// A tap on a reminder counts as "opened" for its template.
+  static void _opened(AppState s, String? payload) {
+    if (payload != null && payload.isNotEmpty) s.nudgeOpened(payload);
+  }
+
+  /// Gym-day reminders for the next few days, handed to Android so they
+  /// arrive with the app closed. Re-planned only when the plan changes.
+  static const _firstPlanned = 9000, _maxPlanned = 7;
+  static String _lastPlan = '';
+  static Future<void> _schedule(AppState s) async {
+    final plan = s.upcomingNudges();
+    final sig = plan.map((p) => '${p.id}@${p.at.toIso8601String()}').join(',');
+    if (sig == _lastPlan) return;
+    _lastPlan = sig;
+    try {
+      for (var i = 0; i < _maxPlanned; i++) {
+        await _plugin.cancel(id: _firstPlanned + i);
+      }
+      final (channel, name, about) = _channels[AlertKind.streak]!;
+      for (final (i, p) in plan.take(_maxPlanned).indexed) {
+        await _plugin.zonedSchedule(
+          id: _firstPlanned + i,
+          title: p.title,
+          body: p.body,
+          payload: p.id,
+          scheduledDate: tz.TZDateTime.from(p.at, tz.local),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          notificationDetails: NotificationDetails(
+            android: AndroidNotificationDetails(channel, name, channelDescription: about, color: G.primary, styleInformation: BigTextStyleInformation(p.body)),
+          ),
+        );
+      }
+      s.planNudges(plan.map((p) => (id: p.id, at: p.at)));
+    } catch (_) {}
   }
 
   static const _channels = {
@@ -60,6 +106,7 @@ class Push {
           id: a.key.hashCode & 0x7fffffff,
           title: a.title,
           body: a.body,
+          payload: a.nudge,
           notificationDetails: NotificationDetails(
             android: AndroidNotificationDetails(
               id,

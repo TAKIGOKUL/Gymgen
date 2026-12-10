@@ -57,6 +57,10 @@ class YouTab extends StatelessWidget {
                             Text(back.title, style: T.title(context.c.ink, size: 15)),
                             const SizedBox(height: 4),
                             Text(back.body, style: T.body(context.c.muted, size: 13)),
+                            if (s.canEasyWeek) ...[
+                              const SizedBox(height: 10),
+                              AppButton('Take an easy week', icon: Icons.spa_outlined, small: true, onTap: s.easyWeek),
+                            ],
                           ],
                         ),
                       ),
@@ -512,14 +516,26 @@ void goalSheet(BuildContext context) {
               ),
             ],
             const SizedBox(height: 6),
-            _Switch(
-              'Pause this week',
-              st.paused
-                  ? 'Paused. Your streak is safe this week'
-                  : (s.pauseBlock ?? 'Illness, travel or exams. One week, once every ${AppState.pauseGap} weeks, set by Thursday'),
-              st.paused,
-              st.paused || s.pauseBlock == null ? (_) => s.togglePause() : null,
-            ),
+            if (st.paused)
+              Line(
+                lead: IconTile(s.pausedFor == 'Illness' ? Icons.healing_rounded : Icons.pause_circle_outline_rounded),
+                title: 'Paused for ${s.pausedFor!.toLowerCase()}',
+                sub: s.pausedFor == 'Illness'
+                    ? 'Get well soon. Your streak is safe and reminders are off'
+                    : 'Your streak is safe and reminders are off this week',
+                trail: AppButton('Resume', small: true, kind: Btn.outline, onTap: s.togglePause),
+                last: true,
+              )
+            else ...[
+              Text('Illness or travel freeze', style: T.title(c.ink, size: 15)),
+              const SizedBox(height: 4),
+              Text(
+                'Pauses this week: the streak is safe and reminders stop. Once every ${AppState.pauseGap} weeks. Illness any day, the rest by Thursday.',
+                style: T.body(c.muted, size: 13),
+              ),
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, runSpacing: 8, children: [for (final r in AppState.pauseReasons) Choice(r, on: false, onTap: () => s.pauseFor(r))]),
+            ],
           ],
         );
       },

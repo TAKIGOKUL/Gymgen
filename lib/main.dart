@@ -10,6 +10,7 @@ import 'models/models.dart';
 import 'services/push.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
+import 'widgets/common.dart';
 import 'widgets/surface.dart';
 
 /// Off by default. Turn on with --dart-define=DEMO=true.
@@ -21,6 +22,7 @@ Future<void> main() async {
   final state = AppState(demo: demoBuild, prefs: prefs);
   Grain.warm();
   runApp(GymGenApp(state));
+  Taps.record = state.used;
   Push.start(state);
 }
 
