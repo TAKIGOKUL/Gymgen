@@ -125,7 +125,7 @@ def page_text(c, doc):
     c.setFillColor(MUTED)
     c.setFont('A', 7.5)
     c.drawRightString(W - M, 8 * mm, str(doc.page))
-    c.drawString(M, 8 * mm, 'Education only - not medical advice. Learn new lifts with a coach.')
+    c.drawString(M, 8 * mm, getattr(doc, 'footer', 'Education only - not medical advice. Learn new lifts with a coach.'))
 
 
 def cover_bg(c):
