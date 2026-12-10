@@ -12,7 +12,7 @@ Incline barbell bench press|Barbell & rack|Chest|Front delts,Triceps|I|3|30-45 d
 Dumbbell bench press|Dumbbells|Chest|Triceps,Front delts|B|3|Lower until a deep stretch at the chest; press up and slightly in.|
 Incline dumbbell press|Dumbbells|Chest|Front delts,Triceps|B|3|Upper-chest bias; elbows about 45 degrees from the body.|
 Dumbbell fly|Dumbbells|Chest|Front delts|I|2|Soft elbows, wide arc, stop at a comfortable stretch.|11
-Machine chest press|Chest press machine|Chest|Triceps,Front delts|B|2|Seat so handles line up with mid-chest; control the return.|
+Machine chest press|Chest press machine|Chest|Triceps,Front delts|B|2|Seat so handles line up with mid-chest; machines grow muscle as well as free weights.|30
 Pec deck fly|Pec deck|Chest|Front delts|B|3|Squeeze hands together, chest up; scored 98% of bench press activation.|5
 Bent-forward cable crossover|Cable station|Chest|Front delts|I|3|Hinge slightly forward, hands meet below the chest; 93% of bench.|5
 Low-to-high cable fly|Cable station|Chest|Front delts|B|2|Pulleys low, sweep up to eye level for the upper chest.|
@@ -72,13 +72,13 @@ Close-grip bench press|Barbell & rack|Triceps|Chest,Front delts|I|2|Shoulder-wid
 Bench dip|Bodyweight & mat|Triceps|Chest|B|1|Hands on a bench; stop if the front of the shoulder pinches.|
 Upright dip|Pull-up & dip station|Triceps|Chest,Front delts|I|2|Torso upright to bias the triceps.|
 Dumbbell kickback|Dumbbells|Triceps||B|1|High activation in ACE, but a short loaded range.|7
-Back squat|Barbell & rack|Quads|Glutes,Adductors,Core|I|3|Brace, sit between the hips, depth at least to parallel.|1
+Back squat|Barbell & rack|Quads|Glutes,Adductors,Core|I|3|Brace, sit between the hips, depth at least to parallel; grows glutes as well as hip thrusts.|1,31
 Front squat|Barbell & rack|Quads|Glutes,Core|A|3|Elbows high, upright torso; needs wrist and ankle mobility.|
 Goblet squat|Dumbbells|Quads|Glutes,Core|B|2|Dumbbell at the chest teaches squat depth and posture.|
 Leg press|Leg press|Quads|Glutes,Adductors|B|3|Lower until hips start to tuck; never lock the knees.|
 Hack squat|Hack squat machine|Quads|Glutes|B|3|Deep, guided squat; the best quad builder for many lifters.|
 Smith machine squat|Smith machine|Quads|Glutes|B|2|Feet slightly forward; fixed path, no balance demand.|
-Leg extension|Leg extension machine|Quads||B|3|Full range, slow at the bottom; isolates the rectus femoris.|11
+Leg extension|Leg extension machine|Quads||B|3|Full range, slow at the bottom; the deep-bend half grows the quads most.|11,33
 Bulgarian split squat|Dumbbells|Quads|Glutes,Adductors|I|3|Rear foot on a bench; long stride for glutes, short for quads.|
 Walking lunge|Dumbbells|Quads|Glutes|I|2|Long steps, back knee kisses the floor.|
 Step-up|Dumbbells|Quads|Glutes|B|2|Box at knee height; drive through the front heel.|
@@ -91,13 +91,13 @@ Lying leg curl|Leg curl machine|Hamstrings|Calves|B|2|Hips pressed into the pad,
 Nordic hamstring curl|Bodyweight & mat|Hamstrings||A|3|Lower slowly from kneeling; very strong, injury-protective eccentric.|
 Good morning|Barbell & rack|Hamstrings|Lower back,Glutes|A|2|Bar on the back, hinge with a flat spine.|
 Kettlebell swing|Kettlebell|Glutes|Hamstrings,Core,Lower back|I|1|Explosive hip snap; power and conditioning more than size.|
-Barbell hip thrust|Barbell & rack|Glutes|Hamstrings|I|3|Upper back on the bench, chin tucked, full lockout.|
+Barbell hip thrust|Barbell & rack|Glutes|Hamstrings|I|3|Upper back on the bench, chin tucked, full lockout. Squats grow glutes about as well.|31
 Machine hip thrust|Hip thrust machine|Glutes|Hamstrings|B|2|Same pattern without setting up a barbell.|
 Glute bridge|Bodyweight & mat|Glutes|Hamstrings|B|1|Floor version to learn hip extension.|
 Hip abduction machine|Hip abduction machine|Glutes||B|2|Lean forward slightly to target the upper glutes.|
 Cable glute kickback|Cable station|Glutes|Hamstrings|B|1|Ankle strap; kick back without arching the lower back.|
 Sumo deadlift|Barbell & rack|Glutes|Quads,Adductors,Back|A|2|Wide stance, knees out, chest up.|
-Standing calf raise|Calf raise machine|Calves||B|3|Pause in the deep stretch at the bottom of every rep.|11
+Standing calf raise|Calf raise machine|Calves||B|3|Pause in the deep stretch; reps in the stretched half grew calves about twice as much.|11,34
 Seated calf raise|Seated calf machine|Calves||B|2|Bent knee shifts work to the soleus.|
 Leg press calf raise|Leg press|Calves||B|2|Balls of the feet on the plate edge.|
 Single-leg dumbbell calf raise|Dumbbells|Calves||B|2|On a step, one leg, full range.|
@@ -132,33 +132,39 @@ DAYS = {
     'Calves': ['Legs', 'Lower'], 'Adductors': ['Legs', 'Lower'],
     'Core': ['Any day'], 'Conditioning': ['Any day'], 'Power': ['Any day'], 'Mobility': ['Any day'],
 }
+from expansion import GROUPS as _G  # noqa: E402
+DAYS.update(_G)
 
-MUSCLE_ORDER = ['Chest', 'Back', 'Lower back', 'Traps', 'Shoulders', 'Rear delts', 'Biceps', 'Triceps', 'Forearms',
-                'Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Calves', 'Core', 'Power', 'Mobility', 'Conditioning']
+MUSCLE_ORDER = ['Chest', 'Back', 'Lower back', 'Traps', 'Shoulders', 'Rear delts', 'Rotator cuff', 'Biceps', 'Triceps', 'Forearms', 'Neck',
+                'Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Hip flexors', 'Calves', 'Shins', 'Core', 'Obliques', 'Power', 'Mobility', 'Conditioning']
 
 
 def load():
+    from expansion import EMG, MORE, PURPOSE_ADD, TRAINING, WEAK
+    from progression import BRIDGES
     from purposes import EXTRA, PURPOSES
     out = []
-    for line in (RAW.strip() + '\n' + EXTRA.strip()).splitlines():
+    for line in (RAW.strip() + '\n' + EXTRA.strip() + '\n' + BRIDGES.strip() + '\n' + MORE.strip()).splitlines():
         name, eq, prim, sec, lvl, gains, cue, refs = line.split('|')
         days = list(DAYS[prim])
         if name in ('Conventional deadlift', 'Rack pull'):
             days = ['Pull', 'Legs', 'Lower']
         if name == 'Sumo deadlift':
             days = ['Legs', 'Lower', 'Pull']
-        if prim not in ('Core', 'Conditioning', 'Power', 'Mobility'):
+        if prim not in ('Core', 'Conditioning', 'Power', 'Mobility', 'Obliques'):
             days.append('Full body')
         out.append(dict(name=name, equipment=eq, primary=prim, secondary=[s for s in sec.split(',') if s],
                         level=LEVEL[lvl], gains=int(gains), cue=cue, refs=[int(r) for r in refs.split(',') if r], days=days))
     names = {e['name'] for e in out}
     for e in out:
-        e['purposes'] = [p['key'] for p in PURPOSES if e['name'] in p['names']]
+        e['purposes'] = [p['key'] for p in PURPOSES if e['name'] in p['names'] or e['name'] in PURPOSE_ADD.get(p['key'], [])]
+        r = set(e['refs'])
+        e['evidence'] = 'Training study' if r & TRAINING else 'Activation (EMG)' if r & EMG else 'Weak / sponsored' if r & WEAK else 'Coaching practice'
         # Any solid lift builds muscle too, even when it is not a top pick.
         if not e['purposes'] and e['gains'] >= 2 and e['primary'] not in ('Power', 'Mobility', 'Conditioning'):
             e['purposes'] = ['Build muscle']
     for p in PURPOSES:
-        missing = [n for n in p['names'] if n not in names]
+        missing = [n for n in p['names'] + PURPOSE_ADD.get(p['key'], []) if n not in names]
         assert not missing, (p['key'], missing)
     return out
 

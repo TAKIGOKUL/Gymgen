@@ -59,7 +59,7 @@ PLANS = [
 
 GUIDE = [
     # level, days/week, load, sets per muscle per week, rest, progression
-    ('Beginner', '2-3 full-body', '8-12 reps (8-12 RM)', '6-10', '60-90 s', 'Add weight whenever all sets hit the top of the range'),
+    ('Beginner', '2-3 full-body', '8-12 reps (8-12 RM)', '6-10', '90 s - 2 min', 'Add weight whenever all sets hit the top of the range'),
     ('Intermediate', '3-4 (split)', '6-12 reps, some heavier', '10-16', '90 s - 2 min', 'Double progression; small weekly jumps'),
     ('Advanced', '4-6 (split)', '1-6 RM heavy + 6-15 volume', '12-20', '2-3 min heavy', 'Periodised blocks and planned lighter weeks'),
 ]

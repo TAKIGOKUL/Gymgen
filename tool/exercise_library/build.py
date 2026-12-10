@@ -16,8 +16,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 from data import MUSCLE_ORDER, REFS, load  # noqa: E402
 from plans import GUIDE, PLANS  # noqa: E402
 from purposes import PURPOSES, REFS as PREFS  # noqa: E402
+from expansion import REFS as XREFS  # noqa: E402
 
-REFS = {**REFS, **PREFS}
+REFS = {**REFS, **PREFS, **XREFS}
 
 # Usage: python3 tool/exercise_library/build.py OUT.pdf OUT.json   (needs: pip install reportlab)
 # Fonts are static Archivo instances (OFL) named uniquely so PDF viewers keep the weights apart.
@@ -119,7 +120,7 @@ def page_text(c, doc):
     c.drawString(M, H - 7 * mm, 'GymGen')
     c.setFont('A', 8)
     c.setFillColor(HexColor('#A9C9A0'))
-    c.drawString(M + 15 * mm, H - 7 * mm, 'Exercise Library')
+    c.drawString(M + 15 * mm, H - 7 * mm, getattr(doc, 'label', 'Exercise Library'))
     c.drawRightString(W - M, H - 7 * mm, getattr(doc, 'section', ''))
     c.setFillColor(MUTED)
     c.setFont('A', 7.5)
@@ -127,10 +128,15 @@ def page_text(c, doc):
     c.drawString(M, 8 * mm, 'Education only - not medical advice. Learn new lifts with a coach.')
 
 
-def cover(c, doc):
+def cover_bg(c):
+    """Primary green sinking through the hub into oily black."""
     c.saveState()
     c.linearGradient(0, H, W, 0, [HexColor('#2E7D1F'), BASE, NIGHT, ABYSS], [0, 0.35, 0.7, 1], extend=True)
     c.restoreState()
+
+
+def cover(c, doc):
+    cover_bg(c)
     # The plate, as on the welcome screen.
     cx, cy = W * 0.72, H * 0.66
     groove = HexColor('#36852A')
@@ -239,7 +245,9 @@ def intro(story):
     story.append(Spacer(1, 5))
     story.append(Paragraph('Days and loads follow the ACSM progression model [1]. Training each muscle at least twice a week grows it more than once [2]; '
                            'growth rises with weekly sets [3], with 12-20 sets suggested for trained lifters [4]. Count a set as "hard" when it ends within '
-                           'about 3 reps of failure. Loading a muscle in its stretched position, with full range or lengthened partials, appears to add growth [9-11].', SMALL))
+                           'about 3 reps of failure; going all the way to failure adds no extra growth [32]. Rest more than 60 s between sets (no extra benefit past about 90 s) [36]. '
+                           'Machines grow muscle as well as free weights, so beginners lose nothing by starting on them [30]. Loading a muscle in its stretched '
+                           'position, with full range or lengthened partials, appears to add growth [9-11, 33, 34].', SMALL))
 
 
 def top_picks(story):
@@ -312,7 +320,8 @@ def by_muscle(story):
         rows = [[P(h, HEAD) for h in ('Exercise', 'Equipment', 'Level', 'Gains', 'How to do it well')]]
         for e in xs:
             sec = (' <font color="#55655A">Also: ' + ', '.join(e['secondary']) + '</font>') if e['secondary'] else ''
-            rows.append([P(e['name'], CELLB), P(e['equipment'], CELLM), Pill(e['level']), Dots(e['gains']), P(e['cue'] + refs(e) + sec)])
+            ev = f' <font size="6.4" color="#2C6B20">Evidence: {e["evidence"]}.</font>'
+            rows.append([P(e['name'], CELLB), P(e['equipment'], CELLM), Pill(e['level']), Dots(e['gains']), P(e['cue'] + refs(e) + ev + sec)])
         days = ', '.join(xs[0]['days']) if xs else ''
         block = [CondPageBreak(60 * mm), Paragraph(f'{m} <font size="8" color="#55655A">  {len(xs)} exercises - fits {days}</font>', H2),
                  table(rows, [40 * mm, 30 * mm, 21 * mm, 14 * mm, 73 * mm])]
@@ -366,6 +375,41 @@ def by_level(story):
         story.append(table(rows, [44 * mm, 22 * mm, 36 * mm, 32 * mm, 28 * mm, 16 * mm]))
 
 
+def limits(story):
+    from collections import Counter
+    n = Counter(e['evidence'] for e in EX)
+    story += [PageBreak(), Section('Method and limits'), Paragraph('How this was researched, and its limits', H1),
+              Paragraph('The first version of this library was reviewed for weaknesses and strengthened. What changed, and what is still uncertain:', BODY), Spacer(1, 6)]
+    rows = [[P(h, HEAD) for h in ('Weakness found', 'What was done')]]
+    for w, d in [
+        ('Gains ratings leaned on EMG (how hard a muscle works), which does not measure growth.',
+         'Added long-term training studies that measured growth by MRI or ultrasound [30, 31, 33, 34] and labelled every exercise with the kind of evidence behind it.'),
+        ('Beginner stages built on machines without evidence that this costs nothing.',
+         'A 13-study meta-analysis found machines and free weights grow muscle equally; strength gains are specific to the tool you test on [30].'),
+        ('Rest and effort advice was rule-of-thumb.',
+         'Updated from meta-analyses: rest over 60 s (no extra benefit past about 90 s) [36]; training to failure is not needed for growth [32].'),
+        ('Glute advice favoured hip thrusts from activation data.',
+         'An MRI trial found squats grow the glutes as well as hip thrusts, and the thighs more [31]; cues now say so.'),
+        ('Missing muscle groups and equipment.',
+         f'Added rotator cuff, obliques, hip flexors, shins and neck; kettlebell, band, suspension, bodyweight-skill, cardio-machine and mobility moves. Now {len(EX)} exercises, {len(MUSCLE_ORDER)} groups.'),
+        ('Rotator-cuff choices were guesses.', 'Side-lying and cable external rotation chosen from EMG work showing the highest cuff activation [35].'),
+        ('Kettlebell and suspension training were treated like any other tool.',
+         'Their evidence is weak (scoping review rated it low to very low [37]; the only suspension study found was industry-sponsored [38]), so none is rated a top pick.'),
+    ]:
+        rows.append([P(w, CELL), P(d, CELLM)])
+    story.append(table(rows, [70 * mm, 108 * mm]))
+    story += [Spacer(1, 8), Paragraph('Evidence behind each exercise', H2)]
+    rows = [[P(h, HEAD) for h in ('Label', 'Exercises', 'What it means')]]
+    for lab, mean in [('Training study', 'Growth or strength measured over weeks in a trial: the strongest kind of evidence here.'),
+                      ('Activation (EMG)', 'How hard the muscle works in one session. Useful for choosing, but not proof of growth.'),
+                      ('Weak / sponsored', 'Low-quality or industry-funded evidence only.'),
+                      ('Coaching practice', 'Standard, widely taught exercise without a head-to-head study; rated by mechanics (range, stretch, loadability).')]:
+        rows.append([P(f'<b>{lab}</b>', CELL), P(str(n.get(lab, 0))), P(mean, CELLM)])
+    story.append(table(rows, [38 * mm, 22 * mm, 118 * mm]))
+    story += [Spacer(1, 6), Paragraph('Still uncertain: most studies are short (6-12 weeks), small, and in young or untrained people; levels '
+                                      '(beginner to advanced) are expert judgement based on skill, load and risk, not a validated scale.', SMALL)]
+
+
 def references(story):
     story += [PageBreak(), Section('References'), Paragraph('References', H1),
               Paragraph('Levels and gains ratings combine these studies with standard coaching practice. EMG scores show how hard a muscle '
@@ -389,6 +433,7 @@ def main(out_pdf, out_json):
     by_muscle(story)
     by_day(story)
     by_level(story)
+    limits(story)
     references(story)
     Doc(out_pdf).build(story)
     json.dump(dict(exercises=EX, plans=PLANS, references=REFS), open(out_json, 'w'), indent=1)
