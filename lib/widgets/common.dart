@@ -813,7 +813,13 @@ class Art extends StatelessWidget {
   final Widget? child;
   final double? height;
   final double radius;
-  const Art(this.seed, {super.key, this.child, this.height, this.radius = 20});
+
+  /// 0 to 1: the plate's rings growing in, one after another.
+  final double grow;
+
+  /// 0 to 1: the rings rippling outward until the plate fills the screen.
+  final double burst;
+  const Art(this.seed, {super.key, this.child, this.height, this.radius = 20, this.grow = 1, this.burst = 0});
   @override
   Widget build(BuildContext context) => ClipRSuperellipse(
     borderRadius: BorderRadius.circular(radius),
@@ -821,7 +827,7 @@ class Art extends StatelessWidget {
       // Grows with large text instead of clipping the title.
       constraints: BoxConstraints(minHeight: height ?? 0, minWidth: double.infinity),
       child: CustomPaint(
-        painter: _ArtPainter(seed),
+        painter: _ArtPainter(seed, grow, burst),
         child: child == null ? null : Align(alignment: Alignment.bottomLeft, heightFactor: height == double.infinity ? null : 1, child: child),
       ),
     ),
@@ -830,9 +836,12 @@ class Art extends StatelessWidget {
 
 class _ArtPainter extends CustomPainter {
   final int seed;
-  _ArtPainter(this.seed);
+  final double grow, burst;
+  _ArtPainter(this.seed, [this.grow = 1, this.burst = 0]);
   static const _bg = [Color(0xFF0E3A12), Color(0xFF1F7A14), Color(0xFF123A3A), Color(0xFF33290F), Color(0xFF2C4A12), Color(0xFF0B2A0F)];
   static const _fg = [Color(0xFF66E048), Color(0xFF0B2A0F), Color(0xFF7BD6C0), Color(0xFFFFC15A), Color(0xFFD9F7D0), Color(0xFFB7F04A)];
+
+  static double _span(double t, double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -840,26 +849,45 @@ class _ArtPainter extends CustomPainter {
     canvas.drawRect(Offset.zero & size, Paint()..color = _bg[i]);
     final r = max(size.height * 0.62, size.width * 0.3);
     final o = Offset(size.width * 0.82, size.height * (seed.isEven ? 0.28 : 0.42));
+    // Far enough that a circle this big covers the whole screen.
+    final far = [Offset.zero, Offset(size.width, 0), Offset(0, size.height), Offset(size.width, size.height)].map((p) => (p - o).distance).reduce(max) * 1.05;
+    // Each ring's radius: grows in from nothing, then ripples out past the edges.
+    // Outer rings move first and the hub follows, so they sweep out one by one.
+    double ring(int j, double k) {
+      final g = Curves.easeOutBack.transform(_span(grow, j * 0.12, 0.52 + j * 0.12));
+      final b = Curves.easeInOutCubic.transform(_span(burst, 0.04 + j * 0.1, 0.55 + j * 0.1));
+      final base = r * k * g;
+      return base + (far - base) * b;
+    }
+
     final p = Paint()..color = _fg[i];
     // A loaded barbell seen from the end: plate, grooves, hub.
-    canvas.drawCircle(o, r, p);
+    canvas.drawCircle(o, ring(0, 1), p);
     final groove = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = r * 0.035
       ..color = _bg[i].withValues(alpha: 0.55);
-    for (final k in [0.86, 0.6]) {
-      canvas.drawCircle(o, r * k, groove);
+    for (final (j, k) in [(1, 0.86), (2, 0.6)]) {
+      canvas.drawCircle(o, ring(j, k), groove);
     }
-    canvas.drawCircle(o, r * 0.3, Paint()..color = _bg[i]);
-    canvas.drawCircle(o, r * 0.16, Paint()..color = _fg[i].withValues(alpha: 0.7));
+    canvas.drawCircle(o, ring(3, 0.3), Paint()..color = _bg[i]);
+    canvas.drawCircle(o, ring(4, 0.16), Paint()..color = _fg[i].withValues(alpha: 0.7));
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xC8041006)]).createShader(Offset.zero & size),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0x00000000),
+            const Color(0xC8041006).withValues(alpha: 0.78 * (1 - burst)),
+          ],
+        ).createShader(Offset.zero & size),
     );
   }
 
   @override
-  bool shouldRepaint(_ArtPainter old) => old.seed != seed;
+  bool shouldRepaint(_ArtPainter old) => old.seed != seed || old.grow != grow || old.burst != burst;
 }
 
 /// Front and back figure, coloured by days since each muscle was trained.

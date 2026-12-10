@@ -7,8 +7,8 @@ import 'common.dart';
 
 /// Cards that swipe sideways, each as tall as the tallest one.
 ///
-/// The cards are first laid out offstage to find that height, so the deck
-/// never cuts a card short at large text sizes. Offstage copies are not
+/// An invisible copy of the cards sets that height in the same layout pass,
+/// so the deck never cuts a card short at large text sizes. The copy is not
 /// painted, not read out by screen readers and cannot be tapped.
 class Deck extends StatefulWidget {
   final PageController controller;
@@ -29,30 +29,26 @@ class Deck extends StatefulWidget {
 }
 
 class _DeckState extends State<Deck> {
-  final _heights = <int, double>{};
-
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final w = box.maxWidth * widget.controller.viewportFraction - Deck.gap * 2;
-      final tallest = _heights.values.fold(0.0, (a, b) => a > b ? a : b);
-      return Column(mainAxisSize: MainAxisSize.min, children: [
-        Offstage(
+      // An invisible copy of every card sets the height in the same layout
+      // pass, so the deck is always as tall as its tallest card, with no
+      // one-frame jump when text, size or content changes.
+      return Stack(children: [
+        _Ghost(
           child: TickerMode(
             enabled: false,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              for (final (i, c) in widget.children.indexed)
-                SizedBox(
-                  width: w,
-                  child: _Measure(onHeight: (h) {
-                    if (mounted && _heights[i] != h) setState(() => _heights[i] = h);
-                  }, child: c),
-                ),
-            ]),
+            child: SizedBox(
+              width: box.maxWidth,
+              child: Stack(alignment: Alignment.topCenter, children: [
+                for (final c in widget.children) SizedBox(width: w, child: c),
+              ]),
+            ),
           ),
         ),
-        SizedBox(
-          height: tallest == 0 ? 380 : tallest,
+        Positioned.fill(
           child: PageView.builder(
             controller: widget.controller,
             onPageChanged: (i) => widget.onPage?.call(i % widget.children.length),
@@ -64,28 +60,29 @@ class _DeckState extends State<Deck> {
   );
 }
 
-/// Reports its child's height after each layout.
-class _Measure extends SingleChildRenderObjectWidget {
-  final ValueChanged<double> onHeight;
-  const _Measure({required this.onHeight, required super.child});
+/// Takes up its child's size but is never painted, tapped or read out,
+/// and, like Offstage, is skipped by anything that looks for visible widgets.
+class _Ghost extends SingleChildRenderObjectWidget {
+  const _Ghost({required Widget child}) : super(child: child);
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderMeasure(onHeight);
+  SingleChildRenderObjectElement createElement() => _GhostElement(this);
   @override
-  void updateRenderObject(BuildContext context, _RenderMeasure r) => r.onHeight = onHeight;
+  RenderObject createRenderObject(BuildContext context) => _RenderGhost();
 }
 
-class _RenderMeasure extends RenderProxyBox {
-  ValueChanged<double> onHeight;
-  double? _last;
-  _RenderMeasure(this.onHeight);
+class _GhostElement extends SingleChildRenderObjectElement {
+  _GhostElement(super.widget);
   @override
-  void performLayout() {
-    super.performLayout();
-    final h = size.height;
-    if (h == _last) return;
-    _last = h;
-    WidgetsBinding.instance.addPostFrameCallback((_) => onHeight(h));
-  }
+  void debugVisitOnstageChildren(ElementVisitor visitor) {}
+}
+
+class _RenderGhost extends RenderProxyBox {
+  @override
+  void paint(PaintingContext context, Offset offset) {}
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) => false;
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {}
 }
 
 class Dots extends StatelessWidget {

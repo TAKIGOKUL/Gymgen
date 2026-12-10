@@ -10,7 +10,6 @@ import 'models/models.dart';
 import 'services/push.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
-import 'widgets/login_fx.dart';
 import 'widgets/surface.dart';
 
 /// Off by default. Turn on with --dart-define=DEMO=true.
@@ -44,7 +43,7 @@ class GymGenApp extends StatelessWidget {
           themeMode: mode,
           builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
             value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-            child: LoginFx.host(AppZoom(zoom: zoom, child: child!)),
+            child: AppZoom(zoom: zoom, child: child!),
           ),
           home: !signedIn
               ? const WelcomeScreen()

@@ -83,43 +83,67 @@ class Shell extends StatelessWidget {
             margin: EdgeInsets.fromLTRB(S.edge, 24, S.edge, MediaQuery.paddingOf(context).bottom + 12),
             padding: const EdgeInsets.all(6),
             decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.xxl), boxShadow: softShadow),
-            child: Row(
-              children: [
-                for (final (i, (label, icon, _)) in tabs.indexed)
-                  Expanded(
-                    child: Semantics(
-                      selected: i == s.tab,
-                      button: true,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(R.xl),
-                        onTap: () => s.go(i),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: sq(color: i == s.tab ? c.goodBg : c.goodBg.withValues(alpha: 0), borderRadius: BorderRadius.circular(R.xl)),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Badge(
-                                isLabelVisible: label == 'Crew' && s.unread > 0 || label == 'People' && s.requests.isNotEmpty,
-                                backgroundColor: c.warm,
-                                smallSize: 8,
-                                child: Icon(icon, size: 23, color: i == s.tab ? c.good : c.muted),
-                              ),
-                              const SizedBox(height: 3),
-                              Fixed(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(label, maxLines: 1, style: T.label(i == s.tab ? c.good : c.muted, size: 11.5)),
-                                ),
-                              ),
-                            ],
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final w = box.maxWidth / tabs.length;
+                return ValueListenableBuilder<double>(
+                  valueListenable: TabPager.pos,
+                  builder: (context, pos, _) {
+                    final p = pos.clamp(0.0, tabs.length - 1.0);
+                    final at = p.round();
+                    return Stack(
+                      children: [
+                        // The highlight slides with your finger instead of jumping.
+                        Positioned(
+                          left: p * w,
+                          top: 0,
+                          bottom: 0,
+                          width: w,
+                          child: DecoratedBox(
+                            decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.xl)),
                           ),
                         ),
-                      ),
-                    ),
-                  ),
-              ],
+                        Row(
+                          children: [
+                            for (final (i, (label, icon, _)) in tabs.indexed)
+                              Expanded(
+                                child: Semantics(
+                                  selected: i == at,
+                                  button: true,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(R.xl),
+                                    onTap: () => s.go(i),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 8),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Badge(
+                                            isLabelVisible: label == 'Crew' && s.unread > 0 || label == 'People' && s.requests.isNotEmpty,
+                                            backgroundColor: c.warm,
+                                            smallSize: 8,
+                                            child: Icon(icon, size: 23, color: i == at ? c.good : c.muted),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Fixed(
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Text(label, maxLines: 1, style: T.label(i == at ? c.good : c.muted, size: 11.5)),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
             ),
           ),
         ),
@@ -134,15 +158,44 @@ class TabPager extends StatefulWidget {
   final ValueChanged<int> onTab;
   final List<Widget> pages;
   const TabPager({super.key, required this.tab, required this.onTab, required this.pages});
+
+  /// Where the pages are, as a fractional tab index. The bar's highlight follows it.
+  static final pos = _Pos(0);
+
   @override
   State<TabPager> createState() => _TabPagerState();
 }
 
-class _TabPagerState extends State<TabPager> with SingleTickerProviderStateMixin {
+class _Pos extends ValueNotifier<double> {
+  _Pos(super.value);
+  bool get listened => hasListeners;
+}
+
+class _TabPagerState extends State<TabPager> with TickerProviderStateMixin {
   late final _pages = PageController(initialPage: widget.tab);
 
-  /// Fade-up for jumps over more than one tab.
-  late final _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 360), value: 1);
+  /// A tap: the new page slides a little and fades in from the side you are heading.
+  late final _enter = AnimationController(vsync: this, duration: const Duration(milliseconds: 280), value: 1);
+  var _from = 0.0;
+
+  /// A tap: the bar's highlight glides to the new tab.
+  late final _glide = AnimationController.unbounded(vsync: this);
+  bool _tapping = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _glide.value = widget.tab.toDouble();
+    _glide.addListener(() => TabPager.pos.value = _glide.value);
+    if (!TabPager.pos.listened) {
+      TabPager.pos.value = widget.tab.toDouble();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => TabPager.pos.value = widget.tab.toDouble());
+    }
+    _pages.addListener(() {
+      if (!_tapping && _pages.hasClients && _pages.position.haveDimensions) TabPager.pos.value = _pages.page ?? TabPager.pos.value;
+    });
+  }
 
   @override
   void didUpdateWidget(TabPager old) {
@@ -157,56 +210,84 @@ class _TabPagerState extends State<TabPager> with SingleTickerProviderStateMixin
       if (tries > 0) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _sync(tries - 1) : null);
       return;
     }
-    final at = _pages.page?.round() ?? widget.tab;
-    if (at == widget.tab || widget.tab < 0 || widget.tab >= widget.pages.length) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _pages.jumpToPage(widget.tab);
-    } else if ((at - widget.tab).abs() > 1) {
-      // Far jumps switch at once and the new page fades up into place.
-      _pages.jumpToPage(widget.tab);
-      _fade.value = 0;
-      _fade.animateTo(1, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
-    } else {
-      _pages.animateToPage(widget.tab, duration: const Duration(milliseconds: 420), curve: Curves.easeInOutCubicEmphasized);
+    final at = _pages.page ?? widget.tab.toDouble();
+    if ((at - widget.tab).abs() < 0.01 || widget.tab < 0 || widget.tab >= widget.pages.length) return;
+    final quiet = MediaQuery.disableAnimationsOf(context);
+    // Every tap moves the same way, near or far: the page arrives from the
+    // side you are heading, and the highlight glides along the bar.
+    _tapping = true;
+    _pages.jumpToPage(widget.tab);
+    _tapping = false;
+    if (quiet) {
+      TabPager.pos.value = widget.tab.toDouble();
+      return;
     }
+    _from = widget.tab > at ? 1 : -1;
+    _enter.forward(from: 0);
+    _glide.value = TabPager.pos.value;
+    _glide.animateTo(widget.tab.toDouble(), duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
   }
 
   @override
   void dispose() {
-    _fade.dispose();
+    _enter.dispose();
+    _glide.dispose();
     _pages.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _fade,
-    builder: (_, child) => Opacity(
-      opacity: 0.2 + 0.8 * _fade.value,
-      child: Transform.scale(scale: 0.97 + 0.03 * _fade.value, child: child),
-    ),
-    child: PageView.builder(
-      controller: _pages,
-      physics: const PageScrollPhysics(parent: BouncingScrollPhysics()),
-      itemCount: widget.pages.length,
-      onPageChanged: (i) {
+    animation: _enter,
+    builder: (_, child) {
+      final t = Curves.easeOutCubic.transform(_enter.value);
+      return Opacity(
+        opacity: 0.2 + 0.8 * t,
+        child: Transform.translate(offset: Offset(28 * _from * (1 - t), 0), child: child),
+      );
+    },
+    child: NotificationListener<ScrollEndNotification>(
+      // The tab is set once the swipe has settled, so nothing rebuilds mid-gesture.
+      onNotification: (n) {
+        if (n.depth != 0) return false;
+        final i = (_pages.page ?? widget.tab.toDouble()).round();
         if (i != widget.tab) widget.onTab(i);
+        return false;
       },
-      // While sliding, the outgoing page sinks back a little and dims, so the
-      // move reads as depth instead of a flat slide.
-      itemBuilder: (_, i) => AnimatedBuilder(
-        animation: _pages,
-        child: widget.pages[i],
-        builder: (_, child) {
-          var o = 0.0;
-          if (_pages.hasClients && _pages.position.haveDimensions) o = ((_pages.page ?? i.toDouble()) - i).clamp(-1.0, 1.0);
-          final d = o.abs();
-          return Opacity(
-            opacity: 1 - 0.3 * d,
-            child: Transform.scale(scale: 1 - 0.05 * d, child: child),
-          );
-        },
+      child: PageView.builder(
+        controller: _pages,
+        physics: const _TabPhysics(),
+        allowImplicitScrolling: true,
+        itemCount: widget.pages.length,
+        itemBuilder: (_, i) => _Keep(child: widget.pages[i]),
       ),
     ),
   );
+}
+
+/// Page snapping with a critically damped settle: no wobble, no bounce at the ends.
+class _TabPhysics extends PageScrollPhysics {
+  const _TabPhysics({super.parent = const ClampingScrollPhysics()});
+  @override
+  _TabPhysics applyTo(ScrollPhysics? ancestor) => _TabPhysics(parent: buildParent(ancestor));
+  @override
+  SpringDescription get spring => SpringDescription.withDampingRatio(mass: 0.5, stiffness: 180, ratio: 1);
+}
+
+/// Keeps a tab alive off screen, so swiping never rebuilds it or loses its scroll.
+class _Keep extends StatefulWidget {
+  final Widget child;
+  const _Keep({required this.child});
+  @override
+  State<_Keep> createState() => _KeepState();
+}
+
+class _KeepState extends State<_Keep> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
 }

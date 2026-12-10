@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymgen/main.dart';
-import 'package:gymgen/widgets/login_fx.dart';
 import 'package:gymgen/models/models.dart';
 import 'package:gymgen/state/app_state.dart';
+import 'package:gymgen/features/auth/auth.dart';
 import 'package:gymgen/features/member/instants.dart';
 import 'package:gymgen/features/member/shop.dart';
 import 'package:gymgen/features/member/today.dart';
@@ -658,19 +658,18 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('sign-in plays rings and the edge trace, then opens the app', (t) async {
-    LoginFx.enabled = true;
-    addTearDown(() => LoginFx.enabled = false);
+  testWidgets('sign-in grows the plate rings for five seconds, then opens the app', (t) async {
+    WelcomeScreen.animate = true;
+    addTearDown(() => WelcomeScreen.animate = false);
     final s = AppState(demo: true, clock: () => DateTime(2026, 12, 3, 18));
     await t.pumpWidget(GymGenApp(s));
-    await t.pump();
+    await t.pump(const Duration(seconds: 2));
     await t.tap(find.text('Owner'));
     await t.pump();
-    await t.pump(const Duration(milliseconds: 200));
-    expect(s.signedIn, isFalse, reason: 'the screen is covered first');
-    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(seconds: 3));
+    expect(s.signedIn, isFalse, reason: 'the rings are still growing');
+    await t.pump(const Duration(milliseconds: 2100));
     expect(s.signedIn, isTrue);
-    await t.pump(const Duration(seconds: 2));
     await t.pump(const Duration(seconds: 1));
   });
 }
