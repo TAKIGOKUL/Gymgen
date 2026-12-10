@@ -8,7 +8,14 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../data/catalog.dart';
+import '../logic/comeback.dart';
+import '../logic/reminders.dart';
 import '../state/app_state.dart';
+
+/// Test builds only (--dart-define=NOTIFY_ALL=true): shows every kind of
+/// notification once at start. Off in normal builds.
+const _testAll = bool.fromEnvironment('NOTIFY_ALL');
 
 /// Shows [AppState.dueAlerts] as Android notifications. Everything runs on
 /// the phone: there is no server, so alerts appear when the app has the news.
@@ -31,6 +38,7 @@ class Push {
     } catch (_) {
       return;
     }
+    if (_testAll) await _showAll(s);
     s.addListener(() => _tick(s));
     _tick(s);
   }
@@ -49,9 +57,7 @@ class Push {
   }
 
   /// A tap on a reminder counts as "opened" for its template.
-  static void _opened(AppState s, String? payload) {
-    if (payload != null && payload.isNotEmpty) s.nudgeOpened(payload);
-  }
+  static void _opened(AppState s, String? payload) => s.openNotification(payload);
 
   /// Gym-day reminders for the next few days, handed to Android so they
   /// arrive with the app closed. Re-planned only when the plan changes.
@@ -72,7 +78,7 @@ class Push {
           id: _firstPlanned + i,
           title: p.title,
           body: p.body,
-          payload: p.id,
+          payload: 'tab:Home|${p.id}',
           scheduledDate: tz.TZDateTime.from(p.at, tz.local),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           notificationDetails: NotificationDetails(
@@ -82,6 +88,78 @@ class Push {
       }
       s.planNudges(plan.map((p) => (id: p.id, at: p.at)));
     } catch (_) {}
+  }
+
+  /// Every reminder wording and every other alert, a moment apart
+  /// (Android drops more than about 5 a second), plus one gym-day reminder
+  /// scheduled a minute ahead to check delivery with the app closed.
+  static Future<void> _showAll(AppState s) async {
+    try {
+      await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+    } catch (_) {}
+    const f = NudgeFacts(
+      name: 'Dev',
+      why: 'build muscle',
+      workout: 'Push day',
+      crew: 'Kiran and Asha are',
+      goal: 4,
+      done: 2,
+      toKeep: 1,
+      daysLeft: 2,
+      weeks: 6,
+      visits: 48,
+      freezes: 1,
+      left: 2,
+      pct: 60,
+    );
+    final all = <Alert>[
+      for (final t in nudgeTemplates)
+        Alert(
+          'test:${t.id}',
+          '[${t.kind.name}] ${fillNudge(t.title, f)}',
+          fillNudge(t.body, f),
+          AlertKind.streak,
+          nudge: t.id,
+          route: switch (t.kind) {
+            Nudge.finish => 'workout:${workouts.first.id}',
+            Nudge.weekStart || Nudge.gymDay => 'tab:Home',
+            _ => 'tab:You',
+          },
+        ),
+      for (final d in [10, 20, 35])
+        if (comeback(daysAway: d, visits: 48, bestWeeks: 6, badges: 5, aim: 'Build muscle', why: const {'Build muscle'}, goal: 4) case final b?)
+          Alert('test:cb$d', '[comeback $d days] ${b.title}', b.body, AlertKind.streak, route: 'tab:You'),
+      const Alert('test:goal', 'Weekly goal done', '4 of 4 visits this week. Nice work.', AlertKind.streak, route: 'tab:You'),
+      const Alert('test:msg', 'Kiran in Morning crew', 'Leg day at 6? I will hold the squat rack.', AlertKind.message, route: 'chat:first'),
+      const Alert('test:news', 'Iron Gym', 'Closed on 25 December for Christmas. Merry Christmas!', AlertKind.news, route: 'news'),
+      const Alert('test:rf', 'Kiran joined Iron Gym', 'Thanks for bringing a friend. Your next month is free.', AlertKind.news, route: 'tab:You'),
+      const Alert('test:ra', 'Referral offer to approve', 'Kiran joined on Dev\'s invite.', AlertKind.news, route: 'tab:Desk'),
+    ];
+    for (final (i, a) in all.indexed) {
+      final (id, name, about) = _channels[a.kind]!;
+      await _plugin.show(
+        id: 8000 + i,
+        title: a.title,
+        body: a.body,
+        payload: a.payload,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(id, name, channelDescription: about, color: G.primary, styleInformation: BigTextStyleInformation(a.body)),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    }
+    final (channel, name, about) = _channels[AlertKind.streak]!;
+    await _plugin.zonedSchedule(
+      id: 8999,
+      title: '[scheduled] Just show up today, Dev',
+      body: 'Set a minute ago with the app closed. Even 20 minutes counts as a full visit.',
+      payload: 'tab:Home|gd.small',
+      scheduledDate: tz.TZDateTime.now(tz.local).add(const Duration(minutes: 1)),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(channel, name, channelDescription: about, color: G.primary),
+      ),
+    );
   }
 
   static const _channels = {
@@ -106,7 +184,7 @@ class Push {
           id: a.key.hashCode & 0x7fffffff,
           title: a.title,
           body: a.body,
-          payload: a.nudge,
+          payload: a.payload,
           notificationDetails: NotificationDetails(
             android: AndroidNotificationDetails(
               id,

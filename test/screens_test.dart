@@ -13,6 +13,10 @@ import 'package:gymgen/features/member/shop.dart';
 import 'package:gymgen/features/member/today.dart';
 import 'package:gymgen/features/trainer/trainer.dart';
 import 'package:gymgen/features/member/you.dart';
+import 'package:gymgen/features/member/crew.dart';
+import 'package:gymgen/features/member/notifications.dart';
+import 'package:gymgen/features/member/train.dart';
+import 'package:gymgen/data/catalog.dart';
 import 'package:gymgen/widgets/common.dart';
 import 'package:gymgen/widgets/face.dart';
 import 'package:gymgen/widgets/deck.dart';
@@ -718,6 +722,35 @@ void main() {
     expect(chat.keepDays, 30);
     expect(s.myCrews.any((c) => c.direct), isFalse, reason: 'private chats are not crews');
     await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('a tapped notification opens the page it is about', (t) async {
+    final s = await open(t, role: Role.member);
+    Future<void> tap(String payload) async {
+      s.openNotification(payload);
+      await t.pump();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+    }
+
+    await tap('tab:You|gd.small');
+    expect(s.tab, 3);
+    expect(s.nudgeStats['gd.small']!.opened, 1);
+    await tap('chat:c2|');
+    expect(find.byType(CrewPage), findsOneWidget);
+    await tap('news|');
+    expect(find.byType(CrewPage), findsNothing);
+    expect(find.byType(NewsPage), findsOneWidget);
+    expect(s.tab, 0);
+    await tap('workout:${workouts.first.id}|');
+    expect(find.byType(NewsPage), findsNothing);
+    expect(find.byType(WorkoutPage), findsOneWidget);
+    final o = await open(t, role: Role.owner);
+    o.openNotification('tab:Desk|');
+    o.go(2);
+    o.openNotification('tab:Desk|');
+    await t.pump();
+    expect(o.tab, 0);
   });
 
   testWidgets('sign-in goes straight into the one opening screen, for every role', (t) async {

@@ -539,34 +539,45 @@ class AppState extends ChangeNotifier {
         final key = 'm:${c.id}:${m.at.millisecondsSinceEpoch}:${m.from}';
         if (c.direct && !m.at.isAfter(dmSeen[c.id] ?? DateTime(2000))) continue;
         final who = person(m.from).first;
-        out.add(Alert(key, c.direct ? person(m.from).name : c.name, c.direct ? m.text : '$who: ${m.text}', AlertKind.message));
+        out.add(Alert(key, c.direct ? person(m.from).name : c.name, c.direct ? m.text : '$who: ${m.text}', AlertKind.message, route: 'chat:${c.id}'));
       }
     }
     if (role != Role.owner) {
       for (final n in gymNews.where((n) => gets(n, me) && !n.readBy.contains(meId) && now.difference(n.at).inDays < 3)) {
-        out.add(Alert('n:${n.id}', n.title, n.body, AlertKind.news, image: n.image));
+        out.add(Alert('n:${n.id}', n.title, n.body, AlertKind.news, image: n.image, route: 'news'));
       }
     }
     if (role == Role.member) {
       final st = streak(me);
       final week = weekOf(now).millisecondsSinceEpoch;
       final back = myComeback;
-      if (back != null) out.add(Alert('cb:$week', back.title, back.body, AlertKind.streak));
+      if (back != null) out.add(Alert('cb:$week', back.title, back.body, AlertKind.streak, route: 'tab:You'));
       final nudge = habitNudge;
       if (nudge != null) {
-        out.add(Alert('${nudge.kind == Nudge.finish ? 'f' : 'h'}:${today.millisecondsSinceEpoch}', nudge.title, nudge.body, AlertKind.streak, nudge: nudge.id));
+        out.add(
+          Alert(
+            '${nudge.kind == Nudge.finish ? 'f' : 'h'}:${today.millisecondsSinceEpoch}',
+            nudge.title,
+            nudge.body,
+            AlertKind.streak,
+            nudge: nudge.id,
+            route: nudge.route,
+          ),
+        );
       }
       if (st.goal > 0 && st.perfect) {
-        out.add(Alert('g:$week', 'Weekly goal done', '${st.done} of ${st.goal} visits this week. Nice work.', AlertKind.streak));
+        out.add(Alert('g:$week', 'Weekly goal done', '${st.done} of ${st.goal} visits this week. Nice work.', AlertKind.streak, route: 'tab:You'));
       }
     }
     if (role == Role.member) {
       for (final r in referrals.where((r) => r.from == meId && r.state == ReferState.approved && !r.referrerUsed)) {
-        out.add(Alert('rf:${r.id}', '${r.name} joined ${gym.name}', 'Thanks for bringing a friend. Your next month is free.', AlertKind.news));
+        out.add(
+          Alert('rf:${r.id}', '${r.name} joined ${gym.name}', 'Thanks for bringing a friend. Your next month is free.', AlertKind.news, route: 'tab:You'),
+        );
       }
     } else if (role == Role.owner) {
       for (final r in referralAsks) {
-        out.add(Alert('ra:${r.id}', 'Referral offer to approve', '${r.name} joined on ${person(r.from).first}\'s invite.', AlertKind.news));
+        out.add(Alert('ra:${r.id}', 'Referral offer to approve', '${r.name} joined on ${person(r.from).first}\'s invite.', AlertKind.news, route: 'tab:Desk'));
       }
     }
     bool wanted(Alert a) => switch (a.kind) {
@@ -1404,6 +1415,19 @@ class AppState extends ChangeNotifier {
     lastNudgeAt = null;
   }
 
+  /// Where a tapped notification should open, picked up by the shell.
+  String? openTo;
+  void openNotification(String? payload) {
+    if (payload == null || payload.isEmpty) return;
+    final [route, ...rest] = payload.split('|');
+    final nudge = rest.join('|');
+    if (nudge.isNotEmpty) nudgeOpened(nudge);
+    if (route.isNotEmpty) {
+      openTo = route;
+      notifyListeners();
+    }
+  }
+
   NudgeFacts nudgeFacts({DateTime? day}) {
     final st = streak(me), d = dayOf(day ?? now);
     final going = <String>{
@@ -1437,12 +1461,18 @@ class AppState extends ChangeNotifier {
   }
 
   /// The one habit reminder that fits this moment, or null. Hopeful only.
-  ({Nudge kind, String id, String title, String body})? get habitNudge {
+  ({Nudge kind, String id, String title, String body, String route})? get habitNudge {
     if (_quiet) return null;
     final st = streak(me), f = nudgeFacts();
-    ({Nudge kind, String id, String title, String body}) say(Nudge k, NudgeFacts facts) {
+    ({Nudge kind, String id, String title, String body, String route}) say(Nudge k, NudgeFacts facts, [String? route]) {
       final t = pickNudge(k, facts, nudgeStats, now, Random(today.millisecondsSinceEpoch ~/ 1000 + k.index));
-      return (kind: k, id: t.id, title: fillNudge(t.title, facts), body: fillNudge(t.body, facts));
+      return (
+        kind: k,
+        id: t.id,
+        title: fillNudge(t.title, facts),
+        body: fillNudge(t.body, facts),
+        route: route ?? (k == Nudge.weekStart ? 'tab:Home' : 'tab:You'),
+      );
     }
 
     final todayLogs = logs.where((l) => l.person == meId && dayOf(l.at) == today).toList();
@@ -1461,7 +1491,7 @@ class AppState extends ChangeNotifier {
         final left = w.exercises.where((e) => !done.contains(e.name)).length;
         if (left > 0) {
           final pct = ((w.exercises.length - left) / w.exercises.length * 100).round();
-          return say(Nudge.finish, NudgeFacts(name: me.first, workout: w.title.replaceAll('\n', ' '), goal: st.goal, left: left, pct: pct));
+          return say(Nudge.finish, NudgeFacts(name: me.first, workout: w.title.replaceAll('\n', ' '), goal: st.goal, left: left, pct: pct), 'workout:${w.id}');
         }
       }
     }
@@ -1877,7 +1907,13 @@ class Alert {
 
   /// The reminder template it was worded with, for the response numbers.
   final String nudge;
-  const Alert(this.key, this.title, this.body, this.kind, {this.image, this.nudge = ''});
+
+  /// Where a tap on it opens: 'tab:You', 'chat:crewId', 'news', 'workout:id'.
+  final String route;
+  const Alert(this.key, this.title, this.body, this.kind, {this.image, this.nudge = '', this.route = ''});
+
+  /// What the notification carries back when tapped.
+  String get payload => '$route|$nudge';
 }
 
 /// What happened when a member scanned the desk code.

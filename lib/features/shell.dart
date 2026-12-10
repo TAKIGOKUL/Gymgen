@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/catalog.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import 'auth/auth.dart';
 import 'member/crew.dart';
+import 'member/notifications.dart';
 import 'member/shop.dart';
 import 'member/today.dart';
 import 'member/train.dart';
@@ -42,12 +44,40 @@ class Shell extends StatelessWidget {
     ],
   };
 
+  /// Opens what a tapped notification points at: back to the tabs first,
+  /// then the tab, or the chat, news or workout on top of Home.
+  static void _open(BuildContext context, AppState s, String route) {
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    final [kind, ...rest] = route.split(':');
+    final arg = rest.join(':');
+    final i = _tabs[s.role]!.indexWhere((t) => t.$1 == arg);
+    switch (kind) {
+      case 'tab' when i >= 0:
+        s.go(i);
+      case 'news':
+        s.go(0);
+        push(context, const NewsPage());
+      case 'chat':
+        final crew = s.crews.where((c) => c.id == arg && c.members.contains(s.meId)).firstOrNull ?? s.myCrews.firstOrNull;
+        if (crew != null) push(context, CrewPage(crew));
+      case 'workout':
+        final w = workouts.where((w) => w.id == arg).firstOrNull;
+        if (w != null) push(context, WorkoutPage(w));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
     if (s.role != Role.owner && !s.me.approved) return const PendingScreen();
     final tabs = _tabs[s.role]!;
+    if (s.openTo case final route?) {
+      s.openTo = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) _open(context, s, route);
+      });
+    }
     return PopScope(
       canPop: s.tab == 0,
       onPopInvokedWithResult: (popped, _) {
