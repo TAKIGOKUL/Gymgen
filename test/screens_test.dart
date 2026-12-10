@@ -241,6 +241,14 @@ void main() {
       await t.pump(const Duration(seconds: 2));
     }
     expect(find.byType(StoryRow), findsOneWidget, reason: 'pulling past the threshold shows instants');
+    expect(find.bySemanticsLabel(RegExp('^Pinned, from')), findsOneWidget, reason: "the gym's own post is pinned first");
+    if (find.byType(InstantsScreen, skipOffstage: false).evaluate().isNotEmpty) {
+      // Pulling again while they show opens the first group: the gym's pinned post.
+      await t.pump(const Duration(milliseconds: 800));
+      expect(find.text('New squat racks are in. Book a slot at the desk'), findsOneWidget);
+      await tap(t, find.byTooltip('Close'));
+      await t.pump(const Duration(seconds: 1));
+    }
     await t.tap(find.bySemanticsLabel(RegExp('^Photos from')).first);
     await t.pump();
     await t.pump(const Duration(milliseconds: 800));

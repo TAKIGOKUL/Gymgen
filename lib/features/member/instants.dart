@@ -18,16 +18,20 @@ String _left(Duration d) => d.inHours >= 1 ? '${d.inHours} h' : '${d.inMinutes.c
 
 /// Story circles under the header. Tap to watch, hold your own to post.
 class StoryRow extends StatelessWidget {
-  const StoryRow({super.key});
+  /// Shows a last circle that tucks the row away.
+  final VoidCallback? onHide;
+  const StoryRow({super.key, this.onHide});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
     final groups = s.instantGroups;
-    final mine = groups.where((g) => g.first.personId == s.meId).firstOrNull;
-    final others = groups.where((g) => g.first.personId != s.meId).toList();
+    final mine = groups.where((g) => g.first.personId == s.instantId).firstOrNull;
+    final others = groups.where((g) => g.first.personId != s.instantId).toList();
     if (!s.canPostInstant && others.isEmpty) return const SizedBox.shrink();
-    Widget circle(Person p, {required bool fresh, required String label, void Function(Rect)? onTap, VoidCallback? onHold, bool add = false}) => Builder(
+    // Unseen: the brand's colours chasing round the ring. Seen: a quiet grey that still reads.
+    final fresh_ = SweepGradient(colors: c.isLight ? const [G.fill, G.primary, ember, Color(0xFFE07A2E), G.fill] : const [G.signature, G.bright, ember, Color(0xFFFF9A4D), G.signature]);
+    Widget circle(Person p, {required bool fresh, required String label, void Function(Rect)? onTap, VoidCallback? onHold, bool add = false, bool pinned = false}) => Builder(
       builder: (cx) => Semantics(
         button: true,
         label: label,
@@ -47,8 +51,8 @@ class StoryRow extends StatelessWidget {
                       padding: const EdgeInsets.all(2.5),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: fresh ? const SweepGradient(colors: [lime, ember, lime]) : null,
-                        color: fresh ? null : c.line,
+                        gradient: fresh ? fresh_ : null,
+                        color: fresh ? null : c.outline,
                       ),
                       child: Container(
                         padding: const EdgeInsets.all(2),
@@ -56,6 +60,16 @@ class StoryRow extends StatelessWidget {
                         child: ClipOval(child: Avatar(p, size: 52)),
                       ),
                     ),
+                    if (pinned)
+                      Positioned(
+                        right: -2,
+                        top: -2,
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(gradient: limeGradient, shape: BoxShape.circle, border: Border.all(color: c.bg, width: 2)),
+                          child: const Icon(Icons.push_pin_rounded, size: 11, color: onLime),
+                        ),
+                      ),
                     if (add)
                       Positioned(
                         right: -2,
@@ -92,19 +106,46 @@ class StoryRow extends StatelessWidget {
         children: [
           if (s.canPostInstant)
             circle(
-              s.me,
+              s.instantAuthor(s.instantId!),
               fresh: false,
+              pinned: AppState.isGymInstant(s.instantId!),
               add: true,
               label: mine == null ? 'Post a photo' : 'Your photos',
-              onTap: (r) => mine == null ? postInstantFlow(context) : openInstants(context, s.meId!, from: r),
+              onTap: (r) => mine == null ? postInstantFlow(context) : openInstants(context, s.instantId!, from: r),
               onHold: () => postInstantFlow(context),
             ),
           for (final g in others)
             circle(
-              s.person(g.first.personId),
-              fresh: g.any((i) => !i.seenBy.contains(s.meId)),
-              label: 'Photos from ${s.person(g.first.personId).name}',
+              s.instantAuthor(g.first.personId),
+              fresh: g.any((i) => !i.seenBy.contains(s.instantId)),
+              pinned: AppState.isGymInstant(g.first.personId),
+              label: '${AppState.isGymInstant(g.first.personId) ? 'Pinned, from' : 'Photos from'} ${s.instantAuthor(g.first.personId).name}',
               onTap: (r) => openInstants(context, g.first.personId, from: r),
+            ),
+          if (onHide != null)
+            Semantics(
+              button: true,
+              label: 'Hide instants',
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  onHide!();
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 62,
+                      height: 62,
+                      decoration: BoxDecoration(color: c.control, shape: BoxShape.circle, boxShadow: c.lift),
+                      child: Icon(Icons.keyboard_double_arrow_up_rounded, color: c.ink, size: 24),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('Hide', style: T.body(c.muted, size: 12)),
+                  ],
+                ),
+              ),
             ),
         ],
       ),
@@ -183,7 +224,7 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
     final at = _groups.indexWhere((g) => g.first.personId == widget.start);
     if (at > 0) _g = at;
     if (_groups.isNotEmpty) {
-      final first = _groups[_g].indexWhere((i) => !i.seenBy.contains(s.meId));
+      final first = _groups[_g].indexWhere((i) => !i.seenBy.contains(s.instantId));
       _i = first < 0 ? 0 : first;
       _show();
     }
@@ -263,8 +304,8 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
       );
     }
     final it = _now;
-    final who = s.person(it.personId);
-    final mine = it.personId == s.meId;
+    final who = s.instantAuthor(it.personId);
+    final mine = it.personId == s.instantId;
     final gone = it.at.add(AppState.instantLife).difference(s.now);
     return Scaffold(
       backgroundColor: Colors.black.withValues(alpha: (1 - _dy / 400).clamp(0.0, 1.0)),
@@ -375,7 +416,7 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                     },
                                     icon: const Icon(Icons.delete_outline_rounded, color: Colors.white),
                                   )
-                                else
+                                else if (s.role == Role.owner || !AppState.isGymInstant(it.personId))
                                   IconButton(
                                     tooltip: 'More',
                                     onPressed: () async {
@@ -383,8 +424,8 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                       final owner = s.role == Role.owner;
                                       final pick = await sheet<String>(context, owner ? 'This photo' : 'Photo by ${who.first}', (ctx) => Column(children: [
                                         if (owner) Line(lead: const IconTile(Icons.delete_outline_rounded), title: 'Take it down', sub: 'For everyone in the gym', onTap: () => Navigator.pop(ctx, 'remove')),
-                                        if (!owner) Line(lead: const IconTile(Icons.flag_outlined), title: 'Report to ${s.gym.name}', sub: 'The owner will look at it', onTap: () => Navigator.pop(ctx, 'report')),
-                                        if (!owner) Line(lead: const IconTile(Icons.block_rounded), title: 'Block ${who.first}', sub: 'You will not see their photos or messages', onTap: () => Navigator.pop(ctx, 'block'), last: true),
+                                        if (!owner && !AppState.isGymInstant(it.personId)) Line(lead: const IconTile(Icons.flag_outlined), title: 'Report to ${s.gym.name}', sub: 'The owner will look at it', onTap: () => Navigator.pop(ctx, 'report')),
+                                        if (!owner && !AppState.isGymInstant(it.personId)) Line(lead: const IconTile(Icons.block_rounded), title: 'Block ${who.first}', sub: 'You will not see their photos or messages', onTap: () => Navigator.pop(ctx, 'block'), last: true),
                                       ]));
                                       if (!context.mounted) return;
                                       switch (pick) {
@@ -417,7 +458,7 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                 Expanded(child: Text(it.caption, style: T.h2(Colors.white, size: 20))),
                                 if (mine)
                                   Semantics(
-                                    label: '${it.seenBy.where((id) => id != s.meId).length} views, ${it.likedBy.length} likes',
+                                    label: '${it.seenBy.where((id) => id != s.instantId).length} views, ${it.likedBy.length} likes',
                                     excludeSemantics: true,
                                     child: Padding(
                                       padding: const EdgeInsets.all(10),
@@ -425,7 +466,7 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                         children: [
                                           const Icon(Icons.visibility_outlined, color: Colors.white70, size: 20),
                                           const SizedBox(width: 4),
-                                          Text('${it.seenBy.where((id) => id != s.meId).length}', style: T.title(Colors.white70, size: 14)),
+                                          Text('${it.seenBy.where((id) => id != s.instantId).length}', style: T.title(Colors.white70, size: 14)),
                                           if (it.likedBy.isNotEmpty) ...[
                                             const SizedBox(width: 12),
                                             const Icon(Icons.favorite_rounded, color: heart, size: 18),
@@ -438,12 +479,12 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                   )
                                 else
                                   IconButton(
-                                    tooltip: it.likedBy.contains(s.meId) ? 'Unlike' : 'Like',
+                                    tooltip: it.likedBy.contains(s.instantId) ? 'Unlike' : 'Like',
                                     onPressed: () => s.likeInstant(it),
                                     icon: AnimatedSwitcher(
                                       duration: const Duration(milliseconds: 200),
                                       transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                                      child: it.likedBy.contains(s.meId)
+                                      child: it.likedBy.contains(s.instantId)
                                           ? const Icon(Icons.favorite_rounded, key: ValueKey(1), color: heart, size: 30)
                                           : const Icon(Icons.favorite_border_rounded, key: ValueKey(0), color: Colors.white, size: 30),
                                     ),
@@ -576,18 +617,23 @@ class StoryStack extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final groups = s.instantGroups.where((g) => g.first.personId != s.meId).toList();
+    final groups = s.instantGroups.where((g) => g.first.personId != s.instantId).toList();
     if (groups.isEmpty) return const SizedBox.shrink();
-    final fresh = groups.any((g) => g.any((i) => !i.seenBy.contains(s.meId)));
+    final fresh = groups.any((g) => g.any((i) => !i.seenBy.contains(s.instantId)));
     final faces = groups.take(3).toList();
     const d = 32.0, step = 22.0;
+    // Unseen: the brand's colours chasing round the ring. Seen: a quiet grey that still reads.
+    final fresh_ = SweepGradient(colors: c.isLight ? const [G.fill, G.primary, ember, Color(0xFFE07A2E), G.fill] : const [G.signature, G.bright, ember, Color(0xFFFF9A4D), G.signature]);
     return Semantics(
       button: true,
       label: 'Stories from ${groups.length} ${groups.length == 1 ? 'person' : 'people'}',
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
-        child: SizedBox(
+        child: Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(R.full), boxShadow: c.lift),
+          child: SizedBox(
           width: d + step * (faces.length - 1),
           height: d,
           child: Stack(
@@ -599,17 +645,18 @@ class StoryStack extends StatelessWidget {
                     padding: const EdgeInsets.all(1.5),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: fresh ? const SweepGradient(colors: [lime, ember, lime]) : null,
-                      color: fresh ? null : c.line,
+                      gradient: fresh ? fresh_ : null,
+                      color: fresh ? null : c.outline,
                     ),
                     child: Container(
                       padding: const EdgeInsets.all(1.5),
-                      decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
-                      child: ClipOval(child: Avatar(s.person(faces[k].first.personId), size: d - 6)),
+                      decoration: BoxDecoration(color: c.control, shape: BoxShape.circle),
+                      child: ClipOval(child: Avatar(s.instantAuthor(faces[k].first.personId), size: d - 6)),
                     ),
                   ),
                 ),
             ],
+          ),
           ),
         ),
       ),

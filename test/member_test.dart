@@ -117,9 +117,9 @@ void main() {
     test('only your gym sees them, and only for 48 hours', () {
       final s = make()..enter(Role.member);
       final ids = s.instantGroups.expand((g) => g).map((i) => i.id).toSet();
-      expect(ids, {'i1', 'i2', 'i3'}, reason: 'i4 is 50 hours old, i5 is another gym');
+      expect(ids, {'i1', 'i2', 'i3', 'i6'}, reason: 'i4 is 50 hours old, i5 is another gym, i6 is the gym itself');
       now = now.add(const Duration(hours: 29));
-      expect(s.instantGroups.expand((g) => g).map((i) => i.id).toSet(), {'i1'}, reason: 'i2 and i3 pass 48 hours');
+      expect(s.instantGroups.expand((g) => g).map((i) => i.id).toSet(), {'i1', 'i6'}, reason: 'i2 and i3 pass 48 hours');
     });
     test('three per 48 hours, and deleting does not reset it', () {
       final s = make()..enter(Role.member);
@@ -133,17 +133,28 @@ void main() {
       now = now.add(const Duration(hours: 48, minutes: 1));
       expect(s.postInstant(photo('e')), isTrue);
     });
-    test("mine come first and nobody can delete someone else's", () {
+    test("the gym's posts are pinned first, then mine, and nobody can delete someone else's", () {
       final s = make()..enter(Role.member);
       s.postInstant(photo('m'));
-      expect(s.instantGroups.first.first.personId, 'me');
+      expect(s.instantGroups.map((g) => g.first.personId).take(2), ['gym:iron', 'me']);
       final theirs = s.instants.firstWhere((i) => i.id == 'i1');
       s.removeInstant(theirs);
       expect(theirs.removed, isFalse);
+      final pinned = s.instants.firstWhere((i) => i.id == 'i6');
+      s.removeInstant(pinned);
+      expect(pinned.removed, isFalse, reason: "a member cannot take down the gym's post");
     });
-    test('owners cannot post', () {
+    test('owners post as the gym, pinned first, oldest first inside', () {
       final s = make()..enter(Role.owner);
-      expect(s.canPostInstant, isFalse);
+      expect(s.canPostInstant, isTrue);
+      expect(s.instantId, 'gym:iron');
+      expect(s.postInstant(photo('o')), isTrue);
+      final g = s.instantGroups.first;
+      expect(g.map((i) => i.id).first, 'i6', reason: 'the first post the gym made stays first');
+      expect(g.every((i) => i.personId == 'gym:iron'), isTrue);
+      expect(s.instantAuthor('gym:iron').name, s.gym.name);
+      s.enter(Role.member);
+      expect(s.instantGroups.first.first.personId, 'gym:iron', reason: 'members see it pinned first');
     });
     test('expired photo files are removed when the app starts', () async {
       SharedPreferences.setMockInitialValues({});

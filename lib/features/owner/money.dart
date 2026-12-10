@@ -456,7 +456,9 @@ class _ToolChip extends StatelessWidget {
       button: true,
       toggled: on,
       child: Material(
-        color: on ? c.goodBg : c.surface,
+        color: on ? c.goodBg : c.control,
+        elevation: !on && c.isLight ? 1.5 : 0,
+        shadowColor: const Color(0x6622601F),
         borderRadius: BorderRadius.circular(R.full),
         child: InkWell(
           borderRadius: BorderRadius.circular(R.full),

@@ -171,6 +171,7 @@ class Seed {
       ('i3', 'a4', 'iron', 30, 2, 'Six weeks in'),
       ('i4', 'a7', 'iron', 50, 3, 'Old one, already gone'),
       ('i5', 'b1', 'pulse', 2, 5, 'Pulse House only'),
+      ('i6', 'gym:iron', 'iron', 6, 0, 'New squat racks are in. Book a slot at the desk'),
     ]) {
       instants.add(
         Instant(

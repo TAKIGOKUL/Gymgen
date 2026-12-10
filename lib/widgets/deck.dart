@@ -177,7 +177,7 @@ class _BellButtonState extends State<BellButton> with SingleTickerProviderStateM
       child: IconButton(
         tooltip: on ? 'Notifications, ${widget.count} new' : 'Notifications',
         onPressed: widget.onTap,
-        style: IconButton.styleFrom(backgroundColor: c.surface, fixedSize: const Size(46, 46), shape: squircle(R.l)),
+        style: IconButton.styleFrom(backgroundColor: c.control, elevation: c.isLight ? 3 : 0, shadowColor: const Color(0x8822601F), fixedSize: const Size(46, 46), shape: squircle(R.l)),
         icon: Stack(clipBehavior: Clip.none, children: [
           Icon(Icons.notifications_none_rounded, size: 22, color: c.ink),
           if (on)
@@ -186,7 +186,7 @@ class _BellButtonState extends State<BellButton> with SingleTickerProviderStateM
               top: 1,
               child: FadeTransition(
                 opacity: Tween(begin: 0.45, end: 1.0).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut)),
-                child: Container(width: 8, height: 8, decoration: BoxDecoration(color: c.good, shape: BoxShape.circle, border: Border.all(color: c.surface, width: 1.5))),
+                child: Container(width: 8, height: 8, decoration: BoxDecoration(color: c.good, shape: BoxShape.circle, border: Border.all(color: c.control, width: 1.5))),
               ),
             ),
         ]),

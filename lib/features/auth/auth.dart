@@ -451,7 +451,8 @@ class PlanPicker extends StatelessWidget {
                       duration: const Duration(milliseconds: 200),
                       padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
                       decoration: sq(
-                        color: on ? c.goodBg : c.surface,
+                        color: on ? c.goodBg : c.control,
+                        boxShadow: on ? null : c.lift,
                         borderRadius: BorderRadius.circular(R.l),
                         border: Border.all(color: on ? c.good : Colors.transparent, width: 2),
                       ),
@@ -648,7 +649,9 @@ class OptionCard extends StatelessWidget {
       button: true,
       selected: on,
       child: Material(
-        color: on ? c.goodBg : c.surface,
+        color: on ? c.goodBg : c.control,
+        elevation: !on && c.isLight ? 1.5 : 0,
+        shadowColor: const Color(0x6622601F),
         borderRadius: BorderRadius.circular(R.l),
         child: InkWell(
           borderRadius: BorderRadius.circular(R.l),

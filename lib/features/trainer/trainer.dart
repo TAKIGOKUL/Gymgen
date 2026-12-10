@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/catalog.dart';
@@ -28,8 +29,16 @@ import '../member/train.dart';
 
 /// The trainer's home: their own check-in, today's clients, the client list
 /// with quick messages, then their crew.
-class TrainerToday extends StatelessWidget {
+class TrainerToday extends StatefulWidget {
   const TrainerToday({super.key});
+  @override
+  State<TrainerToday> createState() => _TrainerTodayState();
+}
+
+class _TrainerTodayState extends State<TrainerToday> {
+  /// Instants show by default for trainers; they can tuck them into the header.
+  bool _stories = true;
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
@@ -38,9 +47,25 @@ class TrainerToday extends StatelessWidget {
     return TabPage(
       title: 'Hi',
       script: s.me.first,
-      actions: [bell(context)],
+      actions: [
+        if (!_stories)
+          StoryStack(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _stories = true);
+            },
+          ),
+        bell(context),
+      ],
       children: [
-        const Padding(padding: EdgeInsets.only(top: 6, bottom: 8), child: StoryRow()),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _stories
+              ? Padding(padding: const EdgeInsets.only(top: 6, bottom: 8), child: StoryRow(onHide: () => setState(() => _stories = false)))
+              : const SizedBox(width: double.infinity, height: 6),
+        ),
         Padding(padding: pad, child: StreakPanel(s.me)),
         const SizedBox(height: S.gutter),
         Padding(padding: pad, child: ClientsToday(mine)),
@@ -155,7 +180,7 @@ class ClientRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            Ringed(p, ring: ringFor(s, p), size: 44),
+            Ringed(p, ring: ringFor(s, p, context.c), size: 44),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -265,7 +290,7 @@ class _ClientPageState extends State<ClientPage> {
         const SizedBox(height: 8),
         Row(
           children: [
-            Ringed(p, ring: ringFor(s, p), size: 56),
+            Ringed(p, ring: ringFor(s, p, context.c), size: 56),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

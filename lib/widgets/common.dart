@@ -43,7 +43,7 @@ class AppButton extends StatelessWidget {
     final (fill, fg) = switch (kind) {
       Btn.primary => small ? (fieldGradient, Colors.white) : (limeGradient, onLime),
       Btn.dark => (LinearGradient(colors: [c.ink, c.ink]), c.bg),
-      Btn.outline => (LinearGradient(colors: [c.surface, c.surface]), c.ink),
+      Btn.outline => (c.isLight ? c.cardGradient : LinearGradient(colors: [c.surface, c.surface]), c.ink),
       Btn.light => (const LinearGradient(colors: [cream, cream]), night),
     };
     // Continuous corners; the small button's radius is the big one's minus
@@ -55,7 +55,9 @@ class AppButton extends StatelessWidget {
         decoration: sq(
           gradient: fill,
           borderRadius: r,
-          boxShadow: kind == Btn.primary && !small && onTap != null ? [BoxShadow(color: G.primary.withValues(alpha: 0.28), blurRadius: 20, offset: const Offset(0, 8))] : null,
+          boxShadow: kind == Btn.primary && !small && onTap != null
+              ? [BoxShadow(color: G.primary.withValues(alpha: 0.28), blurRadius: 20, offset: const Offset(0, 8))]
+              : (kind == Btn.outline && onTap != null ? c.lift : null),
         ),
         child: Material(
           color: Colors.transparent,
@@ -587,11 +589,21 @@ class TabPage extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: ListView(
-                  controller: controller,
-                  physics: physics,
-                  padding: EdgeInsets.fromLTRB(0, 4, 0, 24 + (MediaQuery.paddingOf(context).bottom < 100 ? 100 : MediaQuery.paddingOf(context).bottom)),
-                  children: children,
+                // Cards dissolve into the header instead of being cut off by it.
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (r) => LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: const [Color(0x00000000), Color(0xFF000000)],
+                    stops: [0, r.height <= 0 ? 1 : (22 / r.height).clamp(0.0, 1.0)],
+                  ).createShader(r),
+                  child: ListView(
+                    controller: controller,
+                    physics: physics,
+                    padding: EdgeInsets.fromLTRB(0, 10, 0, 24 + (MediaQuery.paddingOf(context).bottom < 100 ? 100 : MediaQuery.paddingOf(context).bottom)),
+                    children: children,
+                  ),
                 ),
               ),
             ],
@@ -619,7 +631,7 @@ class RoundIcon extends StatelessWidget {
       child: IconButton(
         tooltip: tip,
         onPressed: onTap,
-        style: IconButton.styleFrom(backgroundColor: context.c.surface, fixedSize: const Size(48, 48), shape: squircle(R.l)),
+        style: IconButton.styleFrom(backgroundColor: context.c.control, elevation: context.c.isLight ? 3 : 0, shadowColor: const Color(0x8822601F), fixedSize: const Size(48, 48), shape: squircle(R.l)),
         icon: Icon(icon, size: 21, color: context.c.ink),
       ),
     ),
@@ -1075,7 +1087,9 @@ class FilterChips<V> extends StatelessWidget {
                 button: true,
                 selected: v == value,
                 child: Material(
-                  color: v == value ? c.ink : c.surface,
+                  color: v == value ? c.ink : c.control,
+                  elevation: v != value && c.isLight ? 1.5 : 0,
+                  shadowColor: const Color(0x6622601F),
                   borderRadius: BorderRadius.circular(R.s + 2),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(R.s + 2),

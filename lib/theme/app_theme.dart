@@ -85,6 +85,16 @@ class Palette extends ThemeExtension<Palette> {
   /// The soft light in the page corner: the hub's green in dark, a lime haze in light.
   Color get glow => bg == G.night ? G.base : Color.alphaBlend(G.signature.withValues(alpha: 0.34), bg);
 
+  bool get isLight => bg != G.night;
+
+  /// Fill for things you can tap that sit on the page (icon buttons, chips,
+  /// choices). In light they rise off the cream page as white; in dark they
+  /// keep the surface tone.
+  Color get control => isLight ? Colors.white : surface;
+
+  /// The lift that goes with [control]: a green-tinted shadow in light only.
+  List<BoxShadow>? get lift => isLight ? const [BoxShadow(color: Color(0x3322601F), blurRadius: 10, offset: Offset(0, 3)), BoxShadow(color: Color(0x1A22601F), blurRadius: 1, offset: Offset(0, 0.5))] : null;
+
   /// Light only: cards catch the light at the top left and sink into mint.
   Gradient get cardGradient => const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFF1FAEC)]);
 

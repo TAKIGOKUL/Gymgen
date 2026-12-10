@@ -648,27 +648,37 @@ class AppState extends ChangeNotifier {
   static const instantLife = Duration(hours: 48), instantLimit = 3;
   bool _live(Instant i) => now.difference(i.at) < instantLife;
 
-  /// Visible to everyone at this gym, grouped by person, mine first, then newest.
+  /// Who posts and views instants: the gym itself when the owner is signed in.
+  String? get instantId => role == Role.owner ? 'gym:$gymId' : meId;
+  static bool isGymInstant(String personId) => personId.startsWith('gym:');
+
+  /// The author of an instant; the gym's own posts show as the gym.
+  Person instantAuthor(String id) => isGymInstant(id)
+      ? Person(id: id, gymId: gymId, name: gym.name, phone: '', plan: '', fee: 0, due: today)
+      : person(id);
+
+  /// Visible to everyone at this gym, grouped by person. The gym's own posts
+  /// are pinned first (oldest first inside), then mine, then the newest.
   List<List<Instant>> get instantGroups {
-    final live = instants.where((i) => i.gymId == gymId && !i.removed && !blocked.contains(i.personId) && _live(i) && roster.any((p) => p.id == i.personId)).toList()..sort((a, b) => a.at.compareTo(b.at));
+    final live = instants.where((i) => i.gymId == gymId && !i.removed && !blocked.contains(i.personId) && _live(i) && (i.personId == 'gym:$gymId' || roster.any((p) => p.id == i.personId))).toList()..sort((a, b) => a.at.compareTo(b.at));
     final groups = <String, List<Instant>>{};
     for (final i in live) {
       groups.putIfAbsent(i.personId, () => []).add(i);
     }
-    int mine(List<Instant> g) => g.first.personId == meId ? 0 : 1;
-    return groups.values.toList()..sort((a, b) => mine(a) != mine(b) ? mine(a) - mine(b) : b.last.at.compareTo(a.last.at));
+    int rank(List<Instant> g) => isGymInstant(g.first.personId) ? 0 : (g.first.personId == instantId ? 1 : 2);
+    return groups.values.toList()..sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : b.last.at.compareTo(a.last.at));
   }
 
-  int get unseenInstants => instantGroups.expand((g) => g).where((i) => i.personId != meId && !i.seenBy.contains(meId)).length;
+  int get unseenInstants => instantGroups.expand((g) => g).where((i) => i.personId != instantId && !i.seenBy.contains(instantId)).length;
 
   /// Deleted ones still count, so the limit cannot be reset by deleting.
-  int get instantsLeft => instantLimit - instants.where((i) => i.personId == meId && _live(i)).length;
+  int get instantsLeft => instantLimit - instants.where((i) => i.personId == instantId && _live(i)).length;
   DateTime? get nextInstantSlot {
-    final mine = instants.where((i) => i.personId == meId && _live(i)).toList()..sort((a, b) => a.at.compareTo(b.at));
+    final mine = instants.where((i) => i.personId == instantId && _live(i)).toList()..sort((a, b) => a.at.compareTo(b.at));
     return instantsLeft > 0 || mine.isEmpty ? null : mine.first.at.add(instantLife);
   }
 
-  bool get canPostInstant => signedIn && me.approved && role != Role.owner && !locked;
+  bool get canPostInstant => signedIn && (role == Role.owner || me.approved) && !locked;
 
   bool postInstant(String path, {String caption = ''}) {
     if (_denied(canPostInstant)) return false;
@@ -676,26 +686,26 @@ class AppState extends ChangeNotifier {
       say('Three photos per 48 hours. You can post again later');
       return false;
     }
-    instants.add(Instant(_id('i'), gymId, meId!, now, path: path, caption: clean(caption, 80), seenBy: {meId!}));
+    instants.add(Instant(_id('i'), gymId, instantId!, now, path: path, caption: clean(caption, 80), seenBy: {instantId!}));
     _commit();
     return true;
   }
 
   void removeInstant(Instant i) {
-    if (_denied(i.personId == meId || (role == Role.owner && i.gymId == gymId))) return;
+    if (_denied(i.personId == instantId || (role == Role.owner && i.gymId == gymId))) return;
     i.removed = true;
     _deleteFile(i);
     _commit();
   }
 
   void likeInstant(Instant i) {
-    if (meId == null || i.personId == meId) return;
-    if (!i.likedBy.remove(meId!)) i.likedBy.add(meId!);
+    if (instantId == null || i.personId == instantId) return;
+    if (!i.likedBy.remove(instantId!)) i.likedBy.add(instantId!);
     _commit();
   }
 
   void seeInstant(Instant i) {
-    if (meId != null && i.seenBy.add(meId!)) _commit();
+    if (instantId != null && i.seenBy.add(instantId!)) _commit();
   }
 
   void _deleteFile(Instant i) {

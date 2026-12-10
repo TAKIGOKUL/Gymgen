@@ -97,6 +97,7 @@ class _TodayTabState extends State<TodayTab> {
       // shift the list by the same amount so nothing on screen moves.
       final h = _row.currentContext?.size?.height ?? 0;
       if (h > 0 && n.metrics.pixels > h) {
+        HapticFeedback.lightImpact();
         setState(() {
           _stories = false;
           _snap = true;
@@ -147,7 +148,13 @@ class _TodayTabState extends State<TodayTab> {
               title: 'Hi',
               script: me.first,
               actions: [
-                if (!_stories) StoryStack(onTap: () => setState(() => _stories = true)),
+                if (!_stories)
+                  StoryStack(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _stories = true);
+                    },
+                  ),
                 bell(context),
               ],
               children: [
@@ -160,7 +167,7 @@ class _TodayTabState extends State<TodayTab> {
                           duration: const Duration(milliseconds: 260),
                           curve: Curves.easeOutCubic,
                           alignment: Alignment.topCenter,
-                          child: _stories ? const Padding(padding: EdgeInsets.only(top: 10, bottom: 6), child: StoryRow()) : const SizedBox(width: double.infinity, height: 14),
+                          child: _stories ? Padding(padding: const EdgeInsets.only(top: 10, bottom: 6), child: StoryRow(onHide: () => setState(() => _stories = false))) : const SizedBox(width: double.infinity, height: 14),
                         ),
                 ),
                 Deck(controller: _deck, onPage: (i) => setState(() => _page = i), children: cards),

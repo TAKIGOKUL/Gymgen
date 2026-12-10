@@ -11,15 +11,9 @@ import '../../widgets/deck.dart';
 import 'crew.dart';
 import 'you.dart';
 
-/// Ring colour for where someone is today.
-Color? ringFor(AppState s, Person p) {
-  if (s.inNow(p)) return lime;
-  if (s.visitedOn(p, s.today)) return G.primary;
-  return switch (s.intentOf(p, s.today).$1) {
-    Going.coming => ember,
-    _ => null,
-  };
-}
+/// Ring colour for whether someone is at the gym right now: deep green when
+/// they are in, grey when they are not. Their status text says the rest.
+Color ringFor(AppState s, Person p, Palette c) => s.inNow(p) ? (c.isLight ? G.leaf : G.signature) : c.outline;
 
 (IconData, String) statusOf(AppState s, Person p) {
   if (s.inNow(p)) return (Icons.fitness_center_rounded, 'In gym');
@@ -115,7 +109,7 @@ class RsvpToggle extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.full)),
+      decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(R.full), boxShadow: c.lift),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [slot(Going.rest, Icons.bedtime_rounded, 'Rest day today', ice), slot(Going.coming, Icons.directions_run_rounded, "I'm coming today", accentFill)],
@@ -186,7 +180,7 @@ class BuddyRow extends StatelessWidget {
     final s = context.watch<AppState>();
     final c = context.c;
     final (_, text) = statusOf(s, p);
-    final ring = ringFor(s, p);
+    final ring = ringFor(s, p, c);
     return InkWell(
       borderRadius: BorderRadius.circular(R.l),
       onTap: () => personSheet(context, p),
@@ -207,7 +201,7 @@ class BuddyRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Text(text, textAlign: TextAlign.right, style: T.title(ring == null ? c.muted : ring == ember ? c.warm : c.good, size: 13)),
+            Text(text, textAlign: TextAlign.right, style: T.title(s.inNow(p) ? c.good : (s.intentOf(p, s.today).$1 == Going.coming && !s.visitedOn(p, s.today) ? c.warm : c.muted), size: 13)),
           ],
         ),
       ),
@@ -376,7 +370,7 @@ class _Mate extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         children: [
-          Ringed(p, ring: s.isFriend(p) ? ringFor(s, p) : null, size: 40),
+          Ringed(p, ring: s.isFriend(p) ? ringFor(s, p, context.c) : null, size: 40),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
