@@ -87,7 +87,7 @@ class _PickerState extends State<_Picker> {
     final top = shown.where((a) => _looksHealthy(a.$1, a.$2)).toList();
     final rest = shown.where((a) => !_looksHealthy(a.$1, a.$2)).toList();
     Widget row((String, String, Uint8List?) a) => Line(
-      lead: ClipRRect(
+      lead: ClipRSuperellipse(
         borderRadius: BorderRadius.circular(R.m),
         child: a.$3 == null ? IconTile(Icons.apps_rounded) : Image.memory(a.$3!, width: 40, height: 40, gaplessPlayback: true),
       ),

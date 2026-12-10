@@ -243,7 +243,7 @@ class WorkoutPage extends StatelessWidget {
             style: IconButton.styleFrom(
               backgroundColor: c.surface,
               fixedSize: const Size(54, 54),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: squircle(R.l),
             ),
             onPressed: () => s.toggleSaved(w.id),
             icon: Icon(saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: c.ink),

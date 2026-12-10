@@ -82,7 +82,7 @@ class Shell extends StatelessWidget {
           child: Container(
             margin: EdgeInsets.fromLTRB(S.edge, 24, S.edge, MediaQuery.paddingOf(context).bottom + 12),
             padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(28), boxShadow: softShadow),
+            decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.xxl), boxShadow: softShadow),
             child: Row(
               children: [
                 for (final (i, (label, icon, _)) in tabs.indexed)
@@ -91,12 +91,12 @@ class Shell extends StatelessWidget {
                       selected: i == s.tab,
                       button: true,
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(22),
+                        borderRadius: BorderRadius.circular(R.xl),
                         onTap: () => s.go(i),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 220),
                           padding: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: BoxDecoration(color: i == s.tab ? c.goodBg : c.goodBg.withValues(alpha: 0), borderRadius: BorderRadius.circular(22)),
+                          decoration: sq(color: i == s.tab ? c.goodBg : c.goodBg.withValues(alpha: 0), borderRadius: BorderRadius.circular(R.xl)),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [

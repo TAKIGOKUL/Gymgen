@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// Light ground from the first GymGen design, greens from the Night design.
@@ -92,7 +93,7 @@ class T {
 ThemeData buildTheme(Brightness b) {
   final p = b == Brightness.light ? Palette.light : Palette.dark;
   OutlineInputBorder border(Color c, [double w = 1]) =>
-      OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c, width: w));
+      OutlineInputBorder(borderRadius: BorderRadius.circular(R.m), borderSide: BorderSide(color: c, width: w));
   return ThemeData(
     useMaterial3: true,
     brightness: b,
@@ -130,3 +131,81 @@ abstract final class R {
 abstract final class M {
   static const quick = Duration(milliseconds: 150), base = Duration(milliseconds: 220), slow = Duration(milliseconds: 300);
 }
+
+/// A rounded box with continuous corners, the way iOS draws them: the curve
+/// eases into the straight edge instead of meeting it at a hard point. Takes
+/// the same arguments as [BoxDecoration].
+Decoration sq({Color? color, Gradient? gradient, List<BoxShadow>? boxShadow, BoxBorder? border, required BorderRadius borderRadius, DecorationImage? image}) =>
+    SqDecoration(color: color, gradient: gradient, shadows: boxShadow, side: border is Border ? border.top : BorderSide.none, radius: borderRadius, image: image);
+
+class SqDecoration extends Decoration {
+  final Color? color;
+  final Gradient? gradient;
+  final List<BoxShadow>? shadows;
+  final BorderSide side;
+  final BorderRadius radius;
+  final DecorationImage? image;
+  const SqDecoration({this.color, this.gradient, this.shadows, this.side = BorderSide.none, required this.radius, this.image});
+
+  ShapeDecoration get _fill => ShapeDecoration(color: color, gradient: gradient, image: image, shape: RoundedSuperellipseBorder(borderRadius: radius, side: side));
+
+  @override
+  bool get isComplex => true;
+
+  @override
+  Path getClipPath(Rect rect, TextDirection textDirection) => _fill.getClipPath(rect, textDirection);
+
+  @override
+  bool hitTest(Size size, Offset position, {TextDirection? textDirection}) => _fill.hitTest(size, position, textDirection: textDirection);
+
+  @override
+  SqDecoration? lerpFrom(Decoration? a, double t) => a is SqDecoration ? _lerp(a, this, t) : null;
+
+  @override
+  SqDecoration? lerpTo(Decoration? b, double t) => b is SqDecoration ? _lerp(this, b, t) : null;
+
+  static SqDecoration _lerp(SqDecoration a, SqDecoration b, double t) => SqDecoration(
+    color: Color.lerp(a.color, b.color, t),
+    gradient: Gradient.lerp(a.gradient, b.gradient, t),
+    shadows: BoxShadow.lerpList(a.shadows, b.shadows, t),
+    side: BorderSide.lerp(a.side, b.side, t),
+    radius: BorderRadius.lerp(a.radius, b.radius, t)!,
+    image: t < 0.5 ? a.image : b.image,
+  );
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) => _SqPainter(this, onChanged);
+
+  @override
+  bool operator ==(Object other) =>
+      other is SqDecoration && other.color == color && other.gradient == gradient && listEquals(other.shadows, shadows) && other.side == side && other.radius == radius && other.image == image;
+
+  @override
+  int get hashCode => Object.hash(color, gradient, Object.hashAll(shadows ?? const []), side, radius, image);
+}
+
+class _SqPainter extends BoxPainter {
+  final SqDecoration d;
+  final BoxPainter fill;
+  _SqPainter(this.d, VoidCallback? onChanged) : fill = d._fill.createBoxPainter(onChanged), super(onChanged);
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final rect = offset & configuration.size!;
+    // Soft shadows come from a plain rounded rectangle: once blurred it looks
+    // the same, and every renderer blurs it reliably.
+    for (final s in d.shadows ?? const <BoxShadow>[]) {
+      canvas.drawRRect(d.radius.toRRect(rect.shift(s.offset).inflate(s.spreadRadius)), s.toPaint());
+    }
+    fill.paint(canvas, offset, configuration);
+  }
+
+  @override
+  void dispose() {
+    fill.dispose();
+    super.dispose();
+  }
+}
+
+/// Continuous-corner shape for buttons, sheets and ink.
+RoundedSuperellipseBorder squircle(double r, {BorderSide side = BorderSide.none}) => RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(r), side: side);

@@ -49,7 +49,7 @@ class _NewsPageState extends State<NewsPage> {
                 Container(
                   width: 40,
                   height: 40,
-                  decoration: BoxDecoration(color: s.dueIn(s.me) < 0 ? c.badBg : c.warmBg, borderRadius: BorderRadius.circular(R.m)),
+                  decoration: sq(color: s.dueIn(s.me) < 0 ? c.badBg : c.warmBg, borderRadius: BorderRadius.circular(R.m)),
                   child: Icon(Icons.event_rounded, size: 20, color: s.dueIn(s.me) < 0 ? c.bad : c.warm),
                 ),
                 const SizedBox(width: 12),
@@ -136,7 +136,7 @@ class _Swipe extends StatelessWidget {
     Widget back(Color bg, IconData icon, String text, Alignment at) => Container(
       alignment: at,
       padding: const EdgeInsets.symmetric(horizontal: 22),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(22)),
+      decoration: sq(color: bg, borderRadius: BorderRadius.circular(R.xl)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -188,7 +188,7 @@ class _Card extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: unread ? c.goodBg : c.surface, borderRadius: BorderRadius.circular(R.m)),
+            decoration: sq(color: unread ? c.goodBg : c.surface, borderRadius: BorderRadius.circular(R.m)),
             child: Icon(n.pinned ? Icons.push_pin_rounded : Icons.campaign_outlined, size: 20, color: unread ? c.good : c.muted),
           ),
           const SizedBox(width: 12),

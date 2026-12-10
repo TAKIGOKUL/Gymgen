@@ -157,7 +157,7 @@ class _Hero extends StatelessWidget {
           textColor: Colors.white,
           child: Material(
             color: Colors.white.withValues(alpha: 0.16),
-            shape: RoundedRectangleBorder(
+            shape: RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(R.l),
               side: BorderSide(color: Colors.white.withValues(alpha: 0.28)),
             ),
@@ -215,7 +215,7 @@ class _Hero extends StatelessWidget {
                 ),
                 const SizedBox(height: 28),
                 Container(
-                  decoration: BoxDecoration(
+                  decoration: sq(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(R.l),
                     border: Border.all(color: lime, width: 2),
@@ -331,7 +331,7 @@ class _Categories extends StatelessWidget {
                             child: Icon(_icons[cat], color: c.good, size: 30),
                           ),
                           const SizedBox(height: 6),
-                          Text(_short[cat] ?? cat, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.ink, size: 12.5)),
+                          Text(_short[cat] ?? cat, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.ink, size: 12)),
                         ],
                       ),
                     ),
@@ -358,7 +358,7 @@ class _Categories extends StatelessWidget {
                           child: const Icon(Icons.local_offer_rounded, color: onLime, size: 28),
                         ),
                         const SizedBox(height: 6),
-                        Text('Deals', style: T.body(c.ink, size: 12.5)),
+                        Text('Deals', style: T.body(c.ink, size: 12)),
                       ],
                     ),
                   ),
@@ -385,7 +385,7 @@ class _Deals extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: S.edge),
       padding: const EdgeInsets.fromLTRB(16, 16, 0, 16),
-      decoration: BoxDecoration(gradient: fieldGradient, borderRadius: BorderRadius.circular(R.xl)),
+      decoration: sq(gradient: fieldGradient, borderRadius: BorderRadius.circular(R.xl)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -416,7 +416,7 @@ class _Deals extends StatelessWidget {
                       child: Container(
                         width: 128,
                         padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(R.l)),
+                        decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.l)),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -521,7 +521,7 @@ class ProductArt extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: height,
     width: double.infinity,
-    decoration: BoxDecoration(color: context.c.surface, borderRadius: BorderRadius.circular(R.l)),
+    decoration: sq(color: context.c.surface, borderRadius: BorderRadius.circular(R.l)),
     child: Icon(_icons[p.category], size: height * 0.42, color: context.c.ink.withValues(alpha: 0.75)),
   );
 }
@@ -635,7 +635,7 @@ class Stepper2 extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return Container(
-      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(14)),
+      decoration: sq(color: c.surface, borderRadius: BorderRadius.circular(R.m)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

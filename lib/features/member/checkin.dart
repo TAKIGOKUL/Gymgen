@@ -79,8 +79,8 @@ class _CheckInScreenState extends State<CheckInScreen> with SingleTickerProvider
                               builder: (_, _) => Stack(
                                 children: [
                                   Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(30),
+                                    decoration: sq(
+                                      borderRadius: BorderRadius.circular(R.xxl),
                                       border: Border.all(color: cream.withValues(alpha: 0.7), width: 3),
                                     ),
                                   ),

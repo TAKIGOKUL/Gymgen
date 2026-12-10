@@ -226,9 +226,15 @@ void main() {
     expect(s.askedThem(s.person('a7')), isTrue);
     await shot(t, 'mates');
     await tap(t, find.byType(BackButton));
-    await t.fling(find.byType(ListView).first, const Offset(0, 3000), 4000);
-    await t.pump();
-    await t.pump(const Duration(seconds: 2));
+    await t.drag(find.byType(ListView).first, const Offset(0, -2000));
+    await t.pump(const Duration(seconds: 1));
+    await t.drag(find.byType(ListView).first, const Offset(0, 2000));
+    await t.pump(const Duration(seconds: 1));
+    if (find.byType(StoryRow).evaluate().isEmpty) {
+      await t.drag(find.byType(ListView).first, const Offset(0, 150));
+      await t.pump();
+      await t.pump(const Duration(seconds: 2));
+    }
     expect(find.byType(StoryRow), findsOneWidget, reason: 'pulling past the threshold shows instants');
     await t.tap(find.bySemanticsLabel(RegExp('^Photos from')).first);
     await t.pump();
@@ -268,6 +274,25 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.byType(InstantsScreen), findsNothing);
+  });
+
+  testWidgets('app size scales the whole app and every tab still fits', (t) async {
+    final s = await open(t, role: Role.member, size: const Size(360, 740));
+    for (final z in AppState.zooms.values) {
+      s.setZoom(z);
+      for (var i = 0; i < 4; i++) {
+        s.go(i);
+        await t.pump();
+        await t.pump(const Duration(seconds: 1));
+      }
+    }
+    s.setZoom(1.12);
+    await t.pump();
+    expect(t.getSize(find.byType(Scaffold).first).width, closeTo(360 / 1.12, 0.5), reason: 'large lays out on a narrower logical screen');
+    s.setGrain(false);
+    await t.pump();
+    expect(s.grain, isFalse);
+    await t.pump(const Duration(seconds: 1));
   });
 
   testWidgets('you: plan, goal, settings', (t) async {

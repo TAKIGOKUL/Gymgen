@@ -397,7 +397,7 @@ class _TimeWheelState extends State<TimeWheel> {
             children: [
               Container(
                 height: _item,
-                decoration: BoxDecoration(color: c.goodBg, borderRadius: BorderRadius.circular(R.l)),
+                decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.l)),
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -623,7 +623,7 @@ class _CrewPageState extends State<CrewPage> {
             child: Center(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.m)),
+                decoration: sq(color: c.surface, borderRadius: BorderRadius.circular(R.m)),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -762,7 +762,7 @@ class LeagueCard extends StatelessWidget {
     rows.sort((a, b) => b.$2 == a.$2 ? a.$1.name.compareTo(b.$1.name) : b.$2 - a.$2);
     int rank(int score) => 1 + rows.where((r) => r.$2 > score).length;
     Widget row((Person, int) r) => Container(
-      decoration: BoxDecoration(color: r.$1.id == s.meId ? c.surface : null, borderRadius: BorderRadius.circular(14)),
+      decoration: sq(color: r.$1.id == s.meId ? c.surface : null, borderRadius: BorderRadius.circular(R.m)),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       child: Row(
         children: [

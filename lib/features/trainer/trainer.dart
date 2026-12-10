@@ -162,7 +162,7 @@ class ClientRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 15)),
-                  Text(about, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(notes ? c.warm : c.muted, size: 12.5)),
+                  Text(about, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(notes ? c.warm : c.muted, size: 12)),
                 ],
               ),
             ),
@@ -271,7 +271,7 @@ class _ClientPageState extends State<ClientPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Today', style: T.body(c.muted, size: 12.5)),
+                  Text('Today', style: T.body(c.muted, size: 12)),
                   Text(today, style: T.title(todayColor, size: 17)),
                 ],
               ),

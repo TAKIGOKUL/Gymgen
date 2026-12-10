@@ -188,7 +188,7 @@ class BuddyRow extends StatelessWidget {
     final (_, text) = statusOf(s, p);
     final ring = ringFor(s, p);
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(R.l),
       onTap: () => personSheet(context, p),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),

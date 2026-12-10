@@ -35,7 +35,7 @@ class MoreTab extends StatelessWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                      decoration: sq(color: Colors.white, borderRadius: BorderRadius.circular(R.m)),
                       child: QrImageView(data: 'gymgen:join:${g.code}', size: 96, padding: EdgeInsets.zero),
                     ),
                     const SizedBox(width: 16),
@@ -92,7 +92,7 @@ class MoreTab extends StatelessWidget {
                               duration: M.quick,
                               height: 44,
                               alignment: Alignment.center,
-                              decoration: BoxDecoration(
+                              decoration: sq(
                                 gradient: s.offDaysOf(g.id).contains(i + 1) ? null : limeGradient,
                                 color: s.offDaysOf(g.id).contains(i + 1) ? c.surface : null,
                                 borderRadius: BorderRadius.circular(R.m),
@@ -348,7 +348,7 @@ class _DeskCodePageState extends State<DeskCodePage> {
               const SizedBox(height: 24),
               Container(
                 padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28)),
+                decoration: sq(color: Colors.white, borderRadius: BorderRadius.circular(R.xxl)),
                 child: QrImageView(data: 'gymgen:demo-checkin:${s.gymId}:${sec ~/ 30}', size: 240, padding: EdgeInsets.zero),
               ),
               const SizedBox(height: 20),

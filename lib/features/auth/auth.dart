@@ -309,7 +309,7 @@ class GoalPicker extends StatelessWidget {
                         transitionBuilder: (w, a) => ScaleTransition(scale: a, child: w),
                         child: Text('$value', key: ValueKey(value), style: T.number(c.ink, size: 54)),
                       ),
-                      Text('days a week, ${_words[value] ?? ''}'.toLowerCase(), style: T.body(c.muted, size: 13.5)),
+                      Text('days a week, ${_words[value] ?? ''}'.toLowerCase(), style: T.body(c.muted, size: 13)),
                     ],
                   ),
                 ),
@@ -327,7 +327,7 @@ class GoalPicker extends StatelessWidget {
                       duration: const Duration(milliseconds: 220),
                       height: 10,
                       margin: const EdgeInsets.symmetric(horizontal: 3),
-                      decoration: BoxDecoration(gradient: i < value ? limeGradient : null, color: i < value ? null : c.surface, borderRadius: BorderRadius.circular(5)),
+                      decoration: sq(gradient: i < value ? limeGradient : null, color: i < value ? null : c.surface, borderRadius: BorderRadius.circular(R.xs)),
                     ),
                   ),
               ],
@@ -385,9 +385,9 @@ class PlanPicker extends StatelessWidget {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
                       padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
-                      decoration: BoxDecoration(
+                      decoration: sq(
                         color: on ? c.goodBg : c.surface,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(R.l),
                         border: Border.all(color: on ? c.good : Colors.transparent, width: 2),
                       ),
                       child: Column(
@@ -396,7 +396,7 @@ class PlanPicker extends StatelessWidget {
                           Row(
                             children: [
                               Expanded(
-                                child: Text(e.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(on ? c.good : c.ink, size: 13.5)),
+                                child: Text(e.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(on ? c.good : c.ink, size: 13)),
                               ),
                             ],
                           ),
@@ -405,7 +405,7 @@ class PlanPicker extends StatelessWidget {
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
-                            child: Text('₹${money(e.value)}', style: T.h2(c.ink, size: 19)),
+                            child: Text('₹${money(e.value)}', style: T.h2(c.ink, size: 20)),
                           ),
                           Text(months(e.key) == 1 ? 'per month' : '₹${money(per)}/month', style: T.body(c.muted, size: 11.5)),
                           if (save > 0) ...[
@@ -438,7 +438,7 @@ class PlanPicker extends StatelessWidget {
           child: Container(
             key: ValueKey(value),
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            decoration: BoxDecoration(color: c.goodBg, borderRadius: BorderRadius.circular(R.l)),
+            decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.l)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -587,7 +587,7 @@ class OptionCard extends StatelessWidget {
             duration: M.quick,
             constraints: const BoxConstraints(minHeight: 72),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            decoration: BoxDecoration(
+            decoration: sq(
               borderRadius: BorderRadius.circular(R.l),
               border: Border.all(color: on ? c.good : Colors.transparent, width: 2),
             ),
@@ -597,7 +597,7 @@ class OptionCard extends StatelessWidget {
               children: [
                 Text(title, style: T.title(on ? c.good : c.ink, size: 16)),
                 const SizedBox(height: 2),
-                Text(sub, style: T.body(c.muted, size: 12.5)),
+                Text(sub, style: T.body(c.muted, size: 12)),
               ],
             ),
           ),
@@ -703,12 +703,12 @@ class _JoinScanState extends State<JoinScan> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          ClipRRect(
+                          ClipRSuperellipse(
                             borderRadius: BorderRadius.circular(R.xxl),
                             child: Container(
                               width: 260,
                               height: 260,
-                              decoration: BoxDecoration(
+                              decoration: sq(
                                 color: Colors.black,
                                 border: Border.all(color: lime, width: 3),
                                 borderRadius: BorderRadius.circular(R.xxl),

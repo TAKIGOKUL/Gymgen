@@ -38,7 +38,9 @@ class Push {
     _busy = true;
     s.markAlerted(due);
     try {
-      for (final a in due.take(4)) {
+      final shown = due.take(4).toList();
+      if (due.length > shown.length) shown.add(Alert('more', 'GymGen', '${due.length - 4} more updates in the app', AlertKind.news));
+      for (final a in shown) {
         final (id, name, about) = _channels[a.kind]!;
         final picture = a.image != null && File(a.image!).existsSync();
         await _plugin.show(

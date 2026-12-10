@@ -299,7 +299,7 @@ class StreakPanel extends StatelessWidget {
               ? Container(
                   height: 54,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: const Color(0x33000000), borderRadius: BorderRadius.circular(16)),
+                  decoration: sq(color: const Color(0x33000000), borderRadius: BorderRadius.circular(R.l)),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

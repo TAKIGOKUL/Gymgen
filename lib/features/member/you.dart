@@ -51,7 +51,11 @@ class YouTab extends StatelessWidget {
       title: '',
       script: me.name,
       over: me.isTrainer ? 'Trainer at ${s.gym.name}' : s.gym.name,
-      actions: [const WatchButton(), const SizedBox(width: 8), RoundIcon(Icons.settings_outlined, tip: 'Settings', onTap: () => push(context, const SettingsPage()))],
+      actions: [
+        const WatchButton(),
+        const SizedBox(width: 8),
+        RoundIcon(Icons.settings_outlined, tip: 'Settings', onTap: () => push(context, const SettingsPage())),
+      ],
       children: [
         Padding(
           padding: pad,
@@ -61,14 +65,18 @@ class YouTab extends StatelessWidget {
               const SizedBox(height: S.card),
               _StreakHero(st: st, next: nextGoal),
               const SizedBox(height: S.gutter),
-              Row(
-                children: [
-                  Expanded(child: _Stat('$visits', 'visits')),
-                  const SizedBox(width: S.gutter),
-                  Expanded(child: _Stat('${st.perfectWeeks}', 'perfect weeks')),
-                  const SizedBox(width: S.gutter),
-                  Expanded(child: _Stat('${st.best}', 'best streak')),
-                ],
+              // Siblings share one height, so the row reads as a single unit.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _Stat('$visits', 'visits')),
+                    const SizedBox(width: S.gutter),
+                    Expanded(child: _Stat('${st.perfectWeeks}', 'perfect weeks')),
+                    const SizedBox(width: S.gutter),
+                    Expanded(child: _Stat('${st.best}', 'best streak')),
+                  ],
+                ),
               ),
               ActivityCard(me),
               Head('Badges', action: 'All badges', onAction: () => BadgeShelf.showAll(context, badgesOf(s, me))),
@@ -193,7 +201,10 @@ class _ActivityCardState extends State<ActivityCard> {
               AnimatedOpacity(
                 opacity: on ? 1 : 0,
                 duration: M.base,
-                child: IgnorePointer(ignoring: !on, child: ExcludeSemantics(excluding: !on, child: child)),
+                child: IgnorePointer(
+                  ignoring: !on,
+                  child: ExcludeSemantics(excluding: !on, child: child),
+                ),
               ),
           ],
         ),
@@ -246,7 +257,14 @@ class _HeatmapState extends State<Heatmap> {
               IconButton(tooltip: 'Later weeks', onPressed: _back == 0 ? null : () => setState(() => _back--), icon: const Icon(Icons.chevron_right_rounded)),
             ],
           ),
-          Row(children: [for (final d in 'MTWTFSS'.split('')) Expanded(child: Center(child: Text(d, style: T.label(c.muted, size: 12))))]),
+          Row(
+            children: [
+              for (final d in 'MTWTFSS'.split(''))
+                Expanded(
+                  child: Center(child: Text(d, style: T.label(c.muted, size: 12))),
+                ),
+            ],
+          ),
           const SizedBox(height: 6),
           for (final w in weeks)
             Container(
@@ -266,7 +284,7 @@ class _HeatmapState extends State<Heatmap> {
                             return Container(
                               width: 36,
                               height: 36,
-                              decoration: BoxDecoration(
+                              decoration: sq(
                                 gradient: hit ? limeGradient : null,
                                 color: hit ? null : (future ? Colors.transparent : (streak ? c.goodBg : c.surface)),
                                 borderRadius: BorderRadius.circular(10),
@@ -286,11 +304,18 @@ class _HeatmapState extends State<Heatmap> {
             runSpacing: 6,
             children: [
               for (final (fill, grad, text) in [(null, true, 'Visit'), (c.goodBg, false, 'Streak week'), (c.surface, false, 'Missed')])
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  Container(width: 14, height: 14, decoration: BoxDecoration(color: fill, gradient: grad ? limeGradient : null, borderRadius: BorderRadius.circular(5))),
-                  const SizedBox(width: 6),
-                  Text(text, style: T.body(c.muted, size: 13)),
-                ]),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 14,
+                      height: 14,
+                      decoration: sq(color: fill, gradient: grad ? limeGradient : null, borderRadius: BorderRadius.circular(R.xs)),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(text, style: T.body(c.muted, size: 13)),
+                  ],
+                ),
             ],
           ),
         ],
@@ -312,10 +337,10 @@ class _Stat extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 72),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(R.l), boxShadow: Theme.of(context).brightness == Brightness.light ? softShadow : null),
+        decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.l), boxShadow: Theme.of(context).brightness == Brightness.light ? softShadow : null),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.start,
           children: [
             Text(value, style: T.number(c.ink, size: 22)),
             const SizedBox(height: 2),
@@ -367,9 +392,9 @@ class _GoalButton extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: c.goodBg,
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(R.full),
         child: InkWell(
-          borderRadius: BorderRadius.circular(99),
+          borderRadius: BorderRadius.circular(R.full),
           onTap: () => goalSheet(context),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -378,7 +403,7 @@ class _GoalButton extends StatelessWidget {
               children: [
                 Icon(paused ? Icons.pause_circle_outline_rounded : Icons.flag_rounded, size: 18, color: c.good),
                 const SizedBox(width: 6),
-                Text(paused ? 'Paused' : 'Goal $goal/week${next == goal ? '' : ', $next next'}', style: T.title(c.good, size: 13.5)),
+                Text(paused ? 'Paused' : 'Goal $goal/week${next == goal ? '' : ', $next next'}', style: T.title(c.good, size: 13)),
                 const SizedBox(width: 4),
                 Icon(Icons.edit_outlined, size: 15, color: c.good),
               ],
@@ -452,7 +477,7 @@ class MembershipCard extends StatelessWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: tone.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(R.m)),
+                decoration: sq(color: tone.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(R.m)),
                 child: Icon(Icons.card_membership_rounded, color: tone == c.muted ? c.good : tone, size: 22),
               ),
               const SizedBox(width: 12),
@@ -544,7 +569,7 @@ class SettingsPage extends StatelessWidget {
     Widget more(String v) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(v, style: T.body(c.muted, size: 13.5)),
+        Text(v, style: T.body(c.muted, size: 13)),
         Icon(Icons.chevron_right_rounded, color: c.muted),
       ],
     );
@@ -565,6 +590,15 @@ class SettingsPage extends StatelessWidget {
         Line(lead: const IconTile(Icons.person_outline_rounded), title: 'Account', trail: more(s.me.phone.isEmpty ? '' : '+91 ${s.me.phone}'), onTap: () => push(context, const _AccountPage())),
         Line(lead: const IconTile(Icons.notifications_none_rounded), title: 'Notifications', trail: more(''), onTap: () => push(context, const _NotifyPage())),
         Line(lead: const IconTile(Icons.contrast_rounded), title: 'Theme', trail: const ThemePicker()),
+        const Head('Display'),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text('App size changes everything together: text, spacing and buttons.', style: T.body(c.muted, size: 13)),
+        ),
+        Segments<double>(options: [for (final e in AppState.zooms.entries) (e.value, e.key)], value: s.zoom, onChanged: s.setZoom),
+        const SizedBox(height: 10),
+        _Switch('Matte background', 'A fine grain behind each page, for depth', s.grain, s.setGrain),
+        const SizedBox(height: 6),
         Line(lead: const IconTile(Icons.lock_outline_rounded), title: 'Privacy', trail: more(''), onTap: () => push(context, const _PrivacyPage()), last: true),
         const SizedBox(height: 24),
         const SessionButtons(),
@@ -628,7 +662,7 @@ class ThemePicker extends StatelessWidget {
     const modes = [(ThemeMode.light, Icons.light_mode_rounded, 'Light'), (ThemeMode.dark, Icons.dark_mode_rounded, 'Dark'), (ThemeMode.system, Icons.brightness_auto_rounded, 'Phone setting')];
     return Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(18)),
+      decoration: sq(color: c.surface, borderRadius: BorderRadius.circular(R.l)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -644,7 +678,7 @@ class ThemePicker extends StatelessWidget {
                   duration: const Duration(milliseconds: 220),
                   width: 36,
                   height: 30,
-                  decoration: BoxDecoration(color: s.themeMode == m ? c.card : null, borderRadius: BorderRadius.circular(15)),
+                  decoration: sq(color: s.themeMode == m ? c.card : null, borderRadius: BorderRadius.circular(R.l)),
                   child: Icon(icon, size: 17, color: s.themeMode == m ? c.ink : c.muted),
                 ),
               ),
@@ -764,11 +798,13 @@ class BadgeShelf extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(children: [
-                  Expanded(child: Text(a.tier > 1 ? '${a.title} ×${a.tier}' : a.title, style: T.title(a.earned ? c.ink : c.muted, size: 15))),
-                  Text(a.next == null ? 'Max' : '${a.value}/${a.next}', style: T.body(c.muted, size: 12)),
-                ]),
-                Text(a.earned ? a.what : 'How: ${a.what.toLowerCase()}, ${a.next ?? 1} to unlock', style: T.body(c.muted, size: 12.5)),
+                Row(
+                  children: [
+                    Expanded(child: Text(a.tier > 1 ? '${a.title} ×${a.tier}' : a.title, style: T.title(a.earned ? c.ink : c.muted, size: 15))),
+                    Text(a.next == null ? 'Max' : '${a.value}/${a.next}', style: T.body(c.muted, size: 12)),
+                  ],
+                ),
+                Text(a.earned ? a.what : 'How: ${a.what.toLowerCase()}, ${a.next ?? 1} to unlock', style: T.body(c.muted, size: 12)),
                 if (a.next != null) ...[
                   const SizedBox(height: 6),
                   ClipRRect(
@@ -786,11 +822,7 @@ class BadgeShelf extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final a in won) row(a),
-        if (locked.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text('Still to earn', style: T.title(c.ink, size: 16)),
-          for (final a in locked) row(a),
-        ],
+        if (locked.isNotEmpty) ...[const SizedBox(height: 8), Text('Still to earn', style: T.title(c.ink, size: 16)), for (final a in locked) row(a)],
       ],
     );
   });
@@ -831,7 +863,7 @@ class Medal extends StatelessWidget {
               child: Container(
                 width: size,
                 height: size,
-                decoration: BoxDecoration(color: t == 0 ? c.surface : col.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(size * 0.32)),
+                decoration: sq(color: t == 0 ? c.surface : col.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(size * 0.32)),
                 child: Icon(icons[a.id], size: size * 0.54, color: col),
               ),
             ),
@@ -944,7 +976,7 @@ class _VisitCalendarState extends State<VisitCalendar> {
       Container(
         width: 14,
         height: 14,
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(5)),
+        decoration: sq(color: color, borderRadius: BorderRadius.circular(R.xs)),
       ),
       const SizedBox(width: 6),
       Text(text, style: T.body(context.c.muted, size: 13)),
@@ -960,7 +992,7 @@ class _VisitCalendarState extends State<VisitCalendar> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 5),
         padding: const EdgeInsets.symmetric(vertical: 4),
-        decoration: BoxDecoration(color: st.frozenWeeks.contains(w) ? _ice(c) : (inStreak ? _band(c) : null), borderRadius: BorderRadius.circular(15)),
+        decoration: sq(color: st.frozenWeeks.contains(w) ? _ice(c) : (inStreak ? _band(c) : null), borderRadius: BorderRadius.circular(R.l)),
         child: Row(
           children: [
             for (var i = 0; i < 7; i++)

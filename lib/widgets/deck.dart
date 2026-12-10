@@ -119,14 +119,14 @@ class Ringed extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(2.5),
-    decoration: BoxDecoration(
+    decoration: sq(
       gradient: gradient,
       border: gradient == null ? Border.all(color: ring ?? context.c.line, width: 2.5) : null,
       borderRadius: BorderRadius.circular(size * 0.4),
     ),
     child: Container(
       padding: const EdgeInsets.all(1.5),
-      decoration: BoxDecoration(color: context.c.bg, borderRadius: BorderRadius.circular(size * 0.36)),
+      decoration: sq(color: context.c.bg, borderRadius: BorderRadius.circular(size * 0.36)),
       child: Avatar(p, size: size),
     ),
   );
@@ -180,7 +180,7 @@ class _BellButtonState extends State<BellButton> with SingleTickerProviderStateM
       child: IconButton(
         tooltip: on ? 'Notifications, ${widget.count} new' : 'Notifications',
         onPressed: widget.onTap,
-        style: IconButton.styleFrom(backgroundColor: c.surface, fixedSize: const Size(46, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+        style: IconButton.styleFrom(backgroundColor: c.surface, fixedSize: const Size(46, 46), shape: squircle(R.l)),
         icon: Stack(clipBehavior: Clip.none, children: [
           Icon(Icons.notifications_none_rounded, size: 22, color: c.ink),
           if (on)

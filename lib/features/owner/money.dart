@@ -98,7 +98,7 @@ class _MoneyTabState extends State<MoneyTab> {
       child: Container(
         height: 76,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(R.l), boxShadow: softShadow),
+        decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.l), boxShadow: softShadow),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -281,7 +281,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
         Padding(
           padding: pad,
           child: Container(
-            decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(R.xl), boxShadow: softShadow),
+            decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.xl), boxShadow: softShadow),
             clipBehavior: Clip.antiAlias,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -314,7 +314,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
                         maxLength: 60,
                         onChanged: (_) => setState(() {}),
                         textCapitalization: TextCapitalization.sentences,
-                        style: T.title(c.ink, size: 19),
+                        style: T.title(c.ink, size: 20),
                         decoration: bare('Title'),
                       ),
                       const SizedBox(height: 10),
@@ -475,7 +475,7 @@ class _Sent extends StatelessWidget {
     final read = n.readBy.where((id) => s.roster.any((p) => p.id == id && s.reaches(n.audience, p))).length;
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(R.l), boxShadow: softShadow),
+      decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.l), boxShadow: softShadow),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -503,7 +503,7 @@ class _Sent extends StatelessWidget {
                 const SizedBox(width: 12),
                 GestureDetector(
                   onTap: () => openPhoto(context, n.image!),
-                  child: ClipRRect(
+                  child: ClipRSuperellipse(
                     borderRadius: BorderRadius.circular(R.m),
                     child: SizedBox(width: 64, height: 64, child: LocalPhoto(n.image!)),
                   ),

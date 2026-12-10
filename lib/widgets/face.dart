@@ -172,7 +172,7 @@ class _FacePageState extends State<_FacePage> {
                     : Container(
                         key: ValueKey(_error),
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        decoration: BoxDecoration(color: c.warm.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(R.m)),
+                        decoration: sq(color: c.warm.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(R.m)),
                         child: Row(
                           children: [
                             Icon(Icons.error_outline_rounded, color: c.warm, size: 20),
@@ -215,7 +215,7 @@ class FacePhotoField extends StatelessWidget {
         },
         child: Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
+          decoration: sq(
             color: c.card,
             borderRadius: BorderRadius.circular(R.l),
             border: Border.all(color: error != null ? c.warm : (has ? c.good : c.line), width: error != null ? 1.5 : 1),

@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import 'surface.dart';
 
 const pad = EdgeInsets.symmetric(horizontal: 20);
 const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -45,11 +46,13 @@ class AppButton extends StatelessWidget {
       Btn.outline => (LinearGradient(colors: [c.surface, c.surface]), c.ink),
       Btn.light => (const LinearGradient(colors: [cream, cream]), night),
     };
-    final r = BorderRadius.circular(small ? 14 : 18);
+    // Continuous corners; the small button's radius is the big one's minus
+    // the difference in height, so the two look like the same family.
+    final r = BorderRadius.circular(small ? R.m : R.l);
     return Opacity(
       opacity: onTap == null ? 0.45 : 1,
       child: DecoratedBox(
-        decoration: BoxDecoration(
+        decoration: sq(
           gradient: fill,
           borderRadius: r,
           boxShadow: kind == Btn.primary && !small && onTap != null ? [BoxShadow(color: const Color(0xFF2E961A).withValues(alpha: 0.28), blurRadius: 20, offset: const Offset(0, 8))] : null,
@@ -57,7 +60,7 @@ class AppButton extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: r,
+            customBorder: RoundedSuperellipseBorder(borderRadius: r),
             onTap: onTap,
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: small ? 44 : 56),
@@ -99,7 +102,7 @@ class Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-    decoration: BoxDecoration(color: bg ?? context.c.surface, borderRadius: BorderRadius.circular(99)),
+    decoration: BoxDecoration(color: bg ?? context.c.surface, borderRadius: BorderRadius.circular(R.full)),
     child: Text(text, style: T.label(fg ?? context.c.ink)),
   );
 }
@@ -171,7 +174,7 @@ class Segments<V> extends StatelessWidget {
     return Container(
       height: 46,
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(99)),
+      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.full)),
       child: Row(
         children: [
           for (final (v, label) in options)
@@ -185,7 +188,7 @@ class Segments<V> extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: v == value ? c.ink : Colors.transparent, borderRadius: BorderRadius.circular(99)),
+                    decoration: BoxDecoration(color: v == value ? c.ink : Colors.transparent, borderRadius: BorderRadius.circular(R.full)),
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -218,7 +221,7 @@ class Avatar extends StatelessWidget {
         Container(
           alignment: Alignment.center,
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(color: _tones[p.id.codeUnits.fold(0, (a, b) => a + b) % _tones.length], borderRadius: BorderRadius.circular(size * 0.32)),
+          decoration: sq(color: _tones[p.id.codeUnits.fold(0, (a, b) => a + b) % _tones.length], borderRadius: BorderRadius.circular(size * 0.32)),
           child: ExcludeSemantics(
             child: p.photo != null
                 ? Image.file(
@@ -299,7 +302,7 @@ class IconTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 40,
     height: 40,
-    decoration: BoxDecoration(color: context.c.surface, borderRadius: BorderRadius.circular(R.m)),
+    decoration: sq(color: context.c.surface, borderRadius: BorderRadius.circular(R.m)),
     child: Icon(icon, size: 20, color: context.c.ink),
   );
 }
@@ -312,14 +315,10 @@ class Panel extends StatelessWidget {
   const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.color, this.onTap});
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: color ?? context.c.card,
-      borderRadius: BorderRadius.circular(R.xl),
-      boxShadow: color == null && Theme.of(context).brightness == Brightness.light ? softShadow : null,
-    ),
+    decoration: sq(color: color ?? context.c.card, borderRadius: BorderRadius.circular(R.xl), boxShadow: color == null && Theme.of(context).brightness == Brightness.light ? softShadow : null),
     child: Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(R.xl),
+      shape: squircle(R.xl),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -339,7 +338,7 @@ class Hero2 extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
+    decoration: sq(
       gradient: fieldGradient,
       borderRadius: BorderRadius.circular(R.xl),
       boxShadow: const [BoxShadow(color: Color(0x26105008), blurRadius: 22, offset: Offset(0, 6))],
@@ -506,93 +505,95 @@ class TabPage extends StatelessWidget {
     final c = context.c;
     return DecoratedBox(
       decoration: wash(context),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 12, bottom: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: pad,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (over != null) Text(over!, style: T.title(c.accent, size: 13)),
-                              if (script == null && onTitle != null)
-                                Semantics(
-                                  button: true,
-                                  label: '$title, switch',
-                                  excludeSemantics: true,
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(R.m),
-                                    onTap: onTitle,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Flexible(
-                                          child: FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            alignment: Alignment.centerLeft,
-                                            child: Text(title, maxLines: 1, style: T.h1(c.ink, size: 28)),
+      child: Matte(
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 12, bottom: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: pad,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (over != null) Text(over!, style: T.title(c.accent, size: 13)),
+                                if (script == null && onTitle != null)
+                                  Semantics(
+                                    button: true,
+                                    label: '$title, switch',
+                                    excludeSemantics: true,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(R.m),
+                                      onTap: onTitle,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Flexible(
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: Alignment.centerLeft,
+                                              child: Text(title, maxLines: 1, style: T.h1(c.ink, size: 28)),
+                                            ),
                                           ),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Icon(Icons.keyboard_arrow_down_rounded, color: c.ink, size: 26),
-                                      ],
+                                          const SizedBox(width: 4),
+                                          Icon(Icons.keyboard_arrow_down_rounded, color: c.ink, size: 26),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                )
-                              else if (script == null)
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(title, maxLines: 1, style: T.h1(c.ink, size: 28)),
-                                )
-                              else
-                                Semantics(
-                                  label: '$title $script'.trim(),
-                                  excludeSemantics: true,
-                                  child: FittedBox(
+                                  )
+                                else if (script == null)
+                                  FittedBox(
                                     fit: BoxFit.scaleDown,
                                     alignment: Alignment.centerLeft,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                                      textBaseline: TextBaseline.alphabetic,
-                                      children: [
-                                        if (title.isNotEmpty) ...[Text(title, style: T.h1(c.ink, size: 28)), const SizedBox(width: 8)],
-                                        ScriptName(script!),
-                                      ],
+                                    child: Text(title, maxLines: 1, style: T.h1(c.ink, size: 28)),
+                                  )
+                                else
+                                  Semantics(
+                                    label: '$title $script'.trim(),
+                                    excludeSemantics: true,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                                        textBaseline: TextBaseline.alphabetic,
+                                        children: [
+                                          if (title.isNotEmpty) ...[Text(title, style: T.h1(c.ink, size: 28)), const SizedBox(width: 8)],
+                                          ScriptName(script!),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        ...actions,
-                      ],
+                          ...actions,
+                        ],
+                      ),
                     ),
-                  ),
-                  if (below != null) ...[const SizedBox(height: 14), below!],
-                ],
+                    if (below != null) ...[const SizedBox(height: 14), below!],
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: ListView(
-                controller: controller,
-                physics: physics,
-                padding: EdgeInsets.fromLTRB(0, 4, 0, 24 + (MediaQuery.paddingOf(context).bottom < 100 ? 100 : MediaQuery.paddingOf(context).bottom)),
-                children: children,
+              Expanded(
+                child: ListView(
+                  controller: controller,
+                  physics: physics,
+                  padding: EdgeInsets.fromLTRB(0, 4, 0, 24 + (MediaQuery.paddingOf(context).bottom < 100 ? 100 : MediaQuery.paddingOf(context).bottom)),
+                  children: children,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -625,11 +626,7 @@ class RoundIcon extends StatelessWidget {
       child: IconButton(
         tooltip: tip,
         onPressed: onTap,
-        style: IconButton.styleFrom(
-          backgroundColor: context.c.surface,
-          fixedSize: const Size(48, 48),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.l)),
-        ),
+        style: IconButton.styleFrom(backgroundColor: context.c.surface, fixedSize: const Size(48, 48), shape: squircle(R.l)),
         icon: Icon(icon, size: 21, color: context.c.ink),
       ),
     ),
@@ -651,46 +648,48 @@ class SubPage extends StatelessWidget {
     body: ToastHost(
       child: DecoratedBox(
         decoration: wash(context),
-        child: Material(
-          type: MaterialType.transparency,
-          child: Column(
-            children: [
-              Container(
-                padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 20, 6),
-                child: Row(
-                  children: [
-                    const BackButton(),
-                    Expanded(
-                      child: Semantics(
-                        button: onTitle != null,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: onTitle,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h2(context.c.ink, size: 20)),
-                              if (subtitle != null) Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(context.c.muted, size: 12.5)),
-                            ],
+        child: Matte(
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              children: [
+                Container(
+                  padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 20, 6),
+                  child: Row(
+                    children: [
+                      const BackButton(),
+                      Expanded(
+                        child: Semantics(
+                          button: onTitle != null,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: onTitle,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h2(context.c.ink, size: 20)),
+                                if (subtitle != null) Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(context.c.muted, size: 12)),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    ...actions,
-                  ],
+                      ...actions,
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: ListView(controller: controller, padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: children),
-              ),
-              if (footer != null)
-                Container(
-                  decoration: BoxDecoration(color: context.c.bg, boxShadow: softShadow),
-                  padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + MediaQuery.paddingOf(context).bottom),
-                  child: footer,
+                Expanded(
+                  child: ListView(controller: controller, padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: children),
                 ),
-            ],
+                if (footer != null)
+                  Container(
+                    decoration: BoxDecoration(color: context.c.bg, boxShadow: softShadow),
+                    padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + MediaQuery.paddingOf(context).bottom),
+                    child: footer,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -705,7 +704,7 @@ Future<V?> sheet<V>(BuildContext context, String title, WidgetBuilder builder) =
   isScrollControlled: true,
   useSafeArea: true,
   backgroundColor: context.c.bg,
-  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+  shape: const RoundedSuperellipseBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(R.xxl))),
   builder: (ctx) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
     child: SafeArea(
@@ -780,7 +779,7 @@ class _ToastHostState extends State<ToastHost> {
                     child: Container(
                       key: ValueKey(_seen),
                       padding: EdgeInsets.fromLTRB(16, _action == null ? 14 : 4, _action == null ? 16 : 4, _action == null ? 14 : 4),
-                      decoration: BoxDecoration(
+                      decoration: sq(
                         color: const Color(0xFF163A1B),
                         borderRadius: BorderRadius.circular(R.l),
                         boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 24, offset: Offset(0, 10))],
@@ -816,7 +815,7 @@ class Art extends StatelessWidget {
   final double radius;
   const Art(this.seed, {super.key, this.child, this.height, this.radius = 20});
   @override
-  Widget build(BuildContext context) => ClipRRect(
+  Widget build(BuildContext context) => ClipRSuperellipse(
     borderRadius: BorderRadius.circular(radius),
     child: ConstrainedBox(
       // Grows with large text instead of clipping the title.
@@ -1070,6 +1069,21 @@ class FilterChips<V> extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// The matte grain behind a page, when it is turned on in Settings. The
+/// painter is swapped, never the widget, so pages keep their state.
+class Matte extends StatelessWidget {
+  final Widget child;
+  const Matte({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) {
+    final on = context.select((AppState s) => s.grain);
+    return CustomPaint(
+      painter: on ? GrainPainter(dark: Theme.of(context).brightness == Brightness.dark, ratio: MediaQuery.devicePixelRatioOf(context)) : null,
+      child: child,
     );
   }
 }

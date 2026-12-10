@@ -361,7 +361,7 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(mine ? 'You' : who.name, style: T.title(Colors.white)),
-                                      Text('${agoText(it.at, s.now)}, gone in ${_left(gone)}', style: T.body(Colors.white70, size: 12.5)),
+                                      Text('${agoText(it.at, s.now)}, gone in ${_left(gone)}', style: T.body(Colors.white70, size: 12)),
                                     ],
                                   ),
                                 ),
@@ -513,8 +513,8 @@ Future<void> postInstantFlow(BuildContext context, {bool replace = false}) async
     (ctx) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(16),
+        ClipRSuperellipse(
+          borderRadius: BorderRadius.circular(R.l),
           child: Image.file(File(path), height: 220, width: double.infinity, fit: BoxFit.cover),
         ),
         const SizedBox(height: 12),

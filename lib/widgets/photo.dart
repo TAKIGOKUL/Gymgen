@@ -63,8 +63,8 @@ class PhotoPreview extends StatelessWidget {
     label: 'Photo. Open full size',
     child: GestureDetector(
       onTap: () => openPhoto(context, path),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(R.m),
+      child: ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(R.s),
         child: AspectRatio(
           aspectRatio: ratio,
           child: Hero(tag: path, child: LocalPhoto(path)),

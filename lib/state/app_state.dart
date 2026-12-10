@@ -409,7 +409,12 @@ class AppState extends ChangeNotifier {
         out.add(Alert('g:$week', 'Weekly goal done', '${st.done} of ${st.goal} visits this week. Nice work.', AlertKind.streak));
       }
     }
-    return out.where((a) => !alerted.contains(a.key)).toList();
+    bool wanted(Alert a) => switch (a.kind) {
+      AlertKind.message => buddyAlerts,
+      AlertKind.news => gymAlerts,
+      AlertKind.streak => streakAlerts,
+    };
+    return out.where((a) => !alerted.contains(a.key) && wanted(a)).toList();
   }
 
   /// Remembers alerts as shown, so each one pops up once.
@@ -866,6 +871,22 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  /// Display zoom for the whole app: everything scales, not only text.
+  static const zooms = {'Small': 0.9, 'Medium': 1.0, 'Large': 1.12};
+  double zoom = 1.0;
+  void setZoom(double z) {
+    if (!zooms.containsValue(z)) return;
+    zoom = z;
+    _commit();
+  }
+
+  /// A fine matte grain on the background.
+  bool grain = true;
+  void setGrain(bool on) {
+    grain = on;
+    _commit();
+  }
+
   void setAlerts({bool? buddy, bool? gym, bool? streak}) {
     buddyAlerts = buddy ?? buddyAlerts;
     gymAlerts = gym ?? gymAlerts;
@@ -962,6 +983,8 @@ class AppState extends ChangeNotifier {
         'prices': {for (final g in gyms) g.id: g.plans},
         'perks': {for (final g in gyms) g.id: g.perks},
         'theme': themeMode.name,
+        'zoom': zoom,
+        'grain': grain,
         'alerts': [buddyAlerts, gymAlerts, streakAlerts, inLeague],
         'me': meId,
         'gym': gymId,
@@ -1014,6 +1037,8 @@ class AppState extends ChangeNotifier {
       }
       _purgeChats();
       themeMode = ThemeMode.values.byName(j['theme']);
+      if (j['zoom'] case num z when zooms.containsValue(z.toDouble())) zoom = z.toDouble();
+      grain = j['grain'] as bool? ?? true;
       final alerts = List<bool>.from(j['alerts']);
       buddyAlerts = alerts[0];
       gymAlerts = alerts[1];
