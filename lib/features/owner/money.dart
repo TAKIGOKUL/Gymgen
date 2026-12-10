@@ -133,7 +133,7 @@ class _MoneyTabState extends State<MoneyTab> {
                 height: 10,
                 child: Row(
                   children: [
-                    for (final (n, col) in [(s.collected, lime), (s.pending, const Color(0xFFFF8A65)), (upcoming, cream.withValues(alpha: 0.35))])
+                    for (final (n, col) in [(s.collected, lime), (s.pending, coral), (upcoming, cream.withValues(alpha: 0.35))])
                       if (n > 0)
                         Expanded(
                           flex: n,
@@ -148,7 +148,7 @@ class _MoneyTabState extends State<MoneyTab> {
             Wrap(
               spacing: 14,
               runSpacing: 6,
-              children: [legend(lime, 'Paid', s.collected), legend(const Color(0xFFFF8A65), 'Overdue', s.pending), legend(cream.withValues(alpha: 0.35), 'Next 7 days', upcoming)],
+              children: [legend(lime, 'Paid', s.collected), legend(coral, 'Overdue', s.pending), legend(cream.withValues(alpha: 0.35), 'Next 7 days', upcoming)],
             ),
           ],
         ),

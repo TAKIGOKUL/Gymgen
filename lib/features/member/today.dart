@@ -256,7 +256,7 @@ class StreakPanel extends StatelessWidget {
                 if (st.weeks > 0)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12, right: 4),
-                    child: Icon(Icons.local_fire_department_rounded, size: 44, color: st.paused ? const Color(0xFF9CCBE0) : ember),
+                    child: Icon(Icons.local_fire_department_rounded, size: 44, color: st.paused ? ice : ember),
                   ),
                 TweenAnimationBuilder(
                   tween: Tween(begin: 0.0, end: st.weeks.toDouble()),
@@ -280,7 +280,7 @@ class StreakPanel extends StatelessWidget {
                     excludeSemantics: true,
                     child: Row(
                       children: [
-                        const Icon(Icons.ac_unit_rounded, size: 18, color: Color(0xFF9CCBE0)),
+                        const Icon(Icons.ac_unit_rounded, size: 18, color: ice),
                         const SizedBox(width: 4),
                         Text('${st.freezes}', style: T.title(cream)),
                       ],

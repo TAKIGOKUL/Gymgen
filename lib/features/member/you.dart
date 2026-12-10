@@ -109,7 +109,7 @@ class _StreakHero extends StatelessWidget {
                 excludeSemantics: true,
                 child: Row(
                   children: [
-                    const Icon(Icons.ac_unit_rounded, size: 18, color: Color(0xFF9CCBE0)),
+                    const Icon(Icons.ac_unit_rounded, size: 18, color: ice),
                     const SizedBox(width: 4),
                     Text('${st.freezes}', style: T.title(cream)),
                   ],
@@ -838,7 +838,7 @@ class Medal extends StatelessWidget {
     'early': Icons.wb_twilight_rounded,
     'friends': Icons.diversity_3_rounded,
   };
-  static const _tones = [Color(0xFF9A5420), Color(0xFF6E7B85), Color(0xFF9A6A00), Color(0xFF2E7D1A)];
+  static const _tones = [Color(0xFF9A5420), Color(0xFF6E7B85), Color(0xFF9A6A00), G.fill];
   static Color tone(int tier) => _tones[(tier.clamp(1, 4)) - 1];
 
   @override
@@ -963,8 +963,8 @@ class _VisitCalendarState extends State<VisitCalendar> {
     );
   }
 
-  static Color _band(Palette c) => const Color(0xFF66FF44).withValues(alpha: 0.16);
-  static Color _ice(Palette c) => const Color(0xFF5B98B0).withValues(alpha: 0.32);
+  static Color _band(Palette c) => lime.withValues(alpha: 0.16);
+  static Color _ice(Palette c) => ice.withValues(alpha: 0.32);
 
   Widget _key(BuildContext context, Color color, String text) => Row(
     mainAxisSize: MainAxisSize.min,
@@ -1003,9 +1003,9 @@ class _VisitCalendarState extends State<VisitCalendar> {
                         height: 36,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          gradient: hit ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3DB025), Color(0xFF105008)]) : null,
+                          gradient: hit ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [G.primary, G.forest]) : null,
                           shape: BoxShape.circle,
-                          boxShadow: hit ? const [BoxShadow(color: Color(0x332E961A), blurRadius: 6, offset: Offset(0, 2))] : null,
+                          boxShadow: hit ? [BoxShadow(color: G.primary.withValues(alpha: 0.2), blurRadius: 6, offset: const Offset(0, 2))] : null,
                           border: d == s.today ? Border.all(color: c.ink, width: 2) : null,
                         ),
                         child: Fixed(max: 1.2, child: Text('${d.day}', style: T.title(hit ? Colors.white : (d.month == month.month ? c.ink : c.muted), size: 13))),

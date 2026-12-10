@@ -109,7 +109,7 @@ class BagButton extends StatelessWidget {
             decoration: const BoxDecoration(
               gradient: limeGradient,
               shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: Color(0x40105008), blurRadius: 18, offset: Offset(0, 6))],
+              boxShadow: [BoxShadow(color: Color(0x4022601F), blurRadius: 18, offset: Offset(0, 6))],
             ),
             child: const Icon(Icons.shopping_bag_outlined, color: onLime, size: 26),
           ),
@@ -224,11 +224,11 @@ class _Hero extends StatelessWidget {
                   child: TextField(
                     controller: search,
                     onChanged: (_) => onSearch(),
-                    style: T.body(const Color(0xFF14240F), size: 16),
+                    style: T.body(Palette.light.ink, size: 16),
                     decoration: InputDecoration(
                       hintText: 'Search gym wear, weights, protein',
-                      hintStyle: T.body(const Color(0xFF6B7468), size: 15),
-                      prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF14240F)),
+                      hintStyle: T.body(Palette.light.muted, size: 15),
+                      prefixIcon: Icon(Icons.search_rounded, color: Palette.light.ink),
                       suffixIcon: search.text.isEmpty
                           ? null
                           : IconButton(
@@ -237,7 +237,7 @@ class _Hero extends StatelessWidget {
                                 search.clear();
                                 onSearch();
                               },
-                              icon: const Icon(Icons.close_rounded, color: Color(0xFF14240F)),
+                              icon: Icon(Icons.close_rounded, color: Palette.light.ink),
                             ),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
@@ -493,7 +493,7 @@ class WishHeart extends StatelessWidget {
         duration: M.quick,
         transitionBuilder: (w, a) => ScaleTransition(scale: a, child: w),
         child: on
-            ? Icon(Icons.favorite_rounded, key: const ValueKey(1), color: const Color(0xFFE0455A), size: size)
+            ? Icon(Icons.favorite_rounded, key: const ValueKey(1), color: heart, size: size)
             : Icon(Icons.favorite_border_rounded, key: const ValueKey(0), color: context.c.ink, size: size),
       ),
     );

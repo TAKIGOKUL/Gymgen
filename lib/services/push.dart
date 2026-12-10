@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart' show Color;
+import '../theme/app_theme.dart' show G;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../state/app_state.dart';
@@ -54,7 +54,7 @@ class Push {
               channelDescription: about,
               importance: a.kind == AlertKind.streak ? Importance.defaultImportance : Importance.high,
               priority: Priority.high,
-              color: const Color(0xFF3DB025),
+              color: G.primary,
               styleInformation: picture
                   ? BigPictureStyleInformation(FilePathAndroidBitmap(a.image!), largeIcon: FilePathAndroidBitmap(a.image!), contentTitle: a.title, summaryText: a.body, hideExpandedLargeIcon: true)
                   : BigTextStyleInformation(a.body),

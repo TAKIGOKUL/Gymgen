@@ -502,7 +502,7 @@ class TrainerChip extends StatelessWidget {
                   duration: M.slow,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    boxShadow: here ? const [BoxShadow(color: Color(0xAA66FF44), blurRadius: 16, spreadRadius: 2)] : null,
+                    boxShadow: here ? [BoxShadow(color: lime.withValues(alpha: 0.67), blurRadius: 16, spreadRadius: 2)] : null,
                   ),
                   child: Ringed(t, ring: here ? lime : context.c.line, size: 36),
                 ),

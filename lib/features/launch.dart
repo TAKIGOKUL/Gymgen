@@ -110,7 +110,7 @@ class _LaunchOverlayState extends State<LaunchOverlay> with SingleTickerProvider
                                         decoration: const BoxDecoration(
                                           gradient: limeGradient,
                                           shape: BoxShape.circle,
-                                          boxShadow: [BoxShadow(color: Color(0x6666FF44), blurRadius: 30)],
+                                          boxShadow: [BoxShadow(color: Color(0x6666E048), blurRadius: 30)],
                                         ),
                                         child: const Icon(Icons.bolt_rounded, color: onLime, size: 32),
                                       ),

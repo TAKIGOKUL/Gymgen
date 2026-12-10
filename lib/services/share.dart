@@ -35,7 +35,7 @@ abstract final class Outside {
     final base = (p.amount / 1.18).round();
     final tax = p.amount - base;
     final half = tax ~/ 2;
-    const green = PdfColor.fromInt(0xFF105008);
+    const green = PdfColor.fromInt(0xFF22601F);
     const grey = PdfColor.fromInt(0xFF6B7368);
     pw.Widget row(String a, String b, {bool bold = false}) => pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 4),

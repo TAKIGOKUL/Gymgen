@@ -14,7 +14,7 @@ import 'you.dart';
 /// Ring colour for where someone is today.
 Color? ringFor(AppState s, Person p) {
   if (s.inNow(p)) return lime;
-  if (s.visitedOn(p, s.today)) return const Color(0xFF2E961A);
+  if (s.visitedOn(p, s.today)) return G.primary;
   return switch (s.intentOf(p, s.today).$1) {
     Going.coming => ember,
     _ => null,
@@ -118,7 +118,7 @@ class RsvpToggle extends StatelessWidget {
       decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.full)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [slot(Going.rest, Icons.bedtime_rounded, 'Rest day today', const Color(0xFF4F7C99)), slot(Going.coming, Icons.directions_run_rounded, "I'm coming today", accentFill)],
+        children: [slot(Going.rest, Icons.bedtime_rounded, 'Rest day today', ice), slot(Going.coming, Icons.directions_run_rounded, "I'm coming today", accentFill)],
       ),
     );
   }

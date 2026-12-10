@@ -55,7 +55,7 @@ class AppButton extends StatelessWidget {
         decoration: sq(
           gradient: fill,
           borderRadius: r,
-          boxShadow: kind == Btn.primary && !small && onTap != null ? [BoxShadow(color: const Color(0xFF2E961A).withValues(alpha: 0.28), blurRadius: 20, offset: const Offset(0, 8))] : null,
+          boxShadow: kind == Btn.primary && !small && onTap != null ? [BoxShadow(color: G.primary.withValues(alpha: 0.28), blurRadius: 20, offset: const Offset(0, 8))] : null,
         ),
         child: Material(
           color: Colors.transparent,
@@ -328,7 +328,7 @@ class Panel extends StatelessWidget {
   );
 }
 
-const softShadow = [BoxShadow(color: Color(0x0F105008), blurRadius: 18, offset: Offset(0, 3))];
+const softShadow = [BoxShadow(color: Color(0x0F22601F), blurRadius: 18, offset: Offset(0, 3))];
 
 /// The one rich surface on a screen: field green with a lime glow.
 class Hero2 extends StatelessWidget {
@@ -341,11 +341,11 @@ class Hero2 extends StatelessWidget {
     decoration: sq(
       gradient: fieldGradient,
       borderRadius: BorderRadius.circular(R.xl),
-      boxShadow: const [BoxShadow(color: Color(0x26105008), blurRadius: 22, offset: Offset(0, 6))],
+      boxShadow: const [BoxShadow(color: Color(0x2622601F), blurRadius: 22, offset: Offset(0, 6))],
     ),
     child: DecoratedBox(
       decoration: const BoxDecoration(
-        gradient: RadialGradient(center: Alignment.topRight, radius: 1.0, colors: [Color(0x6666FF44), Color(0x0066FF44)], stops: [0, 0.75]),
+        gradient: RadialGradient(center: Alignment.topRight, radius: 1.0, colors: [Color(0x6666E048), Color(0x0066E048)], stops: [0, 0.75]),
       ),
       child: Padding(padding: const EdgeInsets.all(20), child: child),
     ),
@@ -362,7 +362,7 @@ class ScriptName extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return ShaderMask(
       blendMode: BlendMode.srcIn,
-      shaderCallback: (r) => LinearGradient(colors: dark ? const [lime, ember] : const [Color(0xFF105008), Color(0xFF2E961A), Color(0xFF8A6A00)]).createShader(r),
+      shaderCallback: (r) => LinearGradient(colors: dark ? const [lime, ember] : const [G.forest, G.primary, Color(0xFF8A6A00)]).createShader(r),
       // Script letters overhang their box, so leave room on both sides.
       child: Padding(
         padding: const EdgeInsets.only(left: 2, right: 8),
@@ -771,7 +771,7 @@ class _ToastHostState extends State<ToastHost> {
                       key: ValueKey(_seen),
                       padding: EdgeInsets.fromLTRB(16, _action == null ? 14 : 4, _action == null ? 16 : 4, _action == null ? 14 : 4),
                       decoration: sq(
-                        color: const Color(0xFF163A1B),
+                        color: G.base,
                         borderRadius: BorderRadius.circular(R.l),
                         boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 24, offset: Offset(0, 10))],
                       ),
@@ -829,8 +829,8 @@ class _ArtPainter extends CustomPainter {
   final int seed;
   final double grow, burst;
   _ArtPainter(this.seed, [this.grow = 1, this.burst = 0]);
-  static const _bg = [Color(0xFF0E3A12), Color(0xFF1F7A14), Color(0xFF123A3A), Color(0xFF33290F), Color(0xFF2C4A12), Color(0xFF0B2A0F)];
-  static const _fg = [Color(0xFF66E048), Color(0xFF0B2A0F), Color(0xFF7BD6C0), Color(0xFFFFC15A), Color(0xFFD9F7D0), Color(0xFFB7F04A)];
+  static const _bg = [G.base, G.fill, Color(0xFF123A3A), Color(0xFF33290F), Color(0xFF2C4A12), G.abyss];
+  static const _fg = [G.signature, G.base, Color(0xFF7BD6C0), Color(0xFFFFC15A), G.pale, G.bright];
 
   static double _span(double t, double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0);
 
@@ -871,7 +871,7 @@ class _ArtPainter extends CustomPainter {
           end: Alignment.bottomCenter,
           colors: [
             const Color(0x00000000),
-            const Color(0xC8041006).withValues(alpha: 0.78 * (1 - burst)),
+            G.abyss.withValues(alpha: 0.78 * (1 - burst)),
           ],
         ).createShader(Offset.zero & size),
     );
@@ -1107,7 +1107,7 @@ class Matte extends StatelessWidget {
         screen: MediaQuery.sizeOf(context),
         ratio: MediaQuery.devicePixelRatioOf(context),
         bg: bg,
-        glow: Color.alphaBlend(dark ? const Color(0x552E961A) : const Color(0x3366FF44), bg),
+        glow: context.c.glow,
         dark: dark,
         grain: on,
       ),

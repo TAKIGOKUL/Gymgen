@@ -428,7 +428,7 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                           Text('${it.seenBy.where((id) => id != s.meId).length}', style: T.title(Colors.white70, size: 14)),
                                           if (it.likedBy.isNotEmpty) ...[
                                             const SizedBox(width: 12),
-                                            const Icon(Icons.favorite_rounded, color: Color(0xFFFF5A6E), size: 18),
+                                            const Icon(Icons.favorite_rounded, color: heart, size: 18),
                                             const SizedBox(width: 4),
                                             Text('${it.likedBy.length}', style: T.title(Colors.white70, size: 14)),
                                           ],
@@ -444,7 +444,7 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                       duration: const Duration(milliseconds: 200),
                                       transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
                                       child: it.likedBy.contains(s.meId)
-                                          ? const Icon(Icons.favorite_rounded, key: ValueKey(1), color: Color(0xFFFF5A6E), size: 30)
+                                          ? const Icon(Icons.favorite_rounded, key: ValueKey(1), color: heart, size: 30)
                                           : const Icon(Icons.favorite_border_rounded, key: ValueKey(0), color: Colors.white, size: 30),
                                     ),
                                   ),
