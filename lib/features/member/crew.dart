@@ -799,10 +799,13 @@ class LeagueCard extends StatelessWidget {
         for (final r in top) row(r),
         if (mine != null && !top.contains(mine)) ...[Center(child: Text('\u22ee', style: T.title(c.muted))), row(mine)],
         if (rows.length > LeagueCard.shown)
-          Center(
-            child: TextButton(
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
               onPressed: () => sheet(context, 'Gym league, ${rows.length}', (ctx) => Column(children: [for (final r in rows) row(r)])),
-              child: Text('View all ${rows.length}', style: T.title(c.good, size: 14)),
+              iconAlignment: IconAlignment.end,
+              icon: Icon(Icons.arrow_forward_rounded, size: 16, color: c.good),
+              label: Text('View all ${rows.length}', style: T.title(c.good, size: 14)),
             ),
           ),
         const SizedBox(height: 16),

@@ -55,10 +55,13 @@ class PeopleToday extends StatelessWidget {
           ),
         for (final p in top) BuddyRow(p),
         const SizedBox(height: 6),
-        Center(
-          child: TextButton(
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
             onPressed: () => push(context, const FindMatesPage()),
-            child: Text(people.length > top.length ? 'See all ${people.length}' : 'See all', style: T.title(c.good, size: 14)),
+            iconAlignment: IconAlignment.end,
+            icon: Icon(Icons.arrow_forward_rounded, size: 16, color: c.good),
+            label: Text(people.length > top.length ? 'See all ${people.length}' : 'See all', style: T.title(c.good, size: 14)),
           ),
         ),
       ],
@@ -97,11 +100,14 @@ class RsvpToggle extends StatelessWidget {
             height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(color: lit ? on : null, borderRadius: BorderRadius.circular(R.full)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, size: 18, color: lit ? Colors.white : c.muted),
-              const SizedBox(width: 6),
-              Fixed(child: Text(g == Going.rest ? 'Rest' : 'Coming', style: T.title(lit ? Colors.white : c.muted, size: 13))),
-            ]),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: lit ? Colors.white : c.muted),
+                const SizedBox(width: 6),
+                Fixed(child: Text(g == Going.rest ? 'Rest' : 'Coming', style: T.title(lit ? Colors.white : c.muted, size: 13))),
+              ],
+            ),
           ),
         ),
       );
@@ -154,16 +160,19 @@ class _MyPlanLineState extends State<MyPlanLine> {
                 onTap: () => pickTime(context, s.today),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(time.isEmpty ? 'Pick time' : time, style: T.title(time.isEmpty ? c.good : c.muted, size: 13)),
-                    const SizedBox(width: 4),
-                    Icon(
-                      s.sharePending ? Icons.schedule_rounded : Icons.done_all_rounded,
-                      size: 14,
-                      color: s.sharePending ? c.muted : c.good,
-                      semanticLabel: s.sharePending ? 'Sending to your crew soon' : 'Your crew can see this',
-                    ),
-                  ]),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(time.isEmpty ? 'Pick time' : time, style: T.title(time.isEmpty ? c.good : c.muted, size: 13)),
+                      const SizedBox(width: 4),
+                      Icon(
+                        s.sharePending ? Icons.schedule_rounded : Icons.done_all_rounded,
+                        size: 14,
+                        color: s.sharePending ? c.muted : c.good,
+                        semanticLabel: s.sharePending ? 'Sending to your crew soon' : 'Your crew can see this',
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

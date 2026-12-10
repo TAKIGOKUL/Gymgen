@@ -38,50 +38,70 @@ class TrainerToday extends StatefulWidget {
 class _TrainerTodayState extends State<TrainerToday> {
   /// Instants show by default for trainers; they can tuck them into the header.
   bool _stories = true;
+  final _row = GlobalKey();
+
+  bool _onScroll(ScrollNotification n) {
+    if (!_stories || n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    if (n is ScrollUpdateNotification && n.dragDetails != null && (n.scrollDelta ?? 0) > 0) {
+      final h = _row.currentContext?.size?.height ?? 0;
+      if (h > 0 && n.metrics.pixels > h) {
+        HapticFeedback.lightImpact();
+        setState(() => _stories = false);
+      }
+    }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
     final mine = s.clientsOf(s.meId!)..sort((a, b) => _rank(s, a).compareTo(_rank(s, b)));
-    return TabPage(
-      title: 'Hi',
-      script: s.me.first,
-      actions: [
-        if (!_stories)
-          StoryStack(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              setState(() => _stories = true);
-            },
+    return NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: TabPage(
+        title: 'Hi',
+        script: s.me.first,
+        actions: [
+          if (!_stories)
+            StoryStack(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _stories = true);
+              },
+            ),
+          bell(context),
+        ],
+        children: [
+          AnimatedSize(
+            key: _row,
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _stories
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 6, bottom: 8),
+                    child: StoryRow(onHide: () => setState(() => _stories = false)),
+                  )
+                : const SizedBox(width: double.infinity, height: 6),
           ),
-        bell(context),
-      ],
-      children: [
-        AnimatedSize(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: _stories
-              ? Padding(padding: const EdgeInsets.only(top: 6, bottom: 8), child: StoryRow(onHide: () => setState(() => _stories = false)))
-              : const SizedBox(width: double.infinity, height: 6),
-        ),
-        Padding(padding: pad, child: StreakPanel(s.me)),
-        const SizedBox(height: S.gutter),
-        Padding(padding: pad, child: ClientsToday(mine)),
-        Padding(
-          padding: pad,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Head('Clients', action: mine.isEmpty ? null : 'Message all', onAction: () => messageSheet(context)),
-              if (mine.isEmpty) Text('Your gym owner assigns members to you', style: T.body(c.muted)),
-              for (final p in mine) ClientRow(p),
-              const PeopleToday(),
-            ],
+          Padding(padding: pad, child: StreakPanel(s.me)),
+          const SizedBox(height: S.gutter),
+          Padding(padding: pad, child: ClientsToday(mine)),
+          Padding(
+            padding: pad,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Head('Clients', action: mine.isEmpty ? null : 'Message all', onAction: () => messageSheet(context)),
+                if (mine.isEmpty) Text('Your gym owner assigns members to you', style: T.body(c.muted)),
+                for (final p in mine) ClientRow(p),
+                const PeopleToday(),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
