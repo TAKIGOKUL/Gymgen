@@ -126,6 +126,11 @@ class Seed {
         ..health.addAll(hc);
     }
 
+    // Levels for the rest, so every league has someone in it.
+    for (final (id, lv) in [('a5', 'Intermediate'), ('a7', 'Intermediate'), ('a8', 'Beginner'), ('b1', 'Advanced'), ('b0', 'Beginner')]) {
+      people.firstWhere((p) => p.id == id).level = lv;
+    }
+
     // A plan missed and recovered last week, so the demo shows one bounce-back.
     final me = people.first;
     me.visits.removeWhere((v) => dayOf(v) == addDays(monday, -6));
@@ -151,14 +156,38 @@ class Seed {
       ..add(Crew('c3', 'pulse', 'Pulse regulars', ['b0', 'b1'], [Message('b1', 'See you at seven', ago(h: 3))]));
     news
       ..add(
-        Announcement('n1', 'iron', 'Closed this Sunday', 'We are servicing the cable machines. Open again Monday at 5:30 AM.', 'Everyone', ago(h: 6), pinned: true, readBy: {'a1', 'a2', 'a4', 't1'}),
+        Announcement(
+          'n1',
+          'iron',
+          'Closed this Sunday',
+          'We are servicing the cable machines. Open again Monday at 5:30 AM.',
+          'Everyone',
+          ago(h: 6),
+          pinned: true,
+          readBy: {'a1', 'a2', 'a4', 't1'},
+        ),
       )
       ..add(
-        Announcement('n2', 'iron', 'New squat rack', 'A second rack is ready near the mirrors. Please re-rack your plates.', 'Everyone', ago(d: 2), readBy: {'me', 'a1', 'a2', 'a3', 'a4', 't1', 't2'}),
+        Announcement(
+          'n2',
+          'iron',
+          'New squat rack',
+          'A second rack is ready near the mirrors. Please re-rack your plates.',
+          'Everyone',
+          ago(d: 2),
+          readBy: {'me', 'a1', 'a2', 'a3', 'a4', 't1', 't2'},
+        ),
       )
       ..add(Announcement('n3', 'pulse', 'Yoga on Friday', 'Free for all members at 7 AM.', 'Everyone', ago(d: 1)));
     var n = 0;
-    for (final (id, amount, how, d) in [('a1', 1200, 'UPI', 1), ('a2', 1200, 'Cash', 2), ('a4', 1200, 'UPI', 2), ('a7', 3200, 'UPI', 4), ('a8', 1200, 'Cash', 13), ('me', 1200, 'UPI', 26)]) {
+    for (final (id, amount, how, d) in [
+      ('a1', 1200, 'UPI', 1),
+      ('a2', 1200, 'Cash', 2),
+      ('a4', 1200, 'UPI', 2),
+      ('a7', 3200, 'UPI', 4),
+      ('a8', 1200, 'Cash', 13),
+      ('me', 1200, 'UPI', 26),
+    ]) {
       payments.add(Payment('p${n++}', 'iron', id, amount, how, ago(d: d)));
     }
     payments.add(Payment('p${n++}', 'pulse', 'b0', 1500, 'UPI', ago(d: 3)));
@@ -184,7 +213,13 @@ class Seed {
         ),
       );
     }
-    for (final (ex, mu, d) in [('Bench press', 'Chest', 1), ('Overhead press', 'Shoulders', 1), ('Seated cable row', 'Back', 3), ('Dumbbell curl', 'Arms', 3), ('Back squat', 'Legs', 6)]) {
+    for (final (ex, mu, d) in [
+      ('Bench press', 'Chest', 1),
+      ('Overhead press', 'Shoulders', 1),
+      ('Seated cable row', 'Back', 3),
+      ('Dumbbell curl', 'Arms', 3),
+      ('Back squat', 'Legs', 6),
+    ]) {
       logs.add(SetLog('me', ex, mu, 8, ago(d: d)));
     }
   }

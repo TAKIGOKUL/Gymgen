@@ -95,6 +95,7 @@ class AppState extends ChangeNotifier {
     if (!wish.remove(id)) wish.add(id);
     _commit();
   }
+
   Set<String> savedWorkouts = {};
 
   /// 'day|person' for everyone already nudged that day.
@@ -178,7 +179,22 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  void join(Gym g, String name, String phone, int goal, {String? plan, int? age, int? heightCm, int? weightKg, String gender = '', String aim = '', String level = 'Beginner', Set<String> health = const {}, String? photo, Set<String> consent = const {}}) {
+  void join(
+    Gym g,
+    String name,
+    String phone,
+    int goal, {
+    String? plan,
+    int? age,
+    int? heightCm,
+    int? weightKg,
+    String gender = '',
+    String aim = '',
+    String level = 'Beginner',
+    Set<String> health = const {},
+    String? photo,
+    Set<String> consent = const {},
+  }) {
     if (signedIn || clean(name, 40).isEmpty || !validPhone(phone) || byPhone(phone) != null) return;
     final chosen = g.plans.containsKey(plan) ? plan! : g.plans.keys.first;
     final id = _id('u');
@@ -220,14 +236,17 @@ class AppState extends ChangeNotifier {
   List<Person> get members => roster.where((p) => !p.isTrainer).toList();
   List<Person> clientsOf(String id) => roster.where((p) => p.trainerId == id).toList();
   List<Crew> get myCrews => crews.where((c) => c.gymId == gymId && !c.direct && c.members.contains(meId)).toList();
-  List<Announcement> get gymNews => news.where((n) => n.gymId == gymId).toList()..sort((a, b) => a.pinned == b.pinned ? b.at.compareTo(a.at) : (a.pinned ? -1 : 1));
+  List<Announcement> get gymNews =>
+      news.where((n) => n.gymId == gymId).toList()..sort((a, b) => a.pinned == b.pinned ? b.at.compareTo(a.at) : (a.pinned ? -1 : 1));
   List<Announcement> get myNews => gymNews.where((n) => gets(n, me)).toList();
   List<Payment> get gymPayments => payments.where((p) => p.gymId == gymId).toList()..sort((a, b) => b.at.compareTo(a.at));
 
   /// What the bell counts: announcements not read or archived, and friend requests.
   List<Announcement> get inbox => myNews.where((n) => !n.archivedBy.contains(meId)).toList();
   List<Announcement> get archived => myNews.where((n) => n.archivedBy.contains(meId)).toList();
-  int get unread => role == Role.owner ? requests.length + gymClaims.length + openReports.length : inbox.where((n) => !n.readBy.contains(meId)).length + askedMe.length + (feeDue ? 1 : 0);
+  int get unread => role == Role.owner
+      ? requests.length + gymClaims.length + openReports.length
+      : inbox.where((n) => !n.readBy.contains(meId)).length + askedMe.length + (feeDue ? 1 : 0);
 
   /// Fee reminder from five days before the due date until it is paid.
   bool get feeDue => role == Role.member && meId != null && !me.isTrainer && dueIn(me) <= 5;
@@ -251,14 +270,27 @@ class AppState extends ChangeNotifier {
   // ---- habit
   StreakState streak(Person p) => computeStreak(visits: p.visits, goals: p.goals, now: now, pausedWeeks: p.pausedWeeks, closedDays: offDaysOf(p.gymId));
   int score(Person p) => consistencyScore(p.visits, p.goals, now);
+
+  /// The league [p] plays in: members of the same gym at the same level,
+  /// so a beginner never races an advanced lifter. Only people with a few
+  /// visits are ranked, plus [p] themselves. Best first; ties by name.
+  List<(Person, int)> leagueRows(Person p) {
+    final rows = members.where((o) => o.gymId == p.gymId && o.level == p.level && (o.id == p.id || o.visits.length > 5)).map((o) => (o, score(o))).toList();
+    if (!rows.any((r) => r.$1.id == p.id)) rows.add((p, score(p)));
+    rows.sort((a, b) => b.$2 == a.$2 ? a.$1.name.compareTo(b.$1.name) : b.$2 - a.$2);
+    return rows;
+  }
+
   bool visitedOn(Person p, DateTime d) => p.visits.any((v) => dayOf(v) == dayOf(d));
   bool inNow(Person p) => p.visits.any((v) => !v.isAfter(now) && now.difference(v).inMinutes < 90);
   int daysAway(Person p) {
     final since = p.lastVisit ?? p.joined;
     return since == null ? 0 : today.difference(dayOf(since)).inDays;
   }
+
   bool isNew(Person p) => p.visits.isEmpty || today.difference(dayOf(p.visits.reduce((a, b) => a.isBefore(b) ? a : b))).inDays <= 42;
-  bool isSlipping(Person p) => (p.lastVisit != null || p.joined != null) && !frozen(p) && !streak(p).paused && daysAway(p) >= HabitRules.slippingAfter(streak(p).goal, isNew: isNew(p));
+  bool isSlipping(Person p) =>
+      (p.lastVisit != null || p.joined != null) && !frozen(p) && !streak(p).paused && daysAway(p) >= HabitRules.slippingAfter(streak(p).goal, isNew: isNew(p));
   List<Person> get slipping => members.where(isSlipping).toList()..sort((a, b) => daysAway(b) - daysAway(a));
   int bounces(Person p) => bounceBacks(p.visits, p.intents.entries.where((e) => e.value.$1 == Going.coming).map((e) => e.key), now);
 
@@ -284,7 +316,8 @@ class AppState extends ChangeNotifier {
   }
 
   /// Health details are for the person and their own trainer only.
-  bool canSeeHealth(Person p) => meId != null && (p.id == meId || (role == Role.trainer && p.gymId == gymId && p.trainerId == meId && p.consent.contains('health')));
+  bool canSeeHealth(Person p) =>
+      meId != null && (p.id == meId || (role == Role.trainer && p.gymId == gymId && p.trainerId == meId && p.consent.contains('health')));
 
   /// The time to offer first: the one picked last, else the usual hour.
   String get myTime => lastTime.isNotEmpty ? lastTime : usualTime;
@@ -318,7 +351,8 @@ class AppState extends ChangeNotifier {
     final (going, time) = intentOf(me, today);
     final buddies = <String, Buddy>{
       for (final id in this.buddies.map((p) => p.id))
-        if (intentOf(person(id), today).$1 == Going.coming && !visitedOn(person(id), today)) id: (id: id, name: person(id).first, time: intentOf(person(id), today).$2),
+        if (intentOf(person(id), today).$1 == Going.coming && !visitedOn(person(id), today))
+          id: (id: id, name: person(id).first, time: intentOf(person(id), today).$2),
     };
     return nextMove(
       st: streak(me),
@@ -337,7 +371,12 @@ class AppState extends ChangeNotifier {
 
   /// Only a crew mate with no plan, and only once a day from anyone.
   bool canNudge(Person p) =>
-      p.id != meId && !nudged(p) && !visitedOn(p, today) && intentOf(p, today).$1 == Going.none && !streak(p).paused && (isFriend(p) || myCrews.any((c) => c.members.contains(p.id)));
+      p.id != meId &&
+      !nudged(p) &&
+      !visitedOn(p, today) &&
+      intentOf(p, today).$1 == Going.none &&
+      !streak(p).paused &&
+      (isFriend(p) || myCrews.any((c) => c.members.contains(p.id)));
 
   void nudge(Person p) {
     if (_denied(canNudge(p))) return;
@@ -384,7 +423,8 @@ class AppState extends ChangeNotifier {
 
   /// The code the desk screen shows now. Only the owner's phone makes it;
   /// in the live app it comes from the server.
-  String deskCode() => role == Role.owner || demo ? DeskCode.make(role == Role.owner ? gymId : me.gymId, _secret(role == Role.owner ? gymId : me.gymId), now) : '';
+  String deskCode() =>
+      role == Role.owner || demo ? DeskCode.make(role == Role.owner ? gymId : me.gymId, _secret(role == Role.owner ? gymId : me.gymId), now) : '';
 
   /// Per gym, made once. The live app keeps these on the server only.
   Map<String, String> secrets = {};
@@ -479,7 +519,14 @@ class AppState extends ChangeNotifier {
       final st = streak(me);
       final week = weekOf(now).millisecondsSinceEpoch;
       if (st.weeks > 0 && st.atRisk) {
-        out.add(Alert('s:$week', 'Your ${st.weeks}-week streak is at risk', '${st.toKeep} more ${st.toKeep == 1 ? 'visit' : 'visits'} this week keeps it. ${st.daysLeft} ${st.daysLeft == 1 ? 'day' : 'days'} left.', AlertKind.streak));
+        out.add(
+          Alert(
+            's:$week',
+            'Your ${st.weeks}-week streak is at risk',
+            '${st.toKeep} more ${st.toKeep == 1 ? 'visit' : 'visits'} this week keeps it. ${st.daysLeft} ${st.daysLeft == 1 ? 'day' : 'days'} left.',
+            AlertKind.streak,
+          ),
+        );
       } else if (st.goal > 0 && st.perfect) {
         out.add(Alert('g:$week', 'Weekly goal done', '${st.done} of ${st.goal} visits this week. Nice work.', AlertKind.streak));
       }
@@ -653,14 +700,23 @@ class AppState extends ChangeNotifier {
   static bool isGymInstant(String personId) => personId.startsWith('gym:');
 
   /// The author of an instant; the gym's own posts show as the gym.
-  Person instantAuthor(String id) => isGymInstant(id)
-      ? Person(id: id, gymId: gymId, name: gym.name, phone: '', plan: '', fee: 0, due: today)
-      : person(id);
+  Person instantAuthor(String id) => isGymInstant(id) ? Person(id: id, gymId: gymId, name: gym.name, phone: '', plan: '', fee: 0, due: today) : person(id);
 
   /// Visible to everyone at this gym, grouped by person. The gym's own posts
   /// are pinned first (oldest first inside), then mine, then the newest.
   List<List<Instant>> get instantGroups {
-    final live = instants.where((i) => i.gymId == gymId && !i.removed && !blocked.contains(i.personId) && _live(i) && (i.personId == 'gym:$gymId' || roster.any((p) => p.id == i.personId))).toList()..sort((a, b) => a.at.compareTo(b.at));
+    final live =
+        instants
+            .where(
+              (i) =>
+                  i.gymId == gymId &&
+                  !i.removed &&
+                  !blocked.contains(i.personId) &&
+                  _live(i) &&
+                  (i.personId == 'gym:$gymId' || roster.any((p) => p.id == i.personId)),
+            )
+            .toList()
+          ..sort((a, b) => a.at.compareTo(b.at));
     final groups = <String, List<Instant>>{};
     for (final i in live) {
       groups.putIfAbsent(i.personId, () => []).add(i);
@@ -895,7 +951,8 @@ class AppState extends ChangeNotifier {
           rank: (isNew(p) ? 500 : 300) - daysAway(p),
           why: 'Away ${daysAway(p)} days${isNew(p) ? ', new member' : ''}${overdue(p) ? '. Fee is late too, say hello first' : ''}',
         ),
-      for (final p in members.where((p) => overdue(p) && !isSlipping(p))) (person: p, kind: Need.fee, why: '₹${money(p.fee)} is ${-dueIn(p)} days late', rank: 200 - dueIn(p)),
+      for (final p in members.where((p) => overdue(p) && !isSlipping(p)))
+        (person: p, kind: Need.fee, why: '₹${money(p.fee)} is ${-dueIn(p)} days late', rank: 200 - dueIn(p)),
     ];
     return out..sort((a, b) => b.rank - a.rank);
   }
@@ -926,7 +983,18 @@ class AppState extends ChangeNotifier {
 
   void addMember(String name, String phone, String plan) {
     if (_denied(role == Role.owner && gym.plans.containsKey(plan) && clean(name, 40).isNotEmpty)) return;
-    people.add(Person(id: _id('u'), gymId: gymId, name: clean(name, 40), phone: clean(phone, 16), plan: plan, fee: gym.plans[plan]!, due: today, goals: {weekOf(now): 3}));
+    people.add(
+      Person(
+        id: _id('u'),
+        gymId: gymId,
+        name: clean(name, 40),
+        phone: clean(phone, 16),
+        plan: plan,
+        fee: gym.plans[plan]!,
+        due: today,
+        goals: {weekOf(now): 3},
+      ),
+    );
     say('${clean(name, 40)} added');
     _commit();
   }
@@ -1040,7 +1108,6 @@ class AppState extends ChangeNotifier {
     hit.sort((a, b) => first(a).compareTo(first(b)));
     return hit;
   }
-
 
   // ---- shop: one GymGen catalogue, shared by every gym
   Product product(String id) => products.firstWhere((p) => p.id == id);
@@ -1234,6 +1301,7 @@ class AppState extends ChangeNotifier {
       File(path).deleteSync();
     } catch (_) {}
   }
+
   bool _isOwnerOf(Person p) => role == Role.owner && p.gymId == gymId;
 
   /// Every write that touches shared data passes through here. Hiding a button
@@ -1267,7 +1335,9 @@ class AppState extends ChangeNotifier {
     instants = s.instants;
     friendships = s.friends;
     friendAsks = s.asks;
-    offDays = {'iron': {7}};
+    offDays = {
+      'iron': {7},
+    };
     claims = [];
     reports = [];
     // The demo people agreed to share their photo and health details.
@@ -1289,7 +1359,9 @@ class AppState extends ChangeNotifier {
         'reports': [for (final x in reports) x.toJson()],
         'blocked': blocked.toList(),
         'secrets': secrets,
-        'gymcfg': {for (final g in gyms) g.id: {'upi': g.upi, 'gst': g.gstin, 'grace': g.grace}},
+        'gymcfg': {
+          for (final g in gyms) g.id: {'upi': g.upi, 'gst': g.gstin, 'grace': g.grace},
+        },
         'logs': [for (final x in logs) x.toJson()],
         'orders': [for (final x in orders) x.toJson()],
         'cart': cart,

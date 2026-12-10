@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -226,7 +227,12 @@ class _HeatmapState extends State<Heatmap> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_back == 0 ? 'Last 6 weeks' : '${label(first)} to ${label(last)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h2(c.ink, size: 18)),
+                    Text(
+                      _back == 0 ? 'Last 6 weeks' : '${label(first)} to ${label(last)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: T.h2(c.ink, size: 18),
+                    ),
                     Text('$count ${count == 1 ? 'visit' : 'visits'}', style: T.body(c.muted, size: 13)),
                   ],
                 ),
@@ -315,7 +321,11 @@ class _Stat extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 72),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.l), boxShadow: Theme.of(context).brightness == Brightness.light ? softShadow : null),
+        decoration: sq(
+          color: c.card,
+          borderRadius: BorderRadius.circular(R.l),
+          boxShadow: Theme.of(context).brightness == Brightness.light ? softShadow : null,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.start,
@@ -330,7 +340,8 @@ class _Stat extends StatelessWidget {
   }
 }
 
-List<Achievement> badgesOf(AppState s, Person p) => achievementsFor(visits: p.visits, st: s.streak(p), bounces: s.bounces(p), friends: s.friendships.where((f) => f.split('|').contains(p.id)).length);
+List<Achievement> badgesOf(AppState s, Person p) =>
+    achievementsFor(visits: p.visits, st: s.streak(p), bounces: s.bounces(p), friends: s.friendships.where((f) => f.split('|').contains(p.id)).length);
 
 /// Earned badges as tiny icons, for next to a name.
 class MiniBadges extends StatelessWidget {
@@ -415,7 +426,12 @@ void goalSheet(BuildContext context) {
                 color: c.goodBg,
                 child: Row(
                   children: [
-                    Expanded(child: Text(g > next ? 'You have been beating your goal for weeks. Try $g days?' : 'A goal of $g days fits your last month better.', style: T.title(c.good, size: 14))),
+                    Expanded(
+                      child: Text(
+                        g > next ? 'You have been beating your goal for weeks. Try $g days?' : 'A goal of $g days fits your last month better.',
+                        style: T.title(c.good, size: 14),
+                      ),
+                    ),
                     const SizedBox(width: 10),
                     AppButton('Set $g', small: true, onTap: () => s.setGoal(g)),
                   ],
@@ -423,7 +439,14 @@ void goalSheet(BuildContext context) {
               ),
             ],
             const SizedBox(height: 6),
-            _Switch('Pause this week', st.paused ? 'Paused. Your streak is safe this week' : (s.pauseBlock ?? 'Illness, travel or exams. One week, once every ${AppState.pauseGap} weeks, set by Thursday'), st.paused, st.paused || s.pauseBlock == null ? (_) => s.togglePause() : null),
+            _Switch(
+              'Pause this week',
+              st.paused
+                  ? 'Paused. Your streak is safe this week'
+                  : (s.pauseBlock ?? 'Illness, travel or exams. One week, once every ${AppState.pauseGap} weeks, set by Thursday'),
+              st.paused,
+              st.paused || s.pauseBlock == null ? (_) => s.togglePause() : null,
+            ),
           ],
         );
       },
@@ -513,7 +536,6 @@ class MembershipCard extends StatelessWidget {
       ),
     );
   }
-
 }
 
 /// Settings as a short menu. Each row opens its own small page.
@@ -544,7 +566,12 @@ class SettingsPage extends StatelessWidget {
             if (p != null) s.setPhoto(p);
           },
         ),
-        Line(lead: const IconTile(Icons.person_outline_rounded), title: 'Account', trail: more(s.me.phone.isEmpty ? '' : '+91 ${s.me.phone}'), onTap: () => push(context, const _AccountPage())),
+        Line(
+          lead: const IconTile(Icons.person_outline_rounded),
+          title: 'Account',
+          trail: more(s.me.phone.isEmpty ? '' : '+91 ${s.me.phone}'),
+          onTap: () => push(context, const _AccountPage()),
+        ),
         Line(lead: const IconTile(Icons.notifications_none_rounded), title: 'Notifications', trail: more(''), onTap: () => push(context, const _NotifyPage())),
         Line(lead: const IconTile(Icons.contrast_rounded), title: 'Theme', trail: const ThemePicker()),
         const Head('Display'),
@@ -610,11 +637,29 @@ class _PrivacyPage extends StatelessWidget {
         const Line(lead: IconTile(Icons.photo_camera_outlined), title: 'Instants', sub: 'Your gym only, 48 hours'),
         const Line(lead: IconTile(Icons.forum_outlined), title: 'Crew chats', sub: 'Members only', last: true),
         const Head('What you agreed to'),
-        _Switch('Face photo', s.me.consent.contains('face') ? 'Your gym sees it at the desk' : 'Off. Your photo is removed', s.me.consent.contains('face'), (v) => s.setConsent('face', v)),
-        _Switch('Health details for my trainer', s.me.health.isEmpty ? 'You have not added any' : 'Only your own trainer, to plan around them', s.me.consent.contains('health'), (v) => s.setConsent('health', v)),
+        _Switch(
+          'Face photo',
+          s.me.consent.contains('face') ? 'Your gym sees it at the desk' : 'Off. Your photo is removed',
+          s.me.consent.contains('face'),
+          (v) => s.setConsent('face', v),
+        ),
+        _Switch(
+          'Health details for my trainer',
+          s.me.health.isEmpty ? 'You have not added any' : 'Only your own trainer, to plan around them',
+          s.me.consent.contains('health'),
+          (v) => s.setConsent('health', v),
+        ),
         if (blocked.isNotEmpty) ...[
           const Head('Blocked'),
-          for (final p in blocked) Line(lead: Avatar(p, size: 40), title: p.name, trail: TextButton(onPressed: () => s.setBlocked(p.id, false), child: Text('Unblock', style: T.title(c.good, size: 14)))),
+          for (final p in blocked)
+            Line(
+              lead: Avatar(p, size: 40),
+              title: p.name,
+              trail: TextButton(
+                onPressed: () => s.setBlocked(p.id, false),
+                child: Text('Unblock', style: T.title(c.good, size: 14)),
+              ),
+            ),
         ],
         const Head('Your data'),
         Line(
@@ -633,14 +678,26 @@ class _PrivacyPage extends StatelessWidget {
           title: 'Delete my account',
           sub: 'Removes you, your photo, posts and messages',
           last: true,
-          onTap: () => sheet(context, 'Delete your account?', (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('This cannot be undone. Payments stay with your gym as their records require.', style: T.body(ctx.c.muted)),
-            const SizedBox(height: 16),
-            AppButton('Delete everything', kind: Btn.dark, expand: true, onTap: () {
-              Navigator.of(context).popUntil((r) => r.isFirst);
-              s.deleteMe();
-            }),
-          ])),
+          onTap: () => sheet(
+            context,
+            'Delete your account?',
+            (ctx) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('This cannot be undone. Payments stay with your gym as their records require.', style: T.body(ctx.c.muted)),
+                const SizedBox(height: 16),
+                AppButton(
+                  'Delete everything',
+                  kind: Btn.dark,
+                  expand: true,
+                  onTap: () {
+                    Navigator.of(context).popUntil((r) => r.isFirst);
+                    s.deleteMe();
+                  },
+                ),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 24),
       ],
@@ -655,7 +712,11 @@ class ThemePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    const modes = [(ThemeMode.light, Icons.light_mode_rounded, 'Light'), (ThemeMode.dark, Icons.dark_mode_rounded, 'Dark'), (ThemeMode.system, Icons.brightness_auto_rounded, 'Phone setting')];
+    const modes = [
+      (ThemeMode.light, Icons.light_mode_rounded, 'Light'),
+      (ThemeMode.dark, Icons.dark_mode_rounded, 'Dark'),
+      (ThemeMode.system, Icons.brightness_auto_rounded, 'Phone setting'),
+    ];
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: sq(color: c.surface, borderRadius: BorderRadius.circular(R.l)),
@@ -769,7 +830,13 @@ class BadgeShelf extends StatelessWidget {
                     children: [
                       Medal(a, size: 56),
                       const SizedBox(height: 6),
-                      Text(a.title, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: T.body(a.earned ? c.ink : c.muted, size: 12)),
+                      Text(
+                        a.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: T.body(a.earned ? c.ink : c.muted, size: 12),
+                      ),
                     ],
                   ),
                 ),
@@ -957,7 +1024,11 @@ class _VisitCalendarState extends State<VisitCalendar> {
         Wrap(
           spacing: 16,
           runSpacing: 6,
-          children: [_key(context, accentFill, 'Visit'), _key(context, _band(c), 'Week in your streak'), if (st.frozenWeeks.isNotEmpty) _key(context, _ice(c), 'Saved by a freeze')],
+          children: [
+            _key(context, accentFill, 'Visit'),
+            _key(context, _band(c), 'Week in your streak'),
+            if (st.frozenWeeks.isNotEmpty) _key(context, _ice(c), 'Saved by a freeze'),
+          ],
         ),
       ],
     );
@@ -1008,7 +1079,10 @@ class _VisitCalendarState extends State<VisitCalendar> {
                           boxShadow: hit ? [BoxShadow(color: G.primary.withValues(alpha: 0.2), blurRadius: 6, offset: const Offset(0, 2))] : null,
                           border: d == s.today ? Border.all(color: c.ink, width: 2) : null,
                         ),
-                        child: Fixed(max: 1.2, child: Text('${d.day}', style: T.title(hit ? Colors.white : (d.month == month.month ? c.ink : c.muted), size: 13))),
+                        child: Fixed(
+                          max: 1.2,
+                          child: Text('${d.day}', style: T.title(hit ? Colors.white : (d.month == month.month ? c.ink : c.muted), size: 13)),
+                        ),
                       ),
                     );
                   },
@@ -1032,7 +1106,8 @@ class LeagueBlock extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Line(
         lead: IconTile(Icons.emoji_events_outlined),
-        title: 'Ranked on your own goal',
+        title: '${s.me.level} league',
+        sub: 'Only people at your level, ranked on their own goal',
         trail: AppButton(
           'Join',
           small: true,

@@ -15,6 +15,28 @@ void main() {
   AppState make([SharedPreferences? p]) => AppState(demo: true, prefs: p, clock: () => now);
   setUp(() => now = DateTime(2026, 12, 3, 18));
 
+  group('leagues by level', () {
+    test('a league holds only one gym and one level', () {
+      final s = make();
+      final rows = s.leagueRows(s.me);
+      expect(rows.map((r) => r.$1.level).toSet(), {'Intermediate'});
+      expect(rows.map((r) => r.$1.gymId).toSet(), {'iron'});
+      expect(rows.any((r) => r.$1.isTrainer), isFalse);
+      expect(rows.length, greaterThan(1), reason: 'the demo league has rivals');
+    });
+    test('changing level moves you to that league', () {
+      final s = make();
+      s.me.level = 'Advanced';
+      final rows = s.leagueRows(s.me);
+      expect(rows.map((r) => r.$1.id), ['me'], reason: 'nobody else at Iron is advanced');
+    });
+    test('ranked best first on your own goal', () {
+      final s = make();
+      final scores = [for (final r in s.leagueRows(s.me)) r.$2];
+      expect(scores, [...scores]..sort((a, b) => b - a));
+    });
+  });
+
   group('phone number is the login', () {
     test('one account per number, however it is typed', () {
       final s = make();
@@ -200,7 +222,19 @@ void main() {
     });
     test('sign-up details are kept and checked', () {
       final s = make();
-      s.join(s.gyms.first, 'Asha K', '9000099999', 3, age: 30, heightCm: 999, weightKg: 60, gender: 'Female', aim: 'Lean', level: 'Wizard', health: {'Diabetes', 'Made up'});
+      s.join(
+        s.gyms.first,
+        'Asha K',
+        '9000099999',
+        3,
+        age: 30,
+        heightCm: 999,
+        weightKg: 60,
+        gender: 'Female',
+        aim: 'Lean',
+        level: 'Wizard',
+        health: {'Diabetes', 'Made up'},
+      );
       final a = s.me;
       expect((a.age, a.heightCm, a.weightKg, a.gender, a.aim, a.level), (30, null, 60, 'Female', 'Lean', 'Beginner'));
       expect(a.health, {'Diabetes'});

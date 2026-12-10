@@ -28,8 +28,15 @@ class CrewTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const _Buddies(),
-              Head(s.unread > 0 ? 'Gym announcements, ${s.unread} new' : 'Gym announcements', action: s.myNews.length > 1 ? 'See all' : null, onAction: () => push(context, const NewsPage())),
-              if (s.myNews.isEmpty) Text('Nothing from your gym yet.', style: T.body(context.c.muted)) else NewsCard(s.myNews.first, onTap: () => push(context, const NewsPage())),
+              Head(
+                s.unread > 0 ? 'Gym announcements, ${s.unread} new' : 'Gym announcements',
+                action: s.myNews.length > 1 ? 'See all' : null,
+                onAction: () => push(context, const NewsPage()),
+              ),
+              if (s.myNews.isEmpty)
+                Text('Nothing from your gym yet.', style: T.body(context.c.muted))
+              else
+                NewsCard(s.myNews.first, onTap: () => push(context, const NewsPage())),
             ],
           ),
         ),
@@ -129,7 +136,9 @@ class _Buddies extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    crew.chat.isEmpty ? 'Say hello to your crew' : '${crew.chat.last.from == s.meId ? 'You' : s.person(crew.chat.last.from).first}: ${crew.chat.last.text}',
+                    crew.chat.isEmpty
+                        ? 'Say hello to your crew'
+                        : '${crew.chat.last.from == s.meId ? 'You' : s.person(crew.chat.last.from).first}: ${crew.chat.last.text}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: T.body(c.muted),
@@ -142,7 +151,8 @@ class _Buddies extends StatelessWidget {
     );
   }
 
-  static Color? _dot(BuildContext context, AppState s, Person p) => s.visitedOn(p, s.today) || s.intentOf(p, s.today).$1 == Going.coming ? context.c.good : null;
+  static Color? _dot(BuildContext context, AppState s, Person p) =>
+      s.visitedOn(p, s.today) || s.intentOf(p, s.today).$1 == Going.coming ? context.c.good : null;
 }
 
 class CrewBar extends StatelessWidget {
@@ -196,7 +206,13 @@ class PlanLine extends StatelessWidget {
     final (going, time) = s.intentOf(p, day);
     final here = day == s.today && s.visitedOn(p, day);
     final mine = s.intentOf(s.me, day);
-    final canJoin = p.id != s.meId && !here && going == Going.coming && !s.timePassed(day, time) && mine != (Going.coming, time) && !(day == s.today && s.visitedOn(s.me, day));
+    final canJoin =
+        p.id != s.meId &&
+        !here &&
+        going == Going.coming &&
+        !s.timePassed(day, time) &&
+        mine != (Going.coming, time) &&
+        !(day == s.today && s.visitedOn(s.me, day));
     final (text, fg) = here
         ? (s.inNow(p) ? 'At the gym now' : 'Trained today', c.good)
         : switch (going) {
@@ -467,7 +483,10 @@ class _CrewPageState extends State<CrewPage> {
               Line(
                 lead: IconTile(Icons.timer_outlined),
                 title: AppState.keepText(d),
-                trail: Icon(widget.crew.keepDays == d ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: widget.crew.keepDays == d ? ctx.c.good : ctx.c.muted),
+                trail: Icon(
+                  widget.crew.keepDays == d ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                  color: widget.crew.keepDays == d ? ctx.c.good : ctx.c.muted,
+                ),
                 onTap: () {
                   s.setKeep(widget.crew, d);
                   Navigator.pop(ctx);
@@ -771,9 +790,8 @@ class LeagueCard extends StatelessWidget {
         ],
       );
     }
-    final rows = s.members.where((p) => p.id == s.meId || p.visits.length > 5).map((p) => (p, s.score(p))).toList();
-    if (!rows.any((r) => r.$1.id == s.meId)) rows.add((s.me, s.score(s.me)));
-    rows.sort((a, b) => b.$2 == a.$2 ? a.$1.name.compareTo(b.$1.name) : b.$2 - a.$2);
+    final rows = s.leagueRows(s.me);
+    final level = s.me.level;
     int rank(int score) => 1 + rows.where((r) => r.$2 > score).length;
     Widget row((Person, int) r) => Container(
       decoration: sq(color: r.$1.id == s.meId ? c.surface : null, borderRadius: BorderRadius.circular(R.m)),
@@ -795,6 +813,12 @@ class LeagueCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          rows.length == 1
+              ? 'You are the first ${level.toLowerCase()} in the league. Others at your level join you here'
+              : '$level league: ${rows.length} people at your level, each scored on their own weekly goal',
+          style: T.body(c.muted),
+        ),
         const SizedBox(height: 8),
         for (final r in top) row(r),
         if (mine != null && !top.contains(mine)) ...[Center(child: Text('\u22ee', style: T.title(c.muted))), row(mine)],
@@ -802,7 +826,7 @@ class LeagueCard extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
-              onPressed: () => sheet(context, 'Gym league, ${rows.length}', (ctx) => Column(children: [for (final r in rows) row(r)])),
+              onPressed: () => sheet(context, '$level league, ${rows.length}', (ctx) => Column(children: [for (final r in rows) row(r)])),
               iconAlignment: IconAlignment.end,
               icon: Icon(Icons.arrow_forward_rounded, size: 16, color: c.good),
               label: Text('View all ${rows.length}', style: T.title(c.good, size: 14)),
@@ -829,8 +853,19 @@ Future<void> _flag(BuildContext context, AppState s, Crew crew, Message m) async
     'Message from ${who.first}',
     (ctx) => Column(
       children: [
-        Line(lead: const IconTile(Icons.flag_outlined), title: 'Report to ${s.gym.name}', sub: 'The owner will look at it', onTap: () => Navigator.pop(ctx, 'report')),
-        Line(lead: const IconTile(Icons.block_rounded), title: 'Block ${who.first}', sub: 'You will not see their photos or messages', onTap: () => Navigator.pop(ctx, 'block'), last: true),
+        Line(
+          lead: const IconTile(Icons.flag_outlined),
+          title: 'Report to ${s.gym.name}',
+          sub: 'The owner will look at it',
+          onTap: () => Navigator.pop(ctx, 'report'),
+        ),
+        Line(
+          lead: const IconTile(Icons.block_rounded),
+          title: 'Block ${who.first}',
+          sub: 'You will not see their photos or messages',
+          onTap: () => Navigator.pop(ctx, 'block'),
+          last: true,
+        ),
       ],
     ),
   );
