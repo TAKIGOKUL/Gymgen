@@ -48,6 +48,11 @@ class Backdrop {
     final rect = Offset.zero & screen;
     canvas.drawRect(rect, Paint()..color = bg);
     canvas.drawRect(rect, Paint()..shader = RadialGradient(center: const Alignment(0.9, -1.1), radius: 1.2, colors: [glow, bg]).createShader(rect));
+    if (!dark) {
+      // A second, cooler glow from the bottom left, so the light page has depth too.
+      final mint = Color.alphaBlend(const Color(0xFF4CAE38).withValues(alpha: 0.16), bg);
+      canvas.drawRect(rect, Paint()..shader = RadialGradient(center: const Alignment(-1.1, 1.1), radius: 1.0, colors: [mint, mint.withValues(alpha: 0)]).createShader(rect));
+    }
     if (grain) {
       // One grain dot is about two physical pixels: fine, but still felt.
       final k = 2 / ratio;

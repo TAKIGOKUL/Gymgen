@@ -28,10 +28,13 @@ abstract final class G {
   /// Between base and primary: shadows and deep gradients.
   static const forest = Color(0xFF22601F);
 
-  /// Green that keeps white text readable; green text in the light theme.
+  /// Green that keeps white text readable.
   static const fill = Color(0xFF367C28);
 
-  /// The innermost dot. The primary green.
+  /// Green text and icons on the light theme's tinted surfaces.
+  static const leaf = Color(0xFF2C6B20);
+
+  /// The inner circle: primary.
   static const primary = Color(0xFF4CAE38);
 
   /// The plate. The signature colour: main buttons, check-in, live rings.
@@ -65,8 +68,8 @@ class Palette extends ThemeExtension<Palette> {
   });
 
   static const light = Palette(
-    bg: Color(0xFFF6FAF4), card: Colors.white, surface: Color(0xFFE8EEE4), ink: Color(0xFF12251A), accent: G.fill,
-    good: G.fill, goodBg: G.mist, badBg: Color(0xFFFFE3DD), bad: Color(0xFFA8200D), warm: Color(0xFF85500A), warmBg: Color(0xFFFFEED2),
+    bg: Color(0xFFEDF5E8), card: Colors.white, surface: Color(0xFFDCEBD3), ink: Color(0xFF12251A), accent: G.leaf,
+    good: G.leaf, goodBg: Color(0xFFD6F2CB), badBg: Color(0xFFFFE3DD), bad: Color(0xFFA8200D), warm: Color(0xFF85500A), warmBg: Color(0xFFFFEED2),
   );
   static const dark = Palette(
     bg: G.night, card: G.deep, surface: G.moss, ink: cream, accent: G.signature,
@@ -80,7 +83,10 @@ class Palette extends ThemeExtension<Palette> {
   Color get outline => ink.withValues(alpha: 0.38);
 
   /// The soft light in the page corner: the hub's green in dark, a lime haze in light.
-  Color get glow => bg == G.night ? G.base : Color.alphaBlend(G.signature.withValues(alpha: 0.2), bg);
+  Color get glow => bg == G.night ? G.base : Color.alphaBlend(G.signature.withValues(alpha: 0.34), bg);
+
+  /// Light only: cards catch the light at the top left and sink into mint.
+  Gradient get cardGradient => const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFF1FAEC)]);
 
   @override
   Palette copyWith() => this;

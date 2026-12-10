@@ -315,7 +315,9 @@ class Panel extends StatelessWidget {
   const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.color, this.onTap});
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: sq(color: color ?? context.c.card, borderRadius: BorderRadius.circular(R.xl), boxShadow: color == null && Theme.of(context).brightness == Brightness.light ? softShadow : null),
+    decoration: color == null && Theme.of(context).brightness == Brightness.light
+        ? sq(gradient: context.c.cardGradient, borderRadius: BorderRadius.circular(R.xl), boxShadow: softShadow, border: Border.all(color: const Color(0x1A4CAE38)))
+        : sq(color: color ?? context.c.card, borderRadius: BorderRadius.circular(R.xl)),
     child: Material(
       color: Colors.transparent,
       shape: squircle(R.xl),
@@ -328,7 +330,7 @@ class Panel extends StatelessWidget {
   );
 }
 
-const softShadow = [BoxShadow(color: Color(0x0F22601F), blurRadius: 18, offset: Offset(0, 3))];
+const softShadow = [BoxShadow(color: Color(0x2422601F), blurRadius: 22, offset: Offset(0, 6)), BoxShadow(color: Color(0x0A22601F), blurRadius: 3, offset: Offset(0, 1))];
 
 /// The one rich surface on a screen: field green with a lime glow.
 class Hero2 extends StatelessWidget {
