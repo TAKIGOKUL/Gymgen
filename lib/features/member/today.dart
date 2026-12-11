@@ -233,44 +233,83 @@ class _WorkoutCard extends StatelessWidget {
     excludeSemantics: true,
     child: GestureDetector(
       onTap: () => push(context, WorkoutPage(w)),
-      child: Art(
-        w.art,
-        radius: R.xl,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 300, minWidth: double.infinity),
-          child: IntrinsicHeight(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 22, 18, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(w.title, style: T.h1(Colors.white, size: 34)),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${w.minutes} min · ${w.exercises.length} moves · ${w.level.toLowerCase()}',
-                    style: T.title(Colors.white.withValues(alpha: 0.85), size: 14),
-                  ),
-                  const Spacer(),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+      // No fixed height: the streak card sets the deck's height and this card
+      // fills it edge to edge, with the same padding all round.
+      child: Stack(
+        children: [
+          Positioned.fill(child: Art(w.art, radius: R.xl)),
+          LayoutBuilder(
+            builder: (_, box) => SizedBox(
+              height: box.hasBoundedHeight ? box.maxHeight : null,
+              child: IntrinsicHeight(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 14, 20),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Spacer(),
-                      BodyFocus({for (final e in w.exercises) e.muscle}, height: 130),
-                      const SizedBox(width: 14),
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: const BoxDecoration(gradient: limeGradient, shape: BoxShape.circle),
-                        child: const Icon(Icons.play_arrow_rounded, color: onLime, size: 32),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text("TODAY'S WORKOUT", style: T.label(Colors.white.withValues(alpha: 0.7), size: 11).copyWith(letterSpacing: 1.4)),
+                            const SizedBox(height: 6),
+                            Text(w.title.replaceAll('\n', ' '), maxLines: 2, style: T.h1(Colors.white, size: 32).copyWith(height: 1.0)),
+                            const SizedBox(height: 14),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                _Chip(Icons.timer_outlined, '${w.minutes} min'),
+                                _Chip(Icons.fitness_center_rounded, '${w.exercises.length} moves'),
+                                _Chip(Icons.signal_cellular_alt_rounded, w.level),
+                              ],
+                            ),
+                            const Spacer(),
+                            const SizedBox(height: 16),
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(14, 10, 18, 10),
+                              decoration: BoxDecoration(gradient: limeGradient, borderRadius: BorderRadius.circular(R.full)),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.play_arrow_rounded, color: onLime, size: 22),
+                                  const SizedBox(width: 4),
+                                  Text('Start', style: T.title(onLime, size: 15)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
+                      Center(child: BodyFocus({for (final e in w.exercises) e.muscle}, height: 170)),
                     ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
+    ),
+  );
+}
+
+class _Chip extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _Chip(this.icon, this.text);
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(color: const Color(0x33000000), borderRadius: BorderRadius.circular(R.full)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13, color: Colors.white.withValues(alpha: 0.85)),
+        const SizedBox(width: 4),
+        Text(text, style: T.title(Colors.white, size: 12)),
+      ],
     ),
   );
 }
@@ -344,9 +383,9 @@ class StreakPanel extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(message(st), style: T.body(cream.withValues(alpha: 0.85), size: 15).copyWith(height: 1.35)),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           WeekStrip(p, onDark: true),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           done
               ? Container(
                   height: 54,
