@@ -21,6 +21,7 @@ import 'owner/desk.dart';
 import 'owner/more.dart';
 import 'owner/money.dart';
 import 'owner/people.dart';
+import 'trainer/coach_crew.dart';
 import 'trainer/trainer.dart';
 
 class Shell extends StatelessWidget {
@@ -35,7 +36,7 @@ class Shell extends StatelessWidget {
     ],
     Role.trainer: [
       ('Home', Icons.home_rounded, TrainerToday()),
-      ('Crew', Icons.groups_outlined, CrewTab()),
+      ('Crew', Icons.groups_outlined, TrainerCrewTab()),
       ('Shop', Icons.storefront_outlined, ShopTab()),
       ('You', Icons.person_outline_rounded, YouTab()),
     ],
