@@ -1,3 +1,5 @@
+import 'music.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -56,6 +58,7 @@ class _TrainTabState extends State<TrainTab> {
       final e = exercises.where((e) => hit('${e.name} ${e.muscle}')).toList();
       return TabPage(
         title: 'Train',
+        actions: const [MusicButton()],
         children: [
           search,
           inset([
@@ -71,7 +74,7 @@ class _TrainTabState extends State<TrainTab> {
 
     return TabPage(
       title: 'Train',
-      actions: const [TrainerChip()],
+      actions: const [MusicButton(), TrainerChip()],
       children: [
         search,
         inset([
@@ -131,6 +134,7 @@ class _TrainTabState extends State<TrainTab> {
     context,
     SubPage(
       title: t.title,
+      actions: const [MusicButton()],
       children: [
         const SizedBox(height: 12),
         for (final (i, step) in t.steps.indexed)
@@ -175,6 +179,7 @@ class _ProgramCard extends StatelessWidget {
         context,
         SubPage(
           title: p.title,
+          actions: const [MusicButton()],
           children: [
             const SizedBox(height: 8),
             Text('${p.blurb} ${p.weeks} weeks, ${p.perWeek} days a week.', style: T.body(context.c.muted)),
@@ -241,6 +246,7 @@ class WorkoutPage extends StatelessWidget {
     final saved = s.savedWorkouts.contains(w.id);
     return SubPage(
       title: w.title.replaceAll('\n', ' '),
+      actions: const [MusicButton()],
       footer: Row(
         children: [
           IconButton(
@@ -390,6 +396,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                       backgroundColor: cream.withValues(alpha: 0.14),
                     ),
                   ),
+                  const MusicButton(),
                   const SizedBox(width: 12),
                   Text('$done of $total', style: T.title(cream, size: 13)),
                 ],

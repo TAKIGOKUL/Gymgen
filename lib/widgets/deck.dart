@@ -16,10 +16,10 @@ class Deck extends StatefulWidget {
   final ValueChanged<int>? onPage;
   const Deck({super.key, required this.controller, required this.children, this.onPage});
 
-  /// Half the gutter between cards. With [fraction] the active card spans
-  /// exactly the page's 20 dp margins.
-  static const gap = 6.0;
-  static double fraction(double width) => (width - 2 * 20 + 2 * gap) / width;
+  /// Each card keeps the page's 20 dp margins and fills the width, so no
+  /// neighbour peeks in from the sides.
+  static const gap = 20.0;
+  static double fraction(double width) => 1.0;
 
   /// A starting page far from zero, so the deck can be swiped both ways.
   static const start = 3000;

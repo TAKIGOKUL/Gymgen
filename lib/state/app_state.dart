@@ -333,6 +333,15 @@ class AppState extends ChangeNotifier {
 
   /// The watch or health app chosen on this phone, opened from the You page.
   String watchApp = '', watchLabel = '';
+
+  /// The music app chosen on this phone, opened from Train.
+  String musicApp = '', musicLabel = '';
+  void setMusicApp(String package, String label) {
+    musicApp = clean(package, 200);
+    musicLabel = clean(label, 60);
+    _commit();
+  }
+
   void setWatchApp(String package, String label) {
     watchApp = clean(package, 200);
     watchLabel = clean(label, 60);
@@ -1931,6 +1940,7 @@ class AppState extends ChangeNotifier {
         'alerted': alerted.toList(),
         'dmSeen': dmSeen.map((k, v) => MapEntry(k, v.toIso8601String())),
         'watch': [watchApp, watchLabel],
+        'music': [musicApp, musicLabel],
         'saved': savedWorkouts.toList(),
         'nudges': nudges.toList(),
         'badgesShared': badgesShared.toList(),
@@ -1984,6 +1994,10 @@ class AppState extends ChangeNotifier {
       lastTime = j['lastTime'] is String ? j['lastTime'] as String : '';
       alerted = {...((j['alerted'] ?? const []) as List).whereType<String>()};
       dmSeen = {for (final e in ((j['dmSeen'] ?? {}) as Map).entries) e.key as String: DateTime.parse(e.value as String)};
+      if (j['music'] case [String a, String b]) {
+        musicApp = a;
+        musicLabel = b;
+      }
       if (j['watch'] case [String a, String b]) {
         watchApp = a;
         watchLabel = b;

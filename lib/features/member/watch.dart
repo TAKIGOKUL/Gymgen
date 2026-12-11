@@ -23,7 +23,7 @@ class WatchButton extends StatelessWidget {
         tip: set ? 'Open ${s.watchLabel}. Long press to change' : 'Choose your watch app',
         onTap: () async {
           if (!set) return pickWatchApp(context);
-          final ok = await _open(s.watchApp);
+          final ok = await open(s.watchApp);
           if (!ok && context.mounted) {
             s.say('${s.watchLabel} is not on this phone any more');
             pickWatchApp(context);
@@ -33,7 +33,7 @@ class WatchButton extends StatelessWidget {
     );
   }
 
-  static Future<bool> _open(String package) async {
+  static Future<bool> open(String package) async {
     try {
       return await channel.invokeMethod<bool>('open', package) ?? false;
     } on PlatformException {
@@ -71,12 +71,17 @@ const _healthWords = [
   'withings',
 ];
 
-bool _looksHealthy(String label, String package) {
+const _musicWords = ['music', 'spotify', 'wynk', 'gaana', 'jiosaavn', 'saavn', 'youtube', 'amazon', 'player', 'audio', 'soundcloud', 'apple'];
+
+bool _looksHealthy(String label, String package, {bool music = false}) {
   final t = '$label $package'.toLowerCase();
-  return _healthWords.any(t.contains);
+  return (music ? _musicWords : _healthWords).any(t.contains);
 }
 
-Future<void> pickWatchApp(BuildContext context) async {
+Future<void> pickWatchApp(BuildContext context) => pickApp(context);
+
+/// Lists the phone's apps to pick the watch app, or the music app.
+Future<void> pickApp(BuildContext context, {bool music = false}) async {
   List<(String, String, Uint8List?)> apps;
   try {
     final raw = await WatchButton.channel.invokeListMethod<Map>('list') ?? const [];
@@ -88,13 +93,14 @@ Future<void> pickWatchApp(BuildContext context) async {
   final s = context.read<AppState>();
   sheet(
     context,
-    'Your watch app',
+    music ? 'Your music app' : 'Your watch app',
     (ctx) => _Picker(
       apps,
+      music: music,
       onPick: (label, package) {
-        s.setWatchApp(package, label);
+        music ? s.setMusicApp(package, label) : s.setWatchApp(package, label);
         Navigator.pop(ctx);
-        s.say('The watch button now opens $label');
+        s.say(music ? 'Music now opens $label' : 'The watch button now opens $label');
       },
     ),
   );
@@ -103,7 +109,8 @@ Future<void> pickWatchApp(BuildContext context) async {
 class _Picker extends StatefulWidget {
   final List<(String, String, Uint8List?)> apps;
   final void Function(String label, String package) onPick;
-  const _Picker(this.apps, {required this.onPick});
+  final bool music;
+  const _Picker(this.apps, {required this.onPick, this.music = false});
   @override
   State<_Picker> createState() => _PickerState();
 }
@@ -115,21 +122,26 @@ class _PickerState extends State<_Picker> {
     final c = context.c;
     final s = context.watch<AppState>();
     final shown = widget.apps.where((a) => '${a.$1} ${a.$2}'.toLowerCase().contains(_q.toLowerCase())).toList();
-    final top = shown.where((a) => _looksHealthy(a.$1, a.$2)).toList();
-    final rest = shown.where((a) => !_looksHealthy(a.$1, a.$2)).toList();
+    final top = shown.where((a) => _looksHealthy(a.$1, a.$2, music: widget.music)).toList();
+    final rest = shown.where((a) => !_looksHealthy(a.$1, a.$2, music: widget.music)).toList();
     Widget row((String, String, Uint8List?) a) => Line(
       lead: ClipRSuperellipse(
         borderRadius: BorderRadius.circular(R.m),
         child: a.$3 == null ? IconTile(Icons.apps_rounded) : Image.memory(a.$3!, width: 40, height: 40, gaplessPlayback: true),
       ),
       title: a.$1,
-      trail: s.watchApp == a.$2 ? Icon(Icons.check_rounded, color: c.good) : null,
+      trail: (widget.music ? s.musicApp : s.watchApp) == a.$2 ? Icon(Icons.check_rounded, color: c.good) : null,
       onTap: () => widget.onPick(a.$1, a.$2),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Pick the app your watch or band uses. The watch button opens it from now on', style: T.body(c.muted, size: 13)),
+        Text(
+          widget.music
+              ? 'Pick the app you play music with. The music button opens it from now on'
+              : 'Pick the app your watch or band uses. The watch button opens it from now on',
+          style: T.body(c.muted, size: 13),
+        ),
         const SizedBox(height: 12),
         if (widget.apps.isEmpty)
           Text('Could not list the apps on this phone', style: T.body(c.muted))

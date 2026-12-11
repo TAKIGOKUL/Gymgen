@@ -104,15 +104,13 @@ class _LaunchOverlayState extends State<LaunchOverlay> with SingleTickerProvider
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Container(
-                                        width: 54,
-                                        height: 54,
-                                        decoration: const BoxDecoration(
-                                          gradient: limeGradient,
-                                          shape: BoxShape.circle,
-                                          boxShadow: [BoxShadow(color: Color(0x6666E048), blurRadius: 30)],
-                                        ),
-                                        child: const Icon(Icons.bolt_rounded, color: onLime, size: 32),
+                                      // The brand ring, 1.75 times the old 54 dp mark.
+                                      Image.asset(
+                                        'assets/brand/logo.png',
+                                        width: 95,
+                                        height: 95,
+                                        filterQuality: FilterQuality.medium,
+                                        excludeFromSemantics: true,
                                       ),
                                       const SizedBox(height: 18),
                                       FittedBox(

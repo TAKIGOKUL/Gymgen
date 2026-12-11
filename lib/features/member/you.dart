@@ -982,46 +982,112 @@ class SessionButtons extends StatelessWidget {
 }
 
 /// Badges in a row you can swipe, earned ones first.
+/// Milestones shown as round badges: visits and weeks in a row.
+const visitMarks = [1, 3, 6, 10, 25, 50, 100], weekMarks = [4, 12, 26, 52];
+
+typedef Mark = ({int n, String label, bool won});
+
+List<Mark> marksOf(List<Achievement> all) {
+  int v(String id) => all.where((a) => a.id == id).firstOrNull?.value ?? 0;
+  final visits = v('visits'), weeks = v('streak');
+  return [
+    for (final n in visitMarks) (n: n, label: n == 1 ? 'VISIT' : 'VISITS', won: visits >= n),
+    for (final n in weekMarks) (n: n, label: 'WEEKS', won: weeks >= n),
+  ];
+}
+
+/// A round badge: brushed-silver rim, deep green face, big number and a
+/// small spaced label. Earned ones light up lime.
+class RingBadge extends StatelessWidget {
+  final String? number, label;
+  final IconData? icon;
+  final bool won;
+  final double size;
+  const RingBadge({super.key, this.number, this.label, this.icon, required this.won, this.size = 76});
+
+  static const _silver = SweepGradient(
+    colors: [Color(0xFFF4F6F4), Color(0xFF9AA39C), Color(0xFFE2E6E2), Color(0xFF6F7871), Color(0xFFDCE1DC), Color(0xFF8C958E), Color(0xFFF4F6F4)],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final rim = size * 0.075;
+    final ink = won ? const Color(0xFF0D2A0B) : const Color(0xFFE9F2E6);
+    return Opacity(
+      opacity: won ? 1 : 0.55,
+      child: Container(
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(rim),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: _silver,
+          boxShadow: [
+            BoxShadow(
+              color: (won ? lime : Colors.black).withValues(alpha: won ? 0.35 : 0.25),
+              blurRadius: size * 0.18,
+              offset: Offset(0, size * 0.05),
+            ),
+          ],
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0x55000000), width: 1),
+            gradient: RadialGradient(
+              center: const Alignment(-0.3, -0.4),
+              radius: 1.0,
+              colors: won ? const [Color(0xFFE4FF9A), Color(0xFFB8FF5C), Color(0xFF6FCB2A)] : const [Color(0xFF2F5A2B), Color(0xFF173315), Color(0xFF0A1A09)],
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Fixed(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) Icon(icon, size: size * 0.36, color: ink),
+                if (number != null) Text(number!, style: T.number(ink, size: size * (number!.length > 2 ? 0.3 : 0.36)).copyWith(height: 1)),
+                if (label != null) ...[
+                  SizedBox(height: size * 0.02),
+                  Text(
+                    label!,
+                    style: T.label(ink.withValues(alpha: 0.85), size: size * 0.105).copyWith(letterSpacing: size * 0.02, height: 1),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class BadgeShelf extends StatelessWidget {
   final List<Achievement> all;
   const BadgeShelf(this.all, {super.key});
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    final sorted = all.where((a) => a.earned).toList()..sort((x, y) => y.tier.compareTo(x.tier));
-    if (sorted.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: S.edge),
-        child: Text('Your first visit earns your first badge', style: T.body(c.muted)),
-      );
-    }
+    final marks = marksOf(all);
+    // Start on the newest one earned, with the next goal in view.
+    final last = marks.lastIndexWhere((m) => m.won);
     return SizedBox(
-      height: 96,
+      height: 92,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: S.edge),
+        controller: ScrollController(initialScrollOffset: (last - 1).clamp(0, 99) * 86.0),
+        padding: const EdgeInsets.symmetric(horizontal: S.edge, vertical: 6),
         children: [
-          for (final a in sorted)
+          for (final m in marks)
             Padding(
-              padding: const EdgeInsets.only(right: S.gutter),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(R.l),
-                onTap: () => showAll(context, all),
-                child: SizedBox(
-                  width: 64,
-                  child: Column(
-                    children: [
-                      Medal(a, size: 56),
-                      const SizedBox(height: 6),
-                      Text(
-                        a.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: T.body(a.earned ? c.ink : c.muted, size: 12),
-                      ),
-                    ],
-                  ),
+              padding: const EdgeInsets.only(right: 10),
+              child: Semantics(
+                button: true,
+                label: '${m.n} ${m.label.toLowerCase()}${m.won ? ', earned' : ', not yet'}',
+                excludeSemantics: true,
+                child: GestureDetector(
+                  onTap: () => showAll(context, all),
+                  child: RingBadge(number: '${m.n}', label: m.label, won: m.won),
                 ),
               ),
             ),
@@ -1030,32 +1096,53 @@ class BadgeShelf extends StatelessWidget {
     );
   }
 
-  static void showAll(BuildContext context, List<Achievement> all) => sheet(context, 'Badges', (ctx) {
-    final c = ctx.c;
-    final won = all.where((a) => a.earned).toList()..sort((x, y) => y.tier.compareTo(x.tier));
-    final locked = all.where((a) => !a.earned).toList();
+  static void showAll(BuildContext context, List<Achievement> all) => push(context, BadgesPage(all));
+}
+
+/// Every badge on one full page: milestones first, then the rest.
+class BadgesPage extends StatelessWidget {
+  final List<Achievement> all;
+  const BadgesPage(this.all, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final marks = marksOf(all);
+    final earned = marks.where((m) => m.won).length + all.where((a) => a.earned).length;
+    Widget grid(Iterable<Mark> ms) => Wrap(
+      spacing: 14,
+      runSpacing: 18,
+      children: [
+        for (final m in ms)
+          Semantics(
+            label: '${m.n} ${m.label.toLowerCase()}${m.won ? ', earned' : ', not yet'}',
+            excludeSemantics: true,
+            child: RingBadge(number: '${m.n}', label: m.label, won: m.won, size: 92),
+          ),
+      ],
+    );
     Widget row(Achievement a) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
-          Medal(a, size: 44),
-          const SizedBox(width: 14),
+          Medal(a, size: 60),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(a.tier > 1 ? '${a.title} ×${a.tier}' : a.title, style: T.title(a.earned ? c.ink : c.muted, size: 15))),
-                    Text(a.next == null ? 'Max' : '${a.value}/${a.next}', style: T.body(c.muted, size: 12)),
+                    Expanded(child: Text(a.tier > 1 ? '${a.title} ×${a.tier}' : a.title, style: T.title(a.earned ? c.ink : c.muted, size: 16))),
+                    Text(a.next == null ? 'Max' : '${a.value}/${a.next}', style: T.label(c.muted, size: 12)),
                   ],
                 ),
-                Text(a.earned ? a.what : 'How: ${a.what.toLowerCase()}, ${a.next ?? 1} to unlock', style: T.body(c.muted, size: 12)),
+                const SizedBox(height: 2),
+                Text(a.earned ? a.what : 'How: ${a.what.toLowerCase()}, ${a.next ?? 1} to unlock', style: T.body(c.muted, size: 13)),
                 if (a.next != null) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(R.xs),
-                    child: LinearProgressIndicator(value: a.value / a.next!, minHeight: 4, color: c.good, backgroundColor: c.surface),
+                    child: LinearProgressIndicator(value: a.value / a.next!, minHeight: 5, color: c.good, backgroundColor: c.surface),
                   ),
                 ],
               ],
@@ -1064,17 +1151,32 @@ class BadgeShelf extends StatelessWidget {
         ],
       ),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return SubPage(
+      title: 'Badges',
       children: [
-        for (final a in won) row(a),
-        if (locked.isNotEmpty) ...[const SizedBox(height: 8), Text('Still to earn', style: T.title(c.ink, size: 16)), for (final a in locked) row(a)],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: S.edge),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('$earned earned', style: T.body(c.muted)),
+              const Head('Visits'),
+              grid(marks.where((m) => m.label != 'WEEKS')),
+              const Head('Weeks in a row'),
+              grid(marks.where((m) => m.label == 'WEEKS')),
+              const Head('More badges'),
+              for (final a in all.where((a) => a.id != 'visits' && a.id != 'streak')) row(a),
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
       ],
     );
-  });
+  }
 }
 
-/// A flat, tinted badge. Colour shows the tier, a small number shows ×2 and up.
+/// A badge in the same round, silver-rimmed style, with its icon. A small
+/// count shows ×2 and up.
 class Medal extends StatelessWidget {
   final Achievement a;
   final double size;
@@ -1095,7 +1197,6 @@ class Medal extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final t = a.tier;
-    final col = t == 0 ? c.muted : tone(t);
     return Semantics(
       label: t == 0 ? '${a.title}, not earned yet' : '${a.title}, tier $t',
       excludeSemantics: true,
@@ -1104,31 +1205,22 @@ class Medal extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            Opacity(
-              opacity: t == 0 ? 0.45 : 1,
-              child: Container(
-                width: size,
-                height: size,
-                decoration: sq(color: t == 0 ? c.surface : col.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(size * 0.32)),
-                child: Icon(icons[a.id], size: size * 0.54, color: col),
-              ),
-            ),
+            RingBadge(icon: icons[a.id], won: t > 0, size: size),
             if (t > 1)
               Positioned(
                 right: -3,
                 bottom: -3,
                 child: Container(
-                  width: size * 0.36,
-                  height: size * 0.36,
-                  constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
+                  constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                  padding: const EdgeInsets.all(2),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: col,
+                    color: const Color(0xFF0D2A0B),
                     shape: BoxShape.circle,
                     border: Border.all(color: c.bg, width: 1.5),
                   ),
                   child: Fixed(
-                    child: Text('$t', style: T.label(Colors.white, size: size > 40 ? 11 : 8.5)),
+                    child: Text('$t', style: T.label(lime, size: size > 40 ? 11 : 8.5)),
                   ),
                 ),
               ),

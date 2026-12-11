@@ -1,7 +1,7 @@
 name: gymgen
 description: "GymGen - gym management, training and habit building."
 publish_to: 'none'
-version: 0.9.7+38
+version: 0.9.8+39
 
 environment:
   sdk: ^3.14.0
@@ -30,6 +30,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:
+  assets:
+    - assets/brand/logo.png
   uses-material-design: true
   fonts:
     - family: Archivo

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +15,7 @@ import 'train.dart';
 import 'instants.dart';
 import 'notifications.dart';
 import 'people.dart';
+import '../../widgets/deck.dart';
 
 /// Next workout in a simple rotation, based on what was trained longest ago.
 Workout suggested(AppState s) {
@@ -40,6 +43,9 @@ class TodayTab extends StatefulWidget {
 }
 
 class _TodayTabState extends State<TodayTab> {
+  PageController? _deckOrNull;
+  PageController get _deck => _deckOrNull ??= PageController(viewportFraction: Deck.fraction(MediaQuery.sizeOf(context).width), initialPage: Deck.start);
+  int _page = 0;
   bool _stories = false, _snap = false;
   final _list = ScrollController();
   final _row = GlobalKey();
@@ -109,8 +115,36 @@ class _TodayTabState extends State<TodayTab> {
     return false;
   }
 
+  bool? _wasDone;
+
+  /// The cards take turns on their own, every few seconds, round and round.
+  /// A swipe restarts the wait so it never jumps right after one.
+  static const turn = Duration(seconds: 6);
+  Timer? _auto;
+
+  void _restartAuto() {
+    _auto?.cancel();
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    _auto = Timer.periodic(turn, (_) {
+      if (!mounted || !_deck.hasClients || _dragging) return;
+      final at = _deck.page?.round() ?? Deck.start;
+      _deck.animateToPage(at + 1, duration: const Duration(milliseconds: 650), curve: Curves.easeOutCubic);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _auto ??= (() {
+      _restartAuto();
+      return _auto;
+    })();
+  }
+
   @override
   void dispose() {
+    _auto?.cancel();
+    _deckOrNull?.dispose();
     _list.dispose();
     super.dispose();
   }
@@ -120,6 +154,18 @@ class _TodayTabState extends State<TodayTab> {
     final s = context.watch<AppState>();
     final me = s.me;
     final w = suggested(s);
+    final done = s.visitedOn(me, s.today);
+    // Right after checking in, slide over to today's workout.
+    if (_wasDone == false && done) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_deck.hasClients) {
+          final at = _deck.page?.round() ?? Deck.start;
+          if (at % 2 != 1) _deck.animateToPage(at + 1, duration: const Duration(milliseconds: 650), curve: Curves.easeOutCubic);
+        }
+      });
+    }
+    _wasDone = done;
+    final cards = [StreakPanel(me), _WorkoutCard(w)];
     return Stack(
       children: [
         Positioned.fill(
@@ -129,7 +175,6 @@ class _TodayTabState extends State<TodayTab> {
               controller: _list,
               physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
               title: 'Hi',
-              over: const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][s.today.weekday - 1],
               script: me.first,
               actions: [
                 if (!_stories)
@@ -159,12 +204,13 @@ class _TodayTabState extends State<TodayTab> {
                               : const SizedBox(width: double.infinity, height: 14),
                         ),
                 ),
-                // One wide card. Today's workout lives inside it, not beside it.
-                Padding(
-                  padding: pad,
-                  child: StreakPanel(me, workout: w),
+                Listener(
+                  onPointerDown: (_) => _auto?.cancel(),
+                  onPointerUp: (_) => _restartAuto(),
+                  child: Deck(controller: _deck, onPage: (i) => setState(() => _page = i), children: cards),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
+                Dots(count: cards.length, at: _page),
                 Padding(padding: pad, child: const PeopleToday()),
                 const SizedBox(height: 96),
               ],
@@ -176,13 +222,63 @@ class _TodayTabState extends State<TodayTab> {
   }
 }
 
+/// Second card: today's workout, edge to edge like the streak card.
+class _WorkoutCard extends StatelessWidget {
+  final Workout w;
+  const _WorkoutCard(this.w);
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '${w.title}, ${w.minutes} minutes',
+    excludeSemantics: true,
+    child: GestureDetector(
+      onTap: () => push(context, WorkoutPage(w)),
+      child: Art(
+        w.art,
+        radius: R.xl,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 300, minWidth: double.infinity),
+          child: IntrinsicHeight(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 22, 18, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(w.title, style: T.h1(Colors.white, size: 34)),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${w.minutes} min · ${w.exercises.length} moves · ${w.level.toLowerCase()}',
+                    style: T.title(Colors.white.withValues(alpha: 0.85), size: 14),
+                  ),
+                  const Spacer(),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Spacer(),
+                      BodyFocus({for (final e in w.exercises) e.muscle}, height: 130),
+                      const SizedBox(width: 14),
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: const BoxDecoration(gradient: limeGradient, shape: BoxShape.circle),
+                        child: const Icon(Icons.play_arrow_rounded, color: onLime, size: 32),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// The biggest thing on screen: streak, week and check-in.
 class StreakPanel extends StatelessWidget {
   final Person p;
-
-  /// Shown inside the card as what to do after checking in.
-  final Workout? workout;
-  const StreakPanel(this.p, {super.key, this.workout});
+  const StreakPanel(this.p, {super.key});
 
   static String message(StreakState st) {
     if (st.paused) return 'This week is paused. Rest well.';
@@ -197,58 +293,58 @@ class StreakPanel extends StatelessWidget {
     final s = context.watch<AppState>();
     final st = s.streak(p);
     final done = s.visitedOn(p, s.now);
-    final w = workout;
     return Hero2(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text('WEEK STREAK', style: T.label(cream.withValues(alpha: 0.75), size: 11).copyWith(letterSpacing: 1.6))),
-              Semantics(
-                label: '${st.freezes} streak freezes',
-                excludeSemantics: true,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(color: const Color(0x26000000), borderRadius: BorderRadius.circular(R.full)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.ac_unit_rounded, size: 14, color: ice),
-                      const SizedBox(width: 4),
-                      Text('${st.freezes}', style: T.label(cream, size: 12)),
-                    ],
+          Fixed(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (st.weeks > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12, right: 4),
+                    child: Icon(Icons.local_fire_department_rounded, size: 44, color: st.paused ? ice : ember),
                   ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Fixed(
-                child: TweenAnimationBuilder(
+                TweenAnimationBuilder(
                   tween: Tween(begin: 0.0, end: st.weeks.toDouble()),
                   duration: const Duration(milliseconds: 700),
                   curve: Curves.easeOutCubic,
-                  builder: (_, v, _) => Text('${v.round()}', style: T.number(cream, size: 84)),
+                  builder: (_, v, _) => Text('${v.round()}', style: T.number(cream, size: 78)),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(st.weeks == 1 ? 'week in a row' : 'weeks in a row', style: T.label(cream.withValues(alpha: 0.7), size: 12)),
-                    const SizedBox(height: 4),
-                    Text(message(st), style: T.title(cream, size: 16)),
-                  ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 9),
+                    child: Fixed(
+                      child: Text('week\nstreak', softWrap: false, overflow: TextOverflow.fade, style: T.h2(cream, size: 20).copyWith(height: 1.05)),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Semantics(
+                    label: '${st.freezes} streak freezes',
+                    excludeSemantics: true,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(color: const Color(0x26000000), borderRadius: BorderRadius.circular(R.full)),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.ac_unit_rounded, size: 16, color: ice),
+                          const SizedBox(width: 4),
+                          Text('${st.freezes}', style: T.title(cream, size: 14)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
+          Text(message(st), style: T.body(cream.withValues(alpha: 0.85), size: 15).copyWith(height: 1.35)),
+          const SizedBox(height: 20),
           WeekStrip(p, onDark: true),
           const SizedBox(height: 18),
           done
@@ -265,58 +361,11 @@ class StreakPanel extends StatelessWidget {
                     ],
                   ),
                 )
-              : AppButton('Scan to check in', icon: Icons.qr_code_scanner_rounded, expand: true, lead: true, onTap: () => push(context, const CheckInScreen())),
-          if (w != null) ...[const SizedBox(height: 10), _WorkoutPeek(w, ready: done)],
+              : AppButton('Check in', icon: Icons.qr_code_scanner_rounded, expand: true, lead: true, onTap: () => push(context, const CheckInScreen())),
         ],
       ),
     );
   }
-}
-
-/// Today's workout, previewed inside the streak card. Lights up once
-/// they have checked in.
-class _WorkoutPeek extends StatelessWidget {
-  final Workout w;
-  final bool ready;
-  const _WorkoutPeek(this.w, {required this.ready});
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: 'Today\'s workout: ${w.title.replaceAll('\n', ' ')}, ${w.minutes} minutes',
-    excludeSemantics: true,
-    child: Material(
-      color: ready ? const Color(0x33B8FF5C) : const Color(0x22000000),
-      borderRadius: BorderRadius.circular(R.l),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(R.l),
-        onTap: () => push(context, WorkoutPage(w)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-          child: Row(
-            children: [
-              const Icon(Icons.fitness_center_rounded, size: 20, color: lime),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(ready ? 'UP NEXT' : 'TODAY\'S WORKOUT', style: T.label(cream.withValues(alpha: 0.65), size: 10).copyWith(letterSpacing: 1.2)),
-                    const SizedBox(height: 2),
-                    Text('${w.title.replaceAll('\n', ' ')} · ${w.minutes} min', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(cream, size: 15)),
-                  ],
-                ),
-              ),
-              Icon(
-                ready ? Icons.play_circle_fill_rounded : Icons.chevron_right_rounded,
-                color: ready ? lime : cream.withValues(alpha: 0.7),
-                size: ready ? 30 : 24,
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 /// Sits in the gap the stretch opens above the list and says what letting go

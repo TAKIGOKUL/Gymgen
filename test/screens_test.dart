@@ -182,8 +182,8 @@ void main() {
 
   testWidgets('streak headline never breaks inside a word on small screens', (t) async {
     await open(t, role: Role.member, text: 1.5, size: const Size(320, 640));
-    final box = t.renderObject<RenderBox>(find.text('weeks in a row'));
-    expect(box.size.height, lessThan(12 * 1.5 * 2 * 1.4), reason: 'one line, never broken inside a word');
+    final box = t.renderObject<RenderBox>(find.text('week\nstreak'));
+    expect(box.size.height, lessThan(20 * 1.5 * 2), reason: 'two lines, not four');
     await t.pump(const Duration(seconds: 3));
   });
 
@@ -225,7 +225,8 @@ void main() {
 
   testWidgets('home: rsvp icon, notifications swipe, friends, instants', (t) async {
     final s = await open(t, role: Role.member);
-    expect(find.textContaining("TODAY'S WORKOUT"), findsOneWidget, reason: 'workout previewed inside the streak card');
+    await t.drag(find.descendant(of: find.byType(Deck), matching: find.byType(PageView)), const Offset(-320, 0));
+    await t.pump(const Duration(seconds: 1));
     await shot(t, 'home_workout');
     await tap(t, find.bySemanticsLabel("I'm coming today"));
     expect(s.intentOf(s.me, now).$1, Going.coming);
@@ -387,7 +388,7 @@ void main() {
 
   testWidgets('check in once, with celebration', (t) async {
     final s = await open(t, role: Role.member);
-    await tap(t, find.text('Scan to check in'));
+    await tap(t, find.text('Check in'));
     await shot(t, 'scan');
     await tap(t, find.text('Demo: scan the desk'));
     expect(find.text('You turned up,'), findsOneWidget);

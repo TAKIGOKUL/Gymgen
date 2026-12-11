@@ -1,6 +1,8 @@
 package app.gymgen
 
 import android.content.Intent
+import android.media.AudioManager
+import android.view.KeyEvent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
@@ -58,6 +60,19 @@ class MainActivity : FlutterActivity() {
                         .sortedBy { (it["label"] as String).lowercase() }
                     runOnUiThread { result.success(apps) }
                 }.start()
+                // Play, pause or skip in whatever app is playing music.
+                "media" -> {
+                    val code = when (call.arguments as? String) {
+                        "next" -> KeyEvent.KEYCODE_MEDIA_NEXT
+                        "prev" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                        else -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                    }
+                    val audio = getSystemService(AUDIO_SERVICE) as AudioManager
+                    audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+                    audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+                    result.success(null)
+                }
+                "playing" -> result.success((getSystemService(AUDIO_SERVICE) as AudioManager).isMusicActive)
                 "open" -> {
                     val pkg = call.arguments as? String
                     val intent = pkg?.let { packageManager.getLaunchIntentForPackage(it) }
