@@ -1,17 +1,17 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../theme/app_theme.dart';
 import 'common.dart';
 
 /// Checks a profile photo on the phone, with no upload: one real face, big
-/// enough, eyes open, in usable light. A second shot with the head turned
-/// shows it is a person in front of the camera and not a poster or screen.
+/// enough, eyes open, in usable light. The front camera waits for a blink
+/// first, which shows it is a person and not a poster or screen.
 class FaceCheck {
   /// Tests replace the camera with this.
   static Future<String?> Function()? fake;
@@ -72,66 +72,118 @@ class _FacePage extends StatefulWidget {
 }
 
 class _FacePageState extends State<_FacePage> {
-  int _step = 0; // 0 look straight, 1 turn your head
-  String? _front, _error;
-  bool _busy = false;
+  CameraController? _cam;
+  final _detector = FaceDetector(options: FaceDetectorOptions(enableClassification: true, performanceMode: FaceDetectorMode.fast, minFaceSize: 0.2));
+  String? _error;
+  bool _busy = false, _working = false, _sawOpen = false, _sawClosed = false, _face = false;
 
-  Future<void> _shoot() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+  @override
+  void initState() {
+    super.initState();
+    _open();
+  }
+
+  Future<void> _open() async {
+    try {
+      final all = await availableCameras();
+      final front = all.where((c) => c.lensDirection == CameraLensDirection.front).firstOrNull ?? all.first;
+      final cam = CameraController(front, ResolutionPreset.medium, enableAudio: false, imageFormatGroup: ImageFormatGroup.nv21);
+      await cam.initialize();
+      if (!mounted) return await cam.dispose();
+      setState(() => _cam = cam);
+      await cam.startImageStream(_frame);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not open the camera. Allow camera access and try again');
+    }
+  }
+
+  /// Watches for one blink: eyes open, then shut, then open again. A
+  /// printed photo or a screen cannot do that.
+  Future<void> _frame(CameraImage img) async {
+    if (_working || _busy || _cam == null) return;
+    _working = true;
+    try {
+      final d = _cam!.description;
+      final input = InputImage.fromBytes(
+        bytes: img.planes.first.bytes,
+        metadata: InputImageMetadata(
+          size: Size(img.width.toDouble(), img.height.toDouble()),
+          rotation: InputImageRotationValue.fromRawValue(d.sensorOrientation) ?? InputImageRotation.rotation270deg,
+          format: InputImageFormat.nv21,
+          bytesPerRow: img.planes.first.bytesPerRow,
+        ),
+      );
+      final faces = await _detector.processImage(input);
+      if (!mounted) return;
+      final f = faces.length == 1 ? faces.first : null;
+      final l = f?.leftEyeOpenProbability, r = f?.rightEyeOpenProbability;
+      if (f == null || l == null || r == null) {
+        if (_face) setState(() => _face = false);
+        return;
+      }
+      if (!_face) setState(() => _face = true);
+      final open = l > 0.75 && r > 0.75, shut = l < 0.25 && r < 0.25;
+      if (open && !_sawOpen) setState(() => _sawOpen = true);
+      if (shut && _sawOpen && !_sawClosed) setState(() => _sawClosed = true);
+      if (open && _sawClosed) await _snap();
+    } catch (_) {
+    } finally {
+      _working = false;
+    }
+  }
+
+  Future<void> _snap() async {
+    final cam = _cam;
+    if (cam == null || _busy) return;
+    setState(() => _busy = true);
+    String? why;
     XFile? x;
     try {
-      x = await ImagePicker().pickImage(
-        source: ImageSource.camera,
-        preferredCameraDevice: CameraDevice.front,
-        maxWidth: 1080,
-        maxHeight: 1080,
-        imageQuality: 88,
-      );
+      await cam.stopImageStream();
+      x = await cam.takePicture();
+      why = await FaceCheck.problem(x.path, straight: true);
     } catch (_) {
-      _error = 'Could not open the camera';
-    }
-    if (x == null) {
-      if (mounted) setState(() => _busy = false);
-      return;
-    }
-    String? why;
-    try {
-      why = await FaceCheck.problem(x.path, straight: _step == 0);
-    } catch (_) {
-      why = 'Could not check that photo. Try again';
+      why = 'Could not take the photo. Try again';
     }
     if (!mounted) return;
-    if (why != null) {
+    if (why != null || x == null) {
       setState(() {
-        _busy = false;
         _error = why;
+        _busy = _sawOpen = _sawClosed = false;
       });
+      try {
+        await cam.startImageStream(_frame);
+      } catch (_) {}
       return;
     }
-    if (_step == 0) {
-      final dir = Directory('${(await getApplicationSupportDirectory()).path}/faces')..createSync(recursive: true);
-      final keep = '${dir.path}/${DateTime.now().millisecondsSinceEpoch}.jpg';
-      await File(x.path).copy(keep);
-      setState(() {
-        _front = keep;
-        _step = 1;
-        _busy = false;
-      });
-    } else {
-      try {
-        await File(x.path).delete();
-      } catch (_) {}
-      if (mounted) Navigator.pop(context, _front);
-    }
+    final dir = Directory('${(await getApplicationSupportDirectory()).path}/faces')..createSync(recursive: true);
+    final keep = '${dir.path}/${DateTime.now().millisecondsSinceEpoch}.jpg';
+    await File(x.path).copy(keep);
+    try {
+      await File(x.path).delete();
+    } catch (_) {}
+    if (mounted) Navigator.pop(context, keep);
+  }
+
+  @override
+  void dispose() {
+    _cam?.dispose();
+    _detector.close();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final turn = _step == 1;
+    final cam = _cam;
+    final ready = cam != null && cam.value.isInitialized;
+    final (head, sub) = _busy
+        ? ('Checking your photo', 'Hold still for a second.')
+        : !_face
+        ? ('Look at the camera', 'Your face only, in good light. Your gym and trainer use it to know you at the desk.')
+        : !_sawClosed
+        ? ('Now blink once', 'A blink shows it is really you, not a picture. The photo takes itself.')
+        : ('Great, eyes open', 'Taking the photo.');
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
@@ -149,27 +201,26 @@ class _FacePageState extends State<_FacePage> {
               Center(
                 child: AnimatedContainer(
                   duration: M.base,
-                  width: 200,
-                  height: 200,
+                  width: 240,
+                  height: 240,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: c.surface,
-                    border: Border.all(color: _front != null ? c.good : c.line, width: 4),
+                    border: Border.all(color: _sawClosed || _busy ? c.good : (_face ? c.accent : c.line), width: 5),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: _front != null ? Image.file(File(_front!), fit: BoxFit.cover) : Icon(Icons.face_retouching_natural_rounded, size: 96, color: c.muted),
+                  child: ready
+                      ? FittedBox(
+                          fit: BoxFit.cover,
+                          child: SizedBox(width: cam.value.previewSize!.height, height: cam.value.previewSize!.width, child: CameraPreview(cam)),
+                        )
+                      : Icon(Icons.face_retouching_natural_rounded, size: 96, color: c.muted),
                 ),
               ),
               const SizedBox(height: 28),
-              Text(turn ? 'Now turn your head' : 'Look at the camera', textAlign: TextAlign.center, style: T.h2(c.ink, size: 24)),
+              Text(head, textAlign: TextAlign.center, style: T.h2(c.ink, size: 24)),
               const SizedBox(height: 8),
-              Text(
-                turn
-                    ? 'Take one more photo with your head turned a little to the side. This shows it is really you, not a picture.'
-                    : 'Your face only, in good light. Your gym and trainer use it to know you at the desk.',
-                textAlign: TextAlign.center,
-                style: T.body(c.muted),
-              ),
+              Text(sub, textAlign: TextAlign.center, style: T.body(c.muted)),
               const SizedBox(height: 16),
               AnimatedSwitcher(
                 duration: M.base,
@@ -189,15 +240,17 @@ class _FacePageState extends State<_FacePage> {
                       ),
               ),
               const Spacer(),
-              Text('Step ${_step + 1} of 2', textAlign: TextAlign.center, style: T.label(c.muted)),
-              const SizedBox(height: 12),
-              AppButton(
-                _busy ? 'Checking' : (turn ? 'Take the turned photo' : 'Take photo'),
-                icon: Icons.photo_camera_front_outlined,
-                lead: true,
-                expand: true,
-                onTap: _busy ? null : _shoot,
-              ),
+              if (cam == null && _error != null)
+                AppButton(
+                  'Try again',
+                  icon: Icons.refresh_rounded,
+                  lead: true,
+                  expand: true,
+                  onTap: () {
+                    setState(() => _error = null);
+                    _open();
+                  },
+                ),
             ],
           ),
         ),

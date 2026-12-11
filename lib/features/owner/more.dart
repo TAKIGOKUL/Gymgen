@@ -12,7 +12,6 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../member/shop.dart';
 import '../member/you.dart';
-import 'care.dart';
 import 'people.dart';
 
 class MoreTab extends StatelessWidget {
@@ -196,7 +195,6 @@ class MoreTab extends StatelessWidget {
                   ],
                 ),
               ),
-              const WhatWorksPanel(),
               const Head('GymGen'),
               Panel(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

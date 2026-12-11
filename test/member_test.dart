@@ -36,13 +36,13 @@ void main() {
       expect(s.myComeback, isNull, reason: 'Dev trains this week');
       now = s.me.lastVisit!.add(const Duration(days: 10));
       final back = s.myComeback!;
-      expect(back.title, 'Your progress is still here');
+      expect(back.title, '💚 Your progress is still here');
       expect(s.dueAlerts().where((a) => a.key.startsWith('cb:')), isEmpty, reason: 'sent as an Android alarm instead');
       final last = s.me.lastVisit!;
       now = DateTime(last.year, last.month, last.day + 13, 7);
       final plan = s.upcomingNudges();
       expect(plan.map((p) => p.id), ['cb.14'], reason: 'only the welcome-back message, on the day it changes');
-      expect((plan.single.title, plan.single.route), ('Start small. It still counts', 'tab:You'));
+      expect((plan.single.title, plan.single.route), ('🌱 Start small. It still counts', 'tab:You'));
     });
     test('promises are quoted back; reminders wait for a yes', () {
       final s = make();

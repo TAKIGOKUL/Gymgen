@@ -54,13 +54,13 @@ const comebackStopDays = 42;
   ];
   final have = kept.length == 1 ? kept.first : '${kept.take(kept.length - 1).join(', ')} and ${kept.last}';
   if (daysAway < 14) {
-    return (title: 'Your progress is still here', body: '$have, all still yours. One easy session restarts the habit.$reason');
+    return (title: '💚 Your progress is still here', body: '$have, all still yours. One easy session restarts the habit.$reason');
   }
   if (daysAway < 28) {
-    return (title: 'Start small. It still counts', body: '${keptLine(aim)} Come for 20 minutes: a warm-up and two lifts. Trust the process.$reason');
+    return (title: '🌱 Start small. It still counts', body: '${keptLine(aim)} Come for 20 minutes: a warm-up and two lifts. Trust the process.$reason');
   }
   return (
-    title: 'Your welcome-back week is ready',
+    title: '👋 Your welcome-back week is ready',
     body: 'Plan ${goal > 2 ? 2 : goal} light ${goal > 1 ? 'sessions' : 'session'} this week, not $goal. Small steps rebuild the habit. $have still count.',
   );
 }

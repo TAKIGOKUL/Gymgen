@@ -561,7 +561,7 @@ class AppState extends ChangeNotifier {
         out.add(
           Alert(
             'lk:${i.id}:$who',
-            '${instantAuthor(who).name} liked your instant',
+            '❤️ ${instantAuthor(who).name} liked your instant',
             i.caption.isEmpty ? 'Tap to see who viewed it.' : '"${i.caption}"',
             AlertKind.message,
             route: 'instant:${i.id}',
@@ -594,7 +594,7 @@ class AppState extends ChangeNotifier {
         );
       }
       if (st.goal > 0 && st.perfect) {
-        out.add(Alert('g:$week', 'Weekly goal done', '${st.done} of ${st.goal} visits this week. Nice work.', AlertKind.streak, route: 'tab:You'));
+        out.add(Alert('g:$week', '🎉 Weekly goal done', '${st.done} of ${st.goal} visits this week. Nice work.', AlertKind.streak, route: 'tab:You'));
       }
     }
     if (role == Role.member) {
@@ -1606,9 +1606,9 @@ class AppState extends ChangeNotifier {
           rank: -1,
           id: 'fee.renew',
           at: fee,
-          title: 'Your plan renews in 5 days',
+          title: '🗓️ Your plan renews in 5 days',
           body: '₹${money(amountDue(me))} for ${me.plan}. Pay by UPI in the app and ${gymOf(me).name} confirms it.',
-          route: 'tab:You',
+          route: 'pay',
         ));
         continue;
       }
@@ -1656,7 +1656,8 @@ class AppState extends ChangeNotifier {
         Nudge.gymDay => 4,
         _ => 5,
       };
-      final route = kind == Nudge.gymDay || kind == Nudge.weekStart ? 'tab:Home' : 'tab:You';
+      // Straight to the scanner: the reminder is about turning up today.
+      final route = kind == Nudge.weekStart ? 'tab:Home' : 'checkin';
       picks.add((rank: rank, id: t.id, at: at, title: fillNudge(t.title, f), body: fillNudge(t.body, f), route: route));
     }
     // Weekly cap: keep the most useful ones in each week.

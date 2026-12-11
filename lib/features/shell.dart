@@ -1,3 +1,5 @@
+import 'member/pay.dart';
+import 'member/checkin.dart';
 import 'member/instants.dart';
 
 import 'package:flutter/material.dart';
@@ -62,6 +64,12 @@ class Shell extends StatelessWidget {
       case 'chat':
         final crew = s.crews.where((c) => c.id == arg && c.members.contains(s.meId)).firstOrNull ?? s.myCrews.firstOrNull;
         if (crew != null) push(context, CrewPage(crew));
+      case 'checkin':
+        s.go(0);
+        if (!s.visitedOn(s.me, s.today)) push(context, const CheckInScreen());
+      case 'pay':
+        s.go(0);
+        paySheet(context);
       case 'instant':
         final it = s.instants.where((x) => x.id == arg && x.personId == s.instantId).firstOrNull;
         s.go(0);

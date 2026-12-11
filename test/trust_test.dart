@@ -90,7 +90,7 @@ void main() {
     final it = Instant('itest', s.gymId, me, now, caption: 'Leg day', seenBy: {me, other}, likedBy: {other});
     s.instants.add(it);
     final a = s.dueAlerts().where((a) => a.key == 'lk:itest:$other').single;
-    expect(a.title, '${s.person(other).name} liked your instant');
+    expect(a.title, '❤️ ${s.person(other).name} liked your instant');
     expect(a.route, 'instant:itest');
     final v = s.instantViewers(it);
     expect(v.map((v) => v.who.id), [other]);
