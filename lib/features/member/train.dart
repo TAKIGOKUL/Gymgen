@@ -494,15 +494,6 @@ class TrainerChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(here ? 'In the gym' : 'Coach', style: T.label(here ? context.c.good : context.c.muted, size: 11)),
-                Text(t.first, style: T.title(context.c.ink, size: 14)),
-              ],
-            ),
-            const SizedBox(width: 8),
             Stack(
               clipBehavior: Clip.none,
               children: [

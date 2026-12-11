@@ -1068,14 +1068,19 @@ class BadgeShelf extends StatelessWidget {
   const BadgeShelf(this.all, {super.key});
   @override
   Widget build(BuildContext context) {
-    final marks = marksOf(all);
-    // Start on the newest one earned, with the next goal in view.
-    final last = marks.lastIndexWhere((m) => m.won);
+    // Only what they have earned, newest first. The rest live on the
+    // full badges page.
+    final marks = marksOf(all).where((m) => m.won).toList().reversed.toList();
+    if (marks.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: S.edge),
+        child: Text('Your first visit earns your first badge', style: T.body(context.c.muted)),
+      );
+    }
     return SizedBox(
-      height: 92,
+      height: 62,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        controller: ScrollController(initialScrollOffset: (last - 1).clamp(0, 99) * 86.0),
         padding: const EdgeInsets.symmetric(horizontal: S.edge, vertical: 6),
         children: [
           for (final m in marks)
@@ -1087,7 +1092,7 @@ class BadgeShelf extends StatelessWidget {
                 excludeSemantics: true,
                 child: GestureDetector(
                   onTap: () => showAll(context, all),
-                  child: RingBadge(number: '${m.n}', label: m.label, won: m.won),
+                  child: RingBadge(number: '${m.n}', label: m.label, won: m.won, size: 50),
                 ),
               ),
             ),
@@ -1116,7 +1121,7 @@ class BadgesPage extends StatelessWidget {
           Semantics(
             label: '${m.n} ${m.label.toLowerCase()}${m.won ? ', earned' : ', not yet'}',
             excludeSemantics: true,
-            child: RingBadge(number: '${m.n}', label: m.label, won: m.won, size: 92),
+            child: RingBadge(number: '${m.n}', label: m.label, won: m.won, size: 64),
           ),
       ],
     );
@@ -1124,7 +1129,7 @@ class BadgesPage extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
-          Medal(a, size: 60),
+          Medal(a, size: 48),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
