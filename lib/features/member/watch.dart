@@ -100,7 +100,8 @@ Future<void> pickApp(BuildContext context, {bool music = false}) async {
       onPick: (label, package) {
         music ? s.setMusicApp(package, label) : s.setWatchApp(package, label);
         Navigator.pop(ctx);
-        s.say(music ? 'Music now opens $label' : 'The watch button now opens $label');
+        s.say(music ? 'Music now opens $label. Hold to pause or play' : 'The watch button now opens $label');
+        if (music) WatchButton.open(package);
       },
     ),
   );
