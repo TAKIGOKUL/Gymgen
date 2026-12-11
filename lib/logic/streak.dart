@@ -135,15 +135,18 @@ StreakState computeStreak({
 
 /// League score: share of your own goal reached in the last four weeks.
 /// Capped per week, so extra days never beat a steady beginner.
-int consistencyScore(Iterable<DateTime> visits, Map<DateTime, int> goals, DateTime now) {
+int consistencyScore(Iterable<DateTime> visits, Map<DateTime, int> goals, DateTime now, {Set<DateTime> paused = const {}}) {
   final days = {for (final v in visits) dayOf(v)};
-  var total = 0.0;
+  var total = 0.0, counted = 0;
   for (var i = 0; i < 4; i++) {
     final w = addDays(weekOf(now), -7 * i);
+    // A week paused for illness or travel is left out, not scored as zero.
+    if (paused.contains(w)) continue;
     final n = days.where((d) => weekOf(d) == w).length;
     total += (n / goalFor(w, goals)).clamp(0.0, 1.0);
+    counted++;
   }
-  return (total / 4 * 100).round();
+  return counted == 0 ? 0 : (total / counted * 100).round();
 }
 
 /// Times someone missed a day they had planned and still came back soon.

@@ -146,14 +146,21 @@ void main() {
       expect(p.upcomingNudges(), isEmpty, reason: 'no gym-day reminders while ill');
     });
     test('a reminder that brings them in counts as a win for its wording', () {
+      now = DateTime(2026, 12, 3, 9);
       final s = dev(thisWeek: [DateTime(2026, 11, 30, 18)]);
-      s.me.intents[DateTime(2026, 12, 2)] = (Going.coming, '6:00 PM');
-      final due = s.dueAlerts().where((a) => a.nudge.isNotEmpty).toList();
-      expect(due, hasLength(1));
-      s.markAlerted(due);
-      final id = due.single.nudge;
-      expect(s.nudgeStats[id]!.sent, 1);
-      now = now.add(const Duration(hours: 1));
+      s.me.intents[DateTime(2026, 12, 3)] = (Going.coming, '6:00 PM');
+      final plan = s.upcomingNudges();
+      final today = plan.firstWhere((p) => p.at.day == 3);
+      expect(today.at, DateTime(2026, 12, 3, 17));
+      s.planNudges(plan.map((p) => (id: p.id, at: p.at)));
+      final id = today.id;
+      now = DateTime(2026, 12, 3, 17, 10);
+      s.planNudges(s.upcomingNudges().map((p) => (id: p.id, at: p.at)));
+      expect(s.nudgeStats[id]!.sent, 1, reason: 'counted once its time passed');
+      expect(s.checkInWith(s.deskCode()), CheckIn.done);
+      expect(s.nudgeStats[id]!.won, 0, reason: 'ten minutes later they were already on the way');
+      now = DateTime(2026, 12, 3, 18);
+      s.me.visits.removeLast();
       expect(s.checkInWith(s.deskCode()), CheckIn.done);
       expect(s.nudgeStats[id]!.won, 1);
       s.nudgeOpened(id);

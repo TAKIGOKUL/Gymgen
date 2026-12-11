@@ -30,9 +30,10 @@ void main() {
       s.decideReferral(r, true);
       final dev = s.person('me');
       expect(s.amountDue(asha), 720, reason: '40% off one month of 1200');
-      expect(s.amountDue(dev), 0, reason: 'a free month for referring');
+      expect(s.amountDue(dev), 1200, reason: 'the free month waits for the friend to pay');
 
       s.pay(asha, 'Cash');
+      expect(s.amountDue(dev), 0, reason: 'a free month for referring, once the friend paid');
       s.pay(dev, 'Cash');
       expect(s.payments.where((p) => p.personId == asha.id).last.amount, 720);
       expect(s.amountDue(asha), 1200, reason: 'the discount is used once');

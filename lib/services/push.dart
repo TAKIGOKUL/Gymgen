@@ -78,7 +78,7 @@ class Push {
           id: _firstPlanned + i,
           title: p.title,
           body: p.body,
-          payload: 'tab:Home|${p.id}',
+          payload: '${p.route}|${p.id}',
           scheduledDate: tz.TZDateTime.from(p.at, tz.local),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           notificationDetails: NotificationDetails(

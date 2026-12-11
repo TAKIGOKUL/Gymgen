@@ -169,9 +169,13 @@ DateTime remindAt(DateTime day, {String said = '', int usualHour = 18}) {
     minute = int.parse(m[2]!);
   }
   final at = DateTime(day.year, day.month, day.day, hour, minute).subtract(const Duration(hours: 1));
-  final early = DateTime(day.year, day.month, day.day, 6);
-  return at.isBefore(early) ? early : at;
+  final early = DateTime(day.year, day.month, day.day, quietUntil), late = DateTime(day.year, day.month, day.day, quietFrom - 1, 30);
+  return at.isBefore(early) ? early : (at.isAfter(late) ? late : at);
 }
+
+/// No reminders from 9 PM to 6 AM.
+const quietFrom = 21, quietUntil = 6;
+bool quietHour(DateTime t) => t.hour >= quietFrom || t.hour < quietUntil;
 
 /// The weekdays someone usually trains: their [goal] most visited weekdays
 /// over the last four weeks, leaving out days the gym is closed.

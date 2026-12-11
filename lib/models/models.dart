@@ -78,6 +78,10 @@ class Person {
   /// after time away.
   final Map<DateTime, String> pauseWhy;
   final Set<DateTime> easyWeeks;
+
+  /// The day of the month fees fall due, so Jan 31 -> Feb 28 -> Mar 31
+  /// instead of drifting to the 28th.
+  int? dueDay;
   Person({
     required this.id,
     required this.gymId,
@@ -150,6 +154,7 @@ class Person {
     'cmt': committed == null ? null : _d(committed!),
     'pw': pauseWhy.map((k, v) => MapEntry(_d(k), v)),
     'ew': easyWeeks.map(_d).toList(),
+    if (dueDay != null) 'dd': dueDay,
     'v': visits.map(_d).toList(),
     'g': goals.map((k, v) => MapEntry(_d(k), v)),
     'p': pausedWeeks.map(_d).toList(),
@@ -186,7 +191,7 @@ class Person {
     goals: {for (final e in (j['g'] as Map).entries) _p(e.key): e.value as int},
     pausedWeeks: {for (final v in j['p']) _p(v)},
     intents: {for (final e in (j['i'] as Map).entries) _p(e.key): (Going.values.byName(e.value[0]), e.value[1] as String)},
-  );
+  )..dueDay = j['dd'] as int?;
 }
 
 String _d(DateTime d) => d.toIso8601String();
@@ -382,10 +387,15 @@ class Claim {
   final String id, gymId, personId, ref;
   final int amount;
   final DateTime at;
+
+  /// The plan the member paid for, fixed when they sent the claim, so the
+  /// gym confirms exactly what was paid.
+  final String plan;
   ClaimState state;
-  Claim(this.id, this.gymId, this.personId, this.amount, this.ref, this.at, {this.state = ClaimState.waiting});
-  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 'p': personId, 'n': amount, 'ref': ref, 'a': _d(at), 's': state.name};
-  factory Claim.fromJson(Map<String, dynamic> j) => Claim(j['id'], j['g'], j['p'], j['n'], j['ref'], _p(j['a']), state: ClaimState.values.byName(j['s']));
+  Claim(this.id, this.gymId, this.personId, this.amount, this.ref, this.at, {this.plan = '', this.state = ClaimState.waiting});
+  Map<String, dynamic> toJson() => {'id': id, 'g': gymId, 'p': personId, 'n': amount, 'ref': ref, 'a': _d(at), 'pl': plan, 's': state.name};
+  factory Claim.fromJson(Map<String, dynamic> j) =>
+      Claim(j['id'], j['g'], j['p'], j['n'], j['ref'], _p(j['a']), plan: j['pl'] as String? ?? '', state: ClaimState.values.byName(j['s']));
 }
 
 /// invited -> joined (the friend signed up with that number) -> approved or

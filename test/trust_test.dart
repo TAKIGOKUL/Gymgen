@@ -1,0 +1,85 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymgen/logic/streak.dart';
+import 'package:gymgen/models/models.dart';
+import 'package:gymgen/state/app_state.dart';
+
+void main() {
+  var now = DateTime(2026, 12, 3, 10);
+  AppState make() => AppState(demo: true, clock: () => now);
+  setUp(() => now = DateTime(2026, 12, 3, 10));
+
+  group('money', () {
+    test('a claim settles exactly the plan and amount that was paid', () {
+      final s = make()..enter(Role.member);
+      final plan = s.me.plan, amount = s.amountDue(s.me), was = s.me.due;
+      s.claimPaid('123456789012');
+      s.setPlan(s.me, 'Yearly');
+      expect(s.me.plan, plan, reason: 'no plan change while a claim waits');
+      s.signOut();
+      s.enter(Role.owner);
+      final c = s.gymClaims.single;
+      s.settleClaim(c, true);
+      expect(c.state, ClaimState.confirmed);
+      final paid = s.payments.last;
+      expect((paid.plan, paid.amount, paid.ref), (plan, amount, '123456789012'));
+      expect(s.person(c.personId).due.isAfter(was), isTrue);
+    });
+    test('a double tap records one payment', () {
+      final s = make()..enter(Role.owner);
+      final p = s.members.firstWhere((p) => !p.isTrainer && p.approved);
+      final before = s.payments.length;
+      expect(s.pay(p, 'Cash'), isTrue);
+      expect(s.pay(p, 'Cash'), isFalse);
+      expect(s.payments.length, before + 1);
+    });
+    test('due dates keep their day of the month', () {
+      expect(AppState.addMonths(DateTime(2027, 1, 31), 1), DateTime(2027, 2, 28));
+      expect(AppState.addMonths(DateTime(2027, 2, 28), 1, day: 31), DateTime(2027, 3, 31));
+    });
+  });
+
+  test('a deleted member shows as "Deleted member" instead of crashing', () {
+    final s = make()..enter(Role.owner);
+    expect(s.person('nobody').name, 'Deleted member');
+    expect(s.personOrNull('nobody'), isNull);
+  });
+
+  test('a freeze pauses every calendar week it touches', () {
+    now = DateTime(2026, 12, 3, 10); // a Thursday
+    final s = make()..enter(Role.owner);
+    final p = s.members.firstWhere((p) => !p.isTrainer && p.approved && !s.frozen(p));
+    p.pausedWeeks.clear();
+    s.freeze(p, 1);
+    expect(p.pausedWeeks, {weekOf(now), weekOf(now.add(const Duration(days: 7)))});
+  });
+
+  group('leagues', () {
+    test('only people who joined are ranked', () {
+      final s = make()..enter(Role.member);
+      final rows = s.leagueRows(s.me);
+      expect(rows.every((r) => r.$1.id == s.meId || s.leagueIds.contains(r.$1.id)), isTrue);
+      final other = rows.firstWhere((r) => r.$1.id != s.meId).$1;
+      s.leagueIds.remove(other.id);
+      expect(s.leagueRows(s.me).any((r) => r.$1.id == other.id), isFalse);
+    });
+    test('a paused week does not lower the score', () {
+      final monday = weekOf(now);
+      final visits = [
+        for (var w = 1; w <= 3; w++) ...[monday.subtract(Duration(days: 7 * w)), monday.subtract(Duration(days: 7 * w - 2))],
+      ];
+      final goals = {monday: 2};
+      expect(consistencyScore(visits, goals, now), 75);
+      expect(consistencyScore(visits, goals, now, paused: {monday}), 100);
+    });
+  });
+
+  test('at most three habit reminders a week, never after 9 PM', () {
+    final s = make()..enter(Role.member);
+    for (var i = 0; i < 3; i++) {
+      s.pushed.add(DateTime(2026, 11, 30 + i, 9));
+    }
+    final plan = s.upcomingNudges(days: 4).where((p) => !p.id.startsWith('fee'));
+    expect(plan.where((p) => weekOf(p.at) == weekOf(now)), isEmpty);
+    expect(plan.every((p) => p.at.hour < 21 && p.at.hour >= 6), isTrue);
+  });
+}

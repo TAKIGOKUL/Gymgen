@@ -122,7 +122,14 @@ class AppState extends ChangeNotifier {
   Gym get gym => gyms.firstWhere((g) => g.id == gymId);
   Person get me => person(meId ?? 'me');
   bool get locked => gym.status == GymStatus.readOnly;
-  Person person(String id) => people.firstWhere((p) => p.id == id);
+
+  /// Someone by id. A member who deleted their account comes back as a
+  /// "Deleted member" stand-in, so lists that still mention them never crash.
+  Person person(String id) => personOrNull(id) ?? _gone.putIfAbsent(id, () => _goneOf(id));
+  Person? personOrNull(String id) => people.where((p) => p.id == id).firstOrNull;
+  final _gone = <String, Person>{};
+  static Person _goneOf(String id) =>
+      Person(id: id, gymId: '', name: 'Deleted member', phone: '', plan: 'Monthly', fee: 0, due: DateTime(2000), approved: false);
   Gym? gymByCode(String code) => gyms.where((g) => g.code == code.trim().toUpperCase()).firstOrNull;
 
   void enter(Role r, {String gym = 'iron'}) {
@@ -280,13 +287,19 @@ class AppState extends ChangeNotifier {
 
   // ---- habit
   StreakState streak(Person p) => computeStreak(visits: p.visits, goals: p.goals, now: now, pausedWeeks: p.pausedWeeks, closedDays: offDaysOf(p.gymId));
-  int score(Person p) => consistencyScore(p.visits, p.goals, now);
+  int score(Person p) => consistencyScore(p.visits, p.goals, now, paused: p.pausedWeeks);
+
+  /// Members who chose to play in leagues. Nobody is ranked without asking.
+  Set<String> leagueIds = {};
 
   /// The league [p] plays in: members of the same gym at the same level,
   /// so a beginner never races an advanced lifter. Only people with a few
   /// visits are ranked, plus [p] themselves. Best first; ties by name.
   List<(Person, int)> leagueRows(Person p) {
-    final rows = members.where((o) => o.gymId == p.gymId && o.level == p.level && (o.id == p.id || o.visits.length > 5)).map((o) => (o, score(o))).toList();
+    final rows = members
+        .where((o) => o.gymId == p.gymId && o.level == p.level && (o.id == p.id || (leagueIds.contains(o.id) && o.visits.length > 5)))
+        .map((o) => (o, score(o)))
+        .toList();
     if (!rows.any((r) => r.$1.id == p.id)) rows.add((p, score(p)));
     rows.sort((a, b) => b.$2 == a.$2 ? a.$1.name.compareTo(b.$1.name) : b.$2 - a.$2);
     return rows;
@@ -550,10 +563,11 @@ class AppState extends ChangeNotifier {
     if (role == Role.member) {
       final st = streak(me);
       final week = weekOf(now).millisecondsSinceEpoch;
-      final back = myComeback;
-      if (back != null) out.add(Alert('cb:$week', back.title, back.body, AlertKind.streak, route: 'tab:You'));
+      // Habit reminders are Android alarms (see upcomingNudges), so they
+      // reach people who never open the app. Only "finish your workout"
+      // depends on the sets just logged, so it is shown from here.
       final nudge = habitNudge;
-      if (nudge != null) {
+      if (nudge != null && nudge.kind == Nudge.finish && !quietHour(now) && !pushedOn(today)) {
         out.add(
           Alert(
             '${nudge.kind == Nudge.finish ? 'f' : 'h'}:${today.millisecondsSinceEpoch}',
@@ -570,7 +584,7 @@ class AppState extends ChangeNotifier {
       }
     }
     if (role == Role.member) {
-      for (final r in referrals.where((r) => r.from == meId && r.state == ReferState.approved && !r.referrerUsed)) {
+      for (final r in referrals.where((r) => r.from == meId && rewardReady(r))) {
         out.add(
           Alert('rf:${r.id}', '${r.name} joined ${gym.name}', 'Thanks for bringing a friend. Your next month is free.', AlertKind.news, route: 'tab:You'),
         );
@@ -875,26 +889,38 @@ class AppState extends ChangeNotifier {
     _ => 1,
   };
 
-  static DateTime addMonths(DateTime from, int months) {
-    final last = DateTime(from.year, from.month + months + 1, 0).day;
-    return DateTime(from.year, from.month + months, from.day > last ? last : from.day);
+  static DateTime addMonths(DateTime from, int months, {int? day}) {
+    final d = day ?? from.day, last = DateTime(from.year, from.month + months + 1, 0).day;
+    return DateTime(from.year, from.month + months, d > last ? last : d);
   }
 
   /// Only the gym records money. Members send a [Claim] that the owner
   /// confirms after seeing it in their bank app.
-  void pay(Person p, String method, {String ref = ''}) {
-    if (_denied(_isOwnerOf(p) && const ['Cash', 'UPI'].contains(method) && !p.isTrainer && p.approved)) return;
-    final bill = billOf(p), fee = bill.amount;
+  /// [plan] and [amount] come from a member's claim: what they paid is
+  /// what is credited, whatever the plan says now. Returns whether it was
+  /// recorded.
+  bool pay(Person p, String method, {String ref = '', String? plan, int? amount}) {
+    if (_denied(_isOwnerOf(p) && const ['Cash', 'UPI'].contains(method) && !p.isTrainer && p.approved)) return false;
+    // A double tap, or the same UPI reference twice, records nothing new.
+    final twice = payments.any((x) => x.personId == p.id && (ref.isNotEmpty ? x.ref == ref : now.difference(x.at).inSeconds.abs() < 30));
+    if (twice) {
+      say('Already recorded');
+      return false;
+    }
+    final paid = plan != null && gymOf(p).plans.containsKey(plan) ? plan : p.plan;
+    final bill = billOf(p), fee = amount ?? bill.amount;
     // Paid within grace: the period runs on from the due date, so late days
     // are not free. Paid after it lapsed: they had no access, so it starts today.
     final from = lapsed(p) ? today : dayOf(p.due);
-    final until = addMonths(from, monthsOf(p.plan));
-    payments.add(Payment(_id('p'), p.gymId, p.id, fee, method, now, ref: ref, plan: p.plan, from: from, until: until));
+    if (lapsed(p) || p.dueDay == null) p.dueDay = from.day;
+    final until = addMonths(from, monthsOf(paid), day: p.dueDay);
+    payments.add(Payment(_id('p'), p.gymId, p.id, fee, method, now, ref: ref, plan: paid, from: from, until: until));
     p.fee = feeOf(p);
     p.due = until;
-    _spendRewards(p, bill);
+    if (fee == bill.amount) _spendRewards(p, bill);
     say('₹${money(fee)} received from ${p.first}');
     _commit();
+    return true;
   }
 
   // ---- referrals: a member invites a friend, the owner approves the offer
@@ -923,7 +949,7 @@ class AppState extends ChangeNotifier {
   void decideReferral(Referral r, bool ok) {
     if (_denied(role == Role.owner && r.gymId == gymId && r.state == ReferState.joined)) return;
     r.state = ok ? ReferState.approved : ReferState.declined;
-    say(ok ? 'Offer approved. ${person(r.from).first} gets a month free' : 'Offer declined');
+    say(ok ? 'Offer approved. ${person(r.from).first} gets a month free after ${r.name}\'s first payment' : 'Offer declined');
     _commit();
   }
 
@@ -936,16 +962,21 @@ class AppState extends ChangeNotifier {
     final base = feeOf(p), month = monthFee(p);
     final mine = referralOf(p);
     final off = mine != null && mine.state == ReferState.approved && !mine.friendUsed ? (month * mine.pct / 100).round() : 0;
-    final credits = referrals.where((r) => r.from == p.id && r.state == ReferState.approved && !r.referrerUsed).length;
+    final credits = referrals.where((r) => r.from == p.id && rewardReady(r)).length;
     final free = min(credits, monthsOf(p.plan));
     return (amount: max(0, base - off - free * month), off: off, free: free);
   }
 
   int amountDue(Person p) => billOf(p).amount;
 
+  /// The free month is earned once the friend has really paid, so an
+  /// approved invite that never turns into a member costs the gym nothing.
+  bool rewardReady(Referral r) =>
+      r.state == ReferState.approved && !r.referrerUsed && r.joinedId != null && payments.any((x) => x.personId == r.joinedId && x.amount > 0);
+
   void _spendRewards(Person p, ({int amount, int off, int free}) bill) {
     if (bill.off > 0) referralOf(p)?.friendUsed = true;
-    for (final r in referrals.where((r) => r.from == p.id && r.state == ReferState.approved && !r.referrerUsed).take(bill.free)) {
+    for (final r in referrals.where((r) => r.from == p.id && rewardReady(r)).take(bill.free)) {
       r.referrerUsed = true;
     }
   }
@@ -960,21 +991,28 @@ class AppState extends ChangeNotifier {
   void claimPaid(String ref) {
     final ok = _isMe(me) && !me.isTrainer && validRef(ref) && myClaim == null && !claims.any((c) => c.ref == ref.trim());
     if (_denied(ok)) return;
-    claims.add(Claim(_id('c'), me.gymId, me.id, amountDue(me), ref.trim(), now));
+    claims.add(Claim(_id('c'), me.gymId, me.id, amountDue(me), ref.trim(), now, plan: me.plan));
     say('Sent to ${gym.name} to confirm');
     _commit();
   }
 
   void settleClaim(Claim c, bool ok) {
     if (_denied(role == Role.owner && c.gymId == gymId && c.state == ClaimState.waiting)) return;
-    c.state = ok ? ClaimState.confirmed : ClaimState.rejected;
-    if (ok) {
-      pay(person(c.personId), 'UPI', ref: c.ref);
-    } else {
-      say('Marked as not received');
-      _commit();
+    final p = personOrNull(c.personId);
+    if (ok && p != null) {
+      // Confirmed only once the payment is recorded, for exactly what was claimed.
+      if (pay(p, 'UPI', ref: c.ref, plan: c.plan.isEmpty ? null : c.plan, amount: c.amount)) {
+        c.state = ClaimState.confirmed;
+        _commit();
+      }
+      return;
     }
+    c.state = ClaimState.rejected;
+    say(p == null ? 'That member has left' : 'Marked as not received');
+    _commit();
   }
+
+  bool claimWaiting(Person p) => claims.any((c) => c.personId == p.id && c.state == ClaimState.waiting);
 
   /// Payments that will fall due in the next [days], at today's prices.
   List<(Person, int)> renewals(int days) => [
@@ -985,9 +1023,10 @@ class AppState extends ChangeNotifier {
   void freeze(Person p, int weeks) {
     if (_denied(_isOwnerOf(p) && weeks >= 1 && weeks <= 4 && !p.isTrainer && !frozen(p))) return;
     p.due = addDays(dayOf(p.due), 7 * weeks);
+    p.dueDay = p.due.day;
     p.frozenUntil = addDays(today, 7 * weeks - 1);
-    for (var i = 0; i < weeks; i++) {
-      p.pausedWeeks.add(addDays(weekOf(now), 7 * i));
+    for (var w = weekOf(now); !w.isAfter(weekOf(p.frozenUntil!)); w = addDays(w, 7)) {
+      p.pausedWeeks.add(w);
     }
     say('${p.first} is on hold until ${_day(p.frozenUntil!)}');
     _commit();
@@ -1113,6 +1152,10 @@ class AppState extends ChangeNotifier {
   void setPlan(Person p, String plan) {
     if (_denied((_isOwnerOf(p) || _isMe(p)) && !p.isTrainer && gym.plans.containsKey(plan))) return;
     if (p.plan == plan) return;
+    if (claimWaiting(p)) {
+      say(_isMe(p) ? 'Your payment is being confirmed. Change the plan after that' : 'Settle ${p.first}\'s payment claim first');
+      return;
+    }
     p.plan = plan;
     p.fee = gym.plans[plan]!;
     if (_isMe(p)) say('$plan plan from your next payment');
@@ -1398,8 +1441,20 @@ class AppState extends ChangeNotifier {
     s.last = at ?? now;
     lastNudgeId = id;
     lastNudgeAt = at ?? now;
+    pushed = [...pushed.where((t) => now.difference(t).inDays < 14), at ?? now];
     _save();
   }
+
+  /// Habit reminders sent in the last two weeks: at most one a day and
+  /// [maxPushesPerWeek] a week.
+  List<DateTime> pushed = [];
+  static const maxPushesPerWeek = 3;
+  bool pushedOn(DateTime d) => pushed.any((t) => dayOf(t) == dayOf(d));
+
+  /// One day in ten has no habit reminder, so visits on reminder days can be
+  /// compared with visits without one. Fixed per person and day.
+  bool restDay(DateTime d) =>
+      Random(dayOf(d).millisecondsSinceEpoch ~/ 3600000 + (meId ?? '').codeUnits.fold(0, (a, b) => (a * 31 + b) % 9973)).nextInt(10) == 0;
 
   /// The member tapped the notification.
   void nudgeOpened(String id) {
@@ -1410,7 +1465,11 @@ class AppState extends ChangeNotifier {
   /// They came (or finished their workout) within six hours of a reminder.
   static const nudgeWindow = Duration(hours: 6);
   void _nudgeWorked() {
-    if (lastNudgeAt == null || lastNudgeId.isEmpty || now.difference(lastNudgeAt!) > nudgeWindow) return;
+    // A visit within half an hour of the reminder was already on the way:
+    // it does not count as the reminder working.
+    if (lastNudgeAt == null || lastNudgeId.isEmpty) return;
+    final since = now.difference(lastNudgeAt!);
+    if (since > nudgeWindow || since < const Duration(minutes: 30)) return;
     nudgeStats.putIfAbsent(lastNudgeId, NudgeStats.new).won++;
     lastNudgeAt = null;
   }
@@ -1428,7 +1487,7 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  NudgeFacts nudgeFacts({DateTime? day}) {
+  NudgeFacts nudgeFacts({DateTime? day, int? done, int? toKeep, int? daysLeft}) {
     final st = streak(me), d = dayOf(day ?? now);
     final going = <String>{
       for (final c in myCrews)
@@ -1440,16 +1499,18 @@ class AppState extends ChangeNotifier {
       why: me.why.isEmpty ? '' : whyPhrase(me.why.first),
       crew: going.isEmpty ? '' : (going.length == 1 ? '${going.first} is' : '${going.take(2).join(' and ')} are'),
       goal: st.goal,
-      done: st.done,
-      toKeep: st.toKeep,
-      daysLeft: st.daysLeft,
+      done: done ?? st.done,
+      toKeep: toKeep ?? st.toKeep,
+      daysLeft: daysLeft ?? st.daysLeft,
       weeks: st.weeks,
       visits: {for (final v in me.visits) dayOf(v)}.length,
       freezes: st.freezes,
     );
   }
 
-  bool get _quiet => !signedIn || role != Role.member || !me.approved || frozen(me) || streak(me).paused;
+  /// No habit pushes for owners, people on hold, or members whose plan has
+  /// lapsed: they get one renewal note instead, never streak pressure.
+  bool get _quiet => !signedIn || role != Role.member || !me.approved || frozen(me) || streak(me).paused || lapsed(me);
 
   /// Whether [d] is one of the member's gym days: they said they are coming,
   /// or it is one of their usual weekdays and they did not say they rest.
@@ -1504,22 +1565,89 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  /// Gym-day reminders for the next [days] days, to hand to Android so they
-  /// arrive even when the app is closed. Worded the same way every time for
-  /// a given day, so planning again changes nothing.
-  List<({String id, DateTime at, String title, String body})> upcomingNudges({int days = 3}) {
-    if (_quiet || !streakAlerts) return const [];
-    final out = <({String id, DateTime at, String title, String body})>[];
+  /// Reminders for the next [days] days, handed to Android so they arrive
+  /// even when the app is closed. Each day gets at most one, picked by how
+  /// the week will look if nothing changes; a check-in opens the app, which
+  /// plans again. Away a week or more, only the welcome-back message is
+  /// sent. Worded the same way every time for a given day.
+  List<({String id, DateTime at, String title, String body, String route})> upcomingNudges({int days = 3}) {
+    if (!signedIn || role != Role.member || !me.approved || frozen(me) || !streakAlerts) return const [];
+    final st = streak(me), usual = usualHour(me.visits) ?? 18, away = daysAway(me);
+    final picks = <({int rank, String id, DateTime at, String title, String body, String route})>[];
     for (var i = 0; i < days; i++) {
       final d = addDays(today, i);
-      if (me.pausedWeeks.contains(weekOf(d)) || !plannedOn(d) || (i == 0 && visitedOn(me, now))) continue;
-      final at = remindAt(d, said: intentOf(me, d).$2, usualHour: usualHour(me.visits) ?? 18);
-      if (!at.isAfter(now)) continue;
-      final f = nudgeFacts(day: d);
-      final t = pickNudge(Nudge.gymDay, f, nudgeStats, now, Random(d.millisecondsSinceEpoch ~/ 1000));
-      out.add((id: t.id, at: at, title: fillNudge(t.title, f), body: fillNudge(t.body, f)));
+      if (i == 0 && (visitedOn(me, now) || pushedOn(today))) continue;
+      final at = remindAt(d, said: intentOf(me, d).$2, usualHour: usual);
+      // One renewal note five days ahead, plain and without streak talk.
+      final fee = DateTime(d.year, d.month, d.day, 10);
+      if (!me.isTrainer && dayOf(me.due).difference(d).inDays == 5 && fee.isAfter(now)) {
+        picks.add((
+          rank: -1,
+          id: 'fee.renew',
+          at: fee,
+          title: 'Your plan renews in 5 days',
+          body: '₹${money(amountDue(me))} for ${me.plan}. Pay by UPI in the app and ${gymOf(me).name} confirms it.',
+          route: 'tab:You',
+        ));
+        continue;
+      }
+      // A day they said they rest is never nagged: rest days cost nothing.
+      if (!at.isAfter(now) || lapsed(me) || me.pausedWeeks.contains(weekOf(d)) || intentOf(me, d).$1 == Going.rest) continue;
+      final gone = away + i;
+      if (me.visits.isNotEmpty && gone >= 7) {
+        if (const [7, 14, 28].contains(gone)) {
+          final back = comeback(
+            daysAway: gone,
+            visits: {for (final v in me.visits) dayOf(v)}.length,
+            bestWeeks: st.best,
+            badges: badgeCount(me),
+            aim: me.aim,
+            why: me.why,
+            goal: goalFor(weekOf(d), me.goals),
+          );
+          if (back != null) picks.add((rank: 2, id: 'cb.$gone', at: at, title: back.title, body: back.body, route: 'tab:You'));
+        }
+        continue;
+      }
+      if (restDay(d)) continue;
+      final done = weekOf(d) == weekOf(today) ? st.done : 0;
+      final toKeep = max(0, HabitRules.floor - done), left = i == 0 ? st.daysLeft : 8 - d.weekday;
+      final yesterday = addDays(d, -1);
+      final missed = weekOf(yesterday) == weekOf(d) && plannedOn(yesterday) && !visitedOn(me, yesterday);
+      final kind = toKeep > 0 && left == 1 && (toKeep == 1 || st.freezes > 0) && st.weeks >= 1
+          ? Nudge.lastChance
+          : missed
+          ? Nudge.missedDay
+          : toKeep > 0 && left > 1 && left <= toKeep + 1
+          ? Nudge.oneLeft
+          : plannedOn(d)
+          ? Nudge.gymDay
+          : d.weekday == DateTime.monday && done == 0
+          ? Nudge.weekStart
+          : null;
+      if (kind == null) continue;
+      final f = nudgeFacts(day: d, done: done, toKeep: toKeep, daysLeft: left);
+      final t = pickNudge(kind, f, nudgeStats, now, Random(d.millisecondsSinceEpoch ~/ 1000 + kind.index));
+      final rank = switch (kind) {
+        Nudge.lastChance => 0,
+        Nudge.missedDay => 1,
+        Nudge.oneLeft => 3,
+        Nudge.gymDay => 4,
+        _ => 5,
+      };
+      final route = kind == Nudge.gymDay || kind == Nudge.weekStart ? 'tab:Home' : 'tab:You';
+      picks.add((rank: rank, id: t.id, at: at, title: fillNudge(t.title, f), body: fillNudge(t.body, f), route: route));
     }
-    return out;
+    // Weekly cap: keep the most useful ones in each week.
+    final kept = <({int rank, String id, DateTime at, String title, String body, String route})>[];
+    for (final w in {for (final p in picks) weekOf(p.at)}) {
+      final room = max(0, maxPushesPerWeek - pushed.where((t) => weekOf(t) == w).length);
+      final inWeek = picks.where((p) => weekOf(p.at) == w).toList()..sort((a, b) => a.rank - b.rank);
+      kept.addAll(inWeek.where((p) => p.rank < 0));
+      kept.addAll(inWeek.where((p) => p.rank >= 0).take(room));
+    }
+    kept.sort((a, b) => a.at.compareTo(b.at));
+    return [for (final p in kept) (id: p.id, at: p.at, title: p.title, body: p.body, route: p.route)];
   }
 
   /// Records what was handed to Android; reminders whose time has passed
@@ -1537,7 +1665,7 @@ class AppState extends ChangeNotifier {
   bool get canEasyWeek {
     if (myComeback == null) return false;
     final w = weekOf(now), g = goalFor(w, me.goals);
-    return g > 1 && !me.easyWeeks.contains(w);
+    return g > HabitRules.floor && !me.easyWeeks.contains(w);
   }
 
   void easyWeek() {
@@ -1545,9 +1673,9 @@ class AppState extends ChangeNotifier {
     final w = weekOf(now), g = goalFor(w, me.goals);
     final next = addDays(w, 7);
     me.goals.putIfAbsent(next, () => goalFor(next, me.goals));
-    me.goals[w] = g > 2 ? 2 : 1;
+    me.goals[w] = HabitRules.floor;
     me.easyWeeks.add(w);
-    say('Easy week: ${me.goals[w]} ${me.goals[w] == 1 ? 'visit' : 'visits'} keeps everything. Back to $g next week');
+    say('Easy week: ${HabitRules.floor} visits keep everything. Back to $g next week');
     _commit();
   }
 
@@ -1567,6 +1695,7 @@ class AppState extends ChangeNotifier {
 
   void setLeague(bool on) {
     inLeague = on;
+    if (meId case final id?) on ? leagueIds.add(id) : leagueIds.remove(id);
     _commit();
   }
 
@@ -1737,11 +1866,19 @@ class AppState extends ChangeNotifier {
     referrals = [
       Referral('rf1', 'iron', 'me', kiran.name, phoneKey(kiran.phone), 40, now.subtract(const Duration(days: 3)), joinedId: 'r1', state: ReferState.joined),
     ];
+    leagueIds = _leagueSeed();
     // The demo people agreed to share their photo and health details.
     for (final p in people) {
       p.consent.addAll(const {'face', 'health'});
     }
   }
+
+  /// Version of the saved data, to migrate it when its shape changes.
+  static const schema = 2;
+  Set<String> _leagueSeed() => {
+    for (final p in people)
+      if (p.id != meId && p.visits.length > 5) p.id,
+  };
 
   void _commit() {
     notifyListeners();
@@ -1781,6 +1918,9 @@ class AppState extends ChangeNotifier {
           for (final p in plannedNudges) [p.id, p.at.toIso8601String()],
         ],
         'usage': usage,
+        'pushed': [for (final t in pushed) t.toIso8601String()],
+        'league': leagueIds.toList(),
+        'schema': schema,
         'instants': [for (final x in instants) x.toJson()],
         'friends': friendships.toList(),
         'asks': friendAsks.toList(),
@@ -1815,9 +1955,9 @@ class AppState extends ChangeNotifier {
       if (j['refs'] != null) referrals = list('refs', Referral.fromJson);
       blocked = Set<String>.from(j['blocked'] ?? const []);
       secrets = Map<String, String>.from(j['secrets'] ?? const {});
-      logs = list('logs', SetLog.fromJson);
-      orders = list('orders', Order.fromJson);
-      cart = Map<String, int>.from(j['cart']);
+      logs = j['logs'] == null ? [] : list('logs', SetLog.fromJson);
+      orders = j['orders'] == null ? [] : list('orders', Order.fromJson);
+      cart = Map<String, int>.from(j['cart'] ?? const {});
       wish = Set<String>.from(j['wish'] ?? const []);
       lastTime = j['lastTime'] is String ? j['lastTime'] as String : '';
       alerted = {...((j['alerted'] ?? const []) as List).whereType<String>()};
@@ -1826,7 +1966,7 @@ class AppState extends ChangeNotifier {
         watchApp = a;
         watchLabel = b;
       }
-      savedWorkouts = Set<String>.from(j['saved']);
+      savedWorkouts = Set<String>.from(j['saved'] ?? const []);
       nudges = Set<String>.from(j['nudges'] ?? const []);
       badgesShared = Set<String>.from(j['badgesShared'] ?? const []);
       nudgeStats = {for (final e in ((j['nudgeStats'] ?? {}) as Map).entries) e.key as String: NudgeStats.fromJson(Map<String, dynamic>.from(e.value))};
@@ -1836,6 +1976,8 @@ class AppState extends ChangeNotifier {
       }
       plannedNudges = [for (final p in (j['planned'] ?? const []) as List) (id: p[0] as String, at: DateTime.parse(p[1] as String))];
       usage = Map<String, int>.from(j['usage'] ?? const {});
+      pushed = [for (final t in (j['pushed'] ?? const []) as List) DateTime.parse(t as String)];
+      leagueIds = j['league'] == null ? _leagueSeed() : Set<String>.from(j['league']);
       if (j['instants'] != null) {
         instants = list('instants', Instant.fromJson);
         friendships = Set<String>.from(j['friends']);
@@ -1862,14 +2004,15 @@ class AppState extends ChangeNotifier {
         }
       }
       _purgeChats();
-      themeMode = ThemeMode.values.byName(j['theme']);
+      themeMode = ThemeMode.values.asNameMap()[j['theme']] ?? themeMode;
       if (j['zoom'] case num z when zooms.containsValue(z.toDouble())) zoom = z.toDouble();
       grain = j['grain'] as bool? ?? true;
-      final alerts = List<bool>.from(j['alerts']);
-      buddyAlerts = alerts[0];
-      gymAlerts = alerts[1];
-      streakAlerts = alerts[2];
-      inLeague = alerts[3];
+      if (j['alerts'] case [bool a, bool b, bool c, bool d]) {
+        buddyAlerts = a;
+        gymAlerts = b;
+        streakAlerts = c;
+        inLeague = d;
+      }
       remind = j['remind'] as String? ?? '';
       meId = j['me'];
       gymId = j['gym'];
@@ -1877,6 +2020,8 @@ class AppState extends ChangeNotifier {
     } catch (e) {
       // The error text can contain member data, so only its type is logged.
       debugPrint('Saved demo data unreadable (${e.runtimeType}), starting fresh');
+      // Kept aside, never overwritten, so it can be recovered.
+      prefs?.setString('$_key.unreadable', raw);
       _seed();
     }
   }
