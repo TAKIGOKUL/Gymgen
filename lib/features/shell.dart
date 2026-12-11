@@ -1,3 +1,5 @@
+import 'member/instants.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -60,6 +62,10 @@ class Shell extends StatelessWidget {
       case 'chat':
         final crew = s.crews.where((c) => c.id == arg && c.members.contains(s.meId)).firstOrNull ?? s.myCrews.firstOrNull;
         if (crew != null) push(context, CrewPage(crew));
+      case 'instant':
+        final it = s.instants.where((x) => x.id == arg && x.personId == s.instantId).firstOrNull;
+        s.go(0);
+        if (it != null) showViewers(context, it);
       case 'workout':
         final w = workouts.where((w) => w.id == arg).firstOrNull;
         if (w != null) push(context, WorkoutPage(w));

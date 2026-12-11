@@ -555,6 +555,20 @@ class AppState extends ChangeNotifier {
         out.add(Alert(key, c.direct ? person(m.from).name : c.name, c.direct ? m.text : '$who: ${m.text}', AlertKind.message, route: 'chat:${c.id}'));
       }
     }
+    // Someone liked my instant: one note per person, while it is still up.
+    for (final i in instants.where((i) => i.personId == instantId && i.gymId == gymId && now.difference(i.at).inHours < 24)) {
+      for (final who in i.likedBy.where((w) => w != instantId)) {
+        out.add(
+          Alert(
+            'lk:${i.id}:$who',
+            '${instantAuthor(who).name} liked your instant',
+            i.caption.isEmpty ? 'Tap to see who viewed it.' : '"${i.caption}"',
+            AlertKind.message,
+            route: 'instant:${i.id}',
+          ),
+        );
+      }
+    }
     if (role != Role.owner) {
       for (final n in gymNews.where((n) => gets(n, me) && !n.readBy.contains(meId) && now.difference(n.at).inDays < 3)) {
         out.add(Alert('n:${n.id}', n.title, n.body, AlertKind.news, image: n.image, route: 'news'));
@@ -824,6 +838,13 @@ class AppState extends ChangeNotifier {
     if (instantId == null || i.personId == instantId) return;
     if (!i.likedBy.remove(instantId!)) i.likedBy.add(instantId!);
     _commit();
+  }
+
+  /// Who viewed my instant, likers first, then everyone else. Never me.
+  List<({Person who, bool liked})> instantViewers(Instant i) {
+    final ids = {...i.likedBy, ...i.seenBy}..remove(instantId);
+    return [for (final id in ids) (who: instantAuthor(id), liked: i.likedBy.contains(id))]
+      ..sort((a, b) => a.liked == b.liked ? a.who.name.compareTo(b.who.name) : (a.liked ? -1 : 1));
   }
 
   void seeInstant(Instant i) {

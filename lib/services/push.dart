@@ -23,6 +23,11 @@ class Push {
   static final _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false, _busy = false, _asked = false;
 
+  /// Whose backlog was last quietly cleared. Signing in, or opening the
+  /// app, must not fire every old update at once: those wait in the in-app
+  /// inbox, and only what arrives afterwards is pushed.
+  static String? _settled;
+
   static Future<void> start(AppState s) async {
     if (kIsWeb || !Platform.isAndroid || Platform.environment.containsKey('FLUTTER_TEST')) return;
     try {
@@ -171,6 +176,12 @@ class Push {
   static Future<void> _flush(AppState s) async {
     if (!_ready || _busy) return;
     final due = s.dueAlerts();
+    final who = s.meId;
+    if (who != _settled) {
+      _settled = who;
+      if (due.isNotEmpty) s.markAlerted(due);
+      return;
+    }
     if (due.isEmpty) return;
     _busy = true;
     s.markAlerted(due);

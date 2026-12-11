@@ -82,4 +82,18 @@ void main() {
     expect(plan.where((p) => weekOf(p.at) == weekOf(now)), isEmpty);
     expect(plan.every((p) => p.at.hour < 21 && p.at.hour >= 6), isTrue);
   });
+
+  test('a like tells the poster, and the poster sees who viewed', () {
+    final s = make()..enter(Role.member, gym: 'iron');
+    final me = s.meId!;
+    final other = s.members.firstWhere((p) => p.id != me).id;
+    final it = Instant('itest', s.gymId, me, now, caption: 'Leg day', seenBy: {me, other}, likedBy: {other});
+    s.instants.add(it);
+    final a = s.dueAlerts().where((a) => a.key == 'lk:itest:$other').single;
+    expect(a.title, '${s.person(other).name} liked your instant');
+    expect(a.route, 'instant:itest');
+    final v = s.instantViewers(it);
+    expect(v.map((v) => v.who.id), [other]);
+    expect(v.single.liked, isTrue);
+  });
 }

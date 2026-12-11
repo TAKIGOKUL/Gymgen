@@ -97,10 +97,10 @@ void main() {
     await t.tap(find.text('Type the code instead'));
     await t.pump();
     await t.pump(const Duration(seconds: 1));
-    await t.enterText(find.byType(TextField).last, 'NOPE99');
+    await t.enterText(find.byType(TextField, skipOffstage: false).last, 'NOPE99');
     await t.pump();
     expect(find.text('No gym uses this code'), findsOneWidget);
-    await t.enterText(find.byType(TextField).last, 'iron24');
+    await t.enterText(find.byType(TextField, skipOffstage: false).last, 'iron24');
     await t.pump();
     await t.tap(find.text('Continue'));
     await t.pump();
@@ -182,8 +182,8 @@ void main() {
 
   testWidgets('streak headline never breaks inside a word on small screens', (t) async {
     await open(t, role: Role.member, text: 1.5, size: const Size(320, 640));
-    final box = t.renderObject<RenderBox>(find.text('week\nstreak'));
-    expect(box.size.height, lessThan(20 * 1.5 * 2), reason: 'two lines, not four');
+    final box = t.renderObject<RenderBox>(find.text('weeks in a row'));
+    expect(box.size.height, lessThan(12 * 1.5 * 2 * 1.4), reason: 'one line, never broken inside a word');
     await t.pump(const Duration(seconds: 3));
   });
 
@@ -225,8 +225,7 @@ void main() {
 
   testWidgets('home: rsvp icon, notifications swipe, friends, instants', (t) async {
     final s = await open(t, role: Role.member);
-    await t.drag(find.descendant(of: find.byType(Deck), matching: find.byType(PageView)), const Offset(-320, 0));
-    await t.pump(const Duration(seconds: 1));
+    expect(find.textContaining("TODAY'S WORKOUT"), findsOneWidget, reason: 'workout previewed inside the streak card');
     await shot(t, 'home_workout');
     await tap(t, find.bySemanticsLabel("I'm coming today"));
     expect(s.intentOf(s.me, now).$1, Going.coming);
@@ -256,12 +255,10 @@ void main() {
     expect(s.askedThem(s.person('a7')), isTrue);
     await shot(t, 'mates');
     await tap(t, find.byType(BackButton));
-    await t.drag(find.byType(ListView).first, const Offset(0, -2000));
-    await t.pump(const Duration(seconds: 1));
-    await t.drag(find.byType(ListView).first, const Offset(0, 2000));
+    t.state<ScrollableState>(find.descendant(of: lists().first, matching: find.byType(Scrollable)).first).position.jumpTo(0);
     await t.pump(const Duration(seconds: 1));
     if (find.byType(StoryRow).evaluate().isEmpty) {
-      await t.drag(find.byType(ListView).first, const Offset(0, 150));
+      await t.drag(lists().first, const Offset(0, 150));
       await t.pump();
       await t.pump(const Duration(seconds: 2));
     }
@@ -390,7 +387,7 @@ void main() {
 
   testWidgets('check in once, with celebration', (t) async {
     final s = await open(t, role: Role.member);
-    await tap(t, find.text('Check in'));
+    await tap(t, find.text('Scan to check in'));
     await shot(t, 'scan');
     await tap(t, find.text('Demo: scan the desk'));
     expect(find.text('You turned up,'), findsOneWidget);
@@ -567,7 +564,7 @@ void main() {
     expect(s.reaches(sent.audience, s.person('a3')), isFalse, reason: 'not their client');
     await t.pump(const Duration(seconds: 3));
     await tap(t, find.byTooltip('Chat with Arun'));
-    await t.enterText(find.byType(TextField).last, 'Light day today');
+    await t.enterText(find.byType(TextField, skipOffstage: false).last, 'Light day today');
     await t.pump();
     await t.tap(find.byTooltip('Send'));
     await t.pump(const Duration(milliseconds: 500));
@@ -707,7 +704,7 @@ void main() {
     final s = await open(t, role: Role.trainer);
     await tap(t, find.byTooltip('Chat with Dev'));
     expect(find.text('Messages disappear after 1 year'), findsOneWidget);
-    await t.enterText(find.byType(TextField).last, 'Slow down the lowering');
+    await t.enterText(find.byType(TextField, skipOffstage: false).last, 'Slow down the lowering');
     await t.pump();
     await t.tap(find.byTooltip('Send'));
     await t.pump(const Duration(milliseconds: 500));

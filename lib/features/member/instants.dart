@@ -498,20 +498,26 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                   Semantics(
                                     label: '${it.seenBy.where((id) => id != s.instantId).length} views, ${it.likedBy.length} likes',
                                     excludeSemantics: true,
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(10),
-                                      child: Row(
-                                        children: [
-                                          const Icon(Icons.visibility_outlined, color: Colors.white70, size: 20),
-                                          const SizedBox(width: 4),
-                                          Text('${it.seenBy.where((id) => id != s.instantId).length}', style: T.title(Colors.white70, size: 14)),
-                                          if (it.likedBy.isNotEmpty) ...[
-                                            const SizedBox(width: 12),
-                                            const Icon(Icons.favorite_rounded, color: heart, size: 18),
+                                    button: true,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(R.full),
+                                      onTap: () => showViewers(context, it),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(10),
+                                        child: Row(
+                                          children: [
+                                            const Icon(Icons.visibility_outlined, color: Colors.white70, size: 20),
                                             const SizedBox(width: 4),
-                                            Text('${it.likedBy.length}', style: T.title(Colors.white70, size: 14)),
+                                            Text('${it.seenBy.where((id) => id != s.instantId).length}', style: T.title(Colors.white70, size: 14)),
+                                            if (it.likedBy.isNotEmpty) ...[
+                                              const SizedBox(width: 12),
+                                              const Icon(Icons.favorite_rounded, color: heart, size: 18),
+                                              const SizedBox(width: 4),
+                                              Text('${it.likedBy.length}', style: T.title(Colors.white70, size: 14)),
+                                            ],
+                                            const Icon(Icons.keyboard_arrow_up_rounded, color: Colors.white70, size: 20),
                                           ],
-                                        ],
+                                        ),
                                       ),
                                     ),
                                   )
@@ -705,3 +711,52 @@ class StoryStack extends StatelessWidget {
     );
   }
 }
+
+/// Who viewed your instant and who liked it. Opened from the view count.
+Future<void> showViewers(BuildContext context, Instant it) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  builder: (context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final list = s.instantViewers(it);
+    final likes = list.where((v) => v.liked).length;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text(
+              '${list.length} ${list.length == 1 ? 'view' : 'views'}${likes > 0 ? ' · $likes ${likes == 1 ? 'like' : 'likes'}' : ''}',
+              style: T.h2(c.ink, size: 20),
+            ),
+          ),
+          if (list.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+              child: Text('No one has seen it yet.', style: T.body(c.muted)),
+            )
+          else
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.only(bottom: 24),
+                children: [
+                  for (final v in list)
+                    ListTile(
+                      leading: ClipOval(child: Avatar(v.who, size: 40)),
+                      title: Text(v.who.name, style: T.title(c.ink)),
+                      trailing: v.liked ? Icon(Icons.favorite_rounded, color: heart, semanticLabel: 'Liked') : null,
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  },
+);

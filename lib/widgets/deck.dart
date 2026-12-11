@@ -187,8 +187,8 @@ class _BellButtonState extends State<BellButton> with SingleTickerProviderStateM
           backgroundColor: c.control,
           elevation: c.isLight ? 3 : 0,
           shadowColor: const Color(0x8822601F),
-          fixedSize: const Size(46, 46),
-          shape: squircle(R.l),
+          fixedSize: const Size(42, 42),
+          shape: const CircleBorder(),
         ),
         icon: Stack(
           clipBehavior: Clip.none,
@@ -196,18 +196,21 @@ class _BellButtonState extends State<BellButton> with SingleTickerProviderStateM
             Icon(Icons.notifications_none_rounded, size: 22, color: c.ink),
             if (on)
               Positioned(
-                right: 1,
-                top: 1,
+                right: -7,
+                top: -6,
                 child: FadeTransition(
-                  opacity: Tween(begin: 0.45, end: 1.0).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut)),
+                  opacity: Tween(begin: 0.7, end: 1.0).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut)),
                   child: Container(
-                    width: 8,
-                    height: 8,
+                    constraints: const BoxConstraints(minWidth: 17),
+                    height: 17,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: c.good,
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(9),
                       border: Border.all(color: c.control, width: 1.5),
                     ),
+                    child: Text(widget.count > 9 ? '9+' : '${widget.count}', style: T.label(c.isLight ? Colors.white : const Color(0xFF0B140C), size: 9.5)),
                   ),
                 ),
               ),

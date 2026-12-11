@@ -75,7 +75,7 @@ class _TrainTabState extends State<TrainTab> {
       children: [
         search,
         inset([
-          const SizedBox(height: 14),
+          const SizedBox(height: 25),
           if (saved.isNotEmpty) ...[const Head('Saved'), for (final w in saved) _WorkoutLine(w)],
         ]),
         for (final level in ['Beginner', 'Intermediate', 'Advanced']) ...[
