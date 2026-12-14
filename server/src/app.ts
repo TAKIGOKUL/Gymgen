@@ -218,6 +218,12 @@ export function makeApp(db: Db, auth: Auth, now: () => Date = () => new Date()) 
     return c.json({ ok: true });
   });
 
+  // Explicit sign-out of a desk device session.
+  app.post('/v1/desk/session/end', async (c) => {
+    await db.query('delete from desk_sessions where token_hash = $1', [sha256((c.req.header('Authorization') ?? '').replace(/^Desk /, ''))]);
+    return c.json({ ok: true });
+  });
+
   // ---- device sync: whole app state, trust-on-first-use device key ----
   app.post('/v1/sync/state', async (c) => {
     const b = (await c.req.json().catch(() => null)) as { device?: unknown; key?: unknown; state?: unknown; action?: unknown } | null;

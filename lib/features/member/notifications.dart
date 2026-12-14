@@ -8,7 +8,6 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deck.dart';
 import '../../widgets/photo.dart';
-import 'pay.dart';
 import '../owner/care.dart';
 
 /// Gym announcements and friend requests.
@@ -43,43 +42,6 @@ class _NewsPageState extends State<NewsPage> {
                 ),
             ],
           ),
-        if (s.feeDue)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Panel(
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: sq(color: s.dueIn(s.me) < 0 ? c.badBg : c.warmBg, borderRadius: BorderRadius.circular(R.m)),
-                    child: Icon(Icons.event_rounded, size: 20, color: s.dueIn(s.me) < 0 ? c.bad : c.warm),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          s.dueIn(s.me) < 0
-                              ? 'Fee was due ${dateText(s.me.due)}'
-                              : s.dueIn(s.me) == 0
-                              ? 'Fee due today'
-                              : 'Fee due ${dateText(s.me.due)}',
-                          style: T.title(c.ink),
-                        ),
-                        Text(
-                          '₹${money(s.amountDue(s.me))}, ${s.me.plan.toLowerCase()}${s.myClaim != null ? ', waiting for the gym to confirm' : ''}',
-                          style: T.body(c.muted, size: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                  AppButton('Pay', small: true, onTap: () => paySheet(context)),
-                ],
-              ),
-            ),
-          ),
         for (final p in asks)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -112,7 +74,7 @@ class _NewsPageState extends State<NewsPage> {
               ),
             ),
           ),
-        if (inbox.isEmpty && asks.isEmpty && !s.feeDue) const Empty('All caught up', 'Announcements from your gym appear here.'),
+        if (inbox.isEmpty && asks.isEmpty) const Empty('All caught up', 'Announcements from your gym appear here.'),
         for (final n in inbox) Padding(padding: const EdgeInsets.only(top: 12), child: _Swipe(n)),
         if (old.isNotEmpty) ...[
           const SizedBox(height: 12),

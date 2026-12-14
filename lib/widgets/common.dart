@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -124,8 +125,9 @@ class Tag extends StatelessWidget {
 class Choice extends StatelessWidget {
   final String text;
   final bool on;
+  final bool checkmark;
   final VoidCallback onTap;
-  const Choice(this.text, {super.key, required this.on, required this.onTap});
+  const Choice(this.text, {super.key, required this.on, required this.onTap, this.checkmark = false});
 
   @override
   Widget build(BuildContext context) {
@@ -134,17 +136,23 @@ class Choice extends StatelessWidget {
       selected: on,
       button: true,
       child: Material(
-        color: on ? c.ink : Colors.transparent,
-        shape: StadiumBorder(side: BorderSide(color: on ? c.ink : c.ink.withValues(alpha: 0.24))),
+        color: on ? c.ink : c.control,
+        shape: StadiumBorder(side: BorderSide(color: on ? c.ink : c.outline)),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: Taps.wrap('chip:$text', onTap),
           child: Container(
             constraints: const BoxConstraints(minHeight: 40),
-            padding: const EdgeInsets.symmetric(horizontal: 15),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: [Text(text, style: T.title(on ? c.bg : c.ink, size: 13))],
+              children: [
+                if (checkmark && on) ...[
+                  Icon(Icons.check_rounded, size: 15, color: c.bg),
+                  const SizedBox(width: 5),
+                ],
+                Text(text, style: T.title(on ? c.bg : c.ink, size: 13)),
+              ],
             ),
           ),
         ),
@@ -787,6 +795,14 @@ class _ToastHostState extends State<ToastHost> {
   late int _seen = context.read<AppState>().toastId;
   String? _text;
   (String, VoidCallback)? _action;
+  int? _left;
+  Timer? _tick;
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -794,11 +810,33 @@ class _ToastHostState extends State<ToastHost> {
     final s = Provider.of<AppState>(context);
     if (s.toastId != _seen) {
       final id = _seen = s.toastId;
+      _tick?.cancel();
       _text = s.toast;
       _action = s.toastAction;
-      Future.delayed(Duration(milliseconds: _action == null ? 2600 : 4500), () {
-        if (mounted && _seen == id) setState(() => _text = null);
-      });
+      final secs = s.toastSeconds;
+      if (secs != null && secs > 0 && _action != null) {
+        _left = secs;
+        _tick = Timer.periodic(const Duration(seconds: 1), (t) {
+          if (!mounted || _seen != id) {
+            t.cancel();
+            return;
+          }
+          if ((_left ?? 1) <= 1) {
+            t.cancel();
+            setState(() {
+              _text = null;
+              _left = null;
+            });
+          } else {
+            setState(() => _left = _left! - 1);
+          }
+        });
+      } else {
+        _left = null;
+        _tick = Timer(Duration(milliseconds: _action == null ? 2600 : 4500), () {
+          if (mounted && _seen == id) setState(() => _text = null);
+        });
+      }
     }
   }
 
@@ -824,7 +862,7 @@ class _ToastHostState extends State<ToastHost> {
                       decoration: sq(
                         color: G.base,
                         borderRadius: BorderRadius.circular(R.l),
-                        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 24, offset: Offset(0, 10))],
+                        boxShadow: [BoxShadow(color: shade(0.35), blurRadius: 24, offset: const Offset(0, 10))],
                       ),
                       child: Row(
                         children: [
@@ -833,10 +871,14 @@ class _ToastHostState extends State<ToastHost> {
                             TextButton(
                               onPressed: () {
                                 final a = _action!.$2;
-                                setState(() => _text = null);
+                                _tick?.cancel();
+                                setState(() {
+                                  _text = null;
+                                  _left = null;
+                                });
                                 a();
                               },
-                              child: Text(_action!.$1, style: T.title(lime, size: 14)),
+                              child: Text(_left == null ? _action!.$1 : '${_action!.$1} (${_left}s)', style: T.title(lime, size: 14)),
                             ),
                         ],
                       ),

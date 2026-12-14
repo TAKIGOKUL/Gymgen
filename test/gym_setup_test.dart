@@ -1,7 +1,13 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymgen/data/onboarding_fields.dart';
+import 'package:gymgen/features/auth/gym_setup.dart';
 import 'package:gymgen/state/app_state.dart';
 import 'package:gymgen/state/gym_draft.dart';
+import 'package:gymgen/theme/app_theme.dart';
+import 'package:gymgen/widgets/form_fields.dart';
+import 'package:gymgen/widgets/walkthrough.dart';
+import 'package:provider/provider.dart';
 
 void main() {
   test('draft validates steps and creates a gym with no seeded people', () {
@@ -18,5 +24,165 @@ void main() {
     expect(g, isNotNull);
     expect(s.gyms.single.name, 'Iron Den');
     expect(s.createGym(d.toProfile(DateTime(2026)), d.planMap), isNull, reason: 'phone already used');
+  });
+
+  Future<void> pumpSetup(WidgetTester t, AppState s, {double keyboard = 0}) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    t.view.viewInsets = FakeViewPadding(bottom: keyboard);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: s,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: const GymSetupScreen(),
+        ),
+      ),
+    );
+    await t.pump();
+  }
+
+  testWidgets('mandatory fields use asterisk, no optional tag, next stays visible above keyboard', (t) async {
+    final s = AppState(demo: true);
+    await pumpSetup(t, s, keyboard: 320);
+
+    expect(find.text('Gym name *'), findsOneWidget);
+    expect(find.text('Area / town *'), findsOneWidget);
+    expect(find.text('Profile photo'), findsOneWidget);
+    expect(find.textContaining('(optional)'), findsNothing);
+
+    final nextRect = t.getRect(find.text('Next'));
+    expect(nextRect.bottom, lessThanOrEqualTo(844 - 320), reason: 'Next button stays above keyboard');
+  });
+
+  testWidgets('dotted curve navigation jumps between cleared steps and blocks locked ones', (t) async {
+    final s = AppState(demo: true);
+    await pumpSetup(t, s);
+
+    // Locked step 2 cannot be jumped to before step 1 is valid.
+    await t.tap(find.bySemanticsLabel('Step 2: Owner & partners'));
+    await t.pump();
+    expect(find.text('Your gym'), findsWidgets);
+
+    // Fill required fields on step 1.
+    await t.enterText(find.widgetWithText(TextField, 'Gym name *'), 'Iron Den');
+    await t.enterText(find.widgetWithText(TextField, 'Area / town *'), 'Kakkanad');
+    await t.tap(find.text('Next'));
+    await t.pumpAndSettle();
+    expect(find.text('Owner name *'), findsOneWidget);
+
+    // Jump back to step 1 via the dotted curve node and verify edits remain.
+    await t.tap(find.bySemanticsLabel('Step 1: Your gym'));
+    await t.pumpAndSettle();
+    expect(find.text('Iron Den'), findsOneWidget);
+  });
+
+  testWidgets('weekdays show open/closed, equipment & facilities categorized, plan & features auto-saved, merged subscription', (t) async {
+    final d = GymDraft()
+      ..setText(F.gymName, 'Iron Den')
+      ..setText(F.area, 'Kakkanad')
+      ..setText(F.ownerName, 'Asha')
+      ..setText(F.ownerPhone, '9876543210')
+      ..setText(F.email, 'asha@iron.in')
+      ..setPicks(F.proofKind, ['Electricity bill (last month)'])
+      ..setText(F.proof, '/tmp/bill.jpg')
+      ..setText(F.opens, '6:00 AM')
+      ..setText(F.closes, '10:00 PM');
+
+    // Render Walkthrough directly with shared draft to test later steps.
+    var finished = false;
+    var paid = false;
+    await t.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: AppState(demo: true),
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: StatefulBuilder(
+            builder: (ctx, setState) => Walkthrough(
+              listen: d,
+              onLeaveStep: (_) => d.commitPendingPlan(),
+              onDone: () async => finished = true,
+              steps: [
+                for (final st in onboardingSteps)
+                  WalkStep(
+                    st.title,
+                    st.blurb,
+                    (c) => Column(children: [for (final f in st.fields) FieldInput(f, d, showErrors: walkTried(c))]),
+                    valid: () => d.stepValid(st),
+                  ),
+                WalkStep(
+                  'GymGen subscription',
+                  'Pick your plan.',
+                  (c) => Column(
+                    children: [
+                      Text('Starter ₹499/mo'),
+                      ElevatedButton(onPressed: () => setState(() => paid = true), child: const Text('Pay ₹499')),
+                    ],
+                  ),
+                  valid: () => paid,
+                  next: 'Create my gym',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+
+    // Jump to Timings (step 5) via dotted curve.
+    await t.tap(find.bySemanticsLabel('Step 5: Timings'));
+    await t.pumpAndSettle();
+    expect(find.text('Open'), findsNWidgets(7));
+    await t.tap(find.text('Mon–Sat'));
+    await t.pump();
+    expect(find.text('Open'), findsNWidgets(6));
+    expect(find.text('Closed'), findsOneWidget);
+
+    // Next -> Machines (categorized).
+    await t.tap(find.text('Next'));
+    await t.pumpAndSettle();
+    expect(find.text('Cardio'), findsOneWidget);
+    expect(find.text('Free weights'), findsOneWidget);
+    expect(find.text('Cable & pulley'), findsOneWidget);
+
+    // Next -> Facilities (categorized).
+    await t.tap(find.text('Next'));
+    await t.pumpAndSettle();
+    expect(find.text('Training & classes'), findsOneWidget);
+    expect(find.text('Locker room & recovery'), findsOneWidget);
+
+    // Next -> Membership plans: Join fee label, no optional tag, auto-commit typed plan + features.
+    await t.tap(find.text('Next'));
+    await t.pumpAndSettle();
+    expect(find.text('Join fee'), findsOneWidget);
+    expect(find.textContaining('(optional)'), findsNothing);
+
+    await t.enterText(find.widgetWithText(TextField, 'Plan name *'), 'Quarterly');
+    await t.enterText(find.widgetWithText(TextField, 'Fee ₹ *'), '3600');
+    await t.enterText(find.widgetWithText(TextField, "What's included (one per line)"), 'Locker\nSteam');
+    await t.tap(find.text('Next'));
+    await t.pumpAndSettle();
+
+    // Step 9 is directly GymGen subscription (no Customize / Gym Color step).
+    expect(find.text('GymGen subscription'), findsWidgets);
+    expect(d.plans, [('Quarterly', 3600, 'Locker\nSteam')]);
+
+    // Jump back to Membership plans and confirm the plan + features stayed visible.
+    await t.tap(find.bySemanticsLabel('Step 8: Membership plans'));
+    await t.pumpAndSettle();
+    expect(find.text('Quarterly'), findsWidgets);
+    expect(find.text('• Locker'), findsOneWidget);
+    expect(find.text('• Steam'), findsOneWidget);
+
+    // Jump back to GymGen subscription and finish.
+    await t.tap(find.bySemanticsLabel('Step 9: GymGen subscription'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Pay ₹499'));
+    await t.pump();
+    await t.tap(find.text('Create my gym'));
+    await t.pumpAndSettle();
+    expect(finished, isTrue);
   });
 }

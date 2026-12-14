@@ -129,6 +129,14 @@ describe('gym + desk mode', () => {
     expect((await call('/v1/desk/session/unlock', { body: { password: 'x' }, headers: h })).status).toBe(401);
     expect((await call('/v1/desk/session/unlock', { body: { password: 'desk1234' }, headers: h })).status).toBe(200);
     expect((await call('/v1/desk/session/code', { headers: h })).status).toBe(401);
+
+    // Explicit sign-out via /v1/desk/session/end invalidates the token.
+    const d2 = await call('/v1/desk/login', { body: { gymCode: 'IRON', password: 'desk1234' } });
+    expect(d2.status).toBe(200);
+    const h2 = { authorization: `Desk ${d2.body.token}` };
+    expect((await call('/v1/desk/session/end', { headers: h2 })).status).toBe(200);
+    expect((await call('/v1/desk/session/code', { headers: h2 })).status).toBe(401);
+
     for (let i = 0; i < 4; i++) expect((await call('/v1/desk/login', { body: { gymCode: 'IRON', password: 'bad' } })).status).toBe(401);
     expect((await call('/v1/desk/login', { body: { gymCode: 'IRON', password: 'bad' } })).status).toBe(423);
     expect((await call('/v1/desk/login', { body: { gymCode: 'IRON', password: 'desk1234' } })).status).toBe(423);

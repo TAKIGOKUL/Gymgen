@@ -41,15 +41,17 @@ void main() {
       expect(s.amountDue(asha), 1200, reason: 'the discount is used once');
       expect(s.amountDue(dev), 1200, reason: 'the free month is used once');
     });
-    test('only the owner decides, and the offer stays 30-50%', () {
+    test('only the owner decides, and the offer supports 5-100% incl. custom', () {
       final s = make()..enter(Role.member);
       final kiran = s.referrals.first;
       s.decideReferral(kiran, true);
       expect(kiran.state, ReferState.joined, reason: 'a member cannot approve');
       s.signOut();
       s.enter(Role.owner);
-      s.setGymPay(referPct: 70);
+      s.setGymPay(referPct: 120);
       expect(s.gym.referPct, 40);
+      s.setGymPay(referPct: 25);
+      expect(s.gym.referPct, 25);
       s.setGymPay(referPct: 50);
       expect(s.gym.referPct, 50);
       s.decideReferral(kiran, false);

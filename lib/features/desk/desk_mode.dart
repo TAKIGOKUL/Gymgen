@@ -10,6 +10,7 @@ import '../../api/desk_service.dart';
 import '../../logic/desk_code.dart';
 import '../../platform/system.dart';
 import '../../state/app_state.dart';
+import '../../theme/app_theme.dart';
 
 /// Locked front-desk screen for a gym's phone or tablet: shows the check-in
 /// QR (6-hour code), keeps the screen on, pins the app, and needs the desk
@@ -36,7 +37,7 @@ class _DeskModePageState extends State<DeskModePage> {
     super.initState();
     desk.addListener(_changed);
     if (_server) {
-      desk.restore().then((_) => desk.locked ? _lock() : null);
+      desk.restore().then((_) => mounted && desk.locked ? _lock() : null);
     } else {
       _lock();
     }
@@ -64,6 +65,7 @@ class _DeskModePageState extends State<DeskModePage> {
     });
     final e = await desk.signIn(_code.text, _pw.text);
     _pw.clear();
+    if (!mounted) return;
     setState(() {
       _busy = false;
       _err = e;
@@ -127,7 +129,7 @@ class _DeskModePageState extends State<DeskModePage> {
     return PopScope(
       canPop: !locked,
       child: Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: G.abyss,
         body: SafeArea(child: locked ? _shown(s) : _login()),
       ),
     );
@@ -140,12 +142,9 @@ class _DeskModePageState extends State<DeskModePage> {
         shrinkWrap: true,
         padding: const EdgeInsets.all(24),
         children: [
-          const Text(
-            'Front desk',
-            style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700),
-          ),
+          Text('Front desk', style: T.h1(cream, size: 28)),
           const SizedBox(height: 6),
-          const Text('Sign this phone in with the gym code and the desk password the owner set.', style: TextStyle(color: Colors.white70)),
+          Text('Sign this phone in with the gym code and the desk password the owner set.', style: T.body(cream.withValues(alpha: 0.72))),
           const SizedBox(height: 24),
           _field(_code, 'Gym code', false),
           const SizedBox(height: 12),
@@ -153,7 +152,7 @@ class _DeskModePageState extends State<DeskModePage> {
           if (_err != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Text(_err!, style: const TextStyle(color: Colors.redAccent)),
+              child: Text(_err!, style: T.body(Palette.dark.bad)),
             ),
           const SizedBox(height: 20),
           FilledButton(onPressed: _busy ? null : _signIn, child: Text(_busy ? 'Signing in…' : 'Start desk mode')),
@@ -165,10 +164,10 @@ class _DeskModePageState extends State<DeskModePage> {
   Widget _field(TextEditingController c, String label, bool hide) => TextField(
     controller: c,
     obscureText: hide,
-    style: const TextStyle(color: Colors.white),
+    style: T.body(cream, size: 15),
     decoration: InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(color: Colors.white60),
+      labelStyle: T.body(cream.withValues(alpha: 0.65)),
       border: const OutlineInputBorder(),
     ),
   );
@@ -188,23 +187,20 @@ class _DeskModePageState extends State<DeskModePage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                name,
-                style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700),
-              ),
+              Text(name, style: T.h1(cream, size: 26)),
               const SizedBox(height: 4),
-              const Text('Scan to check in', style: TextStyle(color: Colors.white70, fontSize: 16)),
+              Text('Scan to check in', style: T.body(cream.withValues(alpha: 0.72), size: 16)),
               const SizedBox(height: 24),
               Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                padding: const EdgeInsets.all(16),
+                decoration: sq(color: Colors.white, borderRadius: BorderRadius.circular(R.xl)),
                 child: qr.isEmpty
                     ? const SizedBox(width: 280, height: 280, child: Center(child: CircularProgressIndicator()))
                     : QrImageView(data: qr, size: 280, padding: EdgeInsets.zero),
               ),
               const SizedBox(height: 20),
-              if (short.isNotEmpty) Text('Or type $short', style: const TextStyle(color: Colors.white, fontSize: 24, letterSpacing: 2)),
-              if (until != null) Text('Works until ${_hm(until)}', style: const TextStyle(color: Colors.white54)),
+              if (short.isNotEmpty) Text('Or type $short', style: T.h2(cream, size: 24).copyWith(letterSpacing: 2)),
+              if (until != null) Text('Works until ${_hm(until)}', style: T.body(cream.withValues(alpha: 0.6))),
             ],
           ),
         ),
@@ -213,7 +209,7 @@ class _DeskModePageState extends State<DeskModePage> {
           top: 8,
           child: IconButton(
             tooltip: 'Leave desk mode',
-            icon: const Icon(Icons.lock_outline, color: Colors.white38),
+            icon: Icon(Icons.lock_outline, color: cream.withValues(alpha: 0.4)),
             onPressed: _server ? _askUnlock : _leaveDemo,
           ),
         ),

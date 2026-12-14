@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
+import '../../logic/streak.dart';
 import '../../models/models.dart';
 import '../../platform/system.dart';
 import '../../state/app_state.dart';
@@ -31,7 +32,7 @@ class StoryRow extends StatelessWidget {
     if (!s.canPostInstant && others.isEmpty) return const SizedBox.shrink();
     // Unseen: the brand's colours chasing round the ring. Seen: a quiet grey that still reads.
     final fresh_ = SweepGradient(
-      colors: c.isLight ? const [G.fill, G.primary, ember, Color(0xFFE07A2E), G.fill] : const [G.signature, G.bright, ember, Color(0xFFFF9A4D), G.signature],
+      colors: c.isLight ? const [G.fill, G.primary, ember, G.fill] : const [G.signature, G.bright, ember, G.signature],
     );
     Widget circle(
       Person p, {
@@ -319,7 +320,7 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
     final mine = it.personId == s.instantId;
     final gone = it.at.add(AppState.instantLife).difference(s.now);
     return Scaffold(
-      backgroundColor: Colors.black.withValues(alpha: (1 - _dy / 400).clamp(0.0, 1.0)),
+      backgroundColor: G.abyss.withValues(alpha: (1 - _dy / 400).clamp(0.0, 1.0)),
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: (d) => _step(d.localPosition.dx < MediaQuery.sizeOf(context).width / 3 ? -1 : 1),
@@ -361,18 +362,18 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
             child: ClipRRect(
               borderRadius: BorderRadius.circular((_dy / 3).clamp(0, 28)),
               child: ColoredBox(
-                color: Colors.black,
+                color: G.abyss,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
                     _Photo(it, key: ValueKey(it.id)),
-                    const DecoratedBox(
+                    DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Color(0xAA000000), Color(0x00000000), Color(0x00000000), Color(0xCC000000)],
-                          stops: [0, 0.22, 0.65, 1],
+                          colors: [G.abyss.withValues(alpha: 0.67), G.abyss.withValues(alpha: 0), G.abyss.withValues(alpha: 0), G.abyss.withValues(alpha: 0.8)],
+                          stops: const [0, 0.22, 0.65, 1],
                         ),
                       ),
                     ),
@@ -440,13 +441,22 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                         owner ? 'This photo' : 'Photo by ${who.first}',
                                         (ctx) => Column(
                                           children: [
-                                            if (owner)
+                                            if (owner) ...[
                                               Line(
                                                 lead: const IconTile(Icons.delete_outline_rounded),
                                                 title: 'Take it down',
-                                                sub: 'For everyone in the gym',
+                                                sub: 'Removes photo and alerts the member',
                                                 onTap: () => Navigator.pop(ctx, 'remove'),
                                               ),
+                                              if (!AppState.isGymInstant(it.personId))
+                                                Line(
+                                                  lead: const IconTile(Icons.block_rounded),
+                                                  title: 'Ban from posting instants',
+                                                  sub: '1 week, 1 month, 90 days or custom date',
+                                                  onTap: () => Navigator.pop(ctx, 'ban'),
+                                                  last: true,
+                                                ),
+                                            ],
                                             if (!owner && !AppState.isGymInstant(it.personId))
                                               Line(
                                                 lead: const IconTile(Icons.flag_outlined),
@@ -470,6 +480,14 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                         case 'remove':
                                           s.removeInstant(it);
                                           Navigator.maybePop(context);
+                                        case 'ban':
+                                          final banned = await _banInstantsSheet(context, s, who, it);
+                                          if (!context.mounted) return;
+                                          if (banned) {
+                                            Navigator.maybePop(context);
+                                          } else {
+                                            _clock.forward();
+                                          }
                                         case 'report':
                                           s.report('instant', it.id, it.personId, it.caption);
                                           _clock.forward();
@@ -572,6 +590,10 @@ class _Missing extends StatelessWidget {
 /// Pick a photo, add a caption, post it for 48 hours.
 Future<void> postInstantFlow(BuildContext context, {bool replace = false}) async {
   final s = context.read<AppState>();
+  if (s.role != Role.owner && s.instantBanned(s.me)) {
+    s.say('Instants paused until ${dateText(s.me.instantBanUntil!)}');
+    return;
+  }
   if (!s.canPostInstant) return;
   if (s.instantsLeft <= 0) {
     final next = s.nextInstantSlot;
@@ -667,14 +689,31 @@ class StoryStack extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final groups = s.instantGroups.where((g) => g.first.personId != s.instantId).toList();
-    if (groups.isEmpty) return const SizedBox.shrink();
+    final others = s.instantGroups.where((g) => g.first.personId != s.instantId).toList();
+    final groups = others.isNotEmpty ? others : (s.role == Role.owner ? s.instantGroups : const <List<Instant>>[]);
+    if (groups.isEmpty) {
+      if (s.role != Role.owner) return const SizedBox.shrink();
+      return Semantics(
+        button: true,
+        label: 'Show instants',
+        excludeSemantics: true,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(R.full), boxShadow: c.lift),
+            child: Icon(Icons.photo_camera_outlined, size: 20, color: c.ink),
+          ),
+        ),
+      );
+    }
     final fresh = groups.any((g) => g.any((i) => !i.seenBy.contains(s.instantId)));
     final faces = groups.take(3).toList();
     const d = 32.0, step = 22.0;
     // Unseen: the brand's colours chasing round the ring. Seen: a quiet grey that still reads.
     final fresh_ = SweepGradient(
-      colors: c.isLight ? const [G.fill, G.primary, ember, Color(0xFFE07A2E), G.fill] : const [G.signature, G.bright, ember, Color(0xFFFF9A4D), G.signature],
+      colors: c.isLight ? const [G.fill, G.primary, ember, G.fill] : const [G.signature, G.bright, ember, G.signature],
     );
     return Semantics(
       button: true,
@@ -710,6 +749,248 @@ class StoryStack extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Shared pull-to-reveal and swipe-up-to-tuck behaviour for the [StoryRow] shelf.
+mixin StoryShelfMixin<T extends StatefulWidget> on State<T> {
+  static const revealAt = 72.0, openAt = 104.0;
+
+  bool get storiesStartOpen => false;
+  late bool stories = storiesStartOpen;
+  bool snap = false;
+  final storyList = ScrollController();
+  final storyRowKey = GlobalKey();
+  double pull = 0, _maxPull = 0;
+  bool _dragging = false, _armed = false;
+  bool get storyDragging => _dragging;
+
+  @override
+  void dispose() {
+    storyList.dispose();
+    super.dispose();
+  }
+
+  void showStories() {
+    HapticFeedback.selectionClick();
+    setState(() => stories = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (storyList.hasClients && storyList.offset > 0) {
+        storyList.animateTo(0, duration: M.base, curve: Curves.easeOutCubic);
+      }
+    });
+  }
+
+  void hideStories() => setState(() => stories = false);
+
+  void _release() {
+    final went = _maxPull;
+    _dragging = false;
+    _maxPull = 0;
+    _armed = false;
+    if (!stories && went >= revealAt) {
+      setState(() => stories = true);
+    } else if (stories && went >= openAt) {
+      final s = context.read<AppState>();
+      final groups = s.instantGroups;
+      if (groups.isNotEmpty) {
+        openInstants(context, groups.first.first.personId);
+      } else if (s.canPostInstant) {
+        postInstantFlow(context);
+      }
+    }
+  }
+
+  bool onStoryScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    if (n is ScrollStartNotification && n.dragDetails != null) _dragging = true;
+    if (n is ScrollUpdateNotification || n is OverscrollNotification) {
+      final p = n.metrics.pixels < 0 ? -n.metrics.pixels : 0.0;
+      final held = n is ScrollUpdateNotification ? n.dragDetails != null : (n as OverscrollNotification).dragDetails != null;
+      if (_dragging && !held) _release();
+      if (_dragging) {
+        _maxPull = p > _maxPull ? p : _maxPull;
+        final at = stories ? openAt : revealAt;
+        if (!_armed && p >= at) {
+          _armed = true;
+          HapticFeedback.mediumImpact();
+        } else if (_armed && p < at) {
+          _armed = false;
+          HapticFeedback.selectionClick();
+        }
+      }
+      if (p != pull) setState(() => pull = p);
+    }
+    if (n is ScrollEndNotification && _dragging) _release();
+    if (stories && n is ScrollUpdateNotification && n.dragDetails != null && (n.scrollDelta ?? 0) > 0 && n.metrics.pixels > 0) {
+      // Once the stories have scrolled out of sight, tuck them away and
+      // shift the list by the same amount so nothing on screen moves.
+      final h = storyRowKey.currentContext?.size?.height ?? 0;
+      if (h > 0 && n.metrics.pixels > h) {
+        HapticFeedback.lightImpact();
+        setState(() {
+          stories = false;
+          snap = true;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (storyList.hasClients) storyList.jumpTo((storyList.offset - (h - 14)).clamp(0, storyList.position.maxScrollExtent));
+          if (mounted) setState(() => snap = false);
+        });
+      }
+    }
+    return false;
+  }
+
+  Widget buildStoryShelf({double topPad = 10, double bottomPad = 6, double collapsedHeight = 14}) => KeyedSubtree(
+    key: storyRowKey,
+    child: snap
+        ? SizedBox(width: double.infinity, height: collapsedHeight)
+        : AnimatedSize(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: stories
+                ? Padding(
+                    padding: EdgeInsets.only(top: topPad, bottom: bottomPad),
+                    child: StoryRow(onHide: hideStories),
+                  )
+                : SizedBox(width: double.infinity, height: collapsedHeight),
+          ),
+  );
+}
+
+/// Sits in the gap the stretch opens above the list and says what letting go
+/// will do. Grows and fills in as you pull.
+class PullHint extends StatelessWidget {
+  final double pull;
+  final bool stories, armed;
+  const PullHint({super.key, required this.pull, required this.stories, required this.armed});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final at = stories ? StoryShelfMixin.openAt : StoryShelfMixin.revealAt;
+    final p = (pull / at).clamp(0.0, 1.0);
+    return SizedBox(
+      height: 0,
+      child: OverflowBox(
+        alignment: Alignment.bottomCenter,
+        maxHeight: 200,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(
+            height: pull.clamp(0, 200),
+            child: pull < 8
+                ? null
+                : Center(
+                    child: Opacity(
+                      opacity: p,
+                      child: Transform.scale(
+                        scale: 0.7 + 0.3 * p,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 26,
+                              height: 26,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  CircularProgressIndicator(value: p, strokeWidth: 3, color: armed ? c.good : c.muted, backgroundColor: c.line),
+                                  AnimatedScale(
+                                    duration: const Duration(milliseconds: 180),
+                                    curve: Curves.easeOutBack,
+                                    scale: armed ? 1 : 0.6,
+                                    child: Icon(
+                                      stories ? Icons.play_arrow_rounded : Icons.keyboard_arrow_down_rounded,
+                                      size: 16,
+                                      color: armed ? c.good : c.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              armed
+                                  ? (stories ? 'Let go to open instants' : 'Let go to show instants')
+                                  : (stories ? 'Pull more to open yours' : 'Pull for instants'),
+                              style: T.title(armed ? c.good : c.muted, size: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<bool> _banInstantsSheet(BuildContext context, AppState s, Person who, Instant it) async {
+  var alsoRemove = true;
+  DateTime? until;
+  final picked = await sheet<bool>(
+    context,
+    'Ban ${who.first} from instants',
+    (ctx) => StatefulBuilder(
+      builder: (ctx, set) {
+        final c = ctx.c;
+        final choices = [
+          ('1 week', addDays(s.today, 7)),
+          ('1 month', AppState.addMonths(s.today, 1)),
+          ('90 days', addDays(s.today, 90)),
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('They can still check in and view instants, just not post new ones.', style: T.body(c.muted, size: 13)),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (label, day) in choices) Choice(label, on: until == day, onTap: () => set(() => until = day)),
+                Choice(
+                  until != null && !choices.any((x) => x.$2 == until) ? dateText(until!) : 'Custom date…',
+                  on: until != null && !choices.any((x) => x.$2 == until),
+                  onTap: () async {
+                    final d = await showDatePicker(
+                      context: ctx,
+                      initialDate: until ?? addDays(s.today, 14),
+                      firstDate: addDays(s.today, 1),
+                      lastDate: addDays(s.today, 730),
+                    );
+                    if (d != null) set(() => until = dayOf(d));
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('Also remove this photo', style: T.title(c.ink, size: 15)),
+              value: alsoRemove,
+              onChanged: (v) => set(() => alsoRemove = v),
+            ),
+            const SizedBox(height: 12),
+            AppButton(
+              until == null ? 'Pick a duration' : 'Ban until ${dateText(until!)}',
+              kind: Btn.dark,
+              expand: true,
+              onTap: until == null
+                  ? null
+                  : () {
+                      s.banInstants(who, until!, alsoRemove: alsoRemove ? it : null);
+                      Navigator.pop(ctx, true);
+                    },
+            ),
+          ],
+        );
+      },
+    ),
+  );
+  return picked == true;
 }
 
 /// Who viewed your instant and who liked it. Opened from the view count.

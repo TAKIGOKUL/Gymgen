@@ -106,10 +106,10 @@ class BagButton extends StatelessWidget {
           Container(
             width: 60,
             height: 60,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: limeGradient,
               shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: Color(0x4022601F), blurRadius: 18, offset: Offset(0, 6))],
+              boxShadow: [BoxShadow(color: shade(0.25), blurRadius: 18, offset: const Offset(0, 6))],
             ),
             child: const Icon(Icons.shopping_bag_outlined, color: onLime, size: 26),
           ),
@@ -219,7 +219,7 @@ class _Hero extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(R.l),
                     border: Border.all(color: lime, width: 2),
-                    boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 6))],
+                    boxShadow: [BoxShadow(color: shade(0.2), blurRadius: 18, offset: const Offset(0, 6))],
                   ),
                   child: TextField(
                     controller: search,
@@ -678,7 +678,7 @@ class CartPage extends StatelessWidget {
       footer: s.cart.isEmpty
           ? null
           : AppButton(
-              'Place demo order, ₹${money(s.cartTotal)}',
+              'Place order, ₹${money(s.cartTotal)}',
               expand: true,
               icon: Icons.arrow_forward_rounded,
               onTap: () {

@@ -9,8 +9,8 @@ const aimWords = {'Lean': 'Lose fat', 'Bulk': 'Build muscle', 'Fit': 'Stay fit'}
 /// Workout levels, easiest first.
 const levels = ['Beginner', 'Intermediate', 'Advanced'];
 
-/// Health conditions a member can tell their trainer about.
-const conditions = [
+/// Health conditions common across all members.
+const commonConditions = [
   'High cholesterol',
   'Diabetes',
   'Heart condition',
@@ -19,7 +19,29 @@ const conditions = [
   'Thyroid',
   'Joint or back pain',
   'Recent surgery',
+];
+
+const femaleConditions = ['Pregnancy', 'PCOS / Hormonal', 'Postnatal recovery'];
+const maleConditions = ['Hernia', 'Pelvic / Prostate issue'];
+const otherConditions = ['Pregnancy', 'Hormonal / Endocrine'];
+
+/// Health conditions shown for [gender] (never shows pregnancy for Male).
+List<String> conditionsFor(String gender) => switch (gender) {
+  'Female' => [...commonConditions, ...femaleConditions],
+  'Male' => [...commonConditions, ...maleConditions],
+  'Other' => [...commonConditions, ...otherConditions],
+  _ => commonConditions,
+};
+
+/// All built-in health conditions.
+const conditions = [
+  ...commonConditions,
   'Pregnancy',
+  'PCOS / Hormonal',
+  'Postnatal recovery',
+  'Hernia',
+  'Pelvic / Prostate issue',
+  'Hormonal / Endocrine',
 ];
 const genders = ['Female', 'Male', 'Other'];
 

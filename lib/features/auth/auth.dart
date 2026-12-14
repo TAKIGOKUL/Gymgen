@@ -46,6 +46,7 @@ class WelcomeScreen extends StatefulWidget {
 class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProviderStateMixin {
   // The plate's rings grow in when the app opens.
   late final _grow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+  bool _creating = false;
 
   @override
   void initState() {
@@ -65,7 +66,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    final s = context.read<AppState>();
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -100,24 +100,47 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                               onTap: () => push(context, const SignInScreen()),
                             ),
                             const SizedBox(height: 10),
-                            AppButton(
-                              'New here? Join with a gym code',
-                              kind: Btn.light,
-                              small: true,
-                              expand: true,
-                              onTap: () => push(context, const JoinScreen()),
+                            AnimatedSwitcher(
+                              duration: M.base,
+                              transitionBuilder: (w, a) => FadeTransition(opacity: a, child: w),
+                              child: !_creating
+                                  ? AppButton(
+                                      'Create a new account',
+                                      key: const ValueKey('create_one'),
+                                      kind: Btn.light,
+                                      small: true,
+                                      expand: true,
+                                      onTap: () => setState(() => _creating = true),
+                                    )
+                                  : Row(
+                                      key: const ValueKey('create_split'),
+                                      children: [
+                                        Expanded(
+                                          child: AppButton(
+                                            'Gym member',
+                                            kind: Btn.light,
+                                            small: true,
+                                            expand: true,
+                                            icon: Icons.person_outline_rounded,
+                                            lead: true,
+                                            onTap: () => push(context, const JoinScreen()),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: AppButton(
+                                            'Gym owner',
+                                            kind: Btn.light,
+                                            small: true,
+                                            expand: true,
+                                            icon: Icons.storefront_rounded,
+                                            lead: true,
+                                            onTap: () => push(context, const GymSetupScreen()),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                             ),
-                            if (s.demo) ...[
-                              const SizedBox(height: 10),
-                              AppButton(
-                                'Own a gym? Create it on GymGen',
-                                kind: Btn.light,
-                                small: true,
-                                expand: true,
-                                icon: Icons.storefront_rounded,
-                                onTap: () => push(context, const GymSetupScreen()),
-                              ),
-                            ],
                           ],
                         ),
                       ),
@@ -141,6 +164,7 @@ class JoinScreen extends StatefulWidget {
 
 class _JoinScreenState extends State<JoinScreen> {
   final _form = GlobalKey<FormState>();
+  final _scroll = ScrollController();
   final _code = TextEditingController(),
       _name = TextEditingController(),
       _phone = TextEditingController(),
@@ -153,10 +177,12 @@ class _JoinScreenState extends State<JoinScreen> {
   String _gender = '', _aim = '', _level = 'Beginner';
   String? _photo;
   final Set<String> _health = {};
-  bool _faceOk = false, _healthOk = true, _trainer = false;
+  final List<String> _customHealth = [];
+  bool _faceOk = true, _healthOk = true, _trainer = false, _tried = false;
 
   @override
   void dispose() {
+    _scroll.dispose();
     _code.dispose();
     _name.dispose();
     _phone.dispose();
@@ -168,16 +194,59 @@ class _JoinScreenState extends State<JoinScreen> {
     super.dispose();
   }
 
+  Future<void> _addCustomCondition() async {
+    final ctl = TextEditingController();
+    final added = await sheet<String>(
+      context,
+      'Add medical condition',
+      (ctx) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: ctl,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            maxLength: 40,
+            decoration: const InputDecoration(labelText: 'Condition', hintText: 'e.g. Knee injury, Sciatica'),
+          ),
+          const SizedBox(height: 12),
+          AppButton(
+            'Add',
+            expand: true,
+            onTap: () => Navigator.pop(ctx, ctl.text),
+          ),
+        ],
+      ),
+    );
+    final v = clean(added ?? '', 40);
+    if (v.isEmpty) return;
+    setState(() {
+      if (!conditions.contains(v) && !_customHealth.contains(v)) _customHealth.add(v);
+      _health.add(v);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
     final c = context.c;
     final gym = s.gymByCode(_code.text);
-    if (gym == null) return JoinScan(onGym: (code) => setState(() => _code.text = code));
+    if (gym == null) {
+      return JoinScan(
+        onGym: (code, [trainerCode]) => setState(() {
+          _code.text = code;
+          if (trainerCode != null && trainerCode.isNotEmpty) {
+            _trainer = true;
+            _tcode.text = trainerCode;
+          }
+        }),
+      );
+    }
     return Form(
       key: _form,
       autovalidateMode: AutovalidateMode.disabled,
       child: SubPage(
+        controller: _scroll,
         title: 'Join your gym',
         footer: AppButton(
           _trainer
@@ -188,9 +257,25 @@ class _JoinScreenState extends State<JoinScreen> {
           icon: Icons.arrow_forward_rounded,
           expand: true,
           onTap: () {
-            if (!_form.currentState!.validate()) return;
+            if (!_tried) setState(() => _tried = true);
+            final missingTop =
+                _photo == null ||
+                clean(_name.text, 40).isEmpty ||
+                !AppState.validPhone(_phone.text) ||
+                s.byPhone(_phone.text) != null ||
+                (_trainer && !s.trainerCodeOk(gym, _tcode.text)) ||
+                (!_trainer && gym.entryFee > 0 && _utr.text.trim().length < 6);
+            if (!_form.currentState!.validate() || missingTop || (!_trainer && _aim.isEmpty)) {
+              s.say(!_trainer && _aim.isEmpty && !missingTop ? 'Pick your aim to continue' : 'Please complete the highlighted fields');
+              if (missingTop && _scroll.hasClients) {
+                _scroll.animateTo(0, duration: M.base, curve: Curves.easeOutCubic).then((_) {
+                  if (mounted) _form.currentState?.validate();
+                });
+              }
+              return;
+            }
             if (_trainer && _days.isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pick the days you come in')));
+              s.say('Pick the days you come in');
               return;
             }
             final err = s.join(
@@ -203,11 +288,11 @@ class _JoinScreenState extends State<JoinScreen> {
               heightCm: int.tryParse(_cm.text),
               weightKg: int.tryParse(_kg.text),
               gender: _gender,
-              aim: _aim,
-              level: _level,
+              aim: _trainer ? '' : _aim,
+              level: _trainer ? '' : _level,
               health: _health,
               photo: _photo,
-              consent: {'face', if (_healthOk && _health.isNotEmpty) 'health'},
+              consent: {if (_faceOk) 'face', if (_healthOk && _health.isNotEmpty) 'health'},
               entryRef: _utr.text,
               asTrainer: _trainer,
               workDays: _days,
@@ -262,6 +347,7 @@ class _JoinScreenState extends State<JoinScreen> {
               child: TextFormField(
                 controller: _tcode,
                 textCapitalization: TextCapitalization.characters,
+                inputFormatters: [_UpperCaseFormatter()],
                 decoration: const InputDecoration(labelText: 'Trainer code', hintText: 'Ask the owner for this gym’s trainer code'),
                 validator: (v) => s.trainerCodeOk(gym, v ?? '') ? null : 'Wrong trainer code. Ask the owner.',
               ),
@@ -296,7 +382,7 @@ class _JoinScreenState extends State<JoinScreen> {
             validator: (_) => _photo == null ? 'A photo of your face is needed to join' : null,
             builder: (field) => FacePhotoField(
               photo: _photo,
-              error: field.errorText,
+              error: field.errorText ?? (_tried && _photo == null ? 'A photo of your face is needed to join' : null),
               onPhoto: (p) {
                 setState(() => _photo = p);
                 field.didChange(p);
@@ -330,7 +416,7 @@ class _JoinScreenState extends State<JoinScreen> {
           ),
           if (!_trainer) ...[
             const Head('Pick a plan'),
-            PlanPicker(plans: gym.plans, perks: gym.perks, value: _plan ?? gym.plans.keys.first, onChanged: (p) => setState(() => _plan = p)),
+            PlanPicker(plans: gym.plans, perks: gym.perks, months: gym.months, value: _plan ?? gym.plans.keys.first, onChanged: (p) => setState(() => _plan = p)),
           ],
           const SizedBox(height: 6),
           if (_trainer) ...[
@@ -374,21 +460,55 @@ class _JoinScreenState extends State<JoinScreen> {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [for (final g in genders) Choice(g, on: _gender == g, onTap: () => setState(() => _gender = _gender == g ? '' : g))],
-          ),
-          const Head('Your aim'),
-          Row(
             children: [
-              for (final (i, a) in aims.indexed) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: OptionCard(a, aimWords[a]!, on: _aim == a, onTap: () => setState(() => _aim = _aim == a ? '' : a)),
+              for (final g in genders)
+                Choice(
+                  g,
+                  on: _gender == g,
+                  onTap: () => setState(() {
+                    _gender = _gender == g ? '' : g;
+                    if (_gender == 'Male') _health.removeAll(femaleConditions);
+                  }),
                 ),
-              ],
             ],
           ),
-          const Head('Experience'),
-          Segments(options: [for (final l in levels) (l, l)], value: _level, onChanged: (l) => setState(() => _level = l)),
+          if (!_trainer) ...[
+            const Head('Your aim'),
+            FormField<String>(
+              validator: (_) => _aim.isEmpty ? 'Pick your aim to continue' : null,
+              builder: (field) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      for (final (i, a) in aims.indexed) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: OptionCard(
+                            a,
+                            aimWords[a]!,
+                            on: _aim == a,
+                            onTap: () {
+                              final next = _aim == a ? '' : a;
+                              setState(() => _aim = next);
+                              field.didChange(next);
+                            },
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (field.hasError || (_tried && _aim.isEmpty))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(field.errorText ?? 'Pick your aim to continue', style: T.body(c.bad, size: 12)),
+                    ),
+                ],
+              ),
+            ),
+            const Head('Experience'),
+            Segments(options: [for (final l in levels) (l, l)], value: _level, onChanged: (l) => setState(() => _level = l)),
+          ],
           const Head('Health'),
           Text('Anything your trainer should plan around', style: T.body(c.muted, size: 13)),
           const SizedBox(height: 12),
@@ -397,23 +517,17 @@ class _JoinScreenState extends State<JoinScreen> {
             runSpacing: 8,
             children: [
               Choice('None', on: _health.isEmpty, onTap: () => setState(_health.clear)),
-              for (final h in conditions)
+              for (final h in [...conditionsFor(_gender), ..._customHealth])
                 Choice(h, on: _health.contains(h), onTap: () => setState(() => _health.contains(h) ? _health.remove(h) : _health.add(h))),
+              Choice('+ Add custom', on: false, onTap: _addCustomCondition),
             ],
           ),
           const Head('Your consent'),
-          FormField<bool>(
-            validator: (_) => _faceOk ? null : 'Needed to join, so the gym can recognise you',
-            builder: (field) => _Consent(
-              on: _faceOk,
-              title: 'Use my photo to recognise me',
-              sub: field.errorText ?? '${gym.name} sees your face photo at the desk. You can remove it in Privacy any time.',
-              error: field.hasError,
-              onChanged: (v) {
-                setState(() => _faceOk = v);
-                field.didChange(v);
-              },
-            ),
+          _Consent(
+            on: _faceOk,
+            title: 'Show my photo at the front desk',
+            sub: '${gym.name} can display your face photo at check-in. You can turn this off any time in Privacy.',
+            onChanged: (v) => setState(() => _faceOk = v),
           ),
           if (_health.isNotEmpty)
             _Consent(
@@ -543,13 +657,19 @@ class PlanPicker extends StatelessWidget {
 
   /// Benefits per plan, one a line, shown under the cards for the chosen one.
   final Map<String, String> perks;
-  const PlanPicker({super.key, required this.plans, required this.value, required this.onChanged, this.current, this.perks = const {}});
 
-  static int months(String plan) => switch (plan) {
-    'Quarterly' => 3,
-    'Yearly' => 12,
-    _ => 1,
-  };
+  /// Optional custom durations (months per plan name).
+  final Map<String, int> months;
+  const PlanPicker({super.key, required this.plans, required this.value, required this.onChanged, this.current, this.perks = const {}, this.months = const {}});
+
+  int durationOf(String plan) =>
+      months[plan] ??
+      switch (plan) {
+        'Quarterly' => 3,
+        'Half-yearly' => 6,
+        'Yearly' => 12,
+        _ => 1,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -568,8 +688,9 @@ class PlanPicker extends StatelessWidget {
             Builder(
               builder: (context) {
                 final on = e.key == value;
-                final per = (e.value / months(e.key)).round();
-                final save = base == null || e.key == 'Monthly' ? 0 : (100 - per * 100 / base).round();
+                final dur = durationOf(e.key);
+                final per = (e.value / dur).round();
+                final save = base == null || e.key == 'Monthly' || dur <= 1 ? 0 : (100 - per * 100 / base).round();
                 return Semantics(
                   selected: on,
                   button: true,
@@ -603,7 +724,7 @@ class PlanPicker extends StatelessWidget {
                             alignment: Alignment.centerLeft,
                             child: Text('₹${money(e.value)}', style: T.h2(c.ink, size: 20)),
                           ),
-                          Text(months(e.key) == 1 ? 'per month' : '₹${money(per)}/month', style: T.body(c.muted, size: 11.5)),
+                          Text(dur == 1 ? 'per month' : '₹${money(per)}/month', style: T.body(c.muted, size: 11.5)),
                           if (save > 0) ...[
                             const SizedBox(height: 4),
                             Fixed(
@@ -720,6 +841,7 @@ class _SignInScreenState extends State<SignInScreen> {
             controller: _phone,
             autofocus: true,
             keyboardType: TextInputType.phone,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
             decoration: const InputDecoration(labelText: 'Phone number', prefixText: '+91 ', floatingLabelBehavior: FloatingLabelBehavior.always),
             validator: (v) => !AppState.validPhone(v ?? '')
                 ? 'Enter a 10-digit mobile number'
@@ -925,7 +1047,7 @@ class _PendingScreenState extends State<PendingScreen> {
                   ),
                 ),
             ],
-            if (s.promise(me).isNotEmpty) ...[const SizedBox(height: 20), Panel(child: Text(s.promise(me).trim(), style: T.title(c.good, size: 15)))],
+            if (!s.me.isTrainer && s.promise(me).isNotEmpty) ...[const SizedBox(height: 20), Panel(child: Text(s.promise(me).trim(), style: T.title(c.good, size: 15)))],
           ],
         ),
       ),
@@ -934,7 +1056,7 @@ class _PendingScreenState extends State<PendingScreen> {
 }
 
 /// Sensible body numbers for someone signing up at a gym.
-const minAge = 13, maxAge = 90, minCm = 120, maxCm = 230, minKg = 30, maxKg = 250;
+const minAge = 10, maxAge = 90, minCm = 120, maxCm = 230, minKg = 30, maxKg = 250;
 
 /// False when height and weight together are not believable, which is
 /// almost always a typo such as weight in pounds or height in inches.
@@ -959,7 +1081,7 @@ class OptionCard extends StatelessWidget {
       child: Material(
         color: on ? c.goodBg : c.control,
         elevation: !on && c.isLight ? 1.5 : 0,
-        shadowColor: const Color(0x6622601F),
+        shadowColor: shade(0.4),
         borderRadius: BorderRadius.circular(R.l),
         child: InkWell(
           borderRadius: BorderRadius.circular(R.l),
@@ -991,7 +1113,7 @@ class OptionCard extends StatelessWidget {
 /// Step one of joining: scan the QR code the gym shows at the front desk.
 /// Typing the code is there for when the camera cannot read it.
 class JoinScan extends StatefulWidget {
-  final ValueChanged<String> onGym;
+  final void Function(String gymCode, [String? trainerCode]) onGym;
   const JoinScan({super.key, required this.onGym});
   @override
   State<JoinScan> createState() => _JoinScanState();
@@ -1000,11 +1122,22 @@ class JoinScan extends StatefulWidget {
 class _JoinScanState extends State<JoinScan> {
   bool _done = false;
 
-  /// Reads `gymgen:join:CODE`, or a bare code, and keeps only known gyms.
+  /// Reads `gymgen:join:CODE`, `gymgen:trainer:GYMCODE:TRAINERCODE`, or a bare code.
   void _read(String raw) {
     if (_done) return;
     final s = context.read<AppState>();
-    final code = raw.trim().startsWith('gymgen:join:') ? raw.trim().substring(12) : raw.trim();
+    final trimmed = raw.trim();
+    String code = trimmed;
+    String? trainerCode;
+    if (trimmed.startsWith('gymgen:trainer:')) {
+      final parts = trimmed.split(':');
+      if (parts.length >= 4) {
+        code = parts[2];
+        trainerCode = parts[3].toUpperCase();
+      }
+    } else if (trimmed.startsWith('gymgen:join:')) {
+      code = trimmed.substring(12);
+    }
     final gym = s.gymByCode(code);
     if (gym == null) {
       s.say('That is not a GymGen gym code');
@@ -1012,7 +1145,7 @@ class _JoinScanState extends State<JoinScan> {
     }
     _done = true;
     HapticFeedback.mediumImpact();
-    widget.onGym(gym.code);
+    widget.onGym(gym.code, trainerCode);
   }
 
   void _type() {
@@ -1033,6 +1166,7 @@ class _JoinScanState extends State<JoinScan> {
                 controller: ctl,
                 autofocus: true,
                 textCapitalization: TextCapitalization.characters,
+                inputFormatters: [_UpperCaseFormatter()],
                 decoration: InputDecoration(
                   labelText: 'Gym code',
                   helperText: gym == null ? null : '${gym.name}, ${gym.area}',
@@ -1060,7 +1194,6 @@ class _JoinScanState extends State<JoinScan> {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.read<AppState>();
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -1093,13 +1226,6 @@ class _JoinScanState extends State<JoinScan> {
                           Center(
                             child: AppButton('Type the code instead', kind: Btn.light, small: true, icon: Icons.keyboard_rounded, lead: true, onTap: _type),
                           ),
-                          if (s.demo) ...[
-                            const SizedBox(height: 10),
-                            TextButton(
-                              onPressed: () => _read('gymgen:join:IRON24'),
-                              child: Text('Demo: scan Ironyard Fitness', style: T.title(lime, size: 14)),
-                            ),
-                          ],
                         ],
                       ),
                     ),
@@ -1114,11 +1240,17 @@ class _JoinScanState extends State<JoinScan> {
   }
 }
 
+class _UpperCaseFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) =>
+      newValue.copyWith(text: newValue.text.toUpperCase());
+}
+
 class _Consent extends StatelessWidget {
-  final bool on, error;
+  final bool on;
   final String title, sub;
   final ValueChanged<bool> onChanged;
-  const _Consent({required this.on, required this.title, required this.sub, required this.onChanged, this.error = false});
+  const _Consent({required this.on, required this.title, required this.sub, required this.onChanged});
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -1137,7 +1269,7 @@ class _Consent extends StatelessWidget {
                 value: on,
                 onChanged: (v) => onChanged(v ?? false),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-                side: BorderSide(color: error ? c.bad : c.outline, width: 1.6),
+                side: BorderSide(color: c.outline, width: 1.6),
               ),
               const SizedBox(width: 4),
               Expanded(
@@ -1148,7 +1280,7 @@ class _Consent extends StatelessWidget {
                     children: [
                       Text(title, style: T.title(c.ink, size: 15)),
                       const SizedBox(height: 2),
-                      Text(sub, style: T.body(error ? c.bad : c.muted, size: 13)),
+                      Text(sub, style: T.body(c.muted, size: 13)),
                     ],
                   ),
                 ),
