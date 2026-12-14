@@ -32,9 +32,63 @@ class Gym {
     this.gstin = '',
     this.grace = 10,
     this.referPct = 40,
+    this.profile,
   }) : perks = perks ?? {};
 
+  /// Everything the owner filled in while creating the gym.
+  GymProfile? profile;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'area': area,
+    'code': code,
+    'status': status.name,
+    'plans': plans,
+    'perks': perks,
+    'upi': upi,
+    'gstin': gstin,
+    'grace': grace,
+    'referPct': referPct,
+    if (profile != null) 'profile': profile!.toJson(),
+  };
+
+  factory Gym.fromJson(Map<String, dynamic> j) => Gym(
+    j['id'],
+    j['name'],
+    j['area'] ?? '',
+    j['code'],
+    Map<String, int>.from(j['plans'] ?? const {}),
+    status: GymStatus.values.byName(j['status'] ?? 'active'),
+    perks: Map<String, String>.from(j['perks'] ?? const {}),
+    upi: j['upi'] ?? '',
+    gstin: j['gstin'] ?? '',
+    grace: j['grace'] ?? 10,
+    referPct: j['referPct'] ?? 40,
+    profile: j['profile'] == null ? null : GymProfile.fromJson(Map<String, dynamic>.from(j['profile'])),
+  );
+
   List<String> perksOf(String plan) => (perks[plan] ?? '').split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+}
+
+/// The owner's answers from the gym setup walkthrough, keyed by field id
+/// (see lib/data/onboarding_fields.dart), plus the GymGen plan they bought.
+class GymProfile {
+  final Map<String, String> text;
+  final Map<String, List<String>> picks;
+  final String gymgenPlan;
+  final DateTime paidAt;
+  GymProfile({required this.text, required this.picks, required this.gymgenPlan, required this.paidAt});
+
+  String operator [](String id) => text[id] ?? '';
+
+  Map<String, dynamic> toJson() => {'text': text, 'picks': picks, 'gymgenPlan': gymgenPlan, 'paidAt': paidAt.toIso8601String()};
+  factory GymProfile.fromJson(Map<String, dynamic> j) => GymProfile(
+    text: Map<String, String>.from(j['text'] ?? const {}),
+    picks: {for (final e in Map<String, dynamic>.from(j['picks'] ?? const {}).entries) e.key: List<String>.from(e.value)},
+    gymgenPlan: j['gymgenPlan'] ?? '',
+    paidAt: DateTime.parse(j['paidAt']),
+  );
 }
 
 class Person {

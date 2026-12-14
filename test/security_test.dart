@@ -1,10 +1,11 @@
+import 'support/seed.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymgen/models/models.dart';
 import 'package:gymgen/state/app_state.dart';
 
 void main() {
   final now = DateTime(2026, 12, 3, 18);
-  AppState as(Role r, {String gym = 'iron'}) => AppState(demo: true, clock: () => now)..enter(r, gym: gym);
+  AppState as(Role r, {String gym = 'iron'}) => AppState(demo: true, fixture: demoFixture, clock: () => now)..enter(r, gym: gym);
   String dump(AppState s) => [
     for (final p in s.people) p.toJson(),
     for (final n in s.news) n.toJson(),
@@ -53,7 +54,7 @@ void main() {
     expect(dump(s), before);
   });
   test('a trainer can only write notes for their own clients', () {
-    final s = as(Role.trainer)..setNote(AppState(demo: true, clock: () => now).person('a1'), 'x');
+    final s = as(Role.trainer)..setNote(AppState(demo: true, fixture: demoFixture, clock: () => now).person('a1'), 'x');
     s.setNote(s.person('a4'), 'not my client');
     expect(s.person('a4').note, '');
     s.setNote(s.person('a1'), 'mine');
@@ -66,7 +67,7 @@ void main() {
     expect(s.addCrew('Mixed', ['b1']), isNull);
   });
   test('a person who is not accepted yet cannot act', () {
-    final s = AppState(demo: true, clock: () => now);
+    final s = AppState(demo: true, fixture: demoFixture, clock: () => now);
     s.join(s.gyms.first, 'New One', '9000000000', 99);
     expect(s.me.goals.values.single, 6, reason: 'capped at the gym open days, Ironyard closes Sundays');
     expect(s.checkIn(s.me), isFalse);

@@ -1,3 +1,4 @@
+import 'support/seed.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymgen/models/models.dart';
 import 'package:gymgen/state/app_state.dart';
@@ -5,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   final now = DateTime(2026, 12, 3, 18);
-  AppState make([SharedPreferences? p]) => AppState(demo: true, prefs: p, clock: () => now);
+  AppState make([SharedPreferences? p]) => AppState(demo: true, fixture: demoFixture, prefs: p, clock: () => now);
 
   group('referrals', () {
     test('invite, join, owner approves, both discounts apply once', () {
@@ -89,7 +90,7 @@ void main() {
   });
   test('desk codes cannot be faked, reused later or taken to another gym', () {
     var t = DateTime(2026, 12, 3, 18);
-    final s = AppState(demo: true, clock: () => t)..enter(Role.member);
+    final s = AppState(demo: true, fixture: demoFixture, clock: () => t)..enter(Role.member);
     final code = s.deskCode();
     expect(s.checkInWith(code.replaceRange(code.length - 4, null, 'abcd')), CheckIn.notOurs);
     expect(s.checkInWith('hello'), CheckIn.notOurs);

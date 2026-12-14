@@ -1,3 +1,4 @@
+import 'support/seed.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymgen/logic/streak.dart';
 import 'package:gymgen/models/models.dart';
@@ -5,7 +6,7 @@ import 'package:gymgen/state/app_state.dart';
 
 void main() {
   var now = DateTime(2026, 12, 3, 10);
-  AppState make() => AppState(demo: true, clock: () => now);
+  AppState make() => AppState(demo: true, fixture: demoFixture, clock: () => now);
   setUp(() => now = DateTime(2026, 12, 3, 10));
 
   group('money', () {

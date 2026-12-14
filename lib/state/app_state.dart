@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/catalog.dart';
-import '../data/seed.dart';
 import '../logic/achievements.dart';
 import '../logic/comeback.dart';
 import '../logic/desk_code.dart';
@@ -20,14 +19,17 @@ enum Need { join, away, fee }
 typedef NeedItem = ({Person person, Need kind, String why, int rank});
 
 class AppState extends ChangeNotifier {
-  static const _key = 'gymgen.v1';
+  static const _key = 'gymgen.v2';
   final SharedPreferences? prefs;
   final DateTime Function() clock;
 
   /// Role switching, sample data and fake payments exist only when this is on.
   /// It is off unless a build asks for it, so a demo cannot ship by accident.
   final bool demo;
-  AppState({required this.demo, this.prefs, this.clock = DateTime.now}) {
+  /// Tests fill a demo state with sample data through this. The app itself
+  /// ships with no sample people or gyms: an owner creates the first gym.
+  final void Function(AppState)? fixture;
+  AppState({required this.demo, this.prefs, this.clock = DateTime.now, this.fixture}) {
     if (demo) {
       _seed();
       _load();
@@ -108,7 +110,7 @@ class AppState extends ChangeNotifier {
   bool buddyAlerts = true, gymAlerts = true, streakAlerts = true, inLeague = false;
 
   String? meId;
-  String gymId = 'iron';
+  String gymId = '';
   Role? role;
   int tab = 0;
   String? toast;
@@ -119,7 +121,8 @@ class AppState extends ChangeNotifier {
 
   // ---- session
   bool get signedIn => role != null;
-  Gym get gym => gyms.firstWhere((g) => g.id == gymId);
+  Gym get gym => gyms.where((g) => g.id == gymId).firstOrNull ?? gyms.firstOrNull ?? _noGym;
+  static final _noGym = Gym('', 'No gym yet', '', '', const {});
   Person get me => person(meId ?? 'me');
   bool get locked => gym.status == GymStatus.readOnly;
 
@@ -1882,31 +1885,23 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
+  /// Starts empty; a test fixture may fill it.
   void _seed() {
-    final s = Seed(now);
-    gyms = seedGyms();
-    people = s.people;
-    crews = s.crews;
-    news = s.news;
-    payments = s.payments;
-    logs = s.logs;
-    instants = s.instants;
-    friendships = s.friends;
-    friendAsks = s.asks;
-    offDays = {
-      'iron': {7},
-    };
+    gyms = [];
+    people = [];
+    crews = [];
+    news = [];
+    payments = [];
+    logs = [];
+    instants = [];
+    friendships = {};
+    friendAsks = {};
+    offDays = {};
     claims = [];
     reports = [];
-    final kiran = people.firstWhere((p) => p.id == 'r1');
-    referrals = [
-      Referral('rf1', 'iron', 'me', kiran.name, phoneKey(kiran.phone), 40, now.subtract(const Duration(days: 3)), joinedId: 'r1', state: ReferState.joined),
-    ];
-    leagueIds = _leagueSeed();
-    // The demo people agreed to share their photo and health details.
-    for (final p in people) {
-      p.consent.addAll(const {'face', 'health'});
-    }
+    referrals = [];
+    leagueIds = {};
+    fixture?.call(this);
   }
 
   /// Version of the saved data, to migrate it when its shape changes.
@@ -1925,6 +1920,7 @@ class AppState extends ChangeNotifier {
     prefs?.setString(
       _key,
       jsonEncode({
+        'gyms': [for (final x in gyms) x.toJson()],
         'people': [for (final x in people) x.toJson()],
         'crews': [for (final x in crews) x.toJson()],
         'news': [for (final x in news) x.toJson()],
@@ -1983,6 +1979,7 @@ class AppState extends ChangeNotifier {
     try {
       final j = jsonDecode(raw) as Map<String, dynamic>;
       List<T> list<T>(String k, T Function(Map<String, dynamic>) f) => [for (final x in j[k]) f(x)];
+      if (j['gyms'] != null) gyms = list('gyms', Gym.fromJson);
       people = list('people', Person.fromJson);
       crews = list('crews', Crew.fromJson);
       news = list('news', Announcement.fromJson);

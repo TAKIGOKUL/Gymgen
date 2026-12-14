@@ -1,7 +1,8 @@
 import 'dart:math';
 
-import '../logic/streak.dart';
-import '../models/models.dart';
+import 'package:gymgen/logic/streak.dart';
+import 'package:gymgen/state/app_state.dart';
+import 'package:gymgen/models/models.dart';
 
 List<Gym> seedGyms() => [
   Gym(
@@ -222,5 +223,34 @@ class Seed {
     ]) {
       logs.add(SetLog('me', ex, mu, 8, ago(d: d)));
     }
+  }
+}
+
+/// The old built-in demo data, now only for tests.
+void demoFixture(AppState s) {
+  final d = Seed(s.now);
+  s.gyms = seedGyms();
+  s.gymId = 'iron';
+  s.people = d.people;
+  s.crews = d.crews;
+  s.news = d.news;
+  s.payments = d.payments;
+  s.logs = d.logs;
+  s.instants = d.instants;
+  s.friendships = d.friends;
+  s.friendAsks = d.asks;
+  s.offDays = {
+    'iron': {7},
+  };
+  final kiran = s.people.firstWhere((p) => p.id == 'r1');
+  s.referrals = [
+    Referral('rf1', 'iron', 'me', kiran.name, AppState.phoneKey(kiran.phone), 40, s.now.subtract(const Duration(days: 3)), joinedId: 'r1', state: ReferState.joined),
+  ];
+  s.leagueIds = {
+    for (final p in s.people)
+      if (p.id != s.meId && p.visits.length > 5) p.id,
+  };
+  for (final p in s.people) {
+    p.consent.addAll(const {'face', 'health'});
   }
 }

@@ -1,3 +1,4 @@
+import 'support/seed.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymgen/logic/insights.dart';
 import 'package:gymgen/logic/streak.dart';
@@ -62,7 +63,7 @@ void main() {
     expect((sunday.move, sunday.time), (Move.plan, ''), reason: 'tomorrow would be too late for this week');
   });
   test('passed times are only hidden for today', () {
-    final s = AppState(demo: true, clock: () => DateTime(2026, 12, 3, 21, 6));
+    final s = AppState(demo: true, fixture: demoFixture, clock: () => DateTime(2026, 12, 3, 21, 6));
     expect(s.timePassed(s.today, '6:30 PM'), isTrue);
     expect(s.timePassed(s.today, '9:30 PM'), isFalse);
     expect(s.timePassed(addDays(s.today, 1), '6:30 PM'), isFalse);
@@ -98,7 +99,7 @@ void main() {
     expect((r.peak, r.hours[18 - Rush.from], r.usualByNow), (18, 1.0, 0.0));
   });
   test('owner list is ranked, shows each person once, and stays in one gym', () {
-    final s = AppState(demo: true, clock: () => now)..enter(Role.owner);
+    final s = AppState(demo: true, fixture: demoFixture, clock: () => now)..enter(Role.owner);
     final n = s.needsYou;
     expect(n.first.kind, Need.join);
     expect({for (final x in n) x.person.id}.length, n.length);
@@ -106,7 +107,7 @@ void main() {
     expect(n.firstWhere((x) => x.person.id == 'a5').kind, Need.away, reason: 'say hello before asking for money');
   });
   test('a buddy gets at most one nudge a day, only from their own crew', () {
-    final s = AppState(demo: true, clock: () => now)..enter(Role.member);
+    final s = AppState(demo: true, fixture: demoFixture, clock: () => now)..enter(Role.member);
     final p = s.person('a7');
     p.visits.clear();
     expect(s.canNudge(p), isTrue);
@@ -117,6 +118,6 @@ void main() {
     expect(s.canNudge(s.person('a3')), isFalse, reason: 'resting');
   });
   test('trainer suggestion is the one with the fewest clients', () {
-    expect((AppState(demo: true, clock: () => now)..enter(Role.owner)).lightestTrainer!.id, 't2');
+    expect((AppState(demo: true, fixture: demoFixture, clock: () => now)..enter(Role.owner)).lightestTrainer!.id, 't2');
   });
 }

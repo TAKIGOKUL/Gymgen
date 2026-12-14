@@ -1,3 +1,4 @@
+import 'support/seed.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -13,7 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   var now = DateTime(2026, 12, 3, 18);
-  AppState make([SharedPreferences? p]) => AppState(demo: true, prefs: p, clock: () => now);
+  AppState make([SharedPreferences? p]) => AppState(demo: true, fixture: demoFixture, prefs: p, clock: () => now);
   setUp(() => now = DateTime(2026, 12, 3, 18));
 
   group('comeback and promises', () {
@@ -272,7 +273,7 @@ void main() {
       now = now.add(const Duration(hours: 49));
       make(p);
       expect(File(f).existsSync(), isFalse);
-      expect(jsonDecode(p.getString('gymgen.v1')!)['instants'], isNotNull);
+      expect(jsonDecode(p.getString('gymgen.v2')!)['instants'], isNotNull);
     });
   });
 
@@ -442,7 +443,7 @@ void main() {
     expect(m.pauseBlock, contains('One pause every'));
     m.togglePause();
     expect(m.streak(m.me).paused, isFalse);
-    final sat = AppState(demo: true, clock: () => DateTime(2026, 12, 5, 21))..enter(Role.member);
+    final sat = AppState(demo: true, fixture: demoFixture, clock: () => DateTime(2026, 12, 5, 21))..enter(Role.member);
     sat.me.pausedWeeks.clear();
     sat.togglePause();
     expect(sat.streak(sat.me).paused, isFalse, reason: 'too late to rescue the week');

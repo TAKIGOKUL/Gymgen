@@ -1,3 +1,4 @@
+import 'support/seed.dart';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +13,7 @@ import 'package:gymgen/widgets/common.dart';
 void main() {
   // Thursday 3 Dec 2026, 6 PM. Iron Gym is closed on Sundays.
   var now = DateTime(2026, 12, 3, 18);
-  AppState make() => AppState(demo: true, clock: () => now)..enter(Role.member);
+  AppState make() => AppState(demo: true, fixture: demoFixture, clock: () => now)..enter(Role.member);
   setUp(() => now = DateTime(2026, 12, 3, 18));
 
   /// Dev with visits only before this week, plus [thisWeek] days.

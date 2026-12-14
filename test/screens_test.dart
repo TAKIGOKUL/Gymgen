@@ -1,3 +1,4 @@
+import 'support/seed.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -50,7 +51,7 @@ void main() {
     t.platformDispatcher.textScaleFactorTestValue = text;
     addTearDown(t.view.reset);
     addTearDown(t.platformDispatcher.clearAllTestValues);
-    final s = AppState(demo: true, clock: () => now)..themeMode = mode;
+    final s = AppState(demo: true, fixture: demoFixture, clock: () => now)..themeMode = mode;
     if (role != null) s.enter(role, gym: gym);
     s.splashDone = true;
     await t.pumpWidget(GymGenApp(s));
@@ -756,7 +757,7 @@ void main() {
   testWidgets('sign-in goes straight into the one opening screen, for every role', (t) async {
     WelcomeScreen.animate = true;
     addTearDown(() => WelcomeScreen.animate = false);
-    final s = AppState(demo: true, clock: () => DateTime(2026, 12, 3, 18));
+    final s = AppState(demo: true, fixture: demoFixture, clock: () => DateTime(2026, 12, 3, 18));
     await t.pumpWidget(GymGenApp(s));
     await t.pump(const Duration(seconds: 2));
     await t.tap(find.text('Owner'));
