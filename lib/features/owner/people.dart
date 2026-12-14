@@ -260,8 +260,20 @@ class PersonPage extends StatelessWidget {
             ),
         ] else ...[
           const Head('Clients'),
-          if (s.clientsOf(p.id).isEmpty) Text('No clients yet. Assign them from a member profile.', style: T.body(c.muted)),
-          for (final m in s.clientsOf(p.id)) Line(lead: Avatar(m), title: m.name, onTap: () => push(context, PersonPage(m))),
+          if (s.clientsOf(p.id).isEmpty) Text('No clients yet.', style: T.body(c.muted)),
+          for (final m in s.clientsOf(p.id))
+            Line(
+              lead: Avatar(m),
+              title: m.name,
+              onTap: () => push(context, PersonPage(m)),
+              trail: IconButton(
+                tooltip: 'Remove client',
+                icon: Icon(Icons.close, color: c.muted),
+                onPressed: () => s.assign(m, null),
+              ),
+            ),
+          const SizedBox(height: 8),
+          AppButton('Add clients', small: true, kind: Btn.outline, onTap: () => _addClients(context, p)),
         ],
         const Head('Attendance'),
         VisitCalendar(p),
@@ -333,3 +345,39 @@ void _freezeSheet(BuildContext context, Person p) {
     ),
   );
 }
+
+void _addClients(BuildContext context, Person trainer) => showModalBottomSheet(
+  context: context,
+  isScrollControlled: true,
+  builder: (_) => Consumer<AppState>(
+    builder: (context, s, _) {
+      final c = context.c;
+      final pool = s.roster.where((m) => !m.isTrainer && m.trainerId != trainer.id).toList();
+      return SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .7),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text('Add clients to ${trainer.first}', style: T.title(c.ink)),
+              const SizedBox(height: 12),
+              if (pool.isEmpty) Text('Every member is already with ${trainer.first}.', style: T.body(c.muted)),
+              for (final m in pool)
+                Line(
+                  lead: Avatar(m),
+                  title: m.name,
+                  sub: m.trainerId == null ? 'No trainer' : 'With ${s.personOrNull(m.trainerId!)?.first ?? 'another trainer'}',
+                  trail: Icon(Icons.add, color: c.accent),
+                  onTap: () {
+                    buzz();
+                    s.assign(m, trainer.id);
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  ),
+);

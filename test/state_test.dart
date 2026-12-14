@@ -140,6 +140,16 @@ void main() {
     s.setTrainer(s.person('t1'), false);
     expect(s.person('me').trainerId, isNull);
   });
+  test('owner adds and removes a trainer\'s clients', () {
+    final s = make()..enter(Role.owner);
+    final t = s.trainers.first;
+    final m = s.roster.firstWhere((p) => !p.isTrainer && p.trainerId != t.id);
+    s.assign(m, t.id);
+    expect(s.clientsOf(t.id), contains(m));
+    s.assign(m, null);
+    expect(s.clientsOf(t.id), isNot(contains(m)));
+  });
+
   test('state survives a restart', () async {
     SharedPreferences.setMockInitialValues({});
     final p = await SharedPreferences.getInstance();
@@ -183,7 +193,11 @@ void main() {
     s.join(g, 'Coach Person', '98765 22222', 3, asTrainer: true, trainerCode: 'WRONG1');
     expect(s.people.length, before, reason: 'wrong trainer code is refused');
     s.join(g, 'Coach Person', '98765 22222', 3, asTrainer: true, trainerCode: 'abc234');
+    expect(s.people.length, before, reason: 'a trainer must pick the days they come in');
+    s.join(g, 'Coach Person', '98765 22222', 3, asTrainer: true, trainerCode: 'abc234', workDays: {1, 3, 5, 9});
     final t = s.people.firstWhere((p) => p.name == 'Coach Person');
+    expect(t.workDays, {1, 3, 5}, reason: 'only real weekdays are kept');
+    expect(Person.fromJson(t.toJson()).workDays, {1, 3, 5});
     expect(t.isTrainer && !t.approved && t.fee == 0 && t.plan.isEmpty, isTrue);
     expect(s.payments.length, pays, reason: 'no entry fee for a trainer');
     s.signOut();

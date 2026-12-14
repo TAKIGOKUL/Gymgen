@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import '../../data/onboarding_fields.dart' show weekdays;
+
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -145,6 +148,7 @@ class _JoinScreenState extends State<JoinScreen> {
       _tcode = TextEditingController();
   final _age = TextEditingController(), _cm = TextEditingController(), _kg = TextEditingController();
   int _goal = 3;
+  Set<int> _days = {};
   String? _plan;
   String _gender = '', _aim = '', _level = 'Beginner';
   String? _photo;
@@ -185,6 +189,10 @@ class _JoinScreenState extends State<JoinScreen> {
           expand: true,
           onTap: () {
             if (!_form.currentState!.validate()) return;
+            if (_trainer && _days.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pick the days you come in')));
+              return;
+            }
             Navigator.of(context).popUntil((r) => r.isFirst);
             s.join(
               gym,
@@ -203,6 +211,7 @@ class _JoinScreenState extends State<JoinScreen> {
               consent: {'face', if (_healthOk && _health.isNotEmpty) 'health'},
               entryRef: _utr.text,
               asTrainer: _trainer,
+              workDays: _days,
               trainerCode: _tcode.text,
             );
           },
@@ -320,8 +329,13 @@ class _JoinScreenState extends State<JoinScreen> {
             PlanPicker(plans: gym.plans, perks: gym.perks, value: _plan ?? gym.plans.keys.first, onChanged: (p) => setState(() => _plan = p)),
           ],
           const SizedBox(height: 6),
-          Head('Days a week', action: 'Open ${s.openDays(gym.id)} days', onAction: null),
-          GoalPicker(value: _goal.clamp(1, s.openDays(gym.id)), max: s.openDays(gym.id), onChanged: (g) => setState(() => _goal = g)),
+          if (_trainer) ...[
+            const Head('Days you come in'),
+            WeekdayPicker(value: _days, closed: s.offDaysOf(gym.id), onChanged: (d) => setState(() => _days = d)),
+          ] else ...[
+            Head('Days a week', action: 'Open ${s.openDays(gym.id)} days', onAction: null),
+            GoalPicker(value: _goal.clamp(1, s.openDays(gym.id)), max: s.openDays(gym.id), onChanged: (g) => setState(() => _goal = g)),
+          ],
           const Head('About you'),
           Text('Only your trainer sees this', style: T.body(c.muted, size: 13)),
           const SizedBox(height: 12),
@@ -407,6 +421,38 @@ class _JoinScreenState extends State<JoinScreen> {
           const SizedBox(height: 12),
         ],
       ),
+    );
+  }
+}
+
+/// Weekday chips, 1 = Mon .. 7 = Sun. Days the gym is shut cannot be picked.
+class WeekdayPicker extends StatelessWidget {
+  final Set<int> value, closed;
+  final ValueChanged<Set<int>> onChanged;
+  const WeekdayPicker({super.key, required this.value, required this.onChanged, this.closed = const {}});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (var d = 1; d <= 7; d++)
+          FilterChip(
+            label: Text(weekdays[d - 1]),
+            selected: value.contains(d),
+            showCheckmark: false,
+            selectedColor: c.good.withValues(alpha: 0.25),
+            tooltip: closed.contains(d) ? 'Gym closed' : null,
+            onSelected: closed.contains(d)
+                ? null
+                : (on) {
+                    buzz();
+                    onChanged(on ? {...value, d} : ({...value}..remove(d)));
+                  },
+          ),
+      ],
     );
   }
 }
@@ -699,7 +745,11 @@ class _PendingScreenState extends State<PendingScreen> {
     final s = context.watch<AppState>();
     final c = context.c;
     final goal = s.streak(s.me).goal;
-    final step = s.me.committed != null && _step < 2 ? (s.remind.isEmpty ? 2 : 3) : _step;
+    final step = s.me.isTrainer && _step < 2
+        ? 2
+        : s.me.committed != null && _step < 2
+        ? (s.remind.isEmpty ? 2 : 3)
+        : _step;
     Widget page({required String over, required String title, String? sub, Widget? body, required List<Widget> buttons}) => Scaffold(
       body: SafeArea(
         child: Padding(

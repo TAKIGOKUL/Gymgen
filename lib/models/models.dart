@@ -107,6 +107,9 @@ class Person {
   final String id, gymId, name, phone;
   bool isTrainer, approved;
 
+  /// Weekdays a trainer works, 1 = Monday ... 7 = Sunday. Empty for members.
+  Set<int> workDays = {};
+
   /// The gym's owner: signs in to run it, never a paying member.
   bool isOwner;
   String? trainerId;
@@ -226,44 +229,48 @@ class Person {
     'pw': pauseWhy.map((k, v) => MapEntry(_d(k), v)),
     'ew': easyWeeks.map(_d).toList(),
     if (dueDay != null) 'dd': dueDay,
+    if (workDays.isNotEmpty) 'wd': (workDays.toList()..sort()),
     'v': visits.map(_d).toList(),
     'g': goals.map((k, v) => MapEntry(_d(k), v)),
     'p': pausedWeeks.map(_d).toList(),
     'i': intents.map((k, v) => MapEntry(_d(k), [v.$1.name, v.$2])),
   };
-  factory Person.fromJson(Map<String, dynamic> j) => Person(
-    id: j['id'],
-    gymId: j['gym'],
-    name: j['name'],
-    phone: j['phone'],
-    plan: j['plan'],
-    fee: j['fee'],
-    due: _p(j['due']),
-    isTrainer: j['tr'],
-    isOwner: j['ow'] ?? false,
-    approved: j['ok'],
-    trainerId: j['tid'],
-    note: j['note'],
-    age: j['age'] as int?,
-    heightCm: j['cm'] as int?,
-    weightKg: j['kg'] as int?,
-    gender: j['sex'] as String? ?? '',
-    aim: j['aim'] as String? ?? '',
-    level: j['lv'] as String? ?? 'Beginner',
-    health: Set<String>.from(j['hc'] ?? const []),
-    photo: j['ph'] as String?,
-    joined: j['jn'] == null ? null : _p(j['jn']),
-    consent: Set<String>.from(j['cs'] ?? const []),
-    frozenUntil: j['fz'] == null ? null : _p(j['fz']),
-    why: Set<String>.from(j['why'] ?? const []),
-    committed: j['cmt'] == null ? null : _p(j['cmt']),
-    pauseWhy: {for (final e in ((j['pw'] ?? {}) as Map).entries) _p(e.key as String): e.value as String},
-    easyWeeks: {for (final d in (j['ew'] ?? const []) as List) _p(d as String)},
-    visits: [for (final v in j['v']) _p(v)],
-    goals: {for (final e in (j['g'] as Map).entries) _p(e.key): e.value as int},
-    pausedWeeks: {for (final v in j['p']) _p(v)},
-    intents: {for (final e in (j['i'] as Map).entries) _p(e.key): (Going.values.byName(e.value[0]), e.value[1] as String)},
-  )..dueDay = j['dd'] as int?;
+  factory Person.fromJson(Map<String, dynamic> j) =>
+      Person(
+          id: j['id'],
+          gymId: j['gym'],
+          name: j['name'],
+          phone: j['phone'],
+          plan: j['plan'],
+          fee: j['fee'],
+          due: _p(j['due']),
+          isTrainer: j['tr'],
+          isOwner: j['ow'] ?? false,
+          approved: j['ok'],
+          trainerId: j['tid'],
+          note: j['note'],
+          age: j['age'] as int?,
+          heightCm: j['cm'] as int?,
+          weightKg: j['kg'] as int?,
+          gender: j['sex'] as String? ?? '',
+          aim: j['aim'] as String? ?? '',
+          level: j['lv'] as String? ?? 'Beginner',
+          health: Set<String>.from(j['hc'] ?? const []),
+          photo: j['ph'] as String?,
+          joined: j['jn'] == null ? null : _p(j['jn']),
+          consent: Set<String>.from(j['cs'] ?? const []),
+          frozenUntil: j['fz'] == null ? null : _p(j['fz']),
+          why: Set<String>.from(j['why'] ?? const []),
+          committed: j['cmt'] == null ? null : _p(j['cmt']),
+          pauseWhy: {for (final e in ((j['pw'] ?? {}) as Map).entries) _p(e.key as String): e.value as String},
+          easyWeeks: {for (final d in (j['ew'] ?? const []) as List) _p(d as String)},
+          visits: [for (final v in j['v']) _p(v)],
+          goals: {for (final e in (j['g'] as Map).entries) _p(e.key): e.value as int},
+          pausedWeeks: {for (final v in j['p']) _p(v)},
+          intents: {for (final e in (j['i'] as Map).entries) _p(e.key): (Going.values.byName(e.value[0]), e.value[1] as String)},
+        )
+        ..dueDay = j['dd'] as int?
+        ..workDays = {for (final d in (j['wd'] ?? const []) as List) d as int};
 }
 
 String _d(DateTime d) => d.toIso8601String();

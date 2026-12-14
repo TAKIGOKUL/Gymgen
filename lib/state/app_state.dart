@@ -285,8 +285,12 @@ class AppState extends ChangeNotifier {
     String entryRef = '',
     bool asTrainer = false,
     String trainerCode = '',
+    Set<int> workDays = const {},
   }) {
     if (asTrainer && !trainerCodeOk(g, trainerCode)) return;
+    final days = _openOnly(g.id, workDays);
+    if (asTrainer && days.isEmpty) return;
+    if (asTrainer) goal = days.length;
     // A trainer pays no entry fee and picks no plan; the owner is warned on the request.
     if (!asTrainer && g.entryFee > 0 && clean(entryRef, 40).length < 6) return;
     if (signedIn || clean(name, 40).isEmpty || !validPhone(phone) || byPhone(phone) != null) return;
@@ -316,6 +320,7 @@ class AppState extends ChangeNotifier {
         consent: consent.where(const {'face', 'health'}.contains).toSet(),
       ),
     );
+    if (asTrainer) people.last.workDays = days;
     if (!asTrainer && g.entryFee > 0) payments.add(Payment(_id('p'), g.id, id, g.entryFee, 'upi', now, ref: clean(entryRef, 40), plan: 'Entry fee'));
     // Joined on a friend's invite: the owner now sees the offer to approve.
     final invite = referrals.where((r) => r.gymId == g.id && r.phone == phoneKey(phone) && r.state == ReferState.invited).firstOrNull;
@@ -1660,6 +1665,7 @@ class AppState extends ChangeNotifier {
     final (going, _) = intentOf(me, d);
     if (going != Going.none) return going == Going.coming;
     if (closedOn(me.gymId, d)) return false;
+    if (me.isTrainer && me.workDays.isNotEmpty) return me.workDays.contains(d.weekday);
     return habitDays(me.visits, now, goalFor(weekOf(d), me.goals), offDaysOf(me.gymId)).contains(d.weekday);
   }
 
@@ -1980,6 +1986,21 @@ class AppState extends ChangeNotifier {
       return true;
     }
     return _blocked();
+  }
+
+  Set<int> _openOnly(String gymId, Set<int> days) => {
+    for (final d in days)
+      if (d >= 1 && d <= 7 && !offDaysOf(gymId).contains(d)) d,
+  };
+
+  /// A trainer changes the weekdays they work; their weekly goal follows.
+  void setWorkDays(Set<int> days) {
+    if (!signedIn || !me.isTrainer) return;
+    final ok = _openOnly(me.gymId, days);
+    if (ok.isEmpty) return;
+    me.workDays = ok;
+    me.goals[weekOf(now)] = ok.length;
+    _commit();
   }
 
   int _goal(int g, [String? gym]) => g.clamp(HabitRules.minGoal, openDays(gym ?? gymId));

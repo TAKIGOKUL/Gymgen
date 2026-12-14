@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../logic/achievements.dart';
 import '../../logic/insights.dart';
 import '../../logic/streak.dart';
+import '../../data/onboarding_fields.dart' show weekdays;
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
@@ -97,6 +98,7 @@ class YouTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!me.isTrainer) ...[const Head('Membership'), const MembershipCard()],
+              if (me.isTrainer) ...[const Head('My days'), const WorkDaysCard()],
               const Head('Gym league'),
               const LeagueBlock(),
               const SizedBox(height: S.section),
@@ -545,6 +547,60 @@ void goalSheet(BuildContext context) {
 
 /// Plan, due date, pay, and switching to another plan.
 /// Plan, fee status and Pay. Plans open only when asked.
+/// A trainer's weekdays at the gym, editable later.
+class WorkDaysCard extends StatelessWidget {
+  const WorkDaysCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final days = s.me.workDays.toList()..sort();
+    return Panel(
+      child: Line(
+        lead: const IconTile(Icons.event_available_outlined),
+        title: days.isEmpty ? 'Pick your days' : days.map((d) => weekdays[d - 1]).join(', '),
+        sub: days.isEmpty ? 'Members see when you are in' : '${days.length} days a week',
+        trail: AppButton('Edit', small: true, kind: Btn.outline, onTap: () => _edit(context, s)),
+        last: true,
+      ),
+    );
+  }
+
+  void _edit(BuildContext context, AppState s) {
+    var pick = {...s.me.workDays};
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Head('Days you come in'),
+                WeekdayPicker(value: pick, closed: s.offDaysOf(s.me.gymId), onChanged: (d) => set(() => pick = d)),
+                const SizedBox(height: 16),
+                AppButton(
+                  'Save',
+                  expand: true,
+                  onTap: pick.isEmpty
+                      ? null
+                      : () {
+                          s.setWorkDays(pick);
+                          Navigator.pop(ctx);
+                        },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class MembershipCard extends StatelessWidget {
   const MembershipCard({super.key});
   @override
