@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import '../api/cloud_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/catalog.dart';
@@ -35,6 +36,8 @@ class AppState extends ChangeNotifier {
     if (demo) {
       _seed();
       _load();
+      final saved = prefs?.getString(_key);
+      if (saved != null) CloudSync.instance.push(prefs!, saved);
     } else {
       gyms = [];
       people = [];
@@ -2116,9 +2119,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _save() {
-    prefs?.setString(
-      _key,
-      jsonEncode({
+    final raw = jsonEncode({
         'gyms': [for (final x in gyms) x.toJson()],
         'people': [for (final x in people) x.toJson()],
         'crews': [for (final x in crews) x.toJson()],
@@ -2169,8 +2170,9 @@ class AppState extends ChangeNotifier {
         'me': meId,
         'gym': gymId,
         'role': role?.name,
-      }),
-    );
+      });
+    prefs?.setString(_key, raw);
+    if (prefs != null) CloudSync.instance.push(prefs!, raw);
   }
 
   void _load() {

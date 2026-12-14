@@ -134,3 +134,18 @@ describe('gym + desk mode', () => {
     expect((await call('/v1/desk/login', { body: { gymCode: 'IRON', password: 'desk1234' } })).status).toBe(423);
   });
 });
+
+describe('device sync', () => {
+  const body = (state: object, key = 'k'.repeat(32)) => ({ device: 'dev-12345678', key, action: 'save gym', state });
+  it('stores state, exposes gyms in views, rejects wrong key', async () => {
+    const st = { gyms: [{ id: 'g1', name: 'Iron', code: 'IRN1', profile: { text: { ownerPhone: '900' } } }], people: [{ id: 'p1', gym: 'g1', name: 'A', ow: true }] };
+    expect((await call('/v1/sync/state', { body: body(st) })).body).toEqual({ ok: true, changed: true });
+    expect((await call('/v1/sync/state', { body: body(st) })).body).toEqual({ ok: true, changed: false });
+    expect((await call('/v1/sync/state', { body: body(st, 'x'.repeat(32)) })).status).toBe(403);
+    const g = await db.query('select code, owner_phone from synced_gyms where device_id = $1', ['dev-12345678']);
+    expect(g.rows).toEqual([{ code: 'IRN1', owner_phone: '900' }]);
+    const p = await db.query('select owner from synced_people');
+    expect(p.rows[0].owner).toBe(true);
+    expect((await call('/v1/sync/state', { body: { device: 'x' } })).status).toBe(400);
+  });
+});
