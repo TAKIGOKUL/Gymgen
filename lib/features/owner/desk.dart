@@ -11,8 +11,16 @@ import 'care.dart';
 import '../member/notifications.dart';
 import 'more.dart';
 
-class DeskTab extends StatelessWidget {
+class DeskTab extends StatefulWidget {
   const DeskTab({super.key});
+  @override
+  State<DeskTab> createState() => _DeskTabState();
+}
+
+class _DeskTabState extends State<DeskTab> {
+  /// Owner can tuck instants away; no header button to bring them back (they return next launch).
+  bool _stories = true;
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
@@ -28,7 +36,17 @@ class DeskTab extends StatelessWidget {
         bell(context),
       ],
       children: [
-        const Padding(padding: EdgeInsets.only(top: 6, bottom: 8), child: StoryRow()),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _stories
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 8),
+                  child: StoryRow(onHide: () => setState(() => _stories = false)),
+                )
+              : const SizedBox(width: double.infinity, height: 6),
+        ),
         Padding(
           padding: pad,
           child: Column(
