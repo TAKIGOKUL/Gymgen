@@ -16,6 +16,8 @@
   "type": "module",
   "dependencies": {
     "@hono/node-server": "^2.1.11",
+    "@neon/config": "^1.14.20",
+    "@neon/env": "^2.1.23",
     "better-auth": "^1.7.30",
     "hono": "^5.0.2",
     "pg": "^8.23.1"
