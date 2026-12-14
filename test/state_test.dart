@@ -194,7 +194,8 @@ void main() {
     expect(s.people.length, before, reason: 'wrong trainer code is refused');
     s.join(g, 'Coach Person', '98765 22222', 3, asTrainer: true, trainerCode: 'abc234');
     expect(s.people.length, before, reason: 'a trainer must pick the days they come in');
-    s.join(g, 'Coach Person', '98765 22222', 3, asTrainer: true, trainerCode: 'abc234', workDays: {1, 3, 5, 9});
+    expect(s.join(g, 'Coach Person', '98765 22222', 3, asTrainer: true, trainerCode: 'abc234', workDays: {1, 3, 5, 9}), isNull);
+    expect(s.role, Role.trainer, reason: 'a trainer lands in trainer mode, not member');
     final t = s.people.firstWhere((p) => p.name == 'Coach Person');
     expect(t.workDays, {1, 3, 5}, reason: 'only real weekdays are kept');
     expect(Person.fromJson(t.toJson()).workDays, {1, 3, 5});
@@ -267,5 +268,16 @@ void main() {
     s.openPresent();
     expect(s.tab, 1);
     expect(s.peoplePresent, isTrue);
+  });
+
+  test('a failed join says why instead of dropping back to login', () {
+    final s = make();
+    final g = s.gymByCode('pulse7 ')!..trainerCode = '';
+    final before = s.people.length;
+    final err = s.join(g, 'Coach Two', '98765 44444', 3, asTrainer: true, trainerCode: 'ANY123', workDays: {1});
+    expect(err, contains('no trainer code'));
+    expect(s.people.length, before);
+    expect(s.signedIn, isFalse);
+    expect(s.join(g, 'Copy', s.people.first.phone, 3, entryRef: 'UTR123456'), contains('already has an account'));
   });
 }

@@ -116,7 +116,7 @@ class _DeskTabState extends State<DeskTab> {
             Line(
               lead: IconTile(Icons.fitness_center_rounded),
               title: g.name,
-              sub: g.area,
+              sub: [g.area, if (s.waitingIn(g.id) > 0) '${s.waitingIn(g.id)} waiting'].where((t) => t.isNotEmpty).join(' · '),
               trail: g.id == s.gymId ? Icon(Icons.check_rounded, color: ctx.c.good) : null,
               onTap: () {
                 Navigator.pop(ctx);

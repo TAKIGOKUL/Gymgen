@@ -193,8 +193,7 @@ class _JoinScreenState extends State<JoinScreen> {
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pick the days you come in')));
               return;
             }
-            Navigator.of(context).popUntil((r) => r.isFirst);
-            s.join(
+            final err = s.join(
               gym,
               _name.text,
               _phone.text,
@@ -214,6 +213,11 @@ class _JoinScreenState extends State<JoinScreen> {
               workDays: _days,
               trainerCode: _tcode.text,
             );
+            if (err != null) {
+              s.say(err);
+              return;
+            }
+            Navigator.of(context).popUntil((r) => r.isFirst);
           },
         ),
         children: [
@@ -699,6 +703,10 @@ class _SignInScreenState extends State<SignInScreen> {
               return;
             }
             final phone = _phone.text;
+            if (s.byPhone(phone) == null) {
+              s.say('No account with this number. Join a gym first.');
+              return;
+            }
             FocusScope.of(context).unfocus();
             Navigator.of(context).popUntil((r) => r.isFirst);
             WelcomeScreen.signIn(() => s.signInDemo(phone));

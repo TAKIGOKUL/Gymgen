@@ -278,7 +278,8 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  void join(
+  /// Returns null on success, otherwise the reason to show the person.
+  String? join(
     Gym g,
     String name,
     String phone,
@@ -298,13 +299,17 @@ class AppState extends ChangeNotifier {
     String trainerCode = '',
     Set<int> workDays = const {},
   }) {
-    if (asTrainer && !trainerCodeOk(g, trainerCode)) return;
+    if (signedIn) return 'Sign out first.';
+    if (asTrainer && g.trainerCode.isEmpty) return 'This gym has no trainer code yet. Ask the owner to set one in More → Trainer code.';
+    if (asTrainer && !trainerCodeOk(g, trainerCode)) return 'Wrong trainer code. Ask the owner.';
     final days = _openOnly(g.id, workDays);
-    if (asTrainer && days.isEmpty) return;
+    if (asTrainer && days.isEmpty) return 'Pick at least one day the gym is open.';
     if (asTrainer) goal = days.length;
     // A trainer pays no entry fee and picks no plan; the owner is warned on the request.
-    if (!asTrainer && g.entryFee > 0 && clean(entryRef, 40).length < 6) return;
-    if (signedIn || clean(name, 40).isEmpty || !validPhone(phone) || byPhone(phone) != null) return;
+    if (!asTrainer && g.entryFee > 0 && clean(entryRef, 40).length < 6) return 'Enter the UPI reference of the entry fee.';
+    if (clean(name, 40).isEmpty) return 'Enter your name.';
+    if (!validPhone(phone)) return 'Enter a valid phone number.';
+    if (byPhone(phone) != null) return 'This number already has an account. Sign in instead.';
     final chosen = g.plans.containsKey(plan) ? plan! : g.plans.keys.first;
     final id = _id('u');
     int? within(int? v, int lo, int hi) => v == null || v < lo || v > hi ? null : v;
@@ -341,14 +346,16 @@ class AppState extends ChangeNotifier {
     }
     gymId = g.id;
     meId = id;
-    role = Role.member;
+    role = asTrainer ? Role.trainer : Role.member;
     splashDone = false;
     tab = 0;
     _commit();
+    return null;
   }
 
   // ---- views limited to the current gym
   List<Person> get roster => people.where((p) => p.gymId == gymId && p.approved && !p.isOwner).toList()..sort((a, b) => a.name.compareTo(b.name));
+  int waitingIn(String id) => people.where((p) => p.gymId == id && !p.approved && !p.isOwner).length;
   List<Person> get requests => people.where((p) => p.gymId == gymId && !p.approved && !p.isOwner).toList();
   List<Person> get trainers => roster.where((p) => p.isTrainer).toList();
   List<Person> get members => roster.where((p) => !p.isTrainer).toList();
