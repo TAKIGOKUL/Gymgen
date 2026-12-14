@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/catalog.dart';
+import '../data/onboarding_fields.dart';
 import '../logic/achievements.dart';
 import '../logic/comeback.dart';
 import '../logic/desk_code.dart';
@@ -26,6 +27,7 @@ class AppState extends ChangeNotifier {
   /// Role switching, sample data and fake payments exist only when this is on.
   /// It is off unless a build asks for it, so a demo cannot ship by accident.
   final bool demo;
+
   /// Tests fill a demo state with sample data through this. The app itself
   /// ships with no sample people or gyms: an owner creates the first gym.
   final void Function(AppState)? fixture;
@@ -146,6 +148,46 @@ class AppState extends ChangeNotifier {
       (_, Role.trainer) => 'bt',
       _ => 'b0',
     };
+    tab = 0;
+    _commit();
+  }
+
+  /// The end of the owner walkthrough: lists the gym, makes its owner and
+  /// signs them in. Returns the new gym, or null when a required field is
+  /// missing or the owner's phone is already taken.
+  Gym? createGym(GymProfile p, Map<String, int> plans) {
+    final name = clean(p[F.gymName], 40), owner = clean(p[F.ownerName], 40);
+    final cleanPlans = {
+      for (final e in plans.entries)
+        if (clean(e.key, 30).isNotEmpty && e.value > 0) clean(e.key, 30): e.value,
+    };
+    if (name.isEmpty || owner.isEmpty || !validPhone(p[F.ownerPhone]) || byPhone(p[F.ownerPhone]) != null || cleanPlans.isEmpty) return null;
+    final letters = name.toUpperCase().replaceAll(RegExp('[^A-Z]'), '').padRight(3, 'G').substring(0, 3);
+    var n = 10 + now.millisecondsSinceEpoch % 90, code = '$letters$n';
+    while (gymByCode(code) != null) {
+      code = '$letters${++n}';
+    }
+    final g = Gym(_id('g'), name, clean(p[F.area], 40), code, cleanPlans, upi: clean(p[F.upi], 60), profile: p);
+    gyms.add(g);
+    final id = _id('o');
+    people.add(Person(id: id, gymId: g.id, name: owner, phone: phoneKey(p[F.ownerPhone]), plan: cleanPlans.keys.first, fee: 0, due: today, approved: true));
+    offDays[g.id] = {for (final d in p.picks[F.closedDays] ?? const <String>[]) weekdays.indexOf(d) + 1}..remove(0);
+    gymId = g.id;
+    meId = id;
+    role = Role.owner;
+    splashDone = false;
+    tab = 0;
+    _commit();
+    return g;
+  }
+
+  /// An owner of several gyms moves between them without signing out.
+  static const _demoIds = {'me', 't1', 'bt', 'b0'};
+
+  void switchGym(String id) {
+    if (gyms.every((g) => g.id != id)) return;
+    if (demo && role != null && gyms.length > 1 && meId != null && id != gymId && _demoIds.contains(meId)) return enter(role!, gym: id);
+    gymId = id;
     tab = 0;
     _commit();
   }

@@ -7,12 +7,12 @@ import 'package:provider/provider.dart';
 import '../../logic/comeback.dart';
 import '../../logic/streak.dart';
 import '../../data/catalog.dart';
-import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/scan_frame.dart';
 import '../../widgets/face.dart';
+import 'gym_setup.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -105,25 +105,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                               onTap: () => push(context, const JoinScreen()),
                             ),
                             if (s.demo) ...[
-                              const SizedBox(height: 22),
-                              Text('Or look around the demo as', style: T.title(cream.withValues(alpha: 0.8), size: 13)),
                               const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  for (final (r, label) in [(Role.member, 'Member'), (Role.trainer, 'Trainer'), (Role.owner, 'Owner')])
-                                    Expanded(
-                                      child: Padding(
-                                        padding: EdgeInsets.only(right: r == Role.owner ? 0 : 8),
-                                        child: AppButton(
-                                          label,
-                                          kind: Btn.light,
-                                          small: true,
-                                          expand: true,
-                                          onTap: () => WelcomeScreen.signIn(() => s.enter(r)),
-                                        ),
-                                      ),
-                                    ),
-                                ],
+                              AppButton(
+                                'Own a gym? Create it on GymGen',
+                                kind: Btn.light,
+                                small: true,
+                                expand: true,
+                                icon: Icons.storefront_rounded,
+                                onTap: () => push(context, const GymSetupScreen()),
                               ),
                             ],
                           ],

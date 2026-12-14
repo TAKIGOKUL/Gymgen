@@ -244,7 +244,17 @@ void demoFixture(AppState s) {
   };
   final kiran = s.people.firstWhere((p) => p.id == 'r1');
   s.referrals = [
-    Referral('rf1', 'iron', 'me', kiran.name, AppState.phoneKey(kiran.phone), 40, s.now.subtract(const Duration(days: 3)), joinedId: 'r1', state: ReferState.joined),
+    Referral(
+      'rf1',
+      'iron',
+      'me',
+      kiran.name,
+      AppState.phoneKey(kiran.phone),
+      40,
+      s.now.subtract(const Duration(days: 3)),
+      joinedId: 'r1',
+      state: ReferState.joined,
+    ),
   ];
   s.leagueIds = {
     for (final p in s.people)

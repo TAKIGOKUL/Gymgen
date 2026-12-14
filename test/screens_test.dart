@@ -1,4 +1,5 @@
 import 'support/seed.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -760,7 +761,7 @@ void main() {
     final s = AppState(demo: true, fixture: demoFixture, clock: () => DateTime(2026, 12, 3, 18));
     await t.pumpWidget(GymGenApp(s));
     await t.pump(const Duration(seconds: 2));
-    await t.tap(find.text('Owner'));
+    s.enter(Role.owner);
     await t.pump();
     expect(s.signedIn, isTrue, reason: 'no wait before the opening screen');
     await t.pump(const Duration(milliseconds: 1500));

@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../logic/insights.dart';
 import '../../logic/streak.dart';
-import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -103,7 +102,7 @@ class DeskTab extends StatelessWidget {
               trail: g.id == s.gymId ? Icon(Icons.check_rounded, color: ctx.c.good) : null,
               onTap: () {
                 Navigator.pop(ctx);
-                if (g.id != s.gymId) s.enter(Role.owner, gym: g.id);
+                if (g.id != s.gymId) s.switchGym(g.id);
               },
             ),
         ],

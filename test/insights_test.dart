@@ -1,4 +1,5 @@
 import 'support/seed.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymgen/logic/insights.dart';
 import 'package:gymgen/logic/streak.dart';

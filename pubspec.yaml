@@ -1,7 +1,7 @@
 name: gymgen
 description: "GymGen - gym management, training and habit building."
 publish_to: 'none'
-version: 0.9.15+46
+version: 0.9.16+47
 
 environment:
   sdk: ^3.14.0
