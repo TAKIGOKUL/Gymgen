@@ -73,7 +73,7 @@ class _DeskModePageState extends State<DeskModePage> {
 
   Future<void> _askUnlock() async {
     final pw = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Leave desk mode'),
@@ -84,18 +84,18 @@ class _DeskModePageState extends State<DeskModePage> {
           decoration: const InputDecoration(labelText: 'Desk password'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () async => Navigator.pop(c, await desk.unlock(pw.text)), child: const Text('Unlock')),
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+          FilledButton(onPressed: () async => Navigator.pop(c, await desk.unlock(pw.text) ?? ''), child: const Text('Unlock')),
         ],
       ),
     );
-    if (ok == true) {
+    if (ok == '') {
       _tick?.cancel();
       await WakelockPlus.disable();
       await System.pin(false);
       if (mounted) Navigator.of(context).pop();
-    } else if (ok == false && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Wrong password')));
+    } else if (ok != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok)));
     }
   }
 

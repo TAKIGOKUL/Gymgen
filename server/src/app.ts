@@ -209,9 +209,11 @@ export function makeApp(db: Db, auth: Auth, now: () => Date = () => new Date()) 
 
   // Leaving desk mode needs the desk password again.
   app.post('/v1/desk/session/unlock', async (c) => {
-    const { password } = await c.req.json<{ password: string }>();
+    const { password, keep } = await c.req.json<{ password: string; keep?: boolean }>();
     const h = (await db.query('select desk_password_hash from gym_secrets where gym_id = $1', [c.get('deskGym')])).rows[0];
     if (!(await checkPassword(String(password ?? ''), h?.desk_password_hash ?? null))) return bad(c, 401, 'wrong');
+    // keep: unpin the device but stay signed in, so the desk can be locked again without the gym code.
+    if (keep === true) return c.json({ ok: true });
     await db.query('delete from desk_sessions where token_hash = $1', [sha256((c.req.header('Authorization') ?? '').replace(/^Desk /, ''))]);
     return c.json({ ok: true });
   });

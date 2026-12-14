@@ -66,19 +66,31 @@ class DeskService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Leaves desk mode. Returns false when the password is wrong.
-  Future<bool> unlock(String password) async {
+  /// Checks the desk password. With [keep] the desk stays signed in (only
+  /// unpinned); without it the session ends. Returns null on success, or why not.
+  Future<String?> unlock(String password, {bool keep = true}) async {
     try {
-      await api.post('/v1/desk/session/unlock', {'password': password});
+      await api.post('/v1/desk/session/unlock', {'password': password, 'keep': keep});
     } on ApiError catch (e) {
-      if (e.code == 'wrong') return false;
-      await _forget(); // session already gone on the server
-      return true;
+      if (e.code == 'wrong') return 'Wrong password';
+      if (e.status == 401) {
+        await _forget(); // session already gone on the server
+        return null;
+      }
+      return 'Could not reach the server';
     } catch (_) {
-      return false;
+      return 'Could not reach the server';
     }
+    if (!keep) await _forget();
+    return null;
+  }
+
+  /// Ends the desk session on this device and on the server.
+  Future<void> signOut() async {
+    try {
+      await api.post('/v1/desk/session/end');
+    } catch (_) {}
     await _forget();
-    return true;
   }
 
   Future<void> _forget() async {
