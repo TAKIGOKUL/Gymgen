@@ -98,4 +98,84 @@ void main() {
     expect(v.map((v) => v.who.id), [other]);
     expect(v.single.liked, isTrue);
   });
+
+  test('owner removing instant alerts member, banning blocks posting until date', () {
+    final s = make()..enter(Role.member, gym: 'iron');
+    final me = s.meId!;
+    final it = Instant('irem', s.gymId, me, now, caption: 'Gym shot');
+    s.instants.add(it);
+    s.signOut();
+    s.enter(Role.owner, gym: 'iron');
+    s.removeInstant(it);
+    expect(it.removed, isTrue);
+    expect(s.news.any((n) => n.to?.contains(me) == true && n.title.contains('Instant removed')), isTrue);
+
+    s.banInstants(s.person(me), now.add(const Duration(days: 7)));
+    s.signOut();
+    s.enter(Role.member, gym: 'iron');
+    expect(s.instantBanned(s.me), isTrue);
+    expect(s.canPostInstant, isFalse);
+    expect(s.postInstant('/tmp/x.jpg'), isFalse);
+
+    s.signOut();
+    s.enter(Role.owner, gym: 'iron');
+    s.unbanInstants(s.person(me));
+    expect(s.instantBanned(s.person(me)), isFalse);
+  });
+
+  test('plan switching blocked when overdue, custom referral pct allowed, and undo restores approval/removal', () {
+    final s = make()..enter(Role.owner, gym: 'iron');
+    final a3 = s.person('a3'); // dueIn == -3 (overdue)
+    final oldPlan = a3.plan;
+    s.setPlan(a3, 'Yearly');
+    expect(a3.plan, oldPlan, reason: 'cannot switch plans while overdue');
+
+    s.setGymPay(referPct: 25);
+    expect(s.gym.referPct, 25);
+
+    final req = s.requests.first;
+    s.approve(req, false);
+    expect(s.people.contains(req), isFalse);
+    expect(s.toastSeconds, 10);
+    s.toastAction!.$2();
+    expect(s.people.contains(req), isTrue);
+    expect(req.approved, isFalse);
+
+    final target = s.members.firstWhere((m) => m.id != 'me');
+    s.removePerson(target);
+    expect(s.people.contains(target), isFalse);
+    expect(s.toastSeconds, 10);
+    s.toastAction!.$2();
+    expect(s.people.contains(target), isTrue);
+  });
+
+  test('deleteMe wipes account data for member and owner', () {
+    final s = make()..enter(Role.member, gym: 'iron');
+    final id = s.meId!;
+    s.deleteMe();
+    expect(s.signedIn, isFalse);
+    expect(s.personOrNull(id), isNull);
+
+    final o = make()..enter(Role.owner, gym: 'iron');
+    o.me.isOwner = true;
+    o.deleteMe();
+    expect(o.signedIn, isFalse);
+    expect(o.gyms.any((g) => g.id == 'iron'), isFalse);
+  });
+
+  test('perMonth uses custom plan duration and addMember validates/normalizes phone', () {
+    final s = make()..enter(Role.owner, gym: 'iron');
+    s.addPlan('SixPack', 6000, 6);
+    expect(s.perMonth('SixPack'), 1000);
+
+    final before = s.people.length;
+    s.addMember('Bad Phone', '123', 'Monthly');
+    expect(s.people.length, before);
+    s.addMember('Fresh User', '+91 98112 23344', 'Monthly');
+    expect(s.people.length, before + 1);
+    expect(s.people.last.phone, '9811223344');
+    // Duplicate phone is rejected.
+    s.addMember('Dup User', '9811223344', 'Monthly');
+    expect(s.people.length, before + 1);
+  });
 }

@@ -26,6 +26,9 @@ void main() {
     'broadcast': (s, p) => s.broadcast('a', 'b', 'Everyone', true),
     'pay for someone else': (s, p) => s.pay(p, 'Cash'),
     'check in someone else': (s, p) => s.checkIn(p),
+    'remove someone': (s, p) => s.removePerson(p),
+    'ban instants': (s, p) => s.banInstants(p, now.add(const Duration(days: 7))),
+    'unban instants': (s, p) => s.unbanInstants(p),
   };
 
   for (final e in ownerOnly.entries) {

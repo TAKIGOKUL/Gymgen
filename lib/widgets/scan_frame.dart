@@ -70,6 +70,7 @@ class _ScanFrameState extends State<ScanFrame> with SingleTickerProviderStateMix
                             )
                           : MobileScanner(
                               onDetect: (capture) {
+                                if (widget.paused) return;
                                 for (final b in capture.barcodes) {
                                   if (b.rawValue != null) widget.onCode(b.rawValue!);
                                 }

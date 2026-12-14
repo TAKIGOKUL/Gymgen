@@ -134,6 +134,7 @@ class _PickerState extends State<_Picker> {
       trail: (widget.music ? s.musicApp : s.watchApp) == a.$2 ? Icon(Icons.check_rounded, color: c.good) : null,
       onTap: () => widget.onPick(a.$1, a.$2),
     );
+    final linked = widget.music ? s.musicApp.isNotEmpty : s.watchApp.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -143,6 +144,20 @@ class _PickerState extends State<_Picker> {
               : 'Pick the app your watch or band uses. The watch button opens it from now on',
           style: T.body(c.muted, size: 13),
         ),
+        if (linked) ...[
+          const SizedBox(height: 10),
+          AppButton(
+            widget.music ? 'Reset ${s.musicLabel}' : 'Reset ${s.watchLabel}',
+            small: true,
+            kind: Btn.outline,
+            icon: Icons.link_off_rounded,
+            lead: true,
+            onTap: () {
+              widget.music ? s.clearMusicApp() : s.clearWatchApp();
+              Navigator.pop(context);
+            },
+          ),
+        ],
         const SizedBox(height: 12),
         if (widget.apps.isEmpty)
           Text('Could not list the apps on this phone', style: T.body(c.muted))

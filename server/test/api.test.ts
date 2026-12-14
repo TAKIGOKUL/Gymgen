@@ -129,8 +129,31 @@ describe('gym + desk mode', () => {
     expect((await call('/v1/desk/session/unlock', { body: { password: 'x' }, headers: h })).status).toBe(401);
     expect((await call('/v1/desk/session/unlock', { body: { password: 'desk1234' }, headers: h })).status).toBe(200);
     expect((await call('/v1/desk/session/code', { headers: h })).status).toBe(401);
+
+    // Explicit sign-out via /v1/desk/session/end invalidates the token.
+    const d2 = await call('/v1/desk/login', { body: { gymCode: 'IRON', password: 'desk1234' } });
+    expect(d2.status).toBe(200);
+    const h2 = { authorization: `Desk ${d2.body.token}` };
+    expect((await call('/v1/desk/session/end', { headers: h2 })).status).toBe(200);
+    expect((await call('/v1/desk/session/code', { headers: h2 })).status).toBe(401);
+
     for (let i = 0; i < 4; i++) expect((await call('/v1/desk/login', { body: { gymCode: 'IRON', password: 'bad' } })).status).toBe(401);
     expect((await call('/v1/desk/login', { body: { gymCode: 'IRON', password: 'bad' } })).status).toBe(423);
     expect((await call('/v1/desk/login', { body: { gymCode: 'IRON', password: 'desk1234' } })).status).toBe(423);
+  });
+});
+
+describe('device sync', () => {
+  const body = (state: object, key = 'k'.repeat(32)) => ({ device: 'dev-12345678', key, action: 'save gym', state });
+  it('stores state, exposes gyms in views, rejects wrong key', async () => {
+    const st = { gyms: [{ id: 'g1', name: 'Iron', code: 'IRN1', profile: { text: { ownerPhone: '900' } } }], people: [{ id: 'p1', gym: 'g1', name: 'A', ow: true }] };
+    expect((await call('/v1/sync/state', { body: body(st) })).body).toEqual({ ok: true, changed: true });
+    expect((await call('/v1/sync/state', { body: body(st) })).body).toEqual({ ok: true, changed: false });
+    expect((await call('/v1/sync/state', { body: body(st, 'x'.repeat(32)) })).status).toBe(403);
+    const g = await db.query('select code, owner_phone from synced_gyms where device_id = $1', ['dev-12345678']);
+    expect(g.rows).toEqual([{ code: 'IRN1', owner_phone: '900' }]);
+    const p = await db.query('select owner from synced_people');
+    expect(p.rows[0].owner).toBe(true);
+    expect((await call('/v1/sync/state', { body: { device: 'x' } })).status).toBe(400);
   });
 });

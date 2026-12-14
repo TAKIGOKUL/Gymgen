@@ -43,7 +43,7 @@ class PeopleToday extends StatelessWidget {
         const SizedBox(height: 28),
         Row(
           children: [
-            Expanded(child: Text('Your crew', style: T.h2(c.ink, size: 20))),
+            Expanded(child: Text('Your buddies', style: T.h2(c.ink, size: 20))),
             const Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [RsvpToggle(), MyPlanLine()]),
           ],
         ),
@@ -51,7 +51,7 @@ class PeopleToday extends StatelessWidget {
         if (top.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text('No crew yet', style: T.body(c.muted)),
+            child: Text('No buddies yet', style: T.body(c.muted)),
           ),
         for (final p in top) BuddyRow(p),
         const SizedBox(height: 6),
@@ -172,7 +172,7 @@ class _MyPlanLineState extends State<MyPlanLine> {
                         s.sharePending ? Icons.schedule_rounded : Icons.done_all_rounded,
                         size: 14,
                         color: s.sharePending ? c.muted : c.good,
-                        semanticLabel: s.sharePending ? 'Sending to your crew soon' : 'Your crew can see this',
+                        semanticLabel: s.sharePending ? 'Sending to your buddies soon' : 'Your buddies can see this',
                       ),
                     ],
                   ),
@@ -330,9 +330,9 @@ class _FindMatesPageState extends State<FindMatesPage> {
         if (q.isEmpty) ...[
           for (final p in s.buddies) BuddyRow(p),
           if (s.myCrews.isNotEmpty) ...[
-            const Head('Crews'),
+            const Head('Buddies'),
             for (final cr in s.myCrews) Line(lead: const IconTile(Icons.forum_outlined), title: cr.name, onTap: () => push(context, CrewPage(cr))),
-            Line(lead: const IconTile(Icons.add_rounded), title: 'New crew', last: true, onTap: () => newCrewSheet(context)),
+            Line(lead: const IconTile(Icons.add_rounded), title: 'New buddy group', last: true, onTap: () => newCrewSheet(context)),
           ],
           if (s.askedMe.isNotEmpty) ...[
             const Head('Asked to be friends'),

@@ -19,8 +19,8 @@ class CrewTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     return TabPage(
-      title: 'Crew',
-      actions: [RoundIcon(Icons.group_add_outlined, tip: 'New crew', onTap: () => newCrewSheet(context))],
+      title: 'Buddies',
+      actions: [RoundIcon(Icons.group_add_outlined, tip: 'New buddies', onTap: () => newCrewSheet(context))],
       children: [
         Padding(
           padding: pad,
@@ -51,7 +51,7 @@ void newCrewSheet(BuildContext context) {
   final picked = <String>{};
   sheet(
     context,
-    'New crew',
+    'New buddies',
     (ctx) => StatefulBuilder(
       builder: (ctx, set) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,7 +60,7 @@ void newCrewSheet(BuildContext context) {
             controller: name,
             maxLength: 24,
             onChanged: (_) => set(() {}),
-            decoration: const InputDecoration(labelText: 'Crew name', hintText: 'Evening crew'),
+            decoration: const InputDecoration(labelText: 'Group name', hintText: 'Evening buddies'),
           ),
           const SizedBox(height: 6),
           Text('Pick up to five buddies', style: T.title(ctx.c.ink)),
@@ -82,7 +82,7 @@ void newCrewSheet(BuildContext context) {
           ),
           const SizedBox(height: 12),
           AppButton(
-            'Create crew',
+            'Create buddies',
             expand: true,
             onTap: name.text.trim().isEmpty || picked.isEmpty
                 ? null
@@ -104,7 +104,7 @@ class _Buddies extends StatelessWidget {
     final s = context.watch<AppState>();
     final c = context.c;
     if (s.myCrews.isEmpty) {
-      return const Empty('No crew yet', 'Tap the button at the top right and add one or two people you train with.');
+      return const Empty('No buddies yet', 'Tap the button at the top right and add one or two people you train with.');
     }
     return Column(
       children: [
@@ -137,7 +137,7 @@ class _Buddies extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     crew.chat.isEmpty
-                        ? 'Say hello to your crew'
+                        ? 'Say hello to your buddies'
                         : '${crew.chat.last.from == s.meId ? 'You' : s.person(crew.chat.last.from).first}: ${crew.chat.last.text}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -279,7 +279,7 @@ class MyPlan extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    if (s.visitedOn(s.me, day)) return Text('You have trained. Your crew can see it.', style: T.title(c.good));
+    if (s.visitedOn(s.me, day)) return Text('You have trained. Your buddies can see it.', style: T.title(c.good));
     final (going, time) = s.intentOf(s.me, day);
     return Row(
       children: [

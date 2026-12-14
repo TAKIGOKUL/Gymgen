@@ -88,7 +88,7 @@ class Push {
   }
 
   static const _channels = {
-    AlertKind.message: ('messages', 'Messages', 'Crew and trainer chats'),
+    AlertKind.message: ('messages', 'Messages', 'Buddies and trainer chats'),
     AlertKind.news: ('news', 'Gym announcements', 'Posts from your gym'),
     AlertKind.streak: ('streak', 'Streak and goals', 'Weekly streak and goal reminders'),
   };

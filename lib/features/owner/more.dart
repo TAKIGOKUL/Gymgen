@@ -10,6 +10,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../data/onboarding_fields.dart';
 import '../../logic/desk_code.dart';
 import '../../models/models.dart';
+import '../../services/share.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -206,20 +207,37 @@ class MoreTab extends StatelessWidget {
                       lead: const IconTile(Icons.badge_outlined),
                       title: 'Trainer code',
                       sub: g.trainerCode.isEmpty ? 'Not set. Trainers need it to join' : g.trainerCode,
-                      trail: Icon(Icons.refresh_rounded, size: 18, color: c.muted),
-                      onTap: () async {
-                        final ok = await showDialog<bool>(
-                          context: context,
-                          builder: (d) => AlertDialog(
-                            title: Text(g.trainerCode.isEmpty ? 'Make a trainer code?' : 'Reset trainer code?'),
-                            content: const Text('The old code stops working. Give the new one only to your staff.'),
-                            actions: [
-                              TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
-                              TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Make new code')),
-                            ],
+                      trail: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (g.trainerCode.isNotEmpty) ...[
+                            IconButton(
+                              tooltip: 'Copy trainer code',
+                              icon: Icon(Icons.copy_rounded, size: 18, color: c.muted),
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(text: g.trainerCode));
+                                s.say('Trainer code copied');
+                              },
+                            ),
+                            IconButton(
+                              tooltip: 'Share trainer QR',
+                              icon: Icon(Icons.qr_code_2_rounded, size: 19, color: c.muted),
+                              onPressed: () => _trainerCodeSheet(context, s),
+                            ),
+                          ],
+                          IconButton(
+                            tooltip: g.trainerCode.isEmpty ? 'Make trainer code' : 'Refresh trainer code',
+                            icon: Icon(Icons.refresh_rounded, size: 19, color: c.muted),
+                            onPressed: () => _confirmResetTrainerCode(context, s),
                           ),
-                        );
-                        if (ok == true) s.resetTrainerCode();
+                        ],
+                      ),
+                      onTap: () {
+                        if (g.trainerCode.isEmpty) {
+                          _confirmResetTrainerCode(context, s);
+                        } else {
+                          _trainerCodeSheet(context, s);
+                        }
                       },
                     ),
                     Line(
@@ -252,9 +270,20 @@ class MoreTab extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Segments<int>(
-                        options: const [(30, '30%'), (40, '40%'), (50, '50%')],
-                        value: g.referPct,
-                        onChanged: (v) => s.setGymPay(referPct: v),
+                        options: [
+                          const (30, '30%'),
+                          const (40, '40%'),
+                          const (50, '50%'),
+                          (-1, const [30, 40, 50].contains(g.referPct) ? 'Custom' : '${g.referPct}%'),
+                        ],
+                        value: const [30, 40, 50].contains(g.referPct) ? g.referPct : -1,
+                        onChanged: (v) {
+                          if (v == -1) {
+                            _customReferPct(context, s, g.referPct);
+                          } else {
+                            s.setGymPay(referPct: v);
+                          }
+                        },
                       ),
                     ),
                   ],
@@ -306,12 +335,175 @@ class MoreTab extends StatelessWidget {
                   ],
                 ),
               ),
+              if (s.watchApp.isNotEmpty || s.musicApp.isNotEmpty) ...[
+                const Head('Linked apps'),
+                Panel(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: Column(
+                    children: [
+                      if (s.watchApp.isNotEmpty)
+                        Line(
+                          lead: const IconTile(Icons.watch_outlined),
+                          title: s.watchLabel,
+                          sub: 'Watch / fitness app',
+                          trail: TextButton(onPressed: s.clearWatchApp, child: Text('Reset', style: T.title(c.bad, size: 13))),
+                          last: s.musicApp.isEmpty,
+                        ),
+                      if (s.musicApp.isNotEmpty)
+                        Line(
+                          lead: const IconTile(Icons.music_note_rounded),
+                          title: s.musicLabel,
+                          sub: 'Music app',
+                          trail: TextButton(onPressed: s.clearMusicApp, child: Text('Reset', style: T.title(c.bad, size: 13))),
+                          last: true,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              AppButton(
+                'Log out',
+                kind: Btn.outline,
+                icon: Icons.logout_rounded,
+                lead: true,
+                expand: true,
+                onTap: s.signOut,
+              ),
+              const SizedBox(height: S.section),
             ],
           ),
         ),
       ],
     );
   }
+}
+
+Future<void> _confirmResetTrainerCode(BuildContext context, AppState s) async {
+  final empty = s.gym.trainerCode.isEmpty;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: Text(empty ? 'Make a trainer code?' : 'Refresh trainer code?'),
+      content: const Text('The old code stops working. Give the new one only to your staff.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(d, true), child: Text(empty ? 'Make code' : 'Refresh code')),
+      ],
+    ),
+  );
+  if (ok == true) s.resetTrainerCode();
+}
+
+void _trainerCodeSheet(BuildContext context, AppState s) {
+  sheet(
+    context,
+    'Trainer code',
+    (ctx) => Consumer<AppState>(
+      builder: (ctx, st, _) {
+        final c = ctx.c;
+        final g = st.gym;
+        final qrData = 'gymgen:trainer:${g.code}:${g.trainerCode}';
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Share this code or QR only with trainers joining ${g.name}.', style: T.body(c.muted, size: 13)),
+            const SizedBox(height: 16),
+            Center(
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: sq(color: Colors.white, borderRadius: BorderRadius.circular(R.l)),
+                child: QrImageView(data: qrData, size: 180, padding: EdgeInsets.zero),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Center(child: Text(g.trainerCode, style: T.h1(c.ink, size: 28))),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: AppButton(
+                    'Copy code',
+                    kind: Btn.outline,
+                    small: true,
+                    icon: Icons.copy_rounded,
+                    lead: true,
+                    expand: true,
+                    onTap: () {
+                      Clipboard.setData(ClipboardData(text: g.trainerCode));
+                      st.say('Trainer code copied');
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AppButton(
+                    'Share',
+                    small: true,
+                    icon: Icons.ios_share_rounded,
+                    lead: true,
+                    expand: true,
+                    onTap: () => Outside.shareText('Join ${g.name} as a trainer on GymGen.\nGym code: ${g.code}\nTrainer code: ${g.trainerCode}'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () => _confirmResetTrainerCode(ctx, st),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Refresh trainer code'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+void _customReferPct(BuildContext context, AppState s, int current) {
+  final ctl = TextEditingController(text: '$current');
+  sheet(
+    context,
+    'Custom referral offer',
+    (ctx) => StatefulBuilder(
+      builder: (ctx, set) {
+        final v = int.tryParse(ctl.text.trim());
+        final ok = v != null && v >= 5 && v <= 100;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: ctl,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+              decoration: InputDecoration(
+                labelText: 'Friend discount (%)',
+                suffixText: '%',
+                helperText: '5% to 100% off one month for the invited friend',
+                errorText: ctl.text.isEmpty || ok ? null : 'Enter 5 to 100',
+              ),
+              onChanged: (_) => set(() {}),
+            ),
+            const SizedBox(height: 14),
+            AppButton(
+              'Save',
+              expand: true,
+              onTap: ok
+                  ? () {
+                      final entered = int.tryParse(ctl.text.trim());
+                      if (entered == null || entered < 5 || entered > 100) return;
+                      s.setGymPay(referPct: entered);
+                      Navigator.pop(ctx);
+                    }
+                  : null,
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 void _price(BuildContext context, String? plan, int now) {

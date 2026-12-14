@@ -281,12 +281,13 @@ class _BroadcastTabState extends State<BroadcastTab> {
     super.dispose();
   }
 
-  void _send(AppState s) {
-    s.broadcast(_title.text, _body.text, _to, _pin, image: _image);
+  void _send(AppState s, String target) {
+    s.broadcast(_title.text, _body.text, target, _pin, image: _image);
     _title.clear();
     _body.clear();
     FocusScope.of(context).unfocus();
     setState(() {
+      _to = target;
       _pin = false;
       _image = null;
     });
@@ -298,6 +299,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
     final c = context.c;
     final ready = _title.text.trim().isNotEmpty && _body.text.trim().isNotEmpty && !s.locked;
     final audiences = ['Everyone', 'Fee overdue', 'Trainers', ...s.trainers.map((t) => 'tr:${t.id}')];
+    final target = audiences.contains(_to) ? _to : 'Everyone';
     final sent = s.gymNews.where((n) => !n.audience.startsWith('to:') && !s.trainers.any((t) => n.title.startsWith('${t.first},'))).toList();
     InputDecoration bare(String hint) => InputDecoration(
       hintText: hint,
@@ -329,7 +331,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
                         top: 10,
                         child: IconButton.filled(
                           tooltip: 'Remove photo',
-                          style: IconButton.styleFrom(backgroundColor: Colors.black54),
+                          style: IconButton.styleFrom(backgroundColor: G.abyss.withValues(alpha: 0.54)),
                           onPressed: () => setState(() => _image = null),
                           icon: const Icon(Icons.close_rounded, color: Colors.white),
                         ),
@@ -402,7 +404,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
                       Expanded(
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
-                            value: _to,
+                            value: target,
                             isExpanded: true,
                             borderRadius: BorderRadius.circular(R.l),
                             style: T.title(c.ink, size: 14),
@@ -420,10 +422,10 @@ class _BroadcastTabState extends State<BroadcastTab> {
                       const SizedBox(width: 8),
                       Semantics(
                         button: true,
-                        label: 'Send to ${s.reachOf(_to)} people',
+                        label: 'Send to ${s.reachOf(target)} people',
                         excludeSemantics: true,
                         child: GestureDetector(
-                          onTap: ready ? () => _send(s) : null,
+                          onTap: ready ? () => _send(s, target) : null,
                           child: AnimatedOpacity(
                             duration: M.quick,
                             opacity: ready ? 1 : 0.4,
@@ -482,7 +484,7 @@ class _ToolChip extends StatelessWidget {
       child: Material(
         color: on ? c.goodBg : c.control,
         elevation: !on && c.isLight ? 1.5 : 0,
-        shadowColor: const Color(0x6622601F),
+        shadowColor: shade(0.4),
         borderRadius: BorderRadius.circular(R.full),
         child: InkWell(
           borderRadius: BorderRadius.circular(R.full),

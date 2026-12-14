@@ -36,7 +36,7 @@ class Shell extends StatelessWidget {
     ],
     Role.trainer: [
       ('Home', Icons.home_rounded, TrainerToday()),
-      ('Crew', Icons.groups_outlined, TrainerCrewTab()),
+      ('Clients', Icons.people_outline_rounded, TrainerClientsTab()),
       ('Shop', Icons.storefront_outlined, ShopTab()),
       ('You', Icons.person_outline_rounded, YouTab()),
     ],
@@ -169,7 +169,7 @@ class Shell extends StatelessWidget {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Badge(
-                                            isLabelVisible: label == 'Crew' && s.unread > 0 || label == 'People' && s.requests.isNotEmpty,
+                                            isLabelVisible: (label == 'Crew' || label == 'Clients') && s.unread > 0 || label == 'People' && s.requests.isNotEmpty,
                                             backgroundColor: c.warm,
                                             smallSize: 8,
                                             child: Icon(icon, size: 23, color: i == at ? c.good : c.muted),

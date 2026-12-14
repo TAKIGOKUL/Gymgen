@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import '../api/cloud_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/catalog.dart';
@@ -35,6 +36,8 @@ class AppState extends ChangeNotifier {
     if (demo) {
       _seed();
       _load();
+      final saved = prefs?.getString(_key);
+      if (saved != null) CloudSync.instance.push(prefs!, saved);
     } else {
       gyms = [];
       people = [];
@@ -244,9 +247,11 @@ class AppState extends ChangeNotifier {
   }
 
   (String, VoidCallback)? toastAction;
-  void say(String text, {String? action, VoidCallback? onAction}) {
+  int? toastSeconds;
+  void say(String text, {String? action, VoidCallback? onAction, int? countdown}) {
     toast = text;
     toastAction = action == null || onAction == null ? null : (action, onAction);
+    toastSeconds = action == null || onAction == null ? null : countdown;
     toastId++;
     notifyListeners();
   }
@@ -275,7 +280,8 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  void join(
+  /// Returns null on success, otherwise the reason to show the person.
+  String? join(
     Gym g,
     String name,
     String phone,
@@ -295,13 +301,17 @@ class AppState extends ChangeNotifier {
     String trainerCode = '',
     Set<int> workDays = const {},
   }) {
-    if (asTrainer && !trainerCodeOk(g, trainerCode)) return;
+    if (signedIn) return 'Sign out first.';
+    if (asTrainer && g.trainerCode.isEmpty) return 'This gym has no trainer code yet. Ask the owner to set one in More → Trainer code.';
+    if (asTrainer && !trainerCodeOk(g, trainerCode)) return 'Wrong trainer code. Ask the owner.';
     final days = _openOnly(g.id, workDays);
-    if (asTrainer && days.isEmpty) return;
+    if (asTrainer && days.isEmpty) return 'Pick at least one day the gym is open.';
     if (asTrainer) goal = days.length;
     // A trainer pays no entry fee and picks no plan; the owner is warned on the request.
-    if (!asTrainer && g.entryFee > 0 && clean(entryRef, 40).length < 6) return;
-    if (signedIn || clean(name, 40).isEmpty || !validPhone(phone) || byPhone(phone) != null) return;
+    if (!asTrainer && g.entryFee > 0 && clean(entryRef, 40).length < 6) return 'Enter the UPI reference of the entry fee.';
+    if (clean(name, 40).isEmpty) return 'Enter your name.';
+    if (!validPhone(phone)) return 'Enter a valid phone number.';
+    if (byPhone(phone) != null) return 'This number already has an account. Sign in instead.';
     final chosen = g.plans.containsKey(plan) ? plan! : g.plans.keys.first;
     final id = _id('u');
     int? within(int? v, int lo, int hi) => v == null || v < lo || v > hi ? null : v;
@@ -317,14 +327,17 @@ class AppState extends ChangeNotifier {
         approved: false,
         isTrainer: asTrainer,
         goals: {weekOf(now): _goal(goal, g.id)},
-        age: within(age, 12, 100),
+        age: within(age, 10, 90),
         heightCm: within(heightCm, 100, 250),
         weightKg: within(weightKg, 25, 300),
         gender: genders.contains(gender) ? gender : '',
-        aim: aims.contains(aim) ? aim : '',
-        level: levels.contains(level) ? level : 'Beginner',
-        health: health.where(conditions.contains).toSet(),
-        photo: photo,
+        aim: asTrainer ? '' : (aims.contains(aim) ? aim : ''),
+        level: asTrainer ? '' : (levels.contains(level) ? level : 'Beginner'),
+        health: {
+          for (final h in health)
+            if (clean(h, 40).isNotEmpty && !(gender == 'Male' && femaleConditions.contains(h))) clean(h, 40),
+        }.take(12).toSet(),
+        photo: consent.contains('face') ? photo : null,
         consent: consent.where(const {'face', 'health'}.contains).toSet(),
       ),
     );
@@ -338,14 +351,16 @@ class AppState extends ChangeNotifier {
     }
     gymId = g.id;
     meId = id;
-    role = Role.member;
+    role = asTrainer ? Role.trainer : Role.member;
     splashDone = false;
     tab = 0;
     _commit();
+    return null;
   }
 
   // ---- views limited to the current gym
   List<Person> get roster => people.where((p) => p.gymId == gymId && p.approved && !p.isOwner).toList()..sort((a, b) => a.name.compareTo(b.name));
+  int waitingIn(String id) => people.where((p) => p.gymId == id && !p.approved && !p.isOwner).length;
   List<Person> get requests => people.where((p) => p.gymId == gymId && !p.approved && !p.isOwner).toList();
   List<Person> get trainers => roster.where((p) => p.isTrainer).toList();
   List<Person> get members => roster.where((p) => !p.isTrainer).toList();
@@ -361,7 +376,7 @@ class AppState extends ChangeNotifier {
   List<Announcement> get archived => myNews.where((n) => n.archivedBy.contains(meId)).toList();
   int get unread => role == Role.owner
       ? requests.length + gymClaims.length + openReports.length
-      : inbox.where((n) => !n.readBy.contains(meId)).length + askedMe.length + (feeDue ? 1 : 0);
+      : inbox.where((n) => !n.readBy.contains(meId)).length + askedMe.length;
 
   /// Fee reminder from five days before the due date until it is paid.
   bool get feeDue => role == Role.member && meId != null && !me.isTrainer && dueIn(me) <= 5;
@@ -439,9 +454,23 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  void clearMusicApp() {
+    musicApp = '';
+    musicLabel = '';
+    say('Music app delinked');
+    _commit();
+  }
+
   void setWatchApp(String package, String label) {
     watchApp = clean(package, 200);
     watchLabel = clean(label, 60);
+    _commit();
+  }
+
+  void clearWatchApp() {
+    watchApp = '';
+    watchLabel = '';
+    say('Watch app delinked');
     _commit();
   }
 
@@ -532,7 +561,13 @@ class AppState extends ChangeNotifier {
   /// answer, so the screen can say exactly what to do.
   CheckIn checkInWith(String scanned) {
     if (!_isMe(me) || me.isTrainer && role != Role.trainer) return CheckIn.notMember;
-    final code = DeskCode.check(scanned, gymId: me.gymId, secret: _secret(me.gymId), at: now);
+    final trimmed = scanned.trim();
+    final CodeCheck code;
+    if (RegExp(r'^\d{6}$').hasMatch(trimmed)) {
+      code = trimmed == DeskCode.short(me.gymId, _secret(me.gymId), now) ? CodeCheck.ok : CodeCheck.forged;
+    } else {
+      code = DeskCode.check(trimmed, gymId: me.gymId, secret: _secret(me.gymId), at: now);
+    }
     final result = switch (code) {
       CodeCheck.notOurs => CheckIn.notOurs,
       CodeCheck.otherGym => CheckIn.otherGym,
@@ -925,7 +960,9 @@ class AppState extends ChangeNotifier {
     return instantsLeft > 0 || mine.isEmpty ? null : mine.first.at.add(instantLife);
   }
 
-  bool get canPostInstant => signedIn && (role == Role.owner || me.approved) && !locked;
+  bool instantBanned(Person p) => p.instantBanUntil != null && !today.isAfter(dayOf(p.instantBanUntil!));
+
+  bool get canPostInstant => signedIn && (role == Role.owner || (me.approved && !instantBanned(me))) && !locked;
 
   bool postInstant(String path, {String caption = ''}) {
     if (_denied(canPostInstant)) return false;
@@ -940,8 +977,54 @@ class AppState extends ChangeNotifier {
 
   void removeInstant(Instant i) {
     if (_denied(i.personId == instantId || (role == Role.owner && i.gymId == gymId))) return;
+    final byOwner = role == Role.owner && i.personId != instantId && !isGymInstant(i.personId);
     i.removed = true;
     _deleteFile(i);
+    if (byOwner) {
+      news.add(
+        Announcement(
+          _id('n'),
+          gymId,
+          'Instant removed by ${gym.name}',
+          'The gym owner removed one of your instant photos.',
+          'to:${i.personId}',
+          now,
+          to: {i.personId},
+        ),
+      );
+      say('Removed and member notified');
+    }
+    _commit();
+  }
+
+  /// Owner pauses a member or trainer from posting instants through [until].
+  void banInstants(Person p, DateTime until, {Instant? alsoRemove}) {
+    final day = dayOf(until);
+    if (_denied(_isOwnerOf(p) && !p.isOwner && day.isAfter(today))) return;
+    p.instantBanUntil = day;
+    if (alsoRemove != null && alsoRemove.personId == p.id && !alsoRemove.removed) {
+      alsoRemove.removed = true;
+      _deleteFile(alsoRemove);
+    }
+    news.add(
+      Announcement(
+        _id('n'),
+        gymId,
+        'Instants paused by ${gym.name}',
+        'You cannot post instants until ${_day(day)}.',
+        'to:${p.id}',
+        now,
+        to: {p.id},
+      ),
+    );
+    say('${p.first} cannot post instants until ${_day(day)}');
+    _commit();
+  }
+
+  void unbanInstants(Person p) {
+    if (_denied(_isOwnerOf(p) && p.instantBanUntil != null)) return;
+    p.instantBanUntil = null;
+    say('${p.first} can post instants again');
     _commit();
   }
 
@@ -1200,7 +1283,7 @@ class AppState extends ChangeNotifier {
     }
     if (p.trainerId == null && !crews.any((c) => !c.direct && c.members.contains(p.id))) {
       score += 8;
-      why.add('No trainer or crew');
+      why.add('No trainer or buddies');
     }
     return (score: score.clamp(0, 100), why: why);
   }
@@ -1210,7 +1293,7 @@ class AppState extends ChangeNotifier {
   void setGymPay({String? upi, String? gstin, int? grace, int? referPct}) {
     final upiOk = upi == null || RegExp(r'^[\w.\-]{2,64}@[a-zA-Z]{2,32}$').hasMatch(upi.trim());
     final gstOk = gstin == null || gstin.trim().isEmpty || RegExp(r'^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$').hasMatch(gstin.trim().toUpperCase());
-    final referOk = referPct == null || (referPct >= 30 && referPct <= 50);
+    final referOk = referPct == null || (referPct >= 5 && referPct <= 100);
     if (_denied(role == Role.owner && upiOk && gstOk && (grace == null || grace == 7 || grace == 10) && referOk)) return;
     if (upi != null) gym.upi = upi.trim();
     if (gstin != null) gym.gstin = gstin.trim().toUpperCase();
@@ -1246,6 +1329,11 @@ class AppState extends ChangeNotifier {
   }
 
   void _approve(Person p, bool ok) {
+    final prevApproved = p.approved;
+    final prevJoined = p.joined;
+    final prevDue = p.due;
+    final prevIdx = people.indexOf(p);
+    final moved = <(Payment old, Payment ref)>[];
     if (ok) {
       p.approved = true;
       // The membership starts on the day the gym accepts them.
@@ -1254,12 +1342,65 @@ class AppState extends ChangeNotifier {
     } else {
       for (final x in payments.where((x) => x.personId == p.id && x.plan == 'Entry fee').toList()) {
         payments.remove(x);
-        refunds.add(Payment(x.id, x.gymId, p.id, x.amount, x.method, x.at, ref: '${p.name} · ${p.phone} · UTR ${x.ref}', plan: 'Refund due'));
+        final r = Payment(x.id, x.gymId, p.id, x.amount, x.method, x.at, ref: '${p.name} · ${p.phone} · UTR ${x.ref}', plan: 'Refund due');
+        refunds.add(r);
+        moved.add((x, r));
       }
       people.remove(p);
-      _dropPhoto(p);
     }
-    say(ok ? '${p.first} can now use GymGen' : (refunds.any((r) => r.personId == p.id) ? 'Request declined. Entry fee added to refunds' : 'Request declined'));
+    final msg = ok ? '${p.first} can now use GymGen' : (moved.isNotEmpty ? 'Request declined. Entry fee added to refunds' : 'Request declined');
+    say(
+      msg,
+      action: 'Undo',
+      countdown: 10,
+      onAction: () {
+        if (ok) {
+          p.approved = prevApproved;
+          p.joined = prevJoined;
+          p.due = prevDue;
+        } else {
+          if (!people.contains(p)) people.insert(prevIdx.clamp(0, people.length), p);
+          for (final (oldPay, refPay) in moved) {
+            refunds.remove(refPay);
+            if (!payments.contains(oldPay)) payments.add(oldPay);
+          }
+        }
+        say('Undone');
+        _commit();
+      },
+    );
+    _commit();
+  }
+
+  /// Removes a member or trainer from this gym, with a 10-second Undo window.
+  void removePerson(Person p) {
+    if (_denied(_isOwnerOf(p) && !p.isOwner)) return;
+    final idx = people.indexOf(p);
+    final formerClients = [for (final m in people.where((x) => x.gymId == gymId && x.trainerId == p.id)) m];
+    final removedCrews = [for (final c in crews.where((c) => c.gymId == gymId && c.members.contains(p.id))) c];
+    for (final m in formerClients) {
+      m.trainerId = null;
+    }
+    for (final c in removedCrews) {
+      c.members.remove(p.id);
+    }
+    people.remove(p);
+    say(
+      '${p.name} removed',
+      action: 'Undo',
+      countdown: 10,
+      onAction: () {
+        if (!people.contains(p)) people.insert(idx.clamp(0, people.length), p);
+        for (final m in formerClients) {
+          m.trainerId = p.id;
+        }
+        for (final c in removedCrews) {
+          if (!c.members.contains(p.id)) c.members.add(p.id);
+        }
+        say('${p.first} restored');
+        _commit();
+      },
+    );
     _commit();
   }
 
@@ -1288,20 +1429,25 @@ class AppState extends ChangeNotifier {
   }
 
   void addMember(String name, String phone, String plan) {
-    if (_denied(role == Role.owner && gym.plans.containsKey(plan) && clean(name, 40).isNotEmpty)) return;
+    final cleanName = clean(name, 40);
+    if (_denied(role == Role.owner && gym.plans.containsKey(plan) && cleanName.isNotEmpty && validPhone(phone))) return;
+    if (byPhone(phone) != null) {
+      say('This number already has an account');
+      return;
+    }
     people.add(
       Person(
         id: _id('u'),
         gymId: gymId,
-        name: clean(name, 40),
-        phone: clean(phone, 16),
+        name: cleanName,
+        phone: phoneKey(phone),
         plan: plan,
         fee: gym.plans[plan]!,
         due: today,
         goals: {weekOf(now): 3},
       ),
     );
-    say('${clean(name, 40)} added');
+    say('$cleanName added');
     _commit();
   }
 
@@ -1310,6 +1456,10 @@ class AppState extends ChangeNotifier {
   void setPlan(Person p, String plan) {
     if (_denied((_isOwnerOf(p) || _isMe(p)) && !p.isTrainer && gym.plans.containsKey(plan))) return;
     if (p.plan == plan) return;
+    if (overdue(p) && amountDue(p) > 0) {
+      say(_isMe(p) ? 'Clear your pending dues before switching plans' : 'Clear ${p.first}\'s pending dues before switching plans');
+      return;
+    }
     if (claimWaiting(p)) {
       say(_isMe(p) ? 'Your payment is being confirmed. Change the plan after that' : 'Settle ${p.first}\'s payment claim first');
       return;
@@ -1321,14 +1471,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Monthly price of a plan, to compare plans fairly.
-  int perMonth(String plan) =>
-      (gym.plans[plan]! /
-              switch (plan) {
-                'Quarterly' => 3,
-                'Yearly' => 12,
-                _ => 1,
-              })
-          .round();
+  int perMonth(String plan) => (gym.plans[plan]! / monthsOf(plan, gym)).round();
 
   void setTrainer(Person p, bool on) {
     if (_denied(_isOwnerOf(p))) return;
@@ -1616,7 +1759,7 @@ class AppState extends ChangeNotifier {
       c.chat.add(Message(me.id, '${me.first} earned $title', now, badge: '${a.id}:${a.tier}'));
     }
     badgesShared.add('${a.id}:${a.tier}');
-    say('Shared with your crew');
+    say('Shared with your buddies');
     _commit();
   }
 
@@ -2012,24 +2155,61 @@ class AppState extends ChangeNotifier {
     });
   }
 
-  /// Removes you, your photo, your messages and posts, then signs out.
+  /// Removes your account and every related record, then signs out.
   void deleteMe() {
-    if (_denied(signedIn && role != Role.owner)) return;
+    if (_denied(signedIn)) return;
     final p = me;
+    final wasOwner = p.isOwner;
+    final gId = p.gymId;
     _dropPhoto(p);
     for (final i in instants.where((i) => i.personId == p.id)) {
       i.removed = true;
       _deleteFile(i);
     }
+    instants.removeWhere((i) => i.personId == p.id);
     for (final c in crews) {
       c.members.remove(p.id);
       c.chat.removeWhere((m) => m.from == p.id);
     }
     crews.removeWhere((c) => c.direct && c.members.length < 2);
     claims.removeWhere((c) => c.personId == p.id);
+    payments.removeWhere((x) => x.personId == p.id);
+    refunds.removeWhere((x) => x.personId == p.id);
+    referrals.removeWhere((r) => r.from == p.id || r.joinedId == p.id);
+    reports.removeWhere((r) => r.by == p.id || r.about == p.id);
+    friendships.removeWhere((f) => f.split('|').contains(p.id));
+    friendAsks.removeWhere((k) => k.split('|').contains(p.id));
+    logs.removeWhere((l) => l.person == p.id);
+    orders.removeWhere((o) => o.buyer == p.id);
+    leagueIds.remove(p.id);
+    for (final m in people.where((x) => x.trainerId == p.id)) {
+      m.trainerId = null;
+    }
     people.remove(p);
+    if (wasOwner && !people.any((x) => x.gymId == gId && x.isOwner)) {
+      gyms.removeWhere((g) => g.id == gId);
+      offDays.remove(gId);
+      secrets.remove(gId);
+      for (final m in people.where((x) => x.gymId == gId)) {
+        _dropPhoto(m);
+      }
+      people.removeWhere((x) => x.gymId == gId);
+      for (final i in instants.where((i) => i.gymId == gId)) {
+        _deleteFile(i);
+      }
+      instants.removeWhere((i) => i.gymId == gId);
+      crews.removeWhere((c) => c.gymId == gId);
+      news.removeWhere((n) => n.gymId == gId);
+      payments.removeWhere((x) => x.gymId == gId);
+      refunds.removeWhere((x) => x.gymId == gId);
+      claims.removeWhere((c) => c.gymId == gId);
+      referrals.removeWhere((r) => r.gymId == gId);
+      reports.removeWhere((r) => r.gymId == gId);
+    }
     role = null;
     meId = null;
+    gymId = gyms.firstOrNull?.id ?? '';
+    tab = 0;
     say('Your account and data are deleted');
     _commit();
   }
@@ -2116,9 +2296,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _save() {
-    prefs?.setString(
-      _key,
-      jsonEncode({
+    final raw = jsonEncode({
         'gyms': [for (final x in gyms) x.toJson()],
         'people': [for (final x in people) x.toJson()],
         'crews': [for (final x in crews) x.toJson()],
@@ -2169,8 +2347,9 @@ class AppState extends ChangeNotifier {
         'me': meId,
         'gym': gymId,
         'role': role?.name,
-      }),
-    );
+      });
+    prefs?.setString(_key, raw);
+    if (prefs != null) CloudSync.instance.push(prefs!, raw);
   }
 
   void _load() {

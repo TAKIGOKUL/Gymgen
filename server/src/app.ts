@@ -23,7 +23,7 @@ export function makeApp(db: Db, auth: Auth, now: () => Date = () => new Date()) 
 
   // ---- signed-in user ----
   const user = app.use('/v1/*', async (c, next) => {
-    if (c.req.path.startsWith('/v1/desk/')) return next();
+    if (c.req.path.startsWith('/v1/desk/') || c.req.path === '/v1/sync/state') return next();
     const s = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!s) return bad(c, 401, 'signin');
     c.set('userId', s.user.id);
@@ -216,6 +216,31 @@ export function makeApp(db: Db, auth: Auth, now: () => Date = () => new Date()) 
     if (keep === true) return c.json({ ok: true });
     await db.query('delete from desk_sessions where token_hash = $1', [sha256((c.req.header('Authorization') ?? '').replace(/^Desk /, ''))]);
     return c.json({ ok: true });
+  });
+
+  // Explicit sign-out of a desk device session.
+  app.post('/v1/desk/session/end', async (c) => {
+    await db.query('delete from desk_sessions where token_hash = $1', [sha256((c.req.header('Authorization') ?? '').replace(/^Desk /, ''))]);
+    return c.json({ ok: true });
+  });
+
+  // ---- device sync: whole app state, trust-on-first-use device key ----
+  app.post('/v1/sync/state', async (c) => {
+    const b = (await c.req.json().catch(() => null)) as { device?: unknown; key?: unknown; state?: unknown; action?: unknown } | null;
+    const id = b?.device, key = b?.key, state = b?.state;
+    if (typeof id !== 'string' || id.length < 8 || id.length > 64 || typeof key !== 'string' || key.length < 16 || !state || typeof state !== 'object' || Array.isArray(state)) return bad(c, 400, 'body');
+    const action = typeof b!.action === 'string' ? (b!.action as string).slice(0, 80) : null;
+    const hash = sha256(key);
+    return tx(db, async (q) => {
+      const cur = await q.query('select key_hash, state = $2::jsonb as same from device_state where device_id = $1 for update', [id, JSON.stringify(state)]);
+      if (cur.rows[0] && cur.rows[0].key_hash !== hash) return bad(c, 403, 'key');
+      if (cur.rows[0]?.same) return c.json({ ok: true, changed: false });
+      await q.query(`insert into device_state (device_id, key_hash, state, action) values ($1, $2, $3, $4)
+        on conflict (device_id) do update set state = excluded.state, action = excluded.action, updated_at = now()`, [id, hash, JSON.stringify(state), action]);
+      await q.query('insert into device_events (device_id, action) values ($1, $2)', [id, action]);
+      await q.query('delete from device_events where device_id = $1 and id not in (select id from device_events where device_id = $1 order by id desc limit 500)', [id]);
+      return c.json({ ok: true, changed: true });
+    });
   });
 
   return app;

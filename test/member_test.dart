@@ -200,7 +200,7 @@ void main() {
       final s = make()..enter(Role.member);
       final pinned = s.inbox.firstWhere((n) => n.pinned);
       final before = s.unread;
-      expect(before, 3, reason: 'one announcement, one friend request and the fee due in 4 days');
+      expect(before, 2, reason: 'one announcement and one friend request (no persistent fee notice)');
       s.markRead(pinned);
       expect(s.unread, before - 1);
       s.markRead(pinned, false);
@@ -320,12 +320,14 @@ void main() {
         gender: 'Female',
         aim: 'Lean',
         level: 'Wizard',
-        health: {'Diabetes', 'Made up'},
+        health: {'Diabetes', 'Sciatica'},
       );
       final a = s.me;
       expect((a.age, a.heightCm, a.weightKg, a.gender, a.aim, a.level), (30, null, 60, 'Female', 'Lean', 'Beginner'));
-      expect(a.health, {'Diabetes'});
-      expect(Person.fromJson(a.toJson()).health, {'Diabetes'}, reason: 'saved and loaded');
+      expect(a.health, {'Diabetes', 'Sciatica'});
+      expect(Person.fromJson(a.toJson()).health, {'Diabetes', 'Sciatica'}, reason: 'saved and loaded');
+      final m = make()..join(s.gyms.first, 'Boy', '9000088888', 3, gender: 'Male', health: {'Asthma', 'Pregnancy'});
+      expect(m.me.health, {'Asthma'}, reason: 'pregnancy is never kept for Male');
     });
     test('health details are for the person and their own trainer only', () {
       final t = make()..enter(Role.trainer);

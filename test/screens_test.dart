@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:gymgen/main.dart';
 import 'package:gymgen/models/models.dart';
 import 'package:gymgen/state/app_state.dart';
@@ -18,7 +19,9 @@ import 'package:gymgen/features/member/you.dart';
 import 'package:gymgen/features/member/crew.dart';
 import 'package:gymgen/features/member/notifications.dart';
 import 'package:gymgen/features/member/train.dart';
+import 'package:gymgen/features/owner/desk.dart';
 import 'package:gymgen/data/catalog.dart';
+import 'package:gymgen/theme/app_theme.dart';
 import 'package:gymgen/widgets/common.dart';
 import 'package:gymgen/widgets/face.dart';
 import 'package:gymgen/widgets/deck.dart';
@@ -93,7 +96,10 @@ void main() {
   testWidgets('welcome and join', (t) async {
     final s = await open(t);
     await shot(t, 'welcome');
-    await tap(t, find.text('New here? Join with a gym code'));
+    await tap(t, find.text('Create a new account'));
+    expect(find.text('Gym member'), findsOneWidget);
+    expect(find.text('Gym owner'), findsOneWidget);
+    await tap(t, find.text('Gym member'));
     expect(find.text('Scan your gym\u2019s QR code'), findsOneWidget, reason: 'joining starts with the gym QR');
     await shot(t, 'join_scan');
     await t.tap(find.text('Type the code instead'));
@@ -119,7 +125,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
     }
 
-    await t.drag(find.byType(ListView).first, const Offset(0, 3000));
+    await t.drag(find.byType(Scrollable).first, const Offset(0, 3000));
     await t.pump(const Duration(milliseconds: 400));
     await fill('Your name', 'Asha K');
     await fill('Phone number', '9000012345');
@@ -130,12 +136,9 @@ void main() {
     await fill('Weight', '25');
     await t.pump();
     await fill('Weight', '62');
+    await t.pump(const Duration(milliseconds: 500));
     for (final chip in ['Lose fat', 'Diabetes']) {
-      await t.scrollUntilVisible(find.text(chip), 200, scrollable: find.byType(Scrollable).first);
-      await t.drag(find.byType(ListView).first, const Offset(0, -150));
-      await t.pump(const Duration(milliseconds: 300));
-      await t.tap(find.text(chip));
-      await t.pump(const Duration(milliseconds: 300));
+      await tap(t, find.text(chip));
     }
     await t.scrollUntilVisible(find.text('Advanced'), 200, scrollable: find.byType(Scrollable).first);
     await t.pump(const Duration(milliseconds: 300));
@@ -224,7 +227,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 1200));
     expect(find.text('GymGen'), findsOneWidget);
     expect(find.descendant(of: find.byType(LaunchOverlay), matching: find.text(s.gym.name)), findsOneWidget);
-    expect(find.text('Your crew'), findsOneWidget, reason: 'home is built under the rings, so it fades straight through');
+    expect(find.text('Your buddies'), findsOneWidget, reason: 'home is built under the rings, so it fades straight through');
     await shot(t, 'splash_a');
     await t.pump(const Duration(milliseconds: 2400));
     await shot(t, 'splash_b');
@@ -259,7 +262,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(pinned.archivedBy, contains('me'), reason: 'swipe left archives');
     await tap(t, find.byTooltip('Accept Leela'));
-    expect(s.unread, 1, reason: 'only the fee notice is left');
+    expect(s.unread, 0, reason: 'all notifications handled');
     await tap(t, find.byType(BackButton));
     await tap(t, find.textContaining('See all'));
     await t.enterText(find.byType(TextField), 'rohit');
@@ -402,7 +405,10 @@ void main() {
     final s = await open(t, role: Role.member);
     await tap(t, find.text('Check in'));
     await shot(t, 'scan');
-    await tap(t, find.text('Demo: scan the desk'));
+    await tap(t, find.text('Type the 6-digit code instead'));
+    await t.enterText(find.widgetWithText(TextField, '6-digit desk code'), s.deskShort());
+    await t.pump();
+    await tap(t, find.text('Check in').last);
     expect(find.text('You turned up,'), findsOneWidget);
     await shot(t, 'checked');
     await tap(t, find.text('Start training'));
@@ -423,7 +429,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     expect(find.text('New badge this week'), findsOneWidget);
     await shot(t, 'milestone');
-    await tap(t, find.text('Share with crew'));
+    await tap(t, find.text('Share with buddies'));
     expect(find.text('New badge this week'), findsNothing, reason: 'offered once');
     s.go(0);
     await t.pump(const Duration(seconds: 1));
@@ -503,7 +509,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     await shot(t, 'shop_bag');
     await tap(t, find.byType(BagButton));
-    await tap(t, find.textContaining('Place demo order'));
+    await tap(t, find.textContaining('Place order'));
     expect(find.text('Ordered'), findsOneWidget);
     expect(s.myOrders.single.total, 799);
     await t.pump(const Duration(seconds: 3));
@@ -565,7 +571,7 @@ void main() {
     expect(find.byType(StreakPanel), findsOneWidget, reason: 'their own check-in card is on top');
     expect(find.text('clients in today'), findsOneWidget);
     expect(find.text('Arun Das'), findsOneWidget, reason: 'clients are on the home page');
-    expect(find.text('Your crew'), findsOneWidget);
+    expect(find.text('Your buddies'), findsOneWidget);
     expect(find.byType(StoryRow), findsOneWidget, reason: 'trainers see instants too');
     await shot(t, 'trainer_home');
     await tap(t, find.text('Message all'));
@@ -648,6 +654,8 @@ void main() {
   testWidgets('owner: attendance by day, gym switch, people and money chips', (t) async {
     final s = await open(t, role: Role.owner);
     expect(find.text('Today'), findsOneWidget);
+    expect(find.byType(StoryRow), findsOneWidget, reason: 'instants shown by default for owner');
+    expect(find.byType(RushChart), findsOneWidget);
     expect(find.text('Say hello'), findsNothing, reason: 'only join requests on the desk');
     expect(find.text('Wants to join, 1'), findsOneWidget);
     expect(find.byType(BellButton), findsOneWidget, reason: 'owners get the same bell');
@@ -655,9 +663,22 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Yesterday'), findsOneWidget);
     expect(find.textContaining('check-in'), findsWidgets);
+    expect(find.byType(RushChart), findsOneWidget, reason: 'yesterday keeps full status card details');
     await shot(t, 'owner_yesterday');
     await t.tap(find.byTooltip('Day after'));
     await t.pump(const Duration(milliseconds: 300));
+    // Swiping up tucks instants into StoryStack; tapping StoryStack restores them.
+    await t.drag(find.byType(ListView).first, const Offset(0, -400));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(StoryRow), findsNothing);
+    expect(find.byType(StoryStack), findsOneWidget);
+    await t.tap(find.byType(StoryStack));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byType(StoryStack), findsNothing);
+    expect(find.byType(StoryRow), findsOneWidget);
     await t.tap(find.text('Ironyard Fitness'));
     await t.pump();
     await t.pump(const Duration(seconds: 1));
@@ -796,5 +817,179 @@ void main() {
     expect(s.splashDone, isTrue, reason: 'a tap hurries the end, it does not freeze it');
     expect(find.byType(LaunchOverlay), findsNothing);
     await t.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('join gender conditions, custom condition, aim validation, trainer autocaps & hidden sections', (t) async {
+    await open(t);
+    await tap(t, find.text('Create a new account'));
+    await tap(t, find.text('Gym member'));
+    await tap(t, find.text('Type the code instead'));
+    await t.enterText(find.widgetWithText(TextField, 'Gym code'), 'iron24');
+    await t.pump();
+    await tap(t, find.text('Continue'));
+
+    // Male removes Pregnancy; Female shows Pregnancy.
+    await t.scrollUntilVisible(find.text('Male'), 200, scrollable: find.byType(Scrollable).first);
+    await tap(t, find.text('Male'));
+    expect(find.text('Pregnancy'), findsNothing);
+    await tap(t, find.text('Female'));
+    await t.scrollUntilVisible(find.text('Pregnancy'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Pregnancy'), findsOneWidget);
+
+    // Custom condition button.
+    await t.scrollUntilVisible(find.text('+ Add custom'), 200, scrollable: find.byType(Scrollable).first);
+    await tap(t, find.text('+ Add custom'));
+    await t.enterText(find.widgetWithText(TextField, 'Condition'), 'Sciatica');
+    await t.pump();
+    await t.ensureVisible(find.text('Add'));
+    await t.tap(find.text('Add'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 800));
+    expect(find.widgetWithText(Choice, 'Sciatica'), findsOneWidget);
+
+    // Missing aim blocks submission with explicit error.
+    await t.tap(find.text('Send join request'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.scrollUntilVisible(find.text('Pick your aim to continue'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Pick your aim to continue'), findsOneWidget);
+
+    // Trainer mode hides Your aim & Experience and uppercases trainer code.
+    await t.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+    await t.pump(const Duration(milliseconds: 300));
+    await tap(t, find.text('Joining as a trainer?'));
+    await t.enterText(find.widgetWithText(TextFormField, 'Trainer code'), 'abc123');
+    await t.pump();
+    expect(find.text('ABC123'), findsOneWidget);
+    expect(find.text('Your aim'), findsNothing);
+    expect(find.text('Experience'), findsNothing);
+  });
+
+  testWidgets('owner more: trainer code copy/QR, custom referral, logout; settings delink & delete', (t) async {
+    final s = await open(t, role: Role.owner);
+    s.setWatchApp('com.band.health', 'Band Health');
+    s.setMusicApp('com.spotify.music', 'Spotify');
+    s.go(4);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+
+    await t.scrollUntilVisible(find.text('Trainer code'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.byTooltip('Make trainer code'), findsOneWidget);
+    s.resetTrainerCode();
+    await t.pump();
+    expect(find.byTooltip('Copy trainer code'), findsOneWidget);
+    expect(find.byTooltip('Share trainer QR'), findsOneWidget);
+    expect(find.byTooltip('Refresh trainer code'), findsOneWidget);
+
+    await t.scrollUntilVisible(find.text('Custom'), 200, scrollable: find.byType(Scrollable).first);
+    await tap(t, find.text('Custom'));
+    await t.enterText(find.widgetWithText(TextField, 'Friend discount (%)'), '25');
+    await t.pump();
+    await t.ensureVisible(find.text('Save'));
+    await t.tap(find.text('Save'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(s.gym.referPct, 25);
+
+    await t.scrollUntilVisible(find.text('Log out'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Log out'), findsOneWidget);
+    await tap(t, find.text('Log out'));
+    expect(s.signedIn, isFalse);
+
+    // Settings delink + delete account on member.
+    s.enter(Role.member, gym: 'iron');
+    s.splashDone = true;
+    await t.pump(const Duration(seconds: 1));
+    s.go(3);
+    await t.pump(const Duration(seconds: 1));
+    await tap(t, find.byTooltip('Settings'));
+    await t.scrollUntilVisible(find.text('Band Health'), 200, scrollable: find.byType(Scrollable).first);
+    await tap(t, find.text('Delink').first);
+    expect(s.watchApp, isEmpty);
+    await t.scrollUntilVisible(find.text('Delete account'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Switch role'), findsNothing);
+    expect(find.text('Reset demo'), findsNothing);
+  });
+
+  testWidgets('narrow 320x640 1.5x zoom check-in, custom plan per-month, and broadcast gym-switch safety', (t) async {
+    // 1. CheckInScreen fits without overflow on 320x640 at 1.5x text scale when lapsed.
+    final m = await open(t, role: Role.member, text: 1.5, size: const Size(320, 640));
+    m.me.due = m.today.subtract(const Duration(days: 20));
+    await tap(t, find.text('Check in').first);
+    expect(find.text('Type the 6-digit code instead'), findsOneWidget);
+    await tap(t, find.text('Type the 6-digit code instead'));
+    await t.enterText(find.widgetWithText(TextField, '6-digit desk code'), m.deskShort());
+    await t.pump();
+    await t.ensureVisible(find.text('Check in').last);
+    await t.tap(find.text('Check in').last);
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('Pay now'), findsOneWidget);
+
+    // 2. PlanPicker shows custom multi-month per-month rate (₹1,000/month).
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.light),
+        home: Scaffold(
+          body: PlanPicker(
+            plans: const {'Monthly': 1500, 'Half-yearly': 6000},
+            months: const {'Half-yearly': 6},
+            value: 'Half-yearly',
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(find.text('₹1,000/month'), findsOneWidget);
+
+    // 3. BroadcastTab handles trainer selection followed by switching gyms without DropdownButton assertion.
+    final o = await open(t, role: Role.owner);
+    o.go(3);
+    await t.pump(const Duration(seconds: 1));
+    await tap(t, find.textContaining('Everyone').first);
+    await tap(t, find.textContaining("clients").first);
+    o.switchGym(o.gyms.last.id);
+    await t.pump();
+    o.go(3);
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('New post'), findsOneWidget);
+  });
+
+  testWidgets('trainer Clients tab replaces Crew and redesigns trainer home & client views', (t) async {
+    final s = await open(t, role: Role.trainer);
+    // Nav bar shows Clients instead of Crew for trainers.
+    expect(find.text('Clients'), findsWidgets);
+    expect(find.text('Crew'), findsNothing);
+
+    // Home has redesigned ClientsToday card and trainer crew section; tapping card opens Clients tab.
+    expect(find.text('Today\u2019s roster'), findsOneWidget);
+    expect(find.text('View clients'), findsOneWidget);
+    expect(find.text('Your gym plan'), findsOneWidget);
+    await tap(t, find.text('View clients'));
+    expect(s.tab, 1);
+
+    // Clients tab renders coaching hero card, filter chips, and roster cards.
+    expect(find.text('THIS WEEK\u2019S COACHING'), findsOneWidget);
+    expect(find.textContaining('Needs you '), findsOneWidget);
+    expect(find.textContaining('In today '), findsOneWidget);
+    expect(find.textContaining('On track '), findsOneWidget);
+
+    await tap(t, find.textContaining('In today '));
+    expect(find.textContaining('In today ·'), findsOneWidget);
+    await tap(t, find.textContaining('All '));
+    expect(find.textContaining('All clients ·'), findsOneWidget);
+
+    // Single-client singular wording on ClientsToday ("client in today").
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: ChangeNotifierProvider<AppState>.value(
+          value: s,
+          child: Scaffold(body: ClientsToday([s.clientsOf(s.meId!).first])),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(find.text('client in today'), findsOneWidget);
   });
 }

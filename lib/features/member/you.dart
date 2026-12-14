@@ -101,6 +101,41 @@ class YouTab extends StatelessWidget {
               if (me.isTrainer) ...[const Head('My days'), const WorkDaysCard()],
               const Head('Gym league'),
               const LeagueBlock(),
+              if (s.watchApp.isNotEmpty || s.musicApp.isNotEmpty) ...[
+                const Head('Linked apps'),
+                Panel(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: Column(
+                    children: [
+                      if (s.watchApp.isNotEmpty)
+                        Line(
+                          lead: const IconTile(Icons.watch_outlined),
+                          title: s.watchLabel,
+                          sub: 'Watch / fitness app',
+                          trail: TextButton(onPressed: s.clearWatchApp, child: Text('Reset', style: T.title(context.c.bad, size: 13))),
+                          last: s.musicApp.isEmpty,
+                        ),
+                      if (s.musicApp.isNotEmpty)
+                        Line(
+                          lead: const IconTile(Icons.music_note_rounded),
+                          title: s.musicLabel,
+                          sub: 'Music app',
+                          trail: TextButton(onPressed: s.clearMusicApp, child: Text('Reset', style: T.title(context.c.bad, size: 13))),
+                          last: true,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              AppButton(
+                'Log out',
+                kind: Btn.outline,
+                icon: Icons.logout_rounded,
+                lead: true,
+                expand: true,
+                onTap: s.signOut,
+              ),
               const SizedBox(height: S.section),
             ],
           ),
@@ -409,7 +444,7 @@ class MilestoneCard extends StatelessWidget {
             Row(
               children: [
                 if (s.myCrews.isNotEmpty) ...[
-                  Expanded(child: AppButton('Share with crew', small: true, onTap: () => s.shareBadge(a))),
+                  Expanded(child: AppButton('Share with buddies', small: true, onTap: () => s.shareBadge(a))),
                   const SizedBox(width: 10),
                 ],
                 AppButton(s.myCrews.isEmpty ? 'Nice' : 'Not now', small: true, kind: Btn.outline, onTap: () => s.keepBadge(a)),
@@ -666,6 +701,31 @@ class MembershipCard extends StatelessWidget {
 
   void _plans(BuildContext context) {
     final s = context.read<AppState>();
+    if (s.overdue(s.me) && s.amountDue(s.me) > 0) {
+      sheet(
+        context,
+        'Clear pending dues first',
+        (ctx) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'You have an overdue payment of ₹${money(s.amountDue(s.me))}. Clear your due before switching plans.',
+              style: T.body(ctx.c.muted),
+            ),
+            const SizedBox(height: 16),
+            AppButton(
+              'Pay ₹${money(s.amountDue(s.me))} now',
+              expand: true,
+              onTap: () {
+                Navigator.pop(ctx);
+                paySheet(context);
+              },
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     var pick = s.me.plan;
     sheet(
       context,
@@ -676,7 +736,7 @@ class MembershipCard extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              PlanPicker(plans: s.gym.plans, perks: s.gym.perks, value: pick, current: s.me.plan, onChanged: (p) => set(() => pick = p)),
+              PlanPicker(plans: s.gym.plans, perks: s.gym.perks, months: s.gym.months, value: pick, current: s.me.plan, onChanged: (p) => set(() => pick = p)),
               const SizedBox(height: S.card),
               AppButton(
                 same ? 'Your current plan' : 'Switch to $pick · ₹${money(s.gym.plans[pick]!)}',
@@ -686,7 +746,6 @@ class MembershipCard extends StatelessWidget {
                     : () {
                         s.setPlan(s.me, pick);
                         Navigator.pop(ctx);
-                        s.say('$pick plan from your next payment');
                       },
               ),
             ],
@@ -822,9 +881,35 @@ class SettingsPage extends StatelessWidget {
         const SizedBox(height: 10),
         _Switch('Matte background', 'A fine grain behind each page, for depth', s.grain, s.setGrain),
         const SizedBox(height: 6),
+        const Head('Linked apps'),
+        Line(
+          lead: const IconTile(Icons.watch_outlined),
+          title: 'Watch / fitness app',
+          sub: s.watchApp.isEmpty ? 'Not linked' : s.watchLabel,
+          trail: s.watchApp.isEmpty
+              ? more('Pick')
+              : TextButton(onPressed: s.clearWatchApp, child: Text('Delink', style: T.title(c.bad, size: 13))),
+          onTap: () => pickWatchApp(context),
+        ),
+        Line(
+          lead: const IconTile(Icons.music_note_rounded),
+          title: 'Music app',
+          sub: s.musicApp.isEmpty ? 'Not linked' : s.musicLabel,
+          trail: s.musicApp.isEmpty
+              ? more('Pick')
+              : TextButton(onPressed: s.clearMusicApp, child: Text('Delink', style: T.title(c.bad, size: 13))),
+          onTap: () => pickApp(context, music: true),
+        ),
         Line(lead: const IconTile(Icons.lock_outline_rounded), title: 'Privacy', trail: more(''), onTap: () => push(context, const _PrivacyPage()), last: true),
         const SizedBox(height: 24),
-        const SessionButtons(),
+        AppButton(
+          'Delete account',
+          kind: Btn.outline,
+          icon: Icons.delete_outline_rounded,
+          lead: true,
+          expand: true,
+          onTap: () => _confirmDeleteAccount(context, s),
+        ),
       ],
     );
   }
@@ -874,7 +959,7 @@ class _PrivacyPage extends StatelessWidget {
         const Line(lead: IconTile(Icons.storefront_outlined), title: 'Your gym sees', sub: 'Visits, fees, goal'),
         const Line(lead: IconTile(Icons.group_outlined), title: 'Friends see', sub: 'Plans, check-ins, badges'),
         const Line(lead: IconTile(Icons.photo_camera_outlined), title: 'Instants', sub: 'Your gym only, 48 hours'),
-        const Line(lead: IconTile(Icons.forum_outlined), title: 'Crew chats', sub: 'Members only', last: true),
+        const Line(lead: IconTile(Icons.forum_outlined), title: 'Buddy chats', sub: 'Members only', last: true),
         const Head('What you agreed to'),
         _Switch(
           'Face photo',
@@ -913,36 +998,43 @@ class _PrivacyPage extends StatelessWidget {
           },
         ),
         Line(
-          lead: IconTile(Icons.delete_outline_rounded),
+          lead: const IconTile(Icons.delete_outline_rounded),
           title: 'Delete my account',
-          sub: 'Removes you, your photo, posts and messages',
+          sub: 'Removes your account and all data from the database',
           last: true,
-          onTap: () => sheet(
-            context,
-            'Delete your account?',
-            (ctx) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('This cannot be undone. Payments stay with your gym as their records require.', style: T.body(ctx.c.muted)),
-                const SizedBox(height: 16),
-                AppButton(
-                  'Delete everything',
-                  kind: Btn.dark,
-                  expand: true,
-                  onTap: () {
-                    Navigator.of(context).popUntil((r) => r.isFirst);
-                    s.deleteMe();
-                  },
-                ),
-              ],
-            ),
-          ),
+          onTap: () => _confirmDeleteAccount(context, s),
         ),
         const SizedBox(height: 24),
       ],
     );
   }
 }
+
+void _confirmDeleteAccount(BuildContext context, AppState s) => sheet(
+  context,
+  'Delete your account?',
+  (ctx) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        s.role == Role.owner
+            ? 'This permanently removes your owner account and gym records. This cannot be undone.'
+            : 'This permanently deletes your profile, photo, visits, posts, messages and data. This cannot be undone.',
+        style: T.body(ctx.c.muted),
+      ),
+      const SizedBox(height: 16),
+      AppButton(
+        'Delete everything',
+        kind: Btn.dark,
+        expand: true,
+        onTap: () {
+          Navigator.of(context).popUntil((r) => r.isFirst);
+          s.deleteMe();
+        },
+      ),
+    ],
+  ),
+);
 
 /// Sun, moon and auto as one small switch.
 class ThemePicker extends StatelessWidget {
@@ -981,58 +1073,6 @@ class ThemePicker extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-class SessionButtons extends StatelessWidget {
-  const SessionButtons({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final s = context.read<AppState>();
-    return Row(
-      children: [
-        Expanded(
-          child: AppButton(
-            'Switch role',
-            kind: Btn.outline,
-            small: true,
-            expand: true,
-            onTap: () {
-              Navigator.of(context).popUntil((r) => r.isFirst);
-              s.signOut();
-            },
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: AppButton(
-            'Reset demo',
-            kind: Btn.outline,
-            small: true,
-            expand: true,
-            onTap: () => sheet(
-              context,
-              'Reset the demo?',
-              (ctx) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Everything you added on this phone is replaced with fresh sample data.', style: T.body(ctx.c.muted)),
-                  const SizedBox(height: 16),
-                  AppButton(
-                    'Reset demo',
-                    expand: true,
-                    onTap: () {
-                      Navigator.of(context).popUntil((r) => r.isFirst);
-                      s.resetDemo();
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -1080,7 +1120,7 @@ class RingBadge extends StatelessWidget {
           gradient: _silver,
           boxShadow: [
             BoxShadow(
-              color: (won ? lime : Colors.black).withValues(alpha: won ? 0.35 : 0.25),
+              color: won ? lime.withValues(alpha: 0.35) : shade(0.25),
               blurRadius: size * 0.18,
               offset: Offset(0, size * 0.05),
             ),

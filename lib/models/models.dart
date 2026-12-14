@@ -161,6 +161,9 @@ class Person {
   /// The day of the month fees fall due, so Jan 31 -> Feb 28 -> Mar 31
   /// instead of drifting to the 28th.
   int? dueDay;
+
+  /// Blocked from posting Instants through this calendar date.
+  DateTime? instantBanUntil;
   Person({
     required this.id,
     required this.gymId,
@@ -236,6 +239,7 @@ class Person {
     'pw': pauseWhy.map((k, v) => MapEntry(_d(k), v)),
     'ew': easyWeeks.map(_d).toList(),
     if (dueDay != null) 'dd': dueDay,
+    if (instantBanUntil != null) 'ibu': _d(instantBanUntil!),
     if (workDays.isNotEmpty) 'wd': (workDays.toList()..sort()),
     'v': visits.map(_d).toList(),
     'g': goals.map((k, v) => MapEntry(_d(k), v)),
@@ -277,6 +281,7 @@ class Person {
           intents: {for (final e in (j['i'] as Map).entries) _p(e.key): (Going.values.byName(e.value[0]), e.value[1] as String)},
         )
         ..dueDay = j['dd'] as int?
+        ..instantBanUntil = j['ibu'] == null ? null : _p(j['ibu'])
         ..workDays = {for (final d in (j['wd'] ?? const []) as List) d as int};
 }
 

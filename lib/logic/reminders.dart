@@ -71,7 +71,7 @@ const nudgeTemplates = [
     'People with a {weeks}-week streak do one thing: they turn up. See you there.',
     needs: {'streak'},
   ),
-  NudgeTemplate('gd.crew', Nudge.gymDay, '👯 {crew} is going today', 'Your crew is training today. Going together makes it easier.', needs: {'crew'}),
+  NudgeTemplate('gd.crew', Nudge.gymDay, '👯 {crew} is going today', 'Your buddies are training today. Going together makes it easier.', needs: {'crew'}),
   NudgeTemplate('md.never', Nudge.missedDay, '🔁 Yesterday slipped. Today counts the same', 'One visit today and the week is back on track. Never miss twice.'),
   NudgeTemplate('md.kept', Nudge.missedDay, '📈 Plans change. Progress stays', 'Your {visits} visits are still yours. Come in today and keep going.'),
   NudgeTemplate(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../logic/streak.dart';
@@ -124,10 +125,18 @@ class _PeopleTabState extends State<PeopleTab> {
               const SizedBox(height: 6),
               TextFormField(
                 controller: phone,
-                maxLength: 16,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Phone number'),
-                validator: (v) => (v ?? '').replaceAll(RegExp(r'\D'), '').length < 10 ? 'Enter a 10-digit phone number' : null,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+                decoration: const InputDecoration(
+                  labelText: 'Phone number',
+                  prefixText: '+91 ',
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                ),
+                validator: (v) => !AppState.validPhone(v ?? '')
+                    ? 'Enter a 10-digit phone number'
+                    : s.byPhone(v ?? '') != null
+                    ? 'This number already has an account'
+                    : null,
               ),
               const SizedBox(height: 6),
               Wrap(
@@ -161,6 +170,9 @@ class PersonPage extends StatelessWidget {
     final s = context.watch<AppState>();
     final c = context.c;
     final st = s.streak(p);
+    final summary = p.isTrainer
+        ? 'Trainer · ${p.workDays.length} ${p.workDays.length == 1 ? 'day' : 'days'} a week'
+        : '${st.weeks} week streak, ${st.done} of ${st.goal} this week';
     return SubPage(
       title: p.name,
       children: [
@@ -175,13 +187,32 @@ class PersonPage extends StatelessWidget {
                 children: [
                   Text(p.phone, style: T.title(c.ink)),
                   Text(p.lastVisit == null ? 'No visits yet' : 'Last visit ${agoText(p.lastVisit!, s.now)}', style: T.body(c.muted)),
-                  Text('${st.weeks} week streak, ${st.done} of ${st.goal} this week', style: T.body(c.muted)),
+                  Text(summary, style: T.body(c.muted)),
                 ],
               ),
             ),
           ],
         ),
         const SizedBox(height: 18),
+        if (s.instantBanned(p)) ...[
+          Panel(
+            color: c.warmBg,
+            child: Row(
+              children: [
+                Icon(Icons.block_rounded, color: c.warm),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text('Instants paused until ${dateText(p.instantBanUntil!)}', style: T.title(c.warm, size: 14)),
+                ),
+                TextButton(
+                  onPressed: () => s.unbanInstants(p),
+                  child: Text('Lift ban', style: T.title(c.ink, size: 13)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
         WeekStrip(p),
         const SizedBox(height: 16),
         AppButton(
@@ -282,6 +313,42 @@ class PersonPage extends StatelessWidget {
         ],
         const Head('Attendance'),
         VisitCalendar(p),
+        if (s.role == Role.owner && !p.isOwner) ...[
+          const SizedBox(height: 24),
+          AppButton(
+            p.isTrainer ? 'Remove trainer from gym' : 'Remove member from gym',
+            kind: Btn.outline,
+            icon: Icons.person_remove_outlined,
+            lead: true,
+            expand: true,
+            onTap: () => sheet(
+              context,
+              'Remove ${p.first}?',
+              (ctx) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    p.isTrainer
+                        ? '${p.name} will be removed from ${s.gym.name}. Their ${s.clientsOf(p.id).length} clients will become unassigned.'
+                        : '${p.name} will be removed from ${s.gym.name}. You can undo for 10 seconds.',
+                    style: T.body(ctx.c.muted),
+                  ),
+                  const SizedBox(height: 16),
+                  AppButton(
+                    p.isTrainer ? 'Remove trainer' : 'Remove member',
+                    kind: Btn.dark,
+                    expand: true,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      Navigator.pop(context);
+                      s.removePerson(p);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
