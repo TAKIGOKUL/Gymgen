@@ -229,6 +229,14 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  /// Set by the desk's Today card; People reads it once and clears it.
+  bool peoplePresent = false;
+
+  void openPresent() {
+    peoplePresent = true;
+    go(1);
+  }
+
   void go(int i) {
     tab = i;
     used('tab:$i');
@@ -1007,11 +1015,14 @@ class AppState extends ChangeNotifier {
   bool lapsed(Person p) => !p.isTrainer && today.isAfter(addDays(dayOf(p.due), gymOf(p).grace));
   bool frozen(Person p) => p.frozenUntil != null && !today.isAfter(dayOf(p.frozenUntil!));
 
-  static int monthsOf(String plan) => switch (plan) {
-    'Quarterly' => 3,
-    'Yearly' => 12,
-    _ => 1,
-  };
+  static int monthsOf(String plan, [Gym? g]) =>
+      g?.months[plan] ??
+      switch (plan) {
+        'Quarterly' => 3,
+        'Half-yearly' => 6,
+        'Yearly' => 12,
+        _ => 1,
+      };
 
   static DateTime addMonths(DateTime from, int months, {int? day}) {
     final d = day ?? from.day, last = DateTime(from.year, from.month + months + 1, 0).day;
@@ -1037,7 +1048,7 @@ class AppState extends ChangeNotifier {
     // are not free. Paid after it lapsed: they had no access, so it starts today.
     final from = lapsed(p) ? today : dayOf(p.due);
     if (lapsed(p) || p.dueDay == null) p.dueDay = from.day;
-    final until = addMonths(from, monthsOf(paid), day: p.dueDay);
+    final until = addMonths(from, monthsOf(paid, gymOf(p)), day: p.dueDay);
     payments.add(Payment(_id('p'), p.gymId, p.id, fee, method, now, ref: ref, plan: paid, from: from, until: until));
     p.fee = feeOf(p);
     p.due = until;
@@ -1078,7 +1089,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// One month at [p]'s gym: the monthly price, or the plan spread over its months.
-  int monthFee(Person p) => gymOf(p).plans['Monthly'] ?? (feeOf(p) / monthsOf(p.plan)).round();
+  int monthFee(Person p) => gymOf(p).plans['Monthly'] ?? (feeOf(p) / monthsOf(p.plan, gymOf(p))).round();
 
   /// What [p] pays next: the plan price, less the friend's discount on one
   /// month (once) and a free month for each approved referral, never below 0.
@@ -1087,7 +1098,7 @@ class AppState extends ChangeNotifier {
     final mine = referralOf(p);
     final off = mine != null && mine.state == ReferState.approved && !mine.friendUsed ? (month * mine.pct / 100).round() : 0;
     final credits = referrals.where((r) => r.from == p.id && rewardReady(r)).length;
-    final free = min(credits, monthsOf(p.plan));
+    final free = min(credits, monthsOf(p.plan, gymOf(p)));
     return (amount: max(0, base - off - free * month), off: off, free: free);
   }
 
@@ -1396,6 +1407,65 @@ class AppState extends ChangeNotifier {
     if (_denied(role == Role.owner && gym.plans.containsKey(plan) && price >= 100 && price <= 200000)) return;
     gym.plans[plan] = price;
     say('$plan is now ₹${money(price)} from each member\u2019s next renewal');
+    _commit();
+  }
+
+  bool _planName(String n) => RegExp(r"^[A-Za-z0-9 '+\-]{2,24}$").hasMatch(n);
+
+  /// A new plan the owner sells, [months] long.
+  void addPlan(String name, int price, int months) {
+    final n = clean(name, 24);
+    if (_denied(
+      role == Role.owner &&
+          _planName(n) &&
+          !gym.plans.keys.any((k) => k.toLowerCase() == n.toLowerCase()) &&
+          price >= 100 &&
+          price <= 200000 &&
+          months >= 1 &&
+          months <= 24,
+    ))
+      return;
+    gym.plans[n] = price;
+    gym.months[n] = months;
+    say('$n plan added');
+    _commit();
+  }
+
+  /// Renames a plan and moves everyone on it to the new name.
+  void renamePlan(String from, String to) {
+    final n = clean(to, 24);
+    if (n == from) return;
+    if (_denied(
+      role == Role.owner && gym.plans.containsKey(from) && _planName(n) && !gym.plans.keys.any((k) => k != from && k.toLowerCase() == n.toLowerCase()),
+    ))
+      return;
+    final m = monthsOf(from, gym);
+    final plans = {for (final e in gym.plans.entries) e.key == from ? n : e.key: e.value};
+    gym.plans
+      ..clear()
+      ..addAll(plans);
+    if (gym.perks.remove(from) case final pk?) gym.perks[n] = pk;
+    gym.months.remove(from);
+    gym.months[n] = m;
+    for (final p in roster.where((p) => p.plan == from)) {
+      p.plan = n;
+    }
+    _commit();
+  }
+
+  /// Drops a plan nobody is on; the last plan stays.
+  void removePlan(String plan) {
+    if (_denied(role == Role.owner && gym.plans.containsKey(plan) && gym.plans.length > 1 && !roster.any((p) => p.plan == plan))) return;
+    gym.plans.remove(plan);
+    gym.perks.remove(plan);
+    gym.months.remove(plan);
+    say('$plan removed');
+    _commit();
+  }
+
+  void setEntryFee(int fee) {
+    if (_denied(role == Role.owner && fee >= 0 && fee <= 50000)) return;
+    gym.entryFee = fee;
     _commit();
   }
 

@@ -154,7 +154,7 @@ class MoreTab extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: Column(
                   children: [
-                    for (final (i, e) in g.plans.entries.indexed)
+                    for (final e in g.plans.entries)
                       Line(
                         lead: const IconTile(Icons.receipt_long_outlined),
                         title: e.key,
@@ -171,8 +171,15 @@ class MoreTab extends StatelessWidget {
                           ],
                         ),
                         onTap: () => _price(context, e.key, e.value),
-                        last: i == g.plans.length - 1,
+                        last: false,
                       ),
+                    Line(
+                      lead: const IconTile(Icons.add_rounded),
+                      title: 'Add a plan',
+                      sub: 'Name, price and how many months it covers',
+                      onTap: () => _price(context, null, 0),
+                      last: true,
+                    ),
                   ],
                 ),
               ),
@@ -187,6 +194,13 @@ class MoreTab extends StatelessWidget {
                       sub: g.upi.isEmpty ? 'Members pay you here' : g.upi,
                       trail: Icon(Icons.edit_outlined, size: 18, color: c.muted),
                       onTap: () => _text(context, 'UPI ID', g.upi, 'name@bank', (v) => s.setGymPay(upi: v)),
+                    ),
+                    Line(
+                      lead: const IconTile(Icons.how_to_reg_outlined),
+                      title: 'Entry fee',
+                      sub: g.entryFee > 0 ? '₹${money(g.entryFee)} once, paid before the join request' : 'None. Joining is free',
+                      trail: Icon(Icons.edit_outlined, size: 18, color: c.muted),
+                      onTap: () => _entryFee(context, g.entryFee),
                     ),
                     Line(
                       lead: const IconTile(Icons.badge_outlined),
@@ -300,20 +314,41 @@ class MoreTab extends StatelessWidget {
   }
 }
 
-void _price(BuildContext context, String plan, int now) {
+void _price(BuildContext context, String? plan, int now) {
   final s = context.read<AppState>();
-  final ctl = TextEditingController(text: '$now');
-  final perks = TextEditingController(text: s.gym.perks[plan] ?? '');
+  final adding = plan == null;
+  final name = TextEditingController(text: plan ?? '');
+  final ctl = TextEditingController(text: adding ? '' : '$now');
+  final perks = TextEditingController(text: adding ? '' : (s.gym.perks[plan] ?? ''));
+  var months = adding ? 1 : AppState.monthsOf(plan, s.gym);
+  final users = adding ? 0 : s.members.where((p) => p.plan == plan).length;
+  final canRemove = !adding && users == 0 && s.gym.plans.length > 1;
   sheet(
     context,
-    plan,
+    adding ? 'New plan' : plan,
     (ctx) => StatefulBuilder(
       builder: (ctx, set) {
         final v = int.tryParse(ctl.text);
         final ok = v != null && v >= 100 && v <= 200000;
+        final n = name.text.trim();
+        final nameOk =
+            RegExp(r"^[A-Za-z0-9 '+\-]{2,24}$").hasMatch(n) &&
+            (n.toLowerCase() == plan?.toLowerCase() || !s.gym.plans.keys.any((k) => k.toLowerCase() == n.toLowerCase()));
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            TextField(
+              controller: name,
+              textCapitalization: TextCapitalization.words,
+              inputFormatters: [LengthLimitingTextInputFormatter(24)],
+              decoration: InputDecoration(
+                labelText: 'Plan name',
+                hintText: 'Student monthly',
+                errorText: n.isEmpty || nameOk ? null : 'Use 2 to 24 letters, and a name not taken',
+              ),
+              onChanged: (_) => set(() {}),
+            ),
+            const SizedBox(height: 14),
             TextField(
               controller: ctl,
               keyboardType: TextInputType.number,
@@ -326,6 +361,15 @@ void _price(BuildContext context, String plan, int now) {
               ),
               onChanged: (_) => set(() {}),
             ),
+            if (adding) ...[
+              const SizedBox(height: 14),
+              Text('Covers', style: T.body(context.c.muted, size: 13)),
+              ChoiceRow<int>(
+                options: const [(1, '1 month'), (3, '3 months'), (6, '6 months'), (12, '12 months')],
+                value: months,
+                onChanged: (m) => set(() => months = m),
+              ),
+            ],
             const SizedBox(height: 14),
             TextField(
               controller: perks,
@@ -341,12 +385,72 @@ void _price(BuildContext context, String plan, int now) {
             ),
             const SizedBox(height: 14),
             AppButton(
+              adding ? 'Add plan' : 'Save',
+              expand: true,
+              onTap: ok && nameOk
+                  ? () {
+                      if (adding) {
+                        s.addPlan(n, v, months);
+                        s.setPlanPerks(n, perks.text);
+                      } else {
+                        if (n != plan) s.renamePlan(plan, n);
+                        if (v != now) s.setPlanPrice(n, v);
+                        s.setPlanPerks(n, perks.text);
+                      }
+                      Navigator.pop(ctx);
+                    }
+                  : null,
+            ),
+            if (canRemove) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () {
+                  s.removePlan(plan);
+                  Navigator.pop(ctx);
+                },
+                child: Text('Remove this plan', style: T.body(context.c.bad, size: 14)),
+              ),
+            ],
+          ],
+        );
+      },
+    ),
+  );
+}
+
+void _entryFee(BuildContext context, int now) {
+  final s = context.read<AppState>();
+  final ctl = TextEditingController(text: now > 0 ? '$now' : '');
+  sheet(
+    context,
+    'Entry fee',
+    (ctx) => StatefulBuilder(
+      builder: (ctx, set) {
+        final v = ctl.text.isEmpty ? 0 : int.tryParse(ctl.text);
+        final ok = v != null && v >= 0 && v <= 50000;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: ctl,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(5)],
+              decoration: InputDecoration(
+                prefixText: '₹ ',
+                labelText: 'One-time entry fee',
+                helperText: 'New members pay this before they can send a join request. Leave empty for none',
+                helperMaxLines: 2,
+                errorText: ok ? null : 'Up to ₹50,000',
+              ),
+              onChanged: (_) => set(() {}),
+            ),
+            const SizedBox(height: 14),
+            AppButton(
               'Save',
               expand: true,
               onTap: ok
                   ? () {
-                      if (v != now) s.setPlanPrice(plan, v);
-                      s.setPlanPerks(plan, perks.text);
+                      s.setEntryFee(v);
                       Navigator.pop(ctx);
                     }
                   : null,

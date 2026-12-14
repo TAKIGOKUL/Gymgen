@@ -12,6 +12,9 @@ class Gym {
   /// What each plan includes, one benefit a line, written by the owner.
   final Map<String, String> perks;
 
+  /// Months each custom plan covers; built-in names fall back to [AppState.monthsOf].
+  final Map<String, int> months;
+
   /// Where members pay, the GST number on invoices, and the days after the
   /// due date before self check-in stops.
   String upi, gstin;
@@ -34,6 +37,7 @@ class Gym {
     this.plans, {
     this.status = GymStatus.active,
     Map<String, String>? perks,
+    Map<String, int>? months,
     this.upi = '',
     this.gstin = '',
     this.grace = 10,
@@ -41,7 +45,8 @@ class Gym {
     this.entryFee = 0,
     this.trainerCode = '',
     this.profile,
-  }) : perks = perks ?? {};
+  }) : perks = perks ?? {},
+       months = months ?? {};
 
   /// Everything the owner filled in while creating the gym.
   GymProfile? profile;
@@ -54,6 +59,7 @@ class Gym {
     'status': status.name,
     'plans': plans,
     'perks': perks,
+    'months': months,
     'upi': upi,
     'gstin': gstin,
     'grace': grace,
@@ -71,6 +77,7 @@ class Gym {
     Map<String, int>.from(j['plans'] ?? const {}),
     status: GymStatus.values.byName(j['status'] ?? 'active'),
     perks: Map<String, String>.from(j['perks'] ?? const {}),
+    months: Map<String, int>.from(j['months'] ?? const {}),
     upi: j['upi'] ?? '',
     gstin: j['gstin'] ?? '',
     grace: j['grace'] ?? 10,

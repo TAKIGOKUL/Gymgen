@@ -264,18 +264,25 @@ class _AttendanceCardState extends State<AttendanceCard> {
           ],
           if (faces.isNotEmpty) ...[
             const SizedBox(height: 14),
-            SizedBox(
-              height: 36,
-              child: Stack(
-                children: [
-                  for (final (i, p) in faces.take(8).indexed) Positioned(left: i * 26.0, child: Avatar(p, size: 36)),
-                  if (faces.length > 8)
-                    Positioned(
-                      left: 8 * 26.0 + 6,
-                      top: 9,
-                      child: Text('+${faces.length - 8}', style: T.title(cream, size: 14)),
-                    ),
-                ],
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                buzz();
+                today ? context.read<AppState>().openPresent() : context.read<AppState>().go(1);
+              },
+              child: SizedBox(
+                height: 36,
+                child: Stack(
+                  children: [
+                    for (final (i, p) in faces.take(8).indexed) Positioned(left: i * 26.0, child: Avatar(p, size: 36)),
+                    if (faces.length > 8)
+                      Positioned(
+                        left: 8 * 26.0 + 6,
+                        top: 9,
+                        child: Text('+${faces.length - 8}', style: T.title(cream, size: 14)),
+                      ),
+                  ],
+                ),
               ),
             ),
           ] else if (!today) ...[

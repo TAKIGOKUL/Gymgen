@@ -232,4 +232,40 @@ void main() {
     s.resetTrainerCode();
     expect(s.gym.trainerCode, isNot(a));
   });
+
+  test('owner adds, renames and removes fee plans', () {
+    final s = make()..enter(Role.owner);
+    final before = s.gym.plans.length;
+    s.addPlan('Student', 900, 2);
+    expect(s.gym.plans['Student'], 900);
+    expect(AppState.monthsOf('Student', s.gym), 2);
+    s.addPlan('student', 500, 1);
+    expect(s.gym.plans.length, before + 1);
+    final used = s.roster.firstWhere((p) => !p.isTrainer).plan;
+    s.renamePlan(used, 'Gold');
+    expect(s.gym.plans.containsKey(used), isFalse);
+    expect(s.roster.where((p) => p.plan == used), isEmpty);
+    expect(s.roster.where((p) => p.plan == 'Gold'), isNotEmpty);
+    s.removePlan('Gold');
+    expect(s.gym.plans.containsKey('Gold'), isTrue);
+    s.removePlan('Student');
+    expect(s.gym.plans.containsKey('Student'), isFalse);
+  });
+
+  test('owner sets the entry fee', () {
+    final s = make()..enter(Role.owner);
+    s.setEntryFee(750);
+    expect(s.gym.entryFee, 750);
+    s.setEntryFee(60000);
+    expect(s.gym.entryFee, 750);
+    s.setEntryFee(0);
+    expect(s.gym.entryFee, 0);
+  });
+
+  test('tapping the faces opens People on present', () {
+    final s = make()..enter(Role.owner);
+    s.openPresent();
+    expect(s.tab, 1);
+    expect(s.peoplePresent, isTrue);
+  });
 }

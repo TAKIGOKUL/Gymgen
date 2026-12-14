@@ -675,12 +675,14 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Anita Rao'), findsOneWidget);
     expect(find.text('Arun Das'), findsNothing);
-    await t.ensureVisible(find.textContaining('Fee overdue '));
+    expect(find.textContaining('Fee overdue '), findsNothing);
+    await t.ensureVisible(find.textContaining('Present '));
     await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.textContaining('Fee overdue '));
+    await t.tap(find.textContaining('Present '));
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('Imran Khan'), findsOneWidget);
-    expect(find.text('Anita Rao'), findsNothing);
+    for (final p in s.roster.where((p) => !s.inNow(p))) {
+      expect(find.text(p.name), findsNothing);
+    }
     s.go(2);
     await t.pump();
     await t.pump(const Duration(seconds: 1));

@@ -15,7 +15,7 @@ class PeopleTab extends StatefulWidget {
   State<PeopleTab> createState() => _PeopleTabState();
 }
 
-enum _Show { all, members, trainers, overdue }
+enum _Show { all, present, members, trainers }
 
 class _PeopleTabState extends State<PeopleTab> {
   final _q = TextEditingController();
@@ -30,6 +30,11 @@ class _PeopleTabState extends State<PeopleTab> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
+    if (s.peoplePresent) {
+      s.peoplePresent = false;
+      _show = _Show.present;
+      _q.clear();
+    }
     final c = context.c;
     final q = _q.text.trim().toLowerCase();
     final all = s.roster;
@@ -37,7 +42,7 @@ class _PeopleTabState extends State<PeopleTab> {
       _Show.all => true,
       _Show.members => !p.isTrainer,
       _Show.trainers => p.isTrainer,
-      _Show.overdue => !p.isTrainer && s.overdue(p),
+      _Show.present => s.inNow(p),
     };
     int count(_Show f) => all.where((p) => test(f, p)).length;
     final list = all.where((p) => test(_show, p) && p.name.toLowerCase().contains(q)).toList();
@@ -49,9 +54,9 @@ class _PeopleTabState extends State<PeopleTab> {
         child: FilterChips(
           options: [
             (_Show.all, 'All ${count(_Show.all)}'),
+            (_Show.present, 'Present ${count(_Show.present)}'),
             (_Show.members, 'Members ${count(_Show.members)}'),
             (_Show.trainers, 'Trainers ${count(_Show.trainers)}'),
-            (_Show.overdue, 'Fee overdue ${count(_Show.overdue)}'),
           ],
           value: _show,
           onChanged: (v) => setState(() => _show = v),
