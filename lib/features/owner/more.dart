@@ -1,3 +1,5 @@
+import '../desk/desk_mode.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -75,6 +77,12 @@ class MoreTab extends StatelessWidget {
                       title: 'Front desk code',
                       sub: 'Show on a tablet for check-ins',
                       onTap: () => push(context, const DeskCodePage()),
+                    ),
+                    Line(
+                      lead: const IconTile(Icons.tablet_android_rounded),
+                      title: 'Desk mode',
+                      sub: 'Lock this phone to the check-in screen',
+                      onTap: () => push(context, const DeskModePage()),
                     ),
                     Line(
                       lead: const IconTile(Icons.assignment_ind_outlined),
@@ -414,7 +422,8 @@ class _DeskCodePageState extends State<DeskCodePage> {
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
-    final left = DeskCode.secondsLeft(s.now);
+    final until = DeskCode.expiresAt(s.now).toLocal();
+    final short = s.deskShort();
     return Scaffold(
       backgroundColor: night,
       body: SafeArea(
@@ -439,10 +448,15 @@ class _DeskCodePageState extends State<DeskCodePage> {
                 child: QrImageView(data: s.deskCode(), size: 240, padding: EdgeInsets.zero),
               ),
               const SizedBox(height: 20),
-              Text('New code in $left seconds', style: T.title(cream, size: 16)),
+              Text('Or type $short', style: T.title(cream, size: 22)),
+              const SizedBox(height: 6),
+              Text(
+                'Works until ${until.hour.toString().padLeft(2, '0')}:${until.minute.toString().padLeft(2, '0')}',
+                style: T.body(cream.withValues(alpha: 0.75)),
+              ),
               const Spacer(),
               Text(
-                'Each code is signed for this gym and lasts 30 seconds, so a photo of it stops working.',
+                'Each code is signed for this gym and lasts 6 hours, so an old photo of it stops working.',
                 textAlign: TextAlign.center,
                 style: T.body(cream.withValues(alpha: 0.75)),
               ),

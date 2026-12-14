@@ -11,6 +11,13 @@ class System {
     } catch (_) {}
   }
 
+  /// Pins the app on screen (Android screen pinning) for the front desk tablet.
+  static Future<void> pin(bool on) async {
+    try {
+      await _ch.invokeMethod('pin', on);
+    } catch (_) {}
+  }
+
   /// Opens the phone's dialler with [number] filled in.
   static Future<bool> dial(String number) async {
     try {

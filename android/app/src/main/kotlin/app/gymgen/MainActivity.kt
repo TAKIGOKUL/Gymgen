@@ -28,6 +28,14 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 // Opens the dialler with the number filled in. Nothing is called without a tap.
+                "pin" -> {
+                    try {
+                        if (call.arguments as? Boolean == true) startLockTask() else stopLockTask()
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
                 "dial" -> {
                     val number = (call.arguments as? String).orEmpty().filter { it.isDigit() || it == '+' }
                     if (number.isEmpty()) {

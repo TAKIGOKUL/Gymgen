@@ -3,34 +3,40 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 /// The check-in code on the front desk screen. It names the gym and a
-/// 30-second window, signed with the gym's secret, so a code cannot be made
-/// up, reused later, or taken to another gym. In the live app the secret
-/// stays on the server and the server checks the scan.
+/// 6-hour block, signed with the gym's secret, so a code cannot be made up,
+/// taken to another gym, or used after its block ends. A 6-digit short code
+/// is shown too for members whose camera won't scan. In the live app the
+/// server issues the code and checks the scan (see server/src/app.ts).
 abstract final class DeskCode {
-  static const window = 30; // seconds
+  static const ttl = Duration(hours: 6);
+  static final _ttlSec = ttl.inSeconds;
 
-  static int windowAt(DateTime t) => t.millisecondsSinceEpoch ~/ 1000 ~/ window;
+  static int blockAt(DateTime t) => t.millisecondsSinceEpoch ~/ 1000 ~/ _ttlSec;
 
-  static String _sign(String gymId, int w, String secret) => Hmac(sha256, utf8.encode(secret)).convert(utf8.encode('$gymId:$w')).toString().substring(0, 20);
+  static String _sign(String gymId, int b, String secret) => Hmac(sha256, utf8.encode(secret)).convert(utf8.encode('$gymId:$b')).toString().substring(0, 20);
 
   static String make(String gymId, String secret, DateTime at) {
-    final w = windowAt(at);
-    return 'gymgen:in:$gymId:$w:${_sign(gymId, w, secret)}';
+    final b = blockAt(at);
+    return 'gymgen:in:$gymId:$b:${_sign(gymId, b, secret)}';
   }
 
-  /// Seconds until the code on screen changes.
-  static int secondsLeft(DateTime t) => window - (t.millisecondsSinceEpoch ~/ 1000) % window;
+  /// Six digits a member can type instead of scanning.
+  static String short(String gymId, String secret, DateTime at) {
+    final n = int.parse(_sign(gymId, blockAt(at), secret).substring(0, 8), radix: 16) % 1000000;
+    return n.toString().padLeft(6, '0');
+  }
 
-  /// Checks a scanned code. One window either side is allowed for a slow
-  /// camera or a clock that is a little off.
+  /// When the code on screen stops working.
+  static DateTime expiresAt(DateTime t) => DateTime.fromMillisecondsSinceEpoch((blockAt(t) + 1) * _ttlSec * 1000, isUtc: true);
+
   static CodeCheck check(String scanned, {required String gymId, required String secret, required DateTime at}) {
     final parts = scanned.trim().split(':');
     if (parts.length != 5 || parts[0] != 'gymgen' || parts[1] != 'in') return CodeCheck.notOurs;
-    final w = int.tryParse(parts[3]);
-    if (w == null) return CodeCheck.notOurs;
+    final b = int.tryParse(parts[3]);
+    if (b == null) return CodeCheck.notOurs;
     if (parts[2] != gymId) return CodeCheck.otherGym;
-    if (parts[4] != _sign(parts[2], w, secret)) return CodeCheck.forged;
-    if ((windowAt(at) - w).abs() > 1) return CodeCheck.old;
+    if (parts[4] != _sign(parts[2], b, secret)) return CodeCheck.forged;
+    if (blockAt(at) != b) return CodeCheck.old;
     return CodeCheck.ok;
   }
 }

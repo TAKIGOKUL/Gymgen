@@ -23,6 +23,9 @@ dependencies:
   pdf: ^3.13.1
   url_launcher: ^6.3.3
   camera: ^0.12.2
+  http: ^1.7.0
+  uuid: ^4.7.0
+  wakelock_plus: ^1.8.2
 
 dev_dependencies:
   flutter_test:

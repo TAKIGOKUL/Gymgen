@@ -462,6 +462,11 @@ class AppState extends ChangeNotifier {
 
   /// Per gym, made once. The live app keeps these on the server only.
   Map<String, String> secrets = {};
+  String deskShort() {
+    final g = role == Role.owner ? gymId : me.gymId;
+    return role == Role.owner || demo ? DeskCode.short(g, _secret(g), now) : '';
+  }
+
   String _secret(String gymId) => secrets.putIfAbsent(gymId, () {
     final r = Random.secure();
     return List.generate(24, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();

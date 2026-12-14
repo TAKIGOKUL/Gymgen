@@ -59,3 +59,9 @@ service-account*.json
 /test/shots/
 /test/failures/
 /.claude/
+
+# server
+server/node_modules/
+server/.env
+.env
+env/*.json

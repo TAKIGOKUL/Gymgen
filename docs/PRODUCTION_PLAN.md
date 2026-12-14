@@ -15,7 +15,7 @@ Review of 11 Dec 2026. Six read-only reviews covered design, user flows, app log
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D1 | Backend | **Supabase, Mumbai region.** It has auth, row rules, storage, realtime and functions in one place. Neon has no Indian region, no realtime and newer auth/storage. |
+| D1 | Backend | **Neon Postgres + Better Auth (decided Dec 2026).** Small Hono API in `server/` holds all rules (check-in, money, desk). No realtime yet: the app polls where needed. |
 | D2 | Sign-in | **Google sign-in, with an email code as fallback.** Phone OTP costs money on every free tier. Keep the phone number as a field that the owner confirms at the desk. |
 | D3 | Who pays | **Gym owners (B2B SaaS).** Members in India won't pay; their streaks and crews matter because they keep members renewing. |
 | D4 | Pilot scope | Pick one:<br>**A.** Turn off shop, leagues, instants and crew chat with a per-gym switch.<br>**B.** Keep all, with more to build and moderate.<br>Recommended: **A**. Keep streak, badges, reminders and referral. Turn the rest on once pilot data shows they help renewals. |
@@ -85,8 +85,8 @@ Review of 11 Dec 2026. Six read-only reviews covered design, user flows, app log
 1. **One time helper (`GymClock`).** Store UTC, and work out days and weeks in Asia/Kolkata. Today the device clock decides streaks, pauses and backdated visits.
 2. **UUID ids,** plus idempotency keys on money writes.
 3. **Split `AppState`** (1,920 lines) into a thin facade over services: Session, Members & approvals, Billing (pay, claims, freeze), Referrals, Check-in, Habit (streak, pause, goals, reminders), Social, News and local prefs.
-4. **Repository interfaces per area,** with a `Local…` version (the current demo, kept for tests and demos) and a `Supabase…` version.
-5. **Two environments.** Dev and prod Supabase projects as Android flavors. Keys go in `env/*.json` passed with `--dart-define-from-file` and are gitignored. The service key lives only in server functions.
+4. **No local/swappable repository.** The app talks to the real API (`lib/api/`) so database bugs show up early; the demo build alone keeps local data.
+5. **Env.** `DATABASE_URL`, `BETTER_AUTH_SECRET` in `server/.env` (gitignored); app gets `API_URL` via `--dart-define`. Desk check-in codes last **6 hours**; desk password stored as scrypt hash; locked **Desk mode** screen in `lib/features/desk/`.
 
 ## Phase 2: Supabase backend (about 4–6 weeks)
 

@@ -94,7 +94,7 @@ void main() {
     expect(s.checkInWith(code.replaceRange(code.length - 4, null, 'abcd')), CheckIn.notOurs);
     expect(s.checkInWith('hello'), CheckIn.notOurs);
     expect(s.checkInWith(code.replaceFirst(':iron:', ':pulse:')), CheckIn.otherGym);
-    t = t.add(const Duration(minutes: 5));
+    t = t.add(const Duration(hours: 7));
     expect(s.checkInWith(code), CheckIn.old, reason: 'a photo of an old code stops working');
   });
   test('no check-in on a closed day or after the grace days', () {
