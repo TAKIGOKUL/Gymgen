@@ -173,4 +173,49 @@ void main() {
     expect(s.people.length, before + 1);
     expect(s.payments.any((p) => p.amount == 500 && p.plan == 'Entry fee'), isTrue);
   });
+  test('a trainer joins without plan or fee and still waits for the owner', () {
+    final s = make();
+    final g = s.gymByCode('pulse7 ')!
+      ..entryFee = 500
+      ..trainerCode = 'ABC234';
+    final pays = s.payments.length;
+    final before = s.people.length;
+    s.join(g, 'Coach Person', '98765 22222', 3, asTrainer: true, trainerCode: 'WRONG1');
+    expect(s.people.length, before, reason: 'wrong trainer code is refused');
+    s.join(g, 'Coach Person', '98765 22222', 3, asTrainer: true, trainerCode: 'abc234');
+    final t = s.people.firstWhere((p) => p.name == 'Coach Person');
+    expect(t.isTrainer && !t.approved && t.fee == 0 && t.plan.isEmpty, isTrue);
+    expect(s.payments.length, pays, reason: 'no entry fee for a trainer');
+    s.signOut();
+    s.enter(Role.owner, gym: g.id);
+    expect(s.requests.contains(t), isTrue);
+    s.approve(t, false);
+    expect(s.people.contains(t), isFalse, reason: 'owner can reject a fake trainer');
+  });
+
+  test('a declined member\'s entry fee moves to refunds until returned', () {
+    final s = make();
+    final g = s.gymByCode('pulse7 ')!..entryFee = 500;
+    s.join(g, 'Refund Person', '98765 33333', 3, entryRef: 'UTR999888');
+    final p = s.people.firstWhere((x) => x.name == 'Refund Person');
+    s.signOut();
+    s.enter(Role.owner, gym: g.id);
+    s.approve(p, false);
+    expect(s.payments.any((x) => x.personId == p.id && x.plan == 'Entry fee'), isFalse);
+    expect(s.gymRefunds.length, 1);
+    expect(s.gymRefunds.first.amount, 500);
+    s.markRefunded(s.gymRefunds.first);
+    expect(s.gymRefunds, isEmpty);
+  });
+
+  test('owner resets the trainer code', () {
+    final s = make();
+    final g = s.gymByCode('pulse7 ')!;
+    s.enter(Role.owner, gym: g.id);
+    s.resetTrainerCode();
+    final a = s.gym.trainerCode;
+    expect(a.length, 6);
+    s.resetTrainerCode();
+    expect(s.gym.trainerCode, isNot(a));
+  });
 }

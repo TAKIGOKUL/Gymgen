@@ -258,10 +258,35 @@ class _OwnerNews extends StatelessWidget {
     return SubPage(
       title: 'Notifications',
       children: [
-        if (asks.isEmpty && s.gymNews.isEmpty && s.gymClaims.isEmpty && s.openReports.isEmpty)
+        if (asks.isEmpty && s.gymRefunds.isEmpty && s.gymNews.isEmpty && s.gymClaims.isEmpty && s.openReports.isEmpty)
           const Empty('All caught up', 'Join requests, payments to confirm and reports appear here.'),
         const ClaimsPanel(),
         const ReportsPanel(),
+        for (final r in s.gymRefunds)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Panel(
+              child: Row(
+                children: [
+                  Icon(Icons.currency_rupee_rounded, color: c.bad),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Refund due \u00b7 \u20b9${r.amount}', style: T.title(c.ink, size: 16)),
+                        Text(r.ref, style: T.body(c.muted, size: 13)),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => s.markRefunded(r),
+                    child: Text('Returned', style: T.title(c.good, size: 14)),
+                  ),
+                ],
+              ),
+            ),
+          ),
         for (final p in asks)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -275,7 +300,10 @@ class _OwnerNews extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(p.name, style: T.title(c.ink, size: 16)),
-                        Text('Wants to join \u00b7 ${p.plan}', style: T.body(c.muted, size: 13)),
+                        if (p.isTrainer)
+                          Text('⚠ Joining as a TRAINER, no fee paid. Reject if not your staff.', style: T.title(c.bad, size: 13))
+                        else
+                          Text('Wants to join \u00b7 ${p.plan}', style: T.body(c.muted, size: 13)),
                       ],
                     ),
                   ),

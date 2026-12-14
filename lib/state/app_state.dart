@@ -41,6 +41,7 @@ class AppState extends ChangeNotifier {
       crews = [];
       news = [];
       payments = [];
+      refunds = [];
       logs = [];
       claims = [];
       reports = [];
@@ -54,6 +55,10 @@ class AppState extends ChangeNotifier {
   late List<Crew> crews;
   late List<Announcement> news;
   late List<Payment> payments;
+
+  /// Entry fees owed back to people the owner turned away. The ref keeps
+  /// their name, phone and UTR, since the person record is gone.
+  List<Payment> refunds = [];
   late List<SetLog> logs;
   List<Instant> instants = [];
   Set<String> friendships = {}, friendAsks = {};
@@ -278,8 +283,12 @@ class AppState extends ChangeNotifier {
     String? photo,
     Set<String> consent = const {},
     String entryRef = '',
+    bool asTrainer = false,
+    String trainerCode = '',
   }) {
-    if (g.entryFee > 0 && clean(entryRef, 40).length < 6) return;
+    if (asTrainer && !trainerCodeOk(g, trainerCode)) return;
+    // A trainer pays no entry fee and picks no plan; the owner is warned on the request.
+    if (!asTrainer && g.entryFee > 0 && clean(entryRef, 40).length < 6) return;
     if (signedIn || clean(name, 40).isEmpty || !validPhone(phone) || byPhone(phone) != null) return;
     final chosen = g.plans.containsKey(plan) ? plan! : g.plans.keys.first;
     final id = _id('u');
@@ -290,10 +299,11 @@ class AppState extends ChangeNotifier {
         gymId: g.id,
         name: clean(name, 40),
         phone: phoneKey(phone),
-        plan: chosen,
-        fee: g.plans[chosen]!,
+        plan: asTrainer ? '' : chosen,
+        fee: asTrainer ? 0 : g.plans[chosen]!,
         due: today,
         approved: false,
+        isTrainer: asTrainer,
         goals: {weekOf(now): _goal(goal, g.id)},
         age: within(age, 12, 100),
         heightCm: within(heightCm, 100, 250),
@@ -306,7 +316,7 @@ class AppState extends ChangeNotifier {
         consent: consent.where(const {'face', 'health'}.contains).toSet(),
       ),
     );
-    if (g.entryFee > 0) payments.add(Payment(_id('p'), g.id, id, g.entryFee, 'upi', now, ref: clean(entryRef, 40), plan: 'Entry fee'));
+    if (!asTrainer && g.entryFee > 0) payments.add(Payment(_id('p'), g.id, id, g.entryFee, 'upi', now, ref: clean(entryRef, 40), plan: 'Entry fee'));
     // Joined on a friend's invite: the owner now sees the offer to approve.
     final invite = referrals.where((r) => r.gymId == g.id && r.phone == phoneKey(phone) && r.state == ReferState.invited).firstOrNull;
     if (invite != null) {
@@ -1226,10 +1236,38 @@ class AppState extends ChangeNotifier {
       p.joined = today;
       p.due = today;
     } else {
+      for (final x in payments.where((x) => x.personId == p.id && x.plan == 'Entry fee').toList()) {
+        payments.remove(x);
+        refunds.add(Payment(x.id, x.gymId, p.id, x.amount, x.method, x.at, ref: '${p.name} · ${p.phone} · UTR ${x.ref}', plan: 'Refund due'));
+      }
       people.remove(p);
       _dropPhoto(p);
     }
-    say(ok ? '${p.first} can now use GymGen' : 'Request declined');
+    say(ok ? '${p.first} can now use GymGen' : (refunds.any((r) => r.personId == p.id) ? 'Request declined. Entry fee added to refunds' : 'Request declined'));
+    _commit();
+  }
+
+  /// True when [code] matches the gym's trainer code. No code set means no trainer can join.
+  bool trainerCodeOk(Gym g, String code) => g.trainerCode.isNotEmpty && code.trim().toUpperCase() == g.trainerCode;
+
+  /// Owner makes a new trainer code; the old one stops working.
+  void resetTrainerCode() {
+    if (_denied(role == Role.owner)) return;
+    const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    final r = Random.secure();
+    gym.trainerCode = String.fromCharCodes([for (var i = 0; i < 6; i++) abc.codeUnitAt(r.nextInt(abc.length))]);
+    say('New trainer code: ${gym.trainerCode}');
+    _commit();
+  }
+
+  /// Entry fees this gym still has to pay back.
+  List<Payment> get gymRefunds => refunds.where((r) => r.gymId == gymId).toList();
+
+  /// Owner has sent the entry fee back; it leaves the list.
+  void markRefunded(Payment r) {
+    if (_denied(role == Role.owner && r.gymId == gymId)) return;
+    refunds.remove(r);
+    say('Marked as returned');
     _commit();
   }
 
@@ -1961,6 +1999,7 @@ class AppState extends ChangeNotifier {
     crews = [];
     news = [];
     payments = [];
+    refunds = [];
     logs = [];
     instants = [];
     friendships = {};
@@ -1994,6 +2033,7 @@ class AppState extends ChangeNotifier {
         'crews': [for (final x in crews) x.toJson()],
         'news': [for (final x in news) x.toJson()],
         'payments': [for (final x in payments) x.toJson()],
+        'refunds': [for (final x in refunds) x.toJson()],
         'claims': [for (final x in claims) x.toJson()],
         'refs': [for (final x in referrals) x.toJson()],
         'reports': [for (final x in reports) x.toJson()],
@@ -2066,6 +2106,7 @@ class AppState extends ChangeNotifier {
       crews = list('crews', Crew.fromJson);
       news = list('news', Announcement.fromJson);
       payments = list('payments', Payment.fromJson);
+      refunds = j['refunds'] == null ? [] : list('refunds', Payment.fromJson);
       claims = j['claims'] == null ? [] : list('claims', Claim.fromJson);
       reports = j['reports'] == null ? [] : list('reports', Report.fromJson);
       if (j['refs'] != null) referrals = list('refs', Referral.fromJson);

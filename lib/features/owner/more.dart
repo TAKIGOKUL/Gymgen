@@ -189,6 +189,26 @@ class MoreTab extends StatelessWidget {
                       onTap: () => _text(context, 'UPI ID', g.upi, 'name@bank', (v) => s.setGymPay(upi: v)),
                     ),
                     Line(
+                      lead: const IconTile(Icons.badge_outlined),
+                      title: 'Trainer code',
+                      sub: g.trainerCode.isEmpty ? 'Not set. Trainers need it to join' : g.trainerCode,
+                      trail: Icon(Icons.refresh_rounded, size: 18, color: c.muted),
+                      onTap: () async {
+                        final ok = await showDialog<bool>(
+                          context: context,
+                          builder: (d) => AlertDialog(
+                            title: Text(g.trainerCode.isEmpty ? 'Make a trainer code?' : 'Reset trainer code?'),
+                            content: const Text('The old code stops working. Give the new one only to your staff.'),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+                              TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Make new code')),
+                            ],
+                          ),
+                        );
+                        if (ok == true) s.resetTrainerCode();
+                      },
+                    ),
+                    Line(
                       lead: const IconTile(Icons.description_outlined),
                       title: 'GST number',
                       sub: g.gstin.isEmpty ? 'Add it to send tax invoices' : g.gstin,

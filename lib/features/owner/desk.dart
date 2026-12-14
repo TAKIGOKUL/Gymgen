@@ -46,7 +46,7 @@ class DeskTab extends StatelessWidget {
                         Line(
                           lead: Avatar(p, size: 40),
                           title: p.name,
-                          sub: p.plan,
+                          sub: p.isTrainer ? '⚠ As TRAINER, no fee. Reject if not staff' : p.plan,
                           last: i == asks.length - 1,
                           trail: Row(
                             mainAxisSize: MainAxisSize.min,

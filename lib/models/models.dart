@@ -23,6 +23,9 @@ class Gym {
 
   /// One-time admission fee, paid before the join request goes to the owner.
   int entryFee;
+
+  /// Code staff type to join as a trainer. Changes only when the owner resets it.
+  String trainerCode;
   Gym(
     this.id,
     this.name,
@@ -36,6 +39,7 @@ class Gym {
     this.grace = 10,
     this.referPct = 40,
     this.entryFee = 0,
+    this.trainerCode = '',
     this.profile,
   }) : perks = perks ?? {};
 
@@ -55,6 +59,7 @@ class Gym {
     'grace': grace,
     'referPct': referPct,
     'entry': entryFee,
+    'tc': trainerCode,
     if (profile != null) 'profile': profile!.toJson(),
   };
 
@@ -71,6 +76,7 @@ class Gym {
     grace: j['grace'] ?? 10,
     referPct: j['referPct'] ?? 40,
     entryFee: j['entry'] ?? 0,
+    trainerCode: j['tc'] as String? ?? '',
     profile: j['profile'] == null ? null : GymProfile.fromJson(Map<String, dynamic>.from(j['profile'])),
   );
 

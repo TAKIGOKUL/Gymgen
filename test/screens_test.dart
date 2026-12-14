@@ -168,7 +168,7 @@ void main() {
     expect(s.remind, 'yes');
     expect(s.askPermission, isTrue, reason: 'now Android may ask');
     expect(s.me.why, {'Lose weight'});
-    expect(find.textContaining('Request sent'), findsOneWidget);
+    expect(find.text('Waiting for acceptance'), findsOneWidget);
     expect(find.text('You promised 3 days a week to lose weight.'), findsOneWidget);
     expect(s.me.photo, '/nowhere/face.jpg');
     // The owner signs in on their phone and accepts; then Asha signs back in.

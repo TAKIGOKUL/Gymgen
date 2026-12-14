@@ -138,14 +138,18 @@ class JoinScreen extends StatefulWidget {
 
 class _JoinScreenState extends State<JoinScreen> {
   final _form = GlobalKey<FormState>();
-  final _code = TextEditingController(), _name = TextEditingController(), _phone = TextEditingController(), _utr = TextEditingController();
+  final _code = TextEditingController(),
+      _name = TextEditingController(),
+      _phone = TextEditingController(),
+      _utr = TextEditingController(),
+      _tcode = TextEditingController();
   final _age = TextEditingController(), _cm = TextEditingController(), _kg = TextEditingController();
   int _goal = 3;
   String? _plan;
   String _gender = '', _aim = '', _level = 'Beginner';
   String? _photo;
   final Set<String> _health = {};
-  bool _faceOk = false, _healthOk = true;
+  bool _faceOk = false, _healthOk = true, _trainer = false;
 
   @override
   void dispose() {
@@ -156,6 +160,7 @@ class _JoinScreenState extends State<JoinScreen> {
     _cm.dispose();
     _kg.dispose();
     _utr.dispose();
+    _tcode.dispose();
     super.dispose();
   }
 
@@ -171,7 +176,11 @@ class _JoinScreenState extends State<JoinScreen> {
       child: SubPage(
         title: 'Join your gym',
         footer: AppButton(
-          gym.entryFee > 0 ? 'Pay ₹${gym.entryFee} & send request' : 'Send join request',
+          _trainer
+              ? 'Send trainer request'
+              : gym.entryFee > 0
+              ? 'Pay ₹${gym.entryFee} & send request'
+              : 'Send join request',
           icon: Icons.arrow_forward_rounded,
           expand: true,
           onTap: () {
@@ -193,6 +202,8 @@ class _JoinScreenState extends State<JoinScreen> {
               photo: _photo,
               consent: {'face', if (_healthOk && _health.isNotEmpty) 'health'},
               entryRef: _utr.text,
+              asTrainer: _trainer,
+              trainerCode: _tcode.text,
             );
           },
         ),
@@ -219,7 +230,31 @@ class _JoinScreenState extends State<JoinScreen> {
               ],
             ),
           ),
-          if (gym.entryFee > 0) ...[
+          const SizedBox(height: 12),
+          Panel(
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('Joining as a trainer?', style: T.title(c.ink, size: 16)),
+              subtitle: Text(
+                _trainer ? 'No plan or fee. The owner must confirm you are on staff.' : 'Turn on only if you coach at this gym',
+                style: T.body(c.muted, size: 13),
+              ),
+              value: _trainer,
+              onChanged: (v) => setState(() => _trainer = v),
+            ),
+          ),
+          if (_trainer) ...[
+            const SizedBox(height: 12),
+            Panel(
+              child: TextFormField(
+                controller: _tcode,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(labelText: 'Trainer code', hintText: 'Ask the owner for this gym’s trainer code'),
+                validator: (v) => s.trainerCodeOk(gym, v ?? '') ? null : 'Wrong trainer code. Ask the owner.',
+              ),
+            ),
+          ],
+          if (gym.entryFee > 0 && !_trainer) ...[
             const SizedBox(height: 12),
             Panel(
               child: Column(
@@ -280,8 +315,10 @@ class _JoinScreenState extends State<JoinScreen> {
                 ? 'This number already has an account. Sign in instead.'
                 : null,
           ),
-          const Head('Pick a plan'),
-          PlanPicker(plans: gym.plans, perks: gym.perks, value: _plan ?? gym.plans.keys.first, onChanged: (p) => setState(() => _plan = p)),
+          if (!_trainer) ...[
+            const Head('Pick a plan'),
+            PlanPicker(plans: gym.plans, perks: gym.perks, value: _plan ?? gym.plans.keys.first, onChanged: (p) => setState(() => _plan = p)),
+          ],
           const SizedBox(height: 6),
           Head('Days a week', action: 'Open ${s.openDays(gym.id)} days', onAction: null),
           GoalPicker(value: _goal.clamp(1, s.openDays(gym.id)), max: s.openDays(gym.id), onChanged: (g) => setState(() => _goal = g)),
@@ -749,22 +786,89 @@ class _PendingScreenState extends State<PendingScreen> {
           ],
         );
     }
+    final me = s.me, g = s.gym;
+    final fee = s.payments.where((x) => x.personId == me.id && x.plan == 'Entry fee').firstOrNull;
+    final perks = me.isTrainer ? <String>[] : g.perksOf(me.plan);
+    Widget row(IconData i, String k, String v) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Icon(i, size: 20, color: c.muted),
+          const SizedBox(width: 12),
+          Expanded(child: Text(k, style: T.body(c.muted, size: 14))),
+          Flexible(
+            child: Text(v, textAlign: TextAlign.end, style: T.title(c.ink, size: 14)),
+          ),
+        ],
+      ),
+    );
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        child: ListView(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Spacer(),
-              Text('Request sent to ${s.gym.name}', style: T.h1(c.ink, size: 36)),
-              const SizedBox(height: 12),
-              Text('Waiting for the front desk to accept you', style: T.body(c.muted, size: 16)),
-              if (s.promise(s.me).isNotEmpty) ...[const SizedBox(height: 16), Text(s.promise(s.me).trim(), style: T.title(c.good, size: 15))],
-              const Spacer(),
-              AppButton('Sign out', kind: Btn.outline, expand: true, onTap: s.signOut),
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: s.signOut,
+                child: Text('Sign out', style: T.title(c.muted, size: 14)),
+              ),
+            ),
+            Row(
+              children: [
+                SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: c.good)),
+                const SizedBox(width: 10),
+                Text('Waiting for acceptance', style: T.title(c.good, size: 14)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(g.name, style: T.h1(c.ink, size: 32)),
+            if (g.area.isNotEmpty) Text(g.area, style: T.body(c.muted, size: 16)),
+            const SizedBox(height: 12),
+            Text(
+              me.isTrainer
+                  ? 'The owner will confirm you are on staff. This page opens your trainer view once they do.'
+                  : 'The owner checks your request at the desk. This page opens your membership once they accept.',
+              style: T.body(c.muted, size: 15),
+            ),
+            const SizedBox(height: 20),
+            Panel(
+              child: Column(
+                children: [
+                  row(
+                    Icons.badge_outlined,
+                    'Joining as',
+                    me.isTrainer
+                        ? 'Trainer'
+                        : me.plan.isEmpty
+                        ? 'Member'
+                        : '${me.plan} plan',
+                  ),
+                  row(Icons.calendar_month_outlined, 'Open', '${s.openDays(g.id)} days a week'),
+                  if (fee != null) row(Icons.receipt_long_outlined, 'Entry fee paid', '₹${fee.amount} · UTR ${fee.ref}'),
+                ],
+              ),
+            ),
+            if (fee != null) ...[const SizedBox(height: 8), Text('If the gym declines you, the entry fee is returned.', style: T.body(c.muted, size: 13))],
+            if (perks.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              Text('What you get', style: T.title(c.ink, size: 16)),
+              const SizedBox(height: 8),
+              for (final p in perks)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.check_rounded, size: 18, color: c.good),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(p, style: T.body(c.ink, size: 14))),
+                    ],
+                  ),
+                ),
             ],
-          ),
+            if (s.promise(me).isNotEmpty) ...[const SizedBox(height: 20), Panel(child: Text(s.promise(me).trim(), style: T.title(c.good, size: 15)))],
+          ],
         ),
       ),
     );
