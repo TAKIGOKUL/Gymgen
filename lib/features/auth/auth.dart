@@ -138,7 +138,7 @@ class JoinScreen extends StatefulWidget {
 
 class _JoinScreenState extends State<JoinScreen> {
   final _form = GlobalKey<FormState>();
-  final _code = TextEditingController(), _name = TextEditingController(), _phone = TextEditingController();
+  final _code = TextEditingController(), _name = TextEditingController(), _phone = TextEditingController(), _utr = TextEditingController();
   final _age = TextEditingController(), _cm = TextEditingController(), _kg = TextEditingController();
   int _goal = 3;
   String? _plan;
@@ -155,6 +155,7 @@ class _JoinScreenState extends State<JoinScreen> {
     _age.dispose();
     _cm.dispose();
     _kg.dispose();
+    _utr.dispose();
     super.dispose();
   }
 
@@ -170,7 +171,7 @@ class _JoinScreenState extends State<JoinScreen> {
       child: SubPage(
         title: 'Join your gym',
         footer: AppButton(
-          'Send join request',
+          gym.entryFee > 0 ? 'Pay ₹${gym.entryFee} & send request' : 'Send join request',
           icon: Icons.arrow_forward_rounded,
           expand: true,
           onTap: () {
@@ -191,6 +192,7 @@ class _JoinScreenState extends State<JoinScreen> {
               health: _health,
               photo: _photo,
               consent: {'face', if (_healthOk && _health.isNotEmpty) 'health'},
+              entryRef: _utr.text,
             );
           },
         ),
@@ -217,6 +219,30 @@ class _JoinScreenState extends State<JoinScreen> {
               ],
             ),
           ),
+          if (gym.entryFee > 0) ...[
+            const SizedBox(height: 12),
+            Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Entry fee  ₹${gym.entryFee}', style: T.title(c.ink, size: 16)),
+                  const SizedBox(height: 4),
+                  Text(
+                    gym.upi.isEmpty
+                        ? 'Pay the one-time entry fee at the desk, then enter the receipt number.'
+                        : 'Pay once to ${gym.upi} by UPI. The owner sees your request after this.',
+                    style: T.body(c.muted, size: 13),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _utr,
+                    decoration: const InputDecoration(labelText: 'Payment reference (UTR)', hintText: 'From your UPI app’s receipt'),
+                    validator: (v) => (v ?? '').trim().length < 6 ? 'Pay the entry fee and enter its reference' : null,
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 18),
           FormField<String>(
             validator: (_) => _photo == null ? 'A photo of your face is needed to join' : null,
@@ -736,8 +762,6 @@ class _PendingScreenState extends State<PendingScreen> {
               Text('Waiting for the front desk to accept you', style: T.body(c.muted, size: 16)),
               if (s.promise(s.me).isNotEmpty) ...[const SizedBox(height: 16), Text(s.promise(s.me).trim(), style: T.title(c.good, size: 15))],
               const Spacer(),
-              AppButton('Demo: accept as the gym', icon: Icons.check_rounded, expand: true, onTap: s.demoAcceptMe),
-              const SizedBox(height: 10),
               AppButton('Sign out', kind: Btn.outline, expand: true, onTap: s.signOut),
             ],
           ),

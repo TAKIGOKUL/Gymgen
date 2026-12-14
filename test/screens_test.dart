@@ -171,7 +171,15 @@ void main() {
     expect(find.textContaining('Request sent'), findsOneWidget);
     expect(find.text('You promised 3 days a week to lose weight.'), findsOneWidget);
     expect(s.me.photo, '/nowhere/face.jpg');
-    await tap(t, find.text('Demo: accept as the gym'));
+    // The owner signs in on their phone and accepts; then Asha signs back in.
+    final me = s.me;
+    s
+      ..signOut()
+      ..enter(Role.owner, gym: me.gymId)
+      ..approve(me, true)
+      ..signOut()
+      ..signInDemo(me.phone);
+    await t.pump();
     expect(find.byType(LaunchOverlay), findsOneWidget, reason: 'the opening screen comes first');
     await t.pump(const Duration(seconds: 6));
     expect(find.text('Asha'), findsWidgets);

@@ -80,8 +80,11 @@ void main() {
     expect(s.roster.contains(s.me), isFalse);
     s.approve(s.me, true);
     expect(s.me.approved, isFalse, reason: 'nobody can approve themselves');
-    s.demoAcceptMe();
-    expect(s.roster.contains(s.me), isTrue);
+    final asked = s.me;
+    s.enter(Role.owner, gym: asked.gymId);
+    expect(s.requests.contains(asked), isTrue);
+    s.approve(asked, true);
+    expect(s.roster.contains(asked), isTrue);
   });
   test('one check-in a day, only with a live desk code', () {
     final s = make()..enter(Role.member);
@@ -151,4 +154,23 @@ void main() {
     expect(s.myOrders.single.total, 4998);
   });
   test('money grouping', () => expect([money(999), money(11000), money(1234567)], ['999', '11,000', '12,34,567']));
+  test('an owner number signs in to the owner page, even if saved as a member', () {
+    final s = make();
+    final g = s.gymByCode('pulse7 ')!;
+    final o = s.people.firstWhere((p) => p.gymId == g.id && p.isOwner, orElse: () => s.people.firstWhere((p) => p.gymId == g.id));
+    o.isOwner = true;
+    expect(s.signInDemo(o.phone), isTrue);
+    expect(s.role, Role.owner);
+    expect(s.roster.contains(o), isFalse);
+  });
+  test('an entry fee needs a UPI reference before the request is sent', () {
+    final s = make();
+    final g = s.gymByCode('pulse7 ')!..entryFee = 500;
+    final before = s.people.length;
+    s.join(g, 'Fee Person', '98765 11111', 3);
+    expect(s.people.length, before, reason: 'no reference, no request');
+    s.join(g, 'Fee Person', '98765 11111', 3, entryRef: 'UTR123456');
+    expect(s.people.length, before + 1);
+    expect(s.payments.any((p) => p.amount == 500 && p.plan == 'Entry fee'), isTrue);
+  });
 }

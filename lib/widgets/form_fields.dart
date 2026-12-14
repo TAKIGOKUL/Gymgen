@@ -30,7 +30,7 @@ class FieldInput extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: switch (spec.kind) {
-        FieldKind.text || FieldKind.phone || FieldKind.email || FieldKind.url => _TextInput(spec, draft, label, err),
+        FieldKind.text || FieldKind.phone || FieldKind.email || FieldKind.url || FieldKind.money => _TextInput(spec, draft, label, err),
         FieldKind.photo || FieldKind.file => _PhotoInput(spec, draft, label, err),
         FieldKind.time => _TimeInput(spec, draft, label, err),
         FieldKind.days || FieldKind.multi || FieldKind.color => _ChipsInput(spec, draft, label, err),
@@ -88,10 +88,15 @@ class _TextInputState extends State<_TextInput> {
         FieldKind.phone => TextInputType.phone,
         FieldKind.email => TextInputType.emailAddress,
         FieldKind.url => TextInputType.url,
+        FieldKind.money => TextInputType.number,
         _ => TextInputType.text,
       },
       textCapitalization: k == FieldKind.text ? TextCapitalization.words : TextCapitalization.none,
-      inputFormatters: k == FieldKind.phone ? [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)] : null,
+      inputFormatters: switch (k) {
+        FieldKind.phone => [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+        FieldKind.money => [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+        _ => null,
+      },
       decoration: InputDecoration(labelText: widget.label, hintText: widget.spec.hint.isEmpty ? null : widget.spec.hint, errorText: widget.error),
       onChanged: (v) => widget.draft.setText(widget.spec.id, v),
     );
@@ -219,21 +224,25 @@ class _PlansInput extends StatefulWidget {
 }
 
 class _PlansInputState extends State<_PlansInput> {
-  final name = TextEditingController(), fee = TextEditingController();
+  final name = TextEditingController(), fee = TextEditingController(), perks = TextEditingController();
   @override
   void dispose() {
     name.dispose();
     fee.dispose();
+    perks.dispose();
     super.dispose();
   }
 
   void _add() {
     final n = name.text.trim(), f = int.tryParse(fee.text) ?? 0;
     if (n.isEmpty || f <= 0) return;
-    widget.draft.addPlan(n, f);
+    widget.draft.addPlan(n, f, perks.text.trim());
     name.clear();
     fee.clear();
+    perks.clear();
   }
+
+  void _sync(String _) => widget.draft.setPending(name.text, int.tryParse(fee.text) ?? 0, perks.text.trim());
 
   @override
   Widget build(BuildContext context) => _Labelled(
@@ -241,10 +250,10 @@ class _PlansInputState extends State<_PlansInput> {
     widget.error,
     Column(
       children: [
-        for (final (i, (n, f)) in widget.draft.plans.indexed)
+        for (final (i, (n, f, p)) in widget.draft.plans.indexed)
           Line(
             title: n,
-            sub: '₹$f',
+            sub: ['₹$f', ...p.split('\n').where((l) => l.trim().isNotEmpty).map((l) => '• ${l.trim()}')].join('\n'),
             trail: IconButton(tooltip: 'Remove $n', icon: const Icon(Icons.close_rounded), onPressed: () => widget.draft.removePlan(i)),
           ),
         Row(
@@ -253,6 +262,7 @@ class _PlansInputState extends State<_PlansInput> {
               flex: 3,
               child: TextField(
                 controller: name,
+                onChanged: _sync,
                 decoration: const InputDecoration(labelText: 'Plan name', hintText: 'Monthly'),
               ),
             ),
@@ -261,6 +271,7 @@ class _PlansInputState extends State<_PlansInput> {
               flex: 2,
               child: TextField(
                 controller: fee,
+                onChanged: _sync,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(labelText: 'Fee ₹'),
@@ -268,6 +279,14 @@ class _PlansInputState extends State<_PlansInput> {
             ),
             IconButton(tooltip: 'Add plan', icon: const Icon(Icons.add_circle_rounded), onPressed: _add),
           ],
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: perks,
+          onChanged: _sync,
+          minLines: 2,
+          maxLines: 6,
+          decoration: const InputDecoration(labelText: "What's included (one per line)", hintText: 'Full gym access\nLocker\nOne PT session'),
         ),
       ],
     ),

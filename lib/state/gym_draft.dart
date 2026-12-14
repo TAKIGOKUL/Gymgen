@@ -7,8 +7,13 @@ import 'app_state.dart';
 /// Answers to the owner walkthrough, kept apart from the screens that collect them.
 class GymDraft extends ChangeNotifier {
   final Map<String, String> text = {};
-  final Map<String, List<String>> picks = {};
-  final List<(String, int)> plans = [];
+  final Map<String, List<String>> picks = {
+    F.openDays: [...weekdays],
+  };
+  final List<(String, int, String)> plans = [];
+
+  /// A plan typed in but not yet added with the plus button; still kept on Next.
+  (String, int, String) pending = ('', 0, '');
   String tier = gymgenTiers.first.name;
 
   String operator [](String id) => text[id] ?? '';
@@ -24,7 +29,18 @@ class GymDraft extends ChangeNotifier {
       picks[id] = list;
     }
   });
-  void addPlan(String name, int fee) => _set(() => plans.add((name, fee)));
+  void addPlan(String name, int fee, [String perks = '']) => _set(() {
+    plans.add((name, fee, perks));
+    pending = ('', 0, '');
+  });
+  void setPending(String name, int fee, String perks) => _set(() => pending = (name, fee, perks));
+
+  /// Added plans plus a fully typed pending one.
+  List<(String, int, String)> get allPlans {
+    final (n, f, _) = pending;
+    return [...plans, if (n.trim().isNotEmpty && f > 0 && !plans.any((p) => p.$1 == n.trim())) (n.trim(), f, pending.$3)];
+  }
+
   void removePlan(int i) => _set(() => plans.removeAt(i));
   void setTier(String t) => _set(() => tier = t);
 
@@ -40,7 +56,7 @@ class GymDraft extends ChangeNotifier {
       case FieldKind.multi || FieldKind.days || FieldKind.color:
         return f.required && picked(f.id).isEmpty ? 'Pick one' : null;
       case FieldKind.plans:
-        return f.required && plans.isEmpty ? 'Add at least one plan' : null;
+        return f.required && allPlans.isEmpty ? 'Add at least one plan' : null;
       default:
         if (v.isEmpty) return f.required ? 'Required' : null;
     }
@@ -62,5 +78,9 @@ class GymDraft extends ChangeNotifier {
     gymgenPlan: tier,
     paidAt: paidAt,
   );
-  Map<String, int> get planMap => {for (final (n, f) in plans) n: f};
+  Map<String, int> get planMap => {for (final (n, f, _) in allPlans) n: f};
+  Map<String, String> get perkMap => {
+    for (final (n, _, p) in allPlans)
+      if (p.trim().isNotEmpty) n: p,
+  };
 }

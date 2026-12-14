@@ -2,7 +2,7 @@
 /// order; nothing about a field lives in the UI code.
 library;
 
-enum FieldKind { text, phone, email, url, photo, file, time, days, multi, plans, color }
+enum FieldKind { text, phone, email, url, photo, file, time, days, multi, plans, color, money }
 
 class FieldSpec {
   final String id, label;
@@ -24,8 +24,8 @@ abstract final class F {
   static const gymName = 'gymName', area = 'area', ownerName = 'ownerName', ownerPhone = 'ownerPhone';
   static const partnerName = 'partnerName', partnerPhone = 'partnerPhone', deskPhone = 'deskPhone', email = 'email';
   static const maps = 'maps', instagram = 'instagram', proofKind = 'proofKind', proof = 'proof', photo = 'photo';
-  static const opens = 'opens', closes = 'closes', closedDays = 'closedDays', machines = 'machines', facilities = 'facilities';
-  static const plans = 'plans', upi = 'upi', accent = 'accent';
+  static const opens = 'opens', closes = 'closes', openDays = 'openDays', machines = 'machines', facilities = 'facilities';
+  static const plans = 'plans', entryFee = 'entryFee', upi = 'upi', accent = 'accent';
 }
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -102,12 +102,13 @@ const onboardingSteps = <StepSpec>[
   StepSpec('Timings', 'Members see when you are open.', [
     FieldSpec(F.opens, 'Opens at', FieldKind.time, required: true),
     FieldSpec(F.closes, 'Closes at', FieldKind.time, required: true),
-    FieldSpec(F.closedDays, 'Closed on', FieldKind.days, options: weekdays),
+    FieldSpec(F.openDays, 'Open on', FieldKind.days, options: weekdays, hint: 'Tap a day to close it'),
   ]),
   StepSpec('Machines', 'Pick what your floor has.', [FieldSpec(F.machines, 'Workout machines', FieldKind.multi, options: machineOptions)]),
   StepSpec('Facilities', 'Anything else you offer.', [FieldSpec(F.facilities, 'Features', FieldKind.multi, options: facilityOptions)]),
   StepSpec('Membership plans', 'What members pay you. Add at least one.', [
     FieldSpec(F.plans, 'Plans', FieldKind.plans, required: true),
+    FieldSpec(F.entryFee, 'Entry fee (one time, ₹)', FieldKind.money, hint: 'Paid once before joining. 0 for none'),
     FieldSpec(F.upi, 'UPI ID for fees', FieldKind.text, hint: 'gymname@upi'),
   ]),
   StepSpec('Customize', 'Your gym\'s colour in the app.', [FieldSpec(F.accent, 'Accent', FieldKind.color, options: accentOptions)]),

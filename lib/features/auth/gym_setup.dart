@@ -32,7 +32,7 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
     final s = context.read<AppState>();
     final nav = Navigator.of(context), msg = ScaffoldMessenger.of(context);
     Gym? g;
-    WelcomeScreen.signIn(() => g = s.createGym(draft.toProfile(DateTime.now()), draft.planMap));
+    WelcomeScreen.signIn(() => g = s.createGym(draft.toProfile(DateTime.now()), draft.planMap, perks: draft.perkMap));
     if (g == null) {
       WelcomeScreen.takeHandoff();
       msg.showSnackBar(const SnackBar(content: Text('Could not create the gym. Is that phone number already registered?')));

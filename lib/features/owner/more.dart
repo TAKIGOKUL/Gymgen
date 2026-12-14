@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../data/onboarding_fields.dart';
 import '../../logic/desk_code.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -91,6 +92,28 @@ class MoreTab extends StatelessWidget {
                       onTap: () => push(context, const _Trainers()),
                       last: true,
                     ),
+                  ],
+                ),
+              ),
+              const Head('Opening hours'),
+              Panel(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Column(
+                  children: [
+                    for (final (i, f) in [F.opens, F.closes].indexed)
+                      Line(
+                        lead: IconTile(i == 0 ? Icons.wb_sunny_outlined : Icons.nightlight_outlined),
+                        title: onboardingSteps.expand((st) => st.fields).firstWhere((x) => x.id == f).label,
+                        sub: g.profile?.text[f]?.isNotEmpty == true ? g.profile!.text[f]! : 'Not set',
+                        onTap: () async {
+                          final t = await showTimePicker(
+                            context: context,
+                            initialTime: TimeOfDay(hour: i == 0 ? 6 : 22, minute: 0),
+                          );
+                          if (t != null && context.mounted) s.setGymText(f, t.format(context));
+                        },
+                        last: i == 1,
+                      ),
                   ],
                 ),
               ),

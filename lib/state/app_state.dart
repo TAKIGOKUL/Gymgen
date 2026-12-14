@@ -78,6 +78,15 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  /// Owner edits a gym setting kept in the onboarding profile, such as opening hours.
+  void setGymText(String field, String value) {
+    if (role != Role.owner || _blocked()) return;
+    final pr = gym.profile;
+    if (pr == null) return;
+    gym.profile = GymProfile(text: {...pr.text, field: value}, picks: pr.picks, gymgenPlan: pr.gymgenPlan, paidAt: pr.paidAt);
+    _commit();
+  }
+
   /// The opening screen shows once each time the app starts.
   bool splashDone = false;
 
@@ -108,7 +117,7 @@ class AppState extends ChangeNotifier {
 
   /// 'day|person' for everyone already nudged that day.
   Set<String> nudges = {};
-  ThemeMode themeMode = ThemeMode.light;
+  ThemeMode themeMode = ThemeMode.system;
   bool buddyAlerts = true, gymAlerts = true, streakAlerts = true, inLeague = false;
 
   String? meId;
@@ -155,7 +164,7 @@ class AppState extends ChangeNotifier {
   /// The end of the owner walkthrough: lists the gym, makes its owner and
   /// signs them in. Returns the new gym, or null when a required field is
   /// missing or the owner's phone is already taken.
-  Gym? createGym(GymProfile p, Map<String, int> plans) {
+  Gym? createGym(GymProfile p, Map<String, int> plans, {Map<String, String> perks = const {}}) {
     final name = clean(p[F.gymName], 40), owner = clean(p[F.ownerName], 40);
     final cleanPlans = {
       for (final e in plans.entries)
@@ -167,11 +176,28 @@ class AppState extends ChangeNotifier {
     while (gymByCode(code) != null) {
       code = '$letters${++n}';
     }
-    final g = Gym(_id('g'), name, clean(p[F.area], 40), code, cleanPlans, upi: clean(p[F.upi], 60), profile: p);
+    final g = Gym(
+      _id('g'),
+      name,
+      clean(p[F.area], 40),
+      code,
+      cleanPlans,
+      upi: clean(p[F.upi], 60),
+      entryFee: int.tryParse(p[F.entryFee].trim()) ?? 0,
+      profile: p,
+    );
+    for (final e in perks.entries) {
+      final k = clean(e.key, 30);
+      if (g.plans.containsKey(k)) g.perks[k] = _perkLines(e.value);
+    }
     gyms.add(g);
     final id = _id('o');
-    people.add(Person(id: id, gymId: g.id, name: owner, phone: phoneKey(p[F.ownerPhone]), plan: cleanPlans.keys.first, fee: 0, due: today, approved: true));
-    offDays[g.id] = {for (final d in p.picks[F.closedDays] ?? const <String>[]) weekdays.indexOf(d) + 1}..remove(0);
+    people.add(Person(id: id, gymId: g.id, name: owner, phone: phoneKey(p[F.ownerPhone]), plan: '', fee: 0, due: today, isOwner: true));
+    final open = p.picks[F.openDays] ?? weekdays;
+    offDays[g.id] = {
+      for (final (i, d) in weekdays.indexed)
+        if (!open.contains(d)) i + 1,
+    };
     gymId = g.id;
     meId = id;
     role = Role.owner;
@@ -229,7 +255,7 @@ class AppState extends ChangeNotifier {
     if (!demo || signedIn || p == null) return false;
     gymId = p.gymId;
     meId = p.id;
-    role = p.isTrainer ? Role.trainer : Role.member;
+    role = p.isOwner ? Role.owner : (p.isTrainer ? Role.trainer : Role.member);
     tab = 0;
     splashDone = false;
     _commit();
@@ -251,7 +277,9 @@ class AppState extends ChangeNotifier {
     Set<String> health = const {},
     String? photo,
     Set<String> consent = const {},
+    String entryRef = '',
   }) {
+    if (g.entryFee > 0 && clean(entryRef, 40).length < 6) return;
     if (signedIn || clean(name, 40).isEmpty || !validPhone(phone) || byPhone(phone) != null) return;
     final chosen = g.plans.containsKey(plan) ? plan! : g.plans.keys.first;
     final id = _id('u');
@@ -278,6 +306,7 @@ class AppState extends ChangeNotifier {
         consent: consent.where(const {'face', 'health'}.contains).toSet(),
       ),
     );
+    if (g.entryFee > 0) payments.add(Payment(_id('p'), g.id, id, g.entryFee, 'upi', now, ref: clean(entryRef, 40), plan: 'Entry fee'));
     // Joined on a friend's invite: the owner now sees the offer to approve.
     final invite = referrals.where((r) => r.gymId == g.id && r.phone == phoneKey(phone) && r.state == ReferState.invited).firstOrNull;
     if (invite != null) {
@@ -293,8 +322,8 @@ class AppState extends ChangeNotifier {
   }
 
   // ---- views limited to the current gym
-  List<Person> get roster => people.where((p) => p.gymId == gymId && p.approved).toList()..sort((a, b) => a.name.compareTo(b.name));
-  List<Person> get requests => people.where((p) => p.gymId == gymId && !p.approved).toList();
+  List<Person> get roster => people.where((p) => p.gymId == gymId && p.approved && !p.isOwner).toList()..sort((a, b) => a.name.compareTo(b.name));
+  List<Person> get requests => people.where((p) => p.gymId == gymId && !p.approved && !p.isOwner).toList();
   List<Person> get trainers => roster.where((p) => p.isTrainer).toList();
   List<Person> get members => roster.where((p) => !p.isTrainer).toList();
   List<Person> clientsOf(String id) => roster.where((p) => p.trainerId == id).toList();
@@ -1190,11 +1219,6 @@ class AppState extends ChangeNotifier {
     _approve(p, ok);
   }
 
-  /// Stands in for the front desk, so one phone can show the whole flow.
-  void demoAcceptMe() {
-    if (demo && !me.approved) _approve(me, true);
-  }
-
   void _approve(Person p, bool ok) {
     if (ok) {
       p.approved = true;
@@ -1319,7 +1343,7 @@ class AppState extends ChangeNotifier {
   /// What a plan includes, one benefit a line. Members see it when choosing.
   void setPlanPerks(String plan, String text) {
     if (_denied(role == Role.owner && gym.plans.containsKey(plan))) return;
-    gym.perks[plan] = text.split('\n').map((l) => clean(l, 60)).where((l) => l.isNotEmpty).take(8).join('\n');
+    gym.perks[plan] = _perkLines(text);
     _commit();
   }
 
@@ -1905,6 +1929,9 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  static String _perkLines(String text) =>
+      text.split('\n').map((l) => clean(l.replaceFirst(RegExp(r'^\s*[•\-*]\s*'), ''), 60)).where((l) => l.isNotEmpty).take(8).join('\n');
+
   bool _isOwnerOf(Person p) => role == Role.owner && p.gymId == gymId;
 
   /// Every write that touches shared data passes through here. Hiding a button
@@ -2023,6 +2050,19 @@ class AppState extends ChangeNotifier {
       List<T> list<T>(String k, T Function(Map<String, dynamic>) f) => [for (final x in j[k]) f(x)];
       if (j['gyms'] != null) gyms = list('gyms', Gym.fromJson);
       people = list('people', Person.fromJson);
+      // Older builds saved the owner as a plain member: the number typed as
+      // the owner's in gym setup always signs in to run the gym.
+      for (final g in gyms) {
+        final ph = g.profile?[F.ownerPhone] ?? '';
+        if (ph.isEmpty) continue;
+        for (final p in people) {
+          if (p.gymId == g.id && phoneKey(p.phone) == phoneKey(ph)) {
+            p
+              ..isOwner = true
+              ..approved = true;
+          }
+        }
+      }
       crews = list('crews', Crew.fromJson);
       news = list('news', Announcement.fromJson);
       payments = list('payments', Payment.fromJson);

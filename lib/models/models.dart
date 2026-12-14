@@ -20,6 +20,9 @@ class Gym {
   /// Referral offer: the friend's discount on one month, in percent (30-50).
   /// The member who referred them gets a month free.
   int referPct;
+
+  /// One-time admission fee, paid before the join request goes to the owner.
+  int entryFee;
   Gym(
     this.id,
     this.name,
@@ -32,6 +35,7 @@ class Gym {
     this.gstin = '',
     this.grace = 10,
     this.referPct = 40,
+    this.entryFee = 0,
     this.profile,
   }) : perks = perks ?? {};
 
@@ -50,6 +54,7 @@ class Gym {
     'gstin': gstin,
     'grace': grace,
     'referPct': referPct,
+    'entry': entryFee,
     if (profile != null) 'profile': profile!.toJson(),
   };
 
@@ -65,6 +70,7 @@ class Gym {
     gstin: j['gstin'] ?? '',
     grace: j['grace'] ?? 10,
     referPct: j['referPct'] ?? 40,
+    entryFee: j['entry'] ?? 0,
     profile: j['profile'] == null ? null : GymProfile.fromJson(Map<String, dynamic>.from(j['profile'])),
   );
 
@@ -94,6 +100,9 @@ class GymProfile {
 class Person {
   final String id, gymId, name, phone;
   bool isTrainer, approved;
+
+  /// The gym's owner: signs in to run it, never a paying member.
+  bool isOwner;
   String? trainerId;
   String plan, note;
   int fee;
@@ -145,6 +154,7 @@ class Person {
     required this.fee,
     required this.due,
     this.isTrainer = false,
+    this.isOwner = false,
     this.approved = true,
     this.trainerId,
     this.note = '',
@@ -190,6 +200,7 @@ class Person {
     'fee': fee,
     'due': _d(due),
     'tr': isTrainer,
+    'ow': isOwner,
     'ok': approved,
     'tid': trainerId,
     'note': note,
@@ -223,6 +234,7 @@ class Person {
     fee: j['fee'],
     due: _p(j['due']),
     isTrainer: j['tr'],
+    isOwner: j['ow'] ?? false,
     approved: j['ok'],
     trainerId: j['tid'],
     note: j['note'],
