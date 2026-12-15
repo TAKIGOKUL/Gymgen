@@ -26,6 +26,19 @@ void main() {
     expect(s.createGym(d.toProfile(DateTime(2026)), d.planMap), isNull, reason: 'phone already used');
   });
 
+  test('a gym registered on this phone signs its owner in before it syncs', () async {
+    final d = GymDraft()
+      ..setText(F.gymName, 'Iron Den')
+      ..setText(F.ownerName, 'Asha')
+      ..setText(F.ownerPhone, '9876543210')
+      ..addPlan('Monthly', 1200);
+    final s = AppState(demo: true);
+    s.createGym(d.toProfile(DateTime(2026)), d.planMap);
+    s.signOut();
+    expect(await s.signInCloud('98765 43210'), isNull);
+    expect(await s.signInCloud('9123456789'), isNotNull);
+  });
+
   Future<void> pumpSetup(WidgetTester t, AppState s, {double keyboard = 0}) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;

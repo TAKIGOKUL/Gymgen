@@ -235,6 +235,12 @@ export function makeApp(db: Db, auth: Auth, now: () => Date = () => new Date()) 
       const cur = await q.query('select key_hash, state = $2::jsonb as same from device_state where device_id = $1 for update', [id, JSON.stringify(state)]);
       if (cur.rows[0] && cur.rows[0].key_hash !== hash) return bad(c, 403, 'key');
       if (cur.rows[0]?.same) return c.json({ ok: true, changed: false });
+      // A wiped or fresh install must not erase this device's synced gyms and people.
+      const empty = (s: Record<string, unknown>) => !(Array.isArray(s.people) && s.people.length) && !(Array.isArray(s.gyms) && s.gyms.length);
+      if (cur.rows[0] && empty(state as Record<string, unknown>)) {
+        const had = await q.query(`select jsonb_array_length(coalesce(state->'people','[]'::jsonb)) + jsonb_array_length(coalesce(state->'gyms','[]'::jsonb)) as n from device_state where device_id = $1`, [id]);
+        if (had.rows[0].n > 0) return c.json({ ok: true, changed: false });
+      }
       await q.query(`insert into device_state (device_id, key_hash, state, action) values ($1, $2, $3, $4)
         on conflict (device_id) do update set state = excluded.state, action = excluded.action, updated_at = now()`, [id, hash, JSON.stringify(state), action]);
       await q.query('insert into device_events (device_id, action) values ($1, $2)', [id, action]);

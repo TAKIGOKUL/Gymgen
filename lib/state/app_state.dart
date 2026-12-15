@@ -272,7 +272,10 @@ class AppState extends ChangeNotifier {
   /// TODO: confirm a free one-time code before trusting the number.
   Future<String?> signInCloud(String phone) async {
     final api = ApiClient();
-    if (!api.configured) return byPhone(phone) == null ? 'No account with this number. Join a gym first.' : null;
+    // This phone's own data first: a gym just registered here may not have
+    // reached the cloud yet, and restoring would replace it.
+    if (byPhone(phone) != null) return null;
+    if (!api.configured) return 'No account with this number. Join a gym first.';
     final err = await _restore(api, '/v1/sync/restore', {'phone': phoneKey(phone)});
     if (err == 404) return 'No account with this number. Join a gym first.';
     if (err != null) return 'Could not reach GymGen. Check your internet.';
