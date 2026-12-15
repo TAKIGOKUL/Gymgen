@@ -146,9 +146,7 @@ class _WorkoutCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final muscles = {for (final e in w.exercises) e.muscle};
-    final focusList = [
-      for (final m in muscles) m,
-    ];
+    final focusList = [for (final m in muscles) m];
     final why = reason(s, w);
     final compact = MediaQuery.sizeOf(context).width < 360 || MediaQuery.textScalerOf(context).scale(1) > 1.25;
 
@@ -171,11 +169,11 @@ class _WorkoutCard extends StatelessWidget {
                       begin: Alignment.centerLeft,
                       end: Alignment.topRight,
                       colors: [
-                        G.abyss.withValues(alpha: 0.90),
-                        G.abyss.withValues(alpha: 0.68),
-                        G.abyss.withValues(alpha: 0.28),
+                        G.abyss.withValues(alpha: 0.86),
+                        G.abyss.withValues(alpha: 0.56),
+                        G.abyss.withValues(alpha: 0.22),
                       ],
-                      stops: const [0, 0.58, 1],
+                      stops: const [0, 0.55, 1],
                     ),
                   ),
                 ),
@@ -185,53 +183,31 @@ class _WorkoutCard extends StatelessWidget {
               builder: (_, box) => SizedBox(
                 height: box.hasBoundedHeight ? box.maxHeight : null,
                 child: Padding(
-                  padding: const EdgeInsets.all(S.hero),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  padding: const EdgeInsets.fromLTRB(S.hero, S.hero, 14, S.hero),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Top bar + workout title + muscle pod
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: G.abyss.withValues(alpha: 0.56),
-                                    borderRadius: BorderRadius.circular(R.full),
-                                    border: Border.all(color: cream.withValues(alpha: 0.16)),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(
-                                        width: 6,
-                                        height: 6,
-                                        decoration: const BoxDecoration(color: lime, shape: BoxShape.circle),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Flexible(
-                                        child: Text(
-                                          "Today's workout",
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: T.label(lime, size: 11),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                Text(
+                                  "TODAY'S WORKOUT",
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: T.label(cream.withValues(alpha: 0.78), size: 11).copyWith(letterSpacing: 1.3),
                                 ),
-                                const SizedBox(height: 10),
+                                const SizedBox(height: 6),
                                 Text(
                                   w.title.replaceAll('\n', ' '),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: T.h1(cream, size: compact ? 22 : 26).copyWith(height: 1.08),
+                                  style: T.h1(cream, size: compact ? 24 : 28).copyWith(height: 1.04),
                                 ),
                                 if (why != null) ...[
                                   const SizedBox(height: 6),
@@ -239,90 +215,62 @@ class _WorkoutCard extends StatelessWidget {
                                     why,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: T.body(cream.withValues(alpha: 0.80), size: 12),
+                                    style: T.body(cream.withValues(alpha: 0.78), size: 12),
                                   ),
                                 ],
+                                const SizedBox(height: 12),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    _MetaPill(Icons.timer_outlined, '${w.minutes} min'),
+                                    _MetaPill(Icons.fitness_center_rounded, '${w.exercises.length} moves'),
+                                    _MetaPill(Icons.signal_cellular_alt_rounded, w.level),
+                                  ],
+                                ),
                               ],
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Container(
-                            width: compact ? 84 : 96,
-                            padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-                            decoration: sq(
-                              color: G.abyss.withValues(alpha: 0.54),
-                              borderRadius: BorderRadius.circular(R.l),
-                              border: Border.all(color: cream.withValues(alpha: 0.18)),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                BodyFocus(muscles, height: compact ? 92 : 108),
-                                if (focusList.isNotEmpty) ...[
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    focusList.take(2).join(' · '),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.center,
-                                    style: T.label(lime, size: 10),
+                            const SizedBox(height: 14),
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(16, 11, 20, 11),
+                              decoration: BoxDecoration(gradient: limeGradient, borderRadius: BorderRadius.circular(R.full)),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.play_arrow_rounded, color: onLime, size: 22),
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text(
+                                      'Start workout',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: T.title(onLime, size: 15),
+                                    ),
                                   ),
                                 ],
-                              ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 14),
-                      // Bottom structured metrics + full-width Start workout CTA
+                      const SizedBox(width: 10),
                       Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                            decoration: sq(
-                              color: G.abyss.withValues(alpha: 0.54),
-                              borderRadius: BorderRadius.circular(R.m),
-                              border: Border.all(color: cream.withValues(alpha: 0.14)),
+                          BodyFocus(muscles, height: compact ? 132 : 156),
+                          if (focusList.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            SizedBox(
+                              width: compact ? 76 : 92,
+                              child: Text(
+                                focusList.take(2).join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: T.label(cream.withValues(alpha: 0.88), size: 10),
+                              ),
                             ),
-                            child: Row(
-                              children: [
-                                _StatCell(Icons.timer_outlined, '${w.minutes}m', 'Duration'),
-                                Container(width: 1, height: 24, color: cream.withValues(alpha: 0.14)),
-                                _StatCell(Icons.fitness_center_rounded, '${w.exercises.length}', 'Moves'),
-                                Container(width: 1, height: 24, color: cream.withValues(alpha: 0.14)),
-                                _StatCell(Icons.signal_cellular_alt_rounded, w.level, 'Level'),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Container(
-                            width: double.infinity,
-                            height: 44,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            decoration: BoxDecoration(
-                              gradient: limeGradient,
-                              borderRadius: BorderRadius.circular(R.full),
-                              boxShadow: [BoxShadow(color: shade(0.42), blurRadius: 14, offset: const Offset(0, 5))],
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.play_arrow_rounded, color: onLime, size: 22),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    'Start workout',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: T.title(onLime, size: 15),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Icon(Icons.arrow_forward_rounded, color: onLime.withValues(alpha: 0.78), size: 17),
-                              ],
-                            ),
-                          ),
+                          ],
                         ],
                       ),
                     ],
@@ -337,36 +285,22 @@ class _WorkoutCard extends StatelessWidget {
   }
 }
 
-class _StatCell extends StatelessWidget {
+class _MetaPill extends StatelessWidget {
   final IconData icon;
-  final String value, label;
-  const _StatCell(this.icon, this.value, this.label);
+  final String text;
+  const _MetaPill(this.icon, this.text);
 
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 13, color: lime),
-              const SizedBox(width: 4),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(value, maxLines: 1, style: T.title(cream, size: 13)),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 1),
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(cream.withValues(alpha: 0.72), size: 10)),
-        ],
-      ),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(color: G.abyss.withValues(alpha: 0.44), borderRadius: BorderRadius.circular(R.full)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13, color: lime),
+        const SizedBox(width: 4),
+        Text(text, style: T.title(cream, size: 12)),
+      ],
     ),
   );
 }

@@ -998,12 +998,12 @@ void main() {
     // Swipe carousel to workout card and check structured stats + CTA + no old See all text.
     await t.drag(find.descendant(of: find.byType(Deck), matching: find.byType(PageView)), const Offset(-320, 0));
     await t.pump(const Duration(seconds: 1));
-    expect(find.text("Today's workout"), findsOneWidget);
+    expect(find.text("TODAY'S WORKOUT"), findsOneWidget);
     expect(find.text('Start workout'), findsOneWidget);
-    expect(find.text('Duration'), findsOneWidget);
-    expect(find.text('Moves'), findsOneWidget);
-    expect(find.text('Level'), findsOneWidget);
+    expect(find.textContaining(' min'), findsWidgets);
+    expect(find.textContaining(' moves'), findsWidgets);
     expect(find.text('Gym buddies'), findsOneWidget);
+    expect(find.byTooltip('Find and manage buddies'), findsOneWidget);
     expect(find.textContaining('See all'), findsNothing);
 
     // Non-friend strangers are NOT selectable in New circle until accepted on Gym buddies page;

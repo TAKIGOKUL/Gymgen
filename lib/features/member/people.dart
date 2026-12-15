@@ -27,7 +27,7 @@ Color ringFor(AppState s, Person p, Palette c) => s.inNow(p) ? (c.isLight ? G.le
   };
 }
 
-/// Individual gym buddies on the home page, with a clean social header and inline RSVP.
+/// Individual gym buddies on the home page, keeping the minimal unboxed layout and original RSVP toggle.
 class PeopleToday extends StatelessWidget {
   const PeopleToday({super.key});
   static const shown = 4;
@@ -38,177 +38,88 @@ class PeopleToday extends StatelessWidget {
     final crew = {for (final cr in s.myCrews) ...cr.members};
     final people = s.buddies;
     final top = [...people.where((p) => crew.contains(p.id)), ...people.where((p) => !crew.contains(p.id))].take(shown).toList();
-    final activeNow = people.where(s.inNow).length;
     final extra = people.length > top.length ? people.skip(top.length).take(3).toList() : const <Person>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 28),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  Text('Gym buddies', style: T.h2(c.ink, size: 20)),
-                  if (activeNow > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: c.goodBg, borderRadius: BorderRadius.circular(R.full)),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(width: 6, height: 6, decoration: BoxDecoration(color: c.good, shape: BoxShape.circle)),
-                          const SizedBox(width: 5),
-                          Text('$activeNow in', style: T.label(c.good, size: 11)),
-                        ],
+              child: Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Text('Gym buddies', style: T.h2(c.ink, size: 20)),
+                    Tooltip(
+                      message: 'Find and manage buddies',
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(R.full),
+                        onTap: () => push(context, const FindMatesPage()),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(color: c.surface, shape: BoxShape.circle),
+                          child: Icon(Icons.person_add_alt_1_outlined, size: 17, color: c.ink),
+                        ),
                       ),
                     ),
-                ],
-              ),
-            ),
-            Semantics(
-              button: true,
-              label: 'Find and manage buddies',
-              excludeSemantics: true,
-              child: Tooltip(
-                message: 'Find and manage buddies',
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(R.full),
-                  onTap: () => push(context, const FindMatesPage()),
-                  child: Container(
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(horizontal: 11),
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      borderRadius: BorderRadius.circular(R.full),
-                      border: Border.all(color: c.line),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.person_add_alt_1_outlined, size: 17, color: c.ink),
-                        if (people.isNotEmpty) ...[
-                          const SizedBox(width: 5),
-                          Text('${people.length}', style: T.title(c.ink, size: 13)),
-                        ],
-                        const SizedBox(width: 2),
-                        Icon(Icons.chevron_right_rounded, size: 16, color: c.muted),
-                      ],
-                    ),
-                  ),
+                  ],
                 ),
               ),
             ),
+            const SizedBox(width: 8),
+            const Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [RsvpToggle(), MyPlanLine()]),
           ],
         ),
-        const SizedBox(height: 10),
-        Panel(
-          padding: const EdgeInsets.all(S.card),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        const SizedBox(height: 6),
+        if (top.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text('No buddies yet', style: T.body(c.muted)),
+          ),
+        for (final p in top) BuddyRow(p),
+        if (extra.isNotEmpty)
+          InkWell(
+            borderRadius: BorderRadius.circular(R.l),
+            onTap: () => push(context, const FindMatesPage()),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
                 children: [
-                  Ringed(s.me, ring: ringFor(s, s.me, c), size: 36),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
+                  SizedBox(
+                    width: 18.0 * extra.length + 10,
+                    height: 26,
+                    child: Stack(
                       children: [
-                        Text('Your gym RSVP', style: T.title(c.ink, size: 14)),
-                        Text(
-                          s.visitedOn(s.me, s.today)
-                              ? (s.inNow(s.me) ? 'At the gym right now' : 'Trained today')
-                              : 'Shared with your buddies',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: T.body(c.muted, size: 12),
-                        ),
+                        for (final (i, p) in extra.indexed)
+                          Positioned(
+                            left: i * 16.0,
+                            child: Container(
+                              padding: const EdgeInsets.all(1.5),
+                              decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
+                              child: Avatar(p, size: 22),
+                            ),
+                          ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [RsvpToggle(), MyPlanLine()]),
+                  Expanded(
+                    child: Text(
+                      '${people.length - top.length} more ${people.length - top.length == 1 ? 'buddy' : 'buddies'}',
+                      style: T.title(c.good, size: 13),
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, size: 18, color: c.good),
                 ],
               ),
-              const SizedBox(height: 12),
-              Divider(height: 1, color: c.line),
-              if (top.isEmpty) ...[
-                const SizedBox(height: 8),
-                InkWell(
-                  borderRadius: BorderRadius.circular(R.m),
-                  onTap: () => push(context, const FindMatesPage()),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(
-                      children: [
-                        const IconTile(Icons.group_add_outlined),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Add your gym buddies', style: T.title(c.ink)),
-                              Text('Send coming alerts & train together', style: T.body(c.muted, size: 12)),
-                            ],
-                          ),
-                        ),
-                        Icon(Icons.chevron_right_rounded, color: c.muted),
-                      ],
-                    ),
-                  ),
-                ),
-              ] else ...[
-                const SizedBox(height: 6),
-                for (final p in top) BuddyRow(p),
-                if (extra.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Divider(height: 1, color: c.line),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(R.m),
-                    onTap: () => push(context, const FindMatesPage()),
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 10, bottom: 2),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 18.0 * extra.length + 10,
-                            height: 26,
-                            child: Stack(
-                              children: [
-                                for (final (i, p) in extra.indexed)
-                                  Positioned(
-                                    left: i * 16.0,
-                                    child: Container(
-                                      padding: const EdgeInsets.all(1.5),
-                                      decoration: BoxDecoration(color: c.card, shape: BoxShape.circle),
-                                      child: Avatar(p, size: 22),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              '${people.length - top.length} more ${people.length - top.length == 1 ? 'buddy' : 'buddies'}',
-                              style: T.title(c.good, size: 13),
-                            ),
-                          ),
-                          Icon(Icons.chevron_right_rounded, size: 18, color: c.good),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ],
+            ),
           ),
-        ),
       ],
     );
   }
