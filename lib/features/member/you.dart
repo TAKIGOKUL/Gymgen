@@ -13,24 +13,79 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../services/share.dart';
 import '../../widgets/common.dart';
+import '../../widgets/deck.dart';
 import '../../widgets/face.dart';
 import '../auth/auth.dart';
 import 'crew.dart';
 import 'pay.dart';
 import 'watch.dart';
 
-class YouTab extends StatelessWidget {
+class YouTab extends StatefulWidget {
   const YouTab({super.key});
+  @override
+  State<YouTab> createState() => _YouTabState();
+}
+
+class _YouTabState extends State<YouTab> {
+  PageController? _deckOrNull;
+  PageController get _deck => _deckOrNull ??= PageController(viewportFraction: Deck.fraction(MediaQuery.sizeOf(context).width), initialPage: Deck.start);
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _deckOrNull?.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
+    final c = context.c;
     final me = s.me, st = s.streak(me);
     final nextGoal = goalFor(addDays(weekOf(s.now), 7), me.goals);
     final visits = {for (final v in me.visits) dayOf(v)}.length;
+    final cards = [
+      _StreakHero(st: st, next: nextGoal, visits: visits),
+      ActivityCard(me),
+    ];
     return TabPage(
       title: '',
       script: me.name,
       over: me.isTrainer ? 'Trainer at ${s.gym.name}' : s.gym.name,
+      leading: Semantics(
+        button: true,
+        label: 'Change profile photo',
+        excludeSemantics: true,
+        child: Tooltip(
+          message: 'Change profile photo',
+          child: GestureDetector(
+            onTap: () async {
+              final p = await takeFacePhoto(context);
+              if (p != null) s.setPhoto(p);
+            },
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Ringed(me, ring: c.good, size: 48),
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: c.card,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: c.line),
+                    ),
+                    child: Icon(Icons.camera_alt_outlined, size: 12, color: c.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
       actions: [
         const WatchButton(),
         const SizedBox(width: 8),
@@ -45,21 +100,21 @@ class YouTab extends StatelessWidget {
               const SizedBox(height: S.card),
               if (s.myComeback case final back?) ...[
                 Panel(
-                  color: context.c.goodBg,
+                  color: c.goodBg,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.wb_sunny_outlined, color: context.c.good),
-                      const SizedBox(width: 12),
+                      Icon(Icons.wb_sunny_outlined, color: c.good),
+                      const SizedBox(width: S.gutter),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(back.title, style: T.title(context.c.ink, size: 15)),
+                            Text(back.title, style: T.title(c.ink, size: 16)),
                             const SizedBox(height: 4),
-                            Text(back.body, style: T.body(context.c.muted, size: 13)),
+                            Text(back.body, style: T.body(c.muted, size: 14)),
                             if (s.canEasyWeek) ...[
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 12),
                               AppButton('Take an easy week', icon: Icons.spa_outlined, small: true, onTap: s.easyWeek),
                             ],
                           ],
@@ -70,22 +125,17 @@ class YouTab extends StatelessWidget {
                 ),
                 const SizedBox(height: S.gutter),
               ],
-              _StreakHero(st: st, next: nextGoal),
-              const SizedBox(height: S.gutter),
-              // Siblings share one height, so the row reads as a single unit.
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: _Stat('$visits', 'visits')),
-                    const SizedBox(width: S.gutter),
-                    Expanded(child: _Stat('${st.perfectWeeks}', 'perfect weeks')),
-                    const SizedBox(width: S.gutter),
-                    Expanded(child: _Stat('${st.best}', 'best streak')),
-                  ],
-                ),
-              ),
-              ActivityCard(me),
+            ],
+          ),
+        ),
+        Deck(controller: _deck, onPage: (i) => setState(() => _page = i), children: cards),
+        const SizedBox(height: 12),
+        Dots(count: cards.length, at: _page),
+        Padding(
+          padding: pad,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Head('Badges', action: 'All badges', onAction: () => BadgeShelf.showAll(context, badgesOf(s, me))),
               if (s.newBadge case final fresh?) MilestoneCard(fresh),
             ],
@@ -97,37 +147,10 @@ class YouTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!me.isTrainer) ...[const Head('Membership'), const MembershipCard()],
-              if (me.isTrainer) ...[const Head('My days'), const WorkDaysCard()],
               const Head('Gym league'),
               const LeagueBlock(),
-              if (s.watchApp.isNotEmpty || s.musicApp.isNotEmpty) ...[
-                const Head('Linked apps'),
-                Panel(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: Column(
-                    children: [
-                      if (s.watchApp.isNotEmpty)
-                        Line(
-                          lead: const IconTile(Icons.watch_outlined),
-                          title: s.watchLabel,
-                          sub: 'Watch / fitness app',
-                          trail: TextButton(onPressed: s.clearWatchApp, child: Text('Reset', style: T.title(context.c.bad, size: 13))),
-                          last: s.musicApp.isEmpty,
-                        ),
-                      if (s.musicApp.isNotEmpty)
-                        Line(
-                          lead: const IconTile(Icons.music_note_rounded),
-                          title: s.musicLabel,
-                          sub: 'Music app',
-                          trail: TextButton(onPressed: s.clearMusicApp, child: Text('Reset', style: T.title(context.c.bad, size: 13))),
-                          last: true,
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 24),
+              if (me.isTrainer) ...[const Head('My days'), const WorkDaysCard()],
+              const SizedBox(height: S.section),
               AppButton(
                 'Log out',
                 kind: Btn.outline,
@@ -145,116 +168,178 @@ class YouTab extends StatelessWidget {
   }
 }
 
-/// Streak, this week's progress against the goal, and the goal itself.
+/// Streak & goal aligned on one row, with rearranged key stats and week progress inside the hero card.
 class _StreakHero extends StatelessWidget {
   final StreakState st;
-  final int next;
-  const _StreakHero({required this.st, required this.next});
+  final int next, visits;
+  const _StreakHero({required this.st, required this.next, required this.visits});
   @override
   Widget build(BuildContext context) => Hero2(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.local_fire_department_rounded, color: ember, size: 36),
-            const SizedBox(width: 6),
-            Text('${st.weeks}', style: T.number(cream, size: 56)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(st.weeks == 1 ? 'week streak' : 'week streak', style: T.title(cream, size: 16)),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Semantics(
-                label: '${st.freezes} streak freezes',
-                excludeSemantics: true,
-                child: Row(
-                  children: [
-                    const Icon(Icons.ac_unit_rounded, size: 18, color: ice),
-                    const SizedBox(width: 4),
-                    Text('${st.freezes}', style: T.title(cream)),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: S.gutter),
-        Row(
-          children: [
-            Text('This week', style: T.body(cream.withValues(alpha: 0.8), size: 13)),
-            const SizedBox(width: S.gutter),
-            Expanded(
-              child: Wrap(
-                runSpacing: 6,
-                children: [
-                  for (var i = 0; i < st.goal; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: AnimatedContainer(
-                        duration: M.base,
-                        width: 14,
-                        height: 14,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: i < st.done ? limeGradient : null,
-                          border: i < st.done ? null : Border.all(color: cream.withValues(alpha: 0.5), width: 1.5),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.local_fire_department_rounded, color: ember, size: 24),
+                        const SizedBox(width: 4),
+                        Text('${st.weeks}', style: T.number(cream, size: 40)),
+                        const SizedBox(width: 8),
+                        Text(
+                          st.weeks == 1 ? 'week\nstreak' : 'weeks\nstreak',
+                          style: T.label(cream.withValues(alpha: 0.85), size: 12),
                         ),
-                      ),
+                      ],
                     ),
-                ],
-              ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(child: _GoalButton(goal: st.goal, next: next, paused: st.paused)),
+              ],
             ),
-            Text('${st.done.clamp(0, st.goal)} of ${st.goal}', style: T.title(cream, size: 13)),
+            const SizedBox(height: S.card),
+            Row(
+              children: [
+                Text('This week', style: T.label(cream.withValues(alpha: 0.82), size: 12)),
+                const SizedBox(width: S.gutter),
+                Expanded(
+                  child: Wrap(
+                    runSpacing: 8,
+                    children: [
+                      for (var i = 0; i < st.goal; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: AnimatedContainer(
+                            duration: M.base,
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: i < st.done ? limeGradient : null,
+                              border: i < st.done ? null : Border.all(color: cream.withValues(alpha: 0.5), width: 1.5),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Text('${st.done.clamp(0, st.goal)} of ${st.goal}', style: T.title(cream, size: 14)),
+              ],
+            ),
           ],
         ),
-        const SizedBox(height: S.card),
-        _GoalButton(goal: st.goal, next: next, paused: st.paused),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: S.card),
+            Divider(height: 1, color: cream.withValues(alpha: 0.16)),
+            const SizedBox(height: S.card),
+            Row(
+              children: [
+                _HeroMetric(Icons.ac_unit_rounded, ice, '${st.freezes}', 'freezes'),
+                _HeroMetric(Icons.check_circle_outline_rounded, lime, '$visits', 'total visits'),
+                _HeroMetric(Icons.local_fire_department_outlined, ember, '${st.best}', 'best streak'),
+              ],
+            ),
+          ],
+        ),
       ],
     ),
   );
 }
 
-/// Attendance as a month calendar, or as a twelve-week heat map, in place.
-class ActivityCard extends StatefulWidget {
-  final Person p;
-  const ActivityCard(this.p, {super.key});
-  @override
-  State<ActivityCard> createState() => _ActivityCardState();
-}
+class _HeroMetric extends StatelessWidget {
+  final IconData icon;
+  final Color tint;
+  final String value, label;
+  const _HeroMetric(this.icon, this.tint, this.value, this.label);
 
-class _ActivityCardState extends State<ActivityCard> {
-  bool _heat = false;
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Head('Activity', action: _heat ? 'Calendar' : 'Heat map', onAction: () => setState(() => _heat = !_heat)),
-      // Both views stay laid out in one box the size of the larger, so the
-      // card and everything below it never move when switching.
-      Panel(
-        child: Stack(
-          alignment: Alignment.topLeft,
+  Widget build(BuildContext context) => Expanded(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            for (final (on, child) in [(!_heat, VisitCalendar(widget.p)), (_heat, Heatmap(widget.p))])
-              AnimatedOpacity(
-                opacity: on ? 1 : 0,
-                duration: M.base,
-                child: IgnorePointer(
-                  ignoring: !on,
-                  child: ExcludeSemantics(excluding: !on, child: child),
-                ),
-              ),
+            Icon(icon, size: 16, color: tint),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(cream, size: 16)),
+            ),
           ],
         ),
-      ),
-    ],
+        const SizedBox(height: 4),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label(cream.withValues(alpha: 0.72), size: 12)),
+      ],
+    ),
   );
+}
+
+/// Attendance as a month calendar, or as a twelve-week heat map, inside the carousel card.
+class ActivityCard extends StatelessWidget {
+  final Person p;
+  const ActivityCard(this.p, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final heat = s.preferHeatmap;
+    return Panel(
+      padding: const EdgeInsets.all(S.card),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('Activity', style: T.h2(c.ink, size: 20))),
+              TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 32),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () => s.setPreferHeatmap(!heat),
+                child: Text(heat ? 'Calendar' : 'Heat map', style: T.title(c.good, size: 14)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          // Both views stay laid out in one box so switching never jumps.
+          Stack(
+            alignment: Alignment.topLeft,
+            children: [
+              for (final (on, child) in [(!heat, VisitCalendar(p)), (heat, Heatmap(p))])
+                AnimatedOpacity(
+                  opacity: on ? 1 : 0,
+                  duration: M.base,
+                  child: IgnorePointer(
+                    ignoring: !on,
+                    child: ExcludeSemantics(excluding: !on, child: child),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Six weeks as squares, on the same grid as the month calendar: a row a
@@ -373,38 +458,6 @@ class _HeatmapState extends State<Heatmap> {
   }
 }
 
-/// One plain number tile.
-class _Stat extends StatelessWidget {
-  final String value, label;
-  const _Stat(this.value, this.label);
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Semantics(
-      label: '$value $label',
-      excludeSemantics: true,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 72),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: sq(
-          color: c.card,
-          borderRadius: BorderRadius.circular(R.l),
-          boxShadow: Theme.of(context).brightness == Brightness.light ? softShadow : null,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Text(value, style: T.number(c.ink, size: 22)),
-            const SizedBox(height: 2),
-            Text(label, style: T.body(c.muted, size: 12)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 List<Achievement> badgesOf(AppState s, Person p) => s.badgesOf(p);
 
 /// A badge tier reached this week, offered to the crew as a milestone.
@@ -504,11 +557,20 @@ class _GoalButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(paused ? Icons.pause_circle_outline_rounded : Icons.flag_rounded, size: 18, color: c.good),
-                const SizedBox(width: 6),
-                Text(paused ? 'Paused' : 'Goal $goal/week${next == goal ? '' : ', $next next'}', style: T.title(c.good, size: 13)),
+                Icon(paused ? Icons.pause_circle_outline_rounded : Icons.flag_rounded, size: 16, color: c.good),
                 const SizedBox(width: 4),
-                Icon(Icons.edit_outlined, size: 15, color: c.good),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      paused ? 'Paused' : 'Goal $goal/week${next == goal ? '' : ' · $next next'}',
+                      maxLines: 1,
+                      style: T.label(c.good, size: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.edit_outlined, size: 14, color: c.good),
               ],
             ),
           ),
@@ -836,80 +898,72 @@ class _ReferFormState extends State<ReferForm> {
   }
 }
 
-/// Settings as a short menu. Each row opens its own small page.
+/// Settings organized as a clean folder tree. Each row navigates to its own sub-page.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
+    final linked = [
+      if (s.watchApp.isNotEmpty) s.watchLabel,
+      if (s.musicApp.isNotEmpty) s.musicLabel,
+    ];
     Widget more(String v) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(v, style: T.body(c.muted, size: 13)),
+        Text(v, style: T.label(c.muted, size: 12)),
         Icon(Icons.chevron_right_rounded, color: c.muted),
       ],
     );
     return SubPage(
       title: 'Settings',
       children: [
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Line(
           lead: Avatar(s.me, size: 40),
-          title: 'Profile photo',
-          sub: 'Face check with the front camera',
-          trail: more('Change'),
-          onTap: () async {
-            final p = await takeFacePhoto(context);
-            if (p != null) s.setPhoto(p);
-          },
-        ),
-        Line(
-          lead: const IconTile(Icons.person_outline_rounded),
-          title: 'Account',
-          trail: more(s.me.phone.isEmpty ? '' : '+91 ${s.me.phone}'),
+          title: s.me.name,
+          sub: s.me.phone.isEmpty ? s.gym.name : '+91 ${s.me.phone}',
+          trail: more('Account'),
           onTap: () => push(context, const _AccountPage()),
         ),
-        Line(lead: const IconTile(Icons.notifications_none_rounded), title: 'Notifications', trail: more(''), onTap: () => push(context, const _NotifyPage())),
+        if (s.role == Role.member)
+          Line(
+            lead: const IconTile(Icons.card_membership_rounded),
+            title: 'Membership',
+            sub: '${s.me.plan} · ₹${money(s.billOf(s.me).amount)}',
+            trail: more(''),
+            onTap: () => push(context, const _MembershipPage()),
+          ),
+        Line(
+          lead: const IconTile(Icons.notifications_none_rounded),
+          title: 'Notifications',
+          trail: more(''),
+          onTap: () => push(context, const _NotifyPage()),
+        ),
         Line(lead: const IconTile(Icons.contrast_rounded), title: 'Theme', trail: const ThemePicker()),
-        const Head('Display'),
+        Line(
+          lead: const IconTile(Icons.apps_rounded),
+          title: 'Linked apps',
+          sub: linked.isEmpty ? 'Not linked' : linked.join(' · '),
+          trail: more(''),
+          onTap: () => push(context, const _LinkedAppsPage()),
+        ),
+        Line(
+          lead: const IconTile(Icons.lock_outline_rounded),
+          title: 'Privacy',
+          trail: more(''),
+          onTap: () => push(context, const _PrivacyPage()),
+          last: true,
+        ),
+        const Head('Customization'),
         Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text('App size changes everything together: text, spacing and buttons.', style: T.body(c.muted, size: 13)),
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text('App size', style: T.title(c.ink, size: 14)),
         ),
         Segments<double>(options: [for (final e in AppState.zooms.entries) (e.value, e.key)], value: s.zoom, onChanged: s.setZoom),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         _Switch('Matte background', 'A fine grain behind each page, for depth', s.grain, s.setGrain),
-        const SizedBox(height: 6),
-        const Head('Linked apps'),
-        Line(
-          lead: const IconTile(Icons.watch_outlined),
-          title: 'Watch / fitness app',
-          sub: s.watchApp.isEmpty ? 'Not linked' : s.watchLabel,
-          trail: s.watchApp.isEmpty
-              ? more('Pick')
-              : TextButton(onPressed: s.clearWatchApp, child: Text('Delink', style: T.title(c.bad, size: 13))),
-          onTap: () => pickWatchApp(context),
-        ),
-        Line(
-          lead: const IconTile(Icons.music_note_rounded),
-          title: 'Music app',
-          sub: s.musicApp.isEmpty ? 'Not linked' : s.musicLabel,
-          trail: s.musicApp.isEmpty
-              ? more('Pick')
-              : TextButton(onPressed: s.clearMusicApp, child: Text('Delink', style: T.title(c.bad, size: 13))),
-          onTap: () => pickApp(context, music: true),
-        ),
-        Line(lead: const IconTile(Icons.lock_outline_rounded), title: 'Privacy', trail: more(''), onTap: () => push(context, const _PrivacyPage()), last: true),
-        const SizedBox(height: 24),
-        AppButton(
-          'Delete account',
-          kind: Btn.outline,
-          icon: Icons.delete_outline_rounded,
-          lead: true,
-          expand: true,
-          onTap: () => _confirmDeleteAccount(context, s),
-        ),
       ],
     );
   }
@@ -923,8 +977,76 @@ class _AccountPage extends StatelessWidget {
     return SubPage(
       title: 'Account',
       children: [
+        Line(lead: Avatar(s.me, size: 40), title: s.me.name, sub: s.gym.name),
         Line(lead: const IconTile(Icons.phone_iphone_rounded), title: s.me.phone.isEmpty ? 'No phone number' : '+91 ${s.me.phone}', sub: 'Sign-in number'),
-        Line(lead: const IconTile(Icons.storefront_outlined), title: s.gym.name, sub: 'Gym', last: true),
+        Line(
+          lead: const IconTile(Icons.photo_camera_outlined),
+          title: 'Update profile photo',
+          sub: 'Captured on You page',
+          onTap: () async {
+            final p = await takeFacePhoto(context);
+            if (p != null) s.setPhoto(p);
+          },
+        ),
+        Line(
+          lead: const IconTile(Icons.delete_outline_rounded),
+          title: 'Delete account',
+          sub: 'Permanently removes your account and all data',
+          last: true,
+          onTap: () => _confirmDeleteAccount(context, s),
+        ),
+      ],
+    );
+  }
+}
+
+class _MembershipPage extends StatelessWidget {
+  const _MembershipPage();
+  @override
+  Widget build(BuildContext context) => const SubPage(
+    title: 'Membership',
+    children: [
+      SizedBox(height: 8),
+      MembershipCard(),
+    ],
+  );
+}
+
+class _LinkedAppsPage extends StatelessWidget {
+  const _LinkedAppsPage();
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    Widget pick(String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: T.label(c.muted, size: 12)),
+        Icon(Icons.chevron_right_rounded, color: c.muted),
+      ],
+    );
+    return SubPage(
+      title: 'Linked apps',
+      children: [
+        Line(
+          lead: const IconTile(Icons.watch_outlined),
+          title: 'Watch / fitness app',
+          sub: s.watchApp.isEmpty ? 'Not linked' : s.watchLabel,
+          trail: s.watchApp.isEmpty
+              ? pick('Pick')
+              : TextButton(onPressed: s.clearWatchApp, child: Text('Delink', style: T.title(c.bad, size: 14))),
+          onTap: () => pickWatchApp(context),
+        ),
+        Line(
+          lead: const IconTile(Icons.music_note_rounded),
+          title: 'Music app',
+          sub: s.musicApp.isEmpty ? 'Not linked' : s.musicLabel,
+          trail: s.musicApp.isEmpty
+              ? pick('Pick')
+              : TextButton(onPressed: s.clearMusicApp, child: Text('Delink', style: T.title(c.bad, size: 14))),
+          onTap: () => pickApp(context, music: true),
+          last: true,
+        ),
       ],
     );
   }
@@ -1471,29 +1593,9 @@ class _VisitCalendarState extends State<VisitCalendar> {
   }
 }
 
-/// The gym league: the card once joined, a join row before.
+/// The gym league: unified card for joining or viewing the level leaderboard.
 class LeagueBlock extends StatelessWidget {
   const LeagueBlock({super.key});
   @override
-  Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
-    if (s.inLeague) return const LeagueCard();
-    return Panel(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Line(
-        lead: IconTile(Icons.emoji_events_outlined),
-        title: '${s.me.level} league',
-        sub: 'Only people at your level, ranked on their own goal',
-        trail: AppButton(
-          'Join',
-          small: true,
-          kind: Btn.outline,
-          onTap: () {
-            s.setLeague(true);
-            s.say('You joined the gym league');
-          },
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const LeagueCard();
 }

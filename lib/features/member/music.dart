@@ -53,7 +53,8 @@ class Music {
 /// Spins clockwise with an NCS-style digital volume ring while music plays.
 /// Tap opens the member's music app; touch and hold pauses or resumes music.
 class MusicButton extends StatefulWidget {
-  const MusicButton({super.key});
+  final bool showHint;
+  const MusicButton({super.key, this.showHint = false});
 
   @override
   State<MusicButton> createState() => _MusicButtonState();
@@ -68,9 +69,17 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
   late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 6));
   late final AnimationController _viz = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
 
+  final LayerLink _hintLink = LayerLink();
+  OverlayEntry? _hintEntry;
+  Timer? _hintFade;
+  Timer? _hintDone;
+  bool _hintVisible = false;
+  bool _hintShownForVisit = false;
+
   Timer? _poll;
   bool _playing = false;
   bool _ticking = true;
+  bool _wasTicking = false;
   double _volume = 0.7;
 
   @override
@@ -84,7 +93,14 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
   void didChangeDependencies() {
     super.didChangeDependencies();
     _ticking = TickerMode.valuesOf(context).enabled;
-    if (_ticking) _refresh();
+    if (_ticking && !_wasTicking) {
+      _refresh();
+      _maybeShowHint();
+    } else if (!_ticking) {
+      _hintShownForVisit = false;
+      _clearHint();
+    }
+    _wasTicking = _ticking;
     _syncAnimation();
   }
 
@@ -95,11 +111,78 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
 
   @override
   void dispose() {
+    _clearHint();
     _poll?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _spin.dispose();
     _viz.dispose();
     super.dispose();
+  }
+
+  void _clearHint() {
+    _hintFade?.cancel();
+    _hintFade = null;
+    _hintDone?.cancel();
+    _hintDone = null;
+    _hintEntry?.remove();
+    _hintEntry = null;
+    _hintVisible = false;
+  }
+
+  void _maybeShowHint() {
+    if (!widget.showHint || !_ticking || _hintShownForVisit || !mounted) return;
+    final set = context.read<AppState>().musicApp.isNotEmpty;
+    if (!set) return;
+    _hintShownForVisit = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_ticking || context.read<AppState>().musicApp.isEmpty) {
+        _hintShownForVisit = false;
+        return;
+      }
+      final overlay = Overlay.maybeOf(context);
+      if (overlay == null) return;
+      _hintVisible = true;
+      _hintEntry?.remove();
+      _hintEntry = OverlayEntry(
+        builder: (ctx) {
+          final c = context.c;
+          final bg = c.isLight ? G.abyss : c.card;
+          final fg = c.isLight ? cream : c.ink;
+          return IgnorePointer(
+            child: CompositedTransformFollower(
+              link: _hintLink,
+              targetAnchor: Alignment.bottomRight,
+              followerAnchor: Alignment.topRight,
+              offset: const Offset(0, 6),
+              child: Material(
+                type: MaterialType.transparency,
+                child: AnimatedOpacity(
+                  opacity: _hintVisible ? 1 : 0,
+                  duration: M.slow,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: sq(
+                      color: bg,
+                      borderRadius: BorderRadius.circular(R.m),
+                      border: Border.all(color: c.line),
+                      boxShadow: [BoxShadow(color: shade(0.24), blurRadius: 12, offset: const Offset(0, 4))],
+                    ),
+                    child: Text('Hold to play or pause', style: T.label(fg, size: 12)),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+      overlay.insert(_hintEntry!);
+      _hintFade = Timer(const Duration(milliseconds: 2650), () {
+        if (!mounted) return;
+        _hintVisible = false;
+        _hintEntry?.markNeedsBuild();
+      });
+      _hintDone = Timer(const Duration(seconds: 3), _clearHint);
+    });
   }
 
   Future<void> _refresh() async {
@@ -160,61 +243,65 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
 
     final ringColor = c.isLight ? c.good : lime;
     final stateNote = _playing ? 'Playing' : 'Paused';
+    if (set && widget.showHint && _ticking && !_hintShownForVisit) _maybeShowHint();
 
     return Padding(
       padding: const EdgeInsets.only(left: 4, right: 8),
-      child: Semantics(
-        button: true,
-        label: set ? 'Open ${s.musicLabel}. $stateNote. Hold to pause or play' : 'Choose your music app. $stateNote. Hold to pause or play',
-        excludeSemantics: true,
-        child: RawGestureDetector(
-          gestures: {
-            // A shorter hold than the usual half second, so pause feels instant.
-            LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
-              () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 300)),
-              (g) => g.onLongPress = _toggle,
-            ),
-            TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(TapGestureRecognizer.new, (g) => g.onTap = open),
-          },
-          child: SizedBox(
-            width: _haloSize,
-            height: _haloSize,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                if (_playing)
-                  Positioned.fill(
-                    child: AnimatedBuilder(
-                      animation: _viz,
-                      builder: (_, _) => CustomPaint(
-                        painter: _NcsVisualizerPainter(
-                          phase: _viz.value * 2 * math.pi,
-                          volume: _volume,
-                          color: ringColor,
-                          discRadius: _discSize / 2,
+      child: CompositedTransformTarget(
+        link: _hintLink,
+        child: Semantics(
+          button: true,
+          label: set ? 'Open ${s.musicLabel}. $stateNote. Hold to pause or play' : 'Choose your music app. $stateNote. Hold to pause or play',
+          excludeSemantics: true,
+          child: RawGestureDetector(
+            gestures: {
+              // A shorter hold than the usual half second, so pause feels instant.
+              LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+                () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 300)),
+                (g) => g.onLongPress = _toggle,
+              ),
+              TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(TapGestureRecognizer.new, (g) => g.onTap = open),
+            },
+            child: SizedBox(
+              width: _haloSize,
+              height: _haloSize,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (_playing)
+                    Positioned.fill(
+                      child: AnimatedBuilder(
+                        animation: _viz,
+                        builder: (_, _) => CustomPaint(
+                          painter: _NcsVisualizerPainter(
+                            phase: _viz.value * 2 * math.pi,
+                            volume: _volume,
+                            color: ringColor,
+                            discRadius: _discSize / 2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  RotationTransition(
+                    turns: _spin,
+                    child: Container(
+                      width: _discSize,
+                      height: _discSize,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: limeGradient,
+                        boxShadow: [BoxShadow(color: lime.withValues(alpha: _playing ? 0.42 : 0.28), blurRadius: _playing ? 12 : 8, offset: const Offset(0, 2))],
+                      ),
+                      child: CustomPaint(
+                        painter: _playing ? const _DiscGroovesPainter() : null,
+                        child: const Center(
+                          child: Icon(Icons.music_note_rounded, color: onLime, size: _iconSize),
                         ),
                       ),
                     ),
                   ),
-                RotationTransition(
-                  turns: _spin,
-                  child: Container(
-                    width: _discSize,
-                    height: _discSize,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: limeGradient,
-                      boxShadow: [BoxShadow(color: lime.withValues(alpha: _playing ? 0.42 : 0.28), blurRadius: _playing ? 12 : 8, offset: const Offset(0, 2))],
-                    ),
-                    child: CustomPaint(
-                      painter: _playing ? const _DiscGroovesPainter() : null,
-                      child: const Center(
-                        child: Icon(Icons.music_note_rounded, color: onLime, size: _iconSize),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

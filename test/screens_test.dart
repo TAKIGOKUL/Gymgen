@@ -353,33 +353,55 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.bySemanticsLabel(RegExp('^Yearly')), findsNothing, reason: 'plans stay hidden until asked');
+    // Old summary stats section below hero is removed; Badges sit directly below the carousel.
+    expect(find.text('perfect weeks'), findsNothing);
+    expect(find.text('Badges'), findsOneWidget);
+
+    // Swipe You carousel left to reveal Activity card (Calendar / Heat map).
+    await t.fling(find.descendant(of: find.byType(Deck), matching: find.byType(PageView)), const Offset(-260, 0), 1200);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
     final card = find.descendant(of: find.byType(ActivityCard), matching: find.byType(Panel));
     final before = t.getRect(card), badges = t.getTopLeft(find.text('Badges'));
     await t.tap(find.text('Heat map'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
     await shot(t, 'you_heat');
+    expect(s.preferHeatmap, isTrue, reason: 'heatmap preference is remembered locally');
     expect(t.getRect(card), before, reason: 'the activity card keeps its size');
     expect(t.getTopLeft(find.text('Badges')), badges, reason: 'nothing below it moves');
     await t.tap(find.text('Calendar'));
     await t.pump(const Duration(milliseconds: 400));
+    expect(s.preferHeatmap, isFalse);
     expect(t.getRect(card), before);
-    await tap(t, find.text('Change plan'));
-    await tap(t, find.bySemanticsLabel(RegExp('^Yearly')));
-    expect(s.me.plan, 'Monthly', reason: 'picking a plan does not switch until confirmed');
-    await tap(t, find.textContaining('Switch to Yearly'));
-    expect(s.me.plan, 'Yearly');
-    await shot(t, 'plans');
-    await t.pump(const Duration(seconds: 1));
-    await t.fling(find.byType(ListView).first, const Offset(0, 3000), 4000);
+
+    // Swipe back to Streak & Goal hero card -> horizontal Goal button works.
+    await t.fling(find.descendant(of: find.byType(Deck), matching: find.byType(PageView)), const Offset(260, 0), 1200);
+    await t.pump();
     await t.pump(const Duration(seconds: 1));
     await tap(t, find.textContaining('/week'));
     await shot(t, 'goal');
     await tap(t, find.byTooltip('More days'));
     await t.tapAt(const Offset(10, 10));
     await t.pump(const Duration(seconds: 1));
+
+    // Settings tree: profile name header, Membership -> Change plan, Theme, Privacy.
     await tap(t, find.byTooltip('Settings'));
     await shot(t, 'settings');
+    expect(find.text(s.me.name), findsOneWidget);
+    expect(find.text('Profile photo'), findsNothing);
+    expect(find.text('Delete account'), findsNothing, reason: 'moved inside Account');
+    await tap(t, find.text('Membership'));
+    expect(find.text('Pay'), findsOneWidget);
+    expect(find.text('Payments and invoices'), findsOneWidget);
+    await tap(t, find.text('Change plan'));
+    await tap(t, find.bySemanticsLabel(RegExp('^Yearly')));
+    expect(s.me.plan, 'Monthly', reason: 'picking a plan does not switch until confirmed');
+    await tap(t, find.textContaining('Switch to Yearly'));
+    expect(s.me.plan, 'Yearly');
+    await shot(t, 'plans');
+    await tap(t, find.byType(BackButton));
+
     await tap(t, find.bySemanticsLabel('Dark'));
     expect(s.themeMode, ThemeMode.dark);
     await tap(t, find.text('Privacy'));
@@ -897,17 +919,20 @@ void main() {
     await tap(t, find.text('Log out'));
     expect(s.signedIn, isFalse);
 
-    // Settings delink + delete account on member.
+    // Settings delink + delete account on member (folded inside Linked apps & Account).
     s.enter(Role.member, gym: 'iron');
     s.splashDone = true;
     await t.pump(const Duration(seconds: 1));
     s.go(3);
     await t.pump(const Duration(seconds: 1));
     await tap(t, find.byTooltip('Settings'));
-    await t.scrollUntilVisible(find.text('Band Health'), 200, scrollable: find.byType(Scrollable).first);
+    await tap(t, find.text('Linked apps'));
+    expect(find.text('Band Health'), findsOneWidget);
     await tap(t, find.text('Delink').first);
     expect(s.watchApp, isEmpty);
-    await t.scrollUntilVisible(find.text('Delete account'), 200, scrollable: find.byType(Scrollable).first);
+    await tap(t, find.byType(BackButton));
+    await tap(t, find.text('Account'));
+    expect(find.text('Delete account'), findsOneWidget);
     expect(find.text('Switch role'), findsNothing);
     expect(find.text('Reset demo'), findsNothing);
   });
@@ -1086,6 +1111,10 @@ void main() {
     s.setMusicApp('com.spotify.music', 'Spotify');
     s.go(1);
     await t.pump();
+    await t.pump();
+
+    // Opening Train with a music app linked shows the fleeting 3-second hold hint.
+    expect(find.text('Hold to play or pause'), findsOneWidget);
 
     // 75% of original 46dp circle = 34.5dp, stationary while paused.
     final disc = t.getSize(find.descendant(of: find.byType(MusicButton), matching: find.byType(RotationTransition)));
@@ -1094,6 +1123,10 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Paused.*Hold to pause or play')), findsOneWidget);
     final rot0 = t.widget<RotationTransition>(find.descendant(of: find.byType(MusicButton), matching: find.byType(RotationTransition))).turns.value;
     expect(rot0, 0.0);
+
+    // Hint tag vanishes within 3 seconds while Train stays open.
+    await t.pump(const Duration(seconds: 3));
+    expect(find.text('Hold to play or pause'), findsNothing);
 
     // Start playing -> polling picks it up, spins clockwise, and mounts NCS radial visualizer.
     playing = true;

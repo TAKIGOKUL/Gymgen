@@ -530,11 +530,13 @@ class TabPage extends StatelessWidget {
   /// Makes the title a button, with a small arrow, such as to switch gyms.
   final VoidCallback? onTitle;
   final ScrollPhysics? physics;
+  final Widget? leading;
   const TabPage({
     super.key,
     required this.title,
     this.script,
     this.over,
+    this.leading,
     this.actions = const [],
     this.below,
     this.controller,
@@ -563,6 +565,7 @@ class TabPage extends StatelessWidget {
                       padding: pad,
                       child: Row(
                         children: [
+                          if (leading != null) ...[leading!, const SizedBox(width: 12)],
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,

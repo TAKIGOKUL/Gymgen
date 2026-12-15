@@ -626,4 +626,16 @@ void main() {
     expect(roundTrip.invited, isEmpty);
     expect(roundTrip.members, circle.members);
   });
+
+  test('activity heatmap default preference is remembered locally in SharedPreferences', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final s1 = make(prefs);
+    expect(s1.preferHeatmap, isFalse);
+    s1.setPreferHeatmap(true);
+    expect(s1.preferHeatmap, isTrue);
+
+    final s2 = make(prefs);
+    expect(s2.preferHeatmap, isTrue);
+  });
 }

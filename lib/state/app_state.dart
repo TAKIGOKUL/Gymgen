@@ -23,6 +23,7 @@ typedef NeedItem = ({Person person, Need kind, String why, int rank});
 
 class AppState extends ChangeNotifier {
   static const _key = 'gymgen.v2';
+  static const _heatmapKey = 'gymgen.heatmap.v1';
   final SharedPreferences? prefs;
   final DateTime Function() clock;
 
@@ -1824,6 +1825,15 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  /// Last chosen Activity view on the You carousel, kept locally on this phone.
+  bool preferHeatmap = false;
+  void setPreferHeatmap(bool on) {
+    if (preferHeatmap == on) return;
+    preferHeatmap = on;
+    prefs?.setBool(_heatmapKey, on);
+    notifyListeners();
+  }
+
   void setAlerts({bool? buddy, bool? gym, bool? streak}) {
     buddyAlerts = buddy ?? buddyAlerts;
     gymAlerts = gym ?? gymAlerts;
@@ -2500,6 +2510,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _load() {
+    preferHeatmap = prefs?.getBool(_heatmapKey) ?? preferHeatmap;
     final raw = prefs?.getString(_key);
     if (raw == null) return;
     try {

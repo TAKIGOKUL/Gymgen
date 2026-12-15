@@ -987,60 +987,166 @@ class LeagueCard extends StatelessWidget {
     final s = context.watch<AppState>();
     final c = context.c;
     if (!s.inLeague) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Ranked on your own goal, not your lifts', style: T.body(c.muted)),
-          const SizedBox(height: 12),
-          AppButton('Join the league', onTap: () => s.setLeague(true)),
-        ],
+      return Panel(
+        padding: const EdgeInsets.all(S.card),
+        child: Row(
+          children: [
+            const IconTile(Icons.emoji_events_outlined),
+            const SizedBox(width: S.gutter),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${s.me.level} league', style: T.title(c.ink, size: 16)),
+                  Text('Ranked on weekly goal', style: T.label(c.muted, size: 12)),
+                ],
+              ),
+            ),
+            AppButton('Join', small: true, onTap: () => s.setLeague(true)),
+          ],
+        ),
       );
     }
     final rows = s.leagueRows(s.me);
     final level = s.me.level;
     int rank(int score) => 1 + rows.where((r) => r.$2 > score).length;
-    Widget row((Person, int) r) => Container(
-      decoration: sq(color: r.$1.id == s.meId ? c.surface : null, borderRadius: BorderRadius.circular(R.m)),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      child: Row(
-        children: [
-          SizedBox(width: 30, child: Text('${rank(r.$2)}', style: T.h2(c.ink, size: 18))),
-          Avatar(r.$1, size: 36),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(r.$1.id == s.meId ? 'You' : r.$1.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink)),
-          ),
-          Text('${r.$2}%', style: T.title(c.ink)),
-        ],
-      ),
-    );
     final top = rows.take(LeagueCard.shown).toList();
     final mine = rows.where((r) => r.$1.id == s.meId).firstOrNull;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          rows.length == 1
-              ? 'You are the first ${level.toLowerCase()} in the league. Others at your level join you here'
-              : '$level league: ${rows.length} people at your level, each scored on their own weekly goal',
-          style: T.body(c.muted),
-        ),
-        const SizedBox(height: 8),
-        for (final r in top) row(r),
-        if (mine != null && !top.contains(mine)) ...[Center(child: Text('\u22ee', style: T.title(c.muted))), row(mine)],
-        if (rows.length > LeagueCard.shown)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: () => sheet(context, '$level league, ${rows.length}', (ctx) => Column(children: [for (final r in rows) row(r)])),
-              iconAlignment: IconAlignment.end,
-              icon: Icon(Icons.arrow_forward_rounded, size: 16, color: c.good),
-              label: Text('View all ${rows.length}', style: T.title(c.good, size: 14)),
-            ),
+    final myRank = mine == null ? null : rank(mine.$2);
+
+    Widget row((Person, int) r) {
+      final isMe = r.$1.id == s.meId;
+      final rk = rank(r.$2);
+      final leader = rk == 1;
+      final pct = (r.$2 / 100).clamp(0.0, 1.0);
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Container(
+          decoration: sq(color: isMe ? c.goodBg : c.surface, borderRadius: BorderRadius.circular(R.m)),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 28,
+                child: leader
+                    ? Container(
+                        width: 24,
+                        height: 24,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: c.good, shape: BoxShape.circle),
+                        child: Text('1', style: T.label(cream, size: 12)),
+                      )
+                    : Text('$rk', style: T.title(isMe ? c.good : c.muted, size: 14)),
+              ),
+              const SizedBox(width: 8),
+              Avatar(r.$1, size: 36),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isMe ? 'You' : r.$1.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: T.title(c.ink, size: 16),
+                    ),
+                    const SizedBox(height: 4),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: pct,
+                        minHeight: 4,
+                        backgroundColor: c.card,
+                        color: isMe || leader ? c.good : c.ink.withValues(alpha: 0.25),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text('${r.$2}%', style: T.title(isMe || r.$2 >= 100 ? c.good : c.ink, size: 14)),
+            ],
           ),
-        const SizedBox(height: 16),
-        AppButton('Leave the league', kind: Btn.outline, small: true, onTap: () => s.setLeague(false)),
-      ],
+        ),
+      );
+    }
+
+    return Panel(
+      padding: const EdgeInsets.all(S.card),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(color: c.goodBg, borderRadius: BorderRadius.circular(R.m)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.emoji_events_rounded, size: 14, color: c.good),
+                          const SizedBox(width: 4),
+                          Text('$level league', style: T.label(c.good, size: 12)),
+                        ],
+                      ),
+                    ),
+                    if (myRank != null) Text('#$myRank of ${rows.length}', style: T.title(c.ink, size: 16)),
+                  ],
+                ),
+              ),
+              Semantics(
+                button: true,
+                label: 'Leave the league',
+                excludeSemantics: true,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => s.setLeague(false),
+                  child: Text('Leave', style: T.label(c.muted, size: 12)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (final r in top) row(r),
+          if (mine != null && !top.contains(mine)) ...[
+            Divider(height: 12, color: c.line),
+            row(mine),
+          ],
+          if (rows.length > LeagueCard.shown) ...[
+            const SizedBox(height: 4),
+            InkWell(
+              borderRadius: BorderRadius.circular(R.m),
+              onTap: () => sheet(
+                context,
+                '$level league, ${rows.length}',
+                (ctx) => Column(children: [for (final r in rows) row(r)]),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text('View all ${rows.length}', style: T.title(c.good, size: 14)),
+                    const SizedBox(width: 4),
+                    Icon(Icons.chevron_right_rounded, size: 16, color: c.good),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
