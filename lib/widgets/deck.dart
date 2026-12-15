@@ -33,6 +33,7 @@ class _DeckState extends State<Deck> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final w = box.maxWidth * widget.controller.viewportFraction - Deck.gap * 2;
+      if (w <= 0) return const SizedBox.shrink();
       // An invisible copy of every card sets the height in the same layout
       // pass, so the deck is always as tall as its tallest card, with no
       // one-frame jump when text, size or content changes.

@@ -1112,4 +1112,22 @@ void main() {
     // Clear snackbar/poll timers cleanly.
     await t.pump(const Duration(seconds: 3));
   });
+
+  testWidgets('Deck handles zero-width initial constraints without negative BoxConstraints error', (t) async {
+    final c = PageController(viewportFraction: 1, initialPage: Deck.start);
+    addTearDown(c.dispose);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.light),
+        home: Scaffold(
+          body: SizedBox(
+            width: 0,
+            child: Deck(controller: c, children: const [Text('One'), Text('Two')]),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(t.takeException(), isNull);
+  });
 }
