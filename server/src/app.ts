@@ -255,13 +255,10 @@ export function makeApp(db: Db, auth: Auth, now: () => Date = () => new Date()) 
     const b = (await c.req.json().catch(() => null)) as { phone?: unknown } | null;
     const phone = typeof b?.phone === 'string' ? b.phone.replace(/\D/g, '').slice(-10) : '';
     if (!/^[6-9]\d{9}$/.test(phone)) return bad(c, 400, 'phone');
-    const r = await db.query(
-      `select state from device_state d where exists (
-         select 1 from jsonb_array_elements(coalesce(d.state->'people', '[]'::jsonb)) p
-         where right(regexp_replace(p->>'phone', '\\D', '', 'g'), 10) = $1)
-       order by updated_at desc limit 1`, [phone]);
-    if (!r.rows[0]) return bad(c, 404, 'none');
-    return c.json({ ok: true, state: r.rows[0].state });
+    const state = await merged(db);
+    const has = (state.people as { phone?: unknown }[] | undefined)?.some((p) => String(p.phone ?? '').replace(/\D/g, '').slice(-10) === phone);
+    if (!has) return bad(c, 404, 'none');
+    return c.json({ ok: true, state });
   });
 
   // A fresh install has no gyms yet: find the newest synced state holding this gym code.
@@ -269,14 +266,29 @@ export function makeApp(db: Db, auth: Auth, now: () => Date = () => new Date()) 
     const b = (await c.req.json().catch(() => null)) as { code?: unknown } | null;
     const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : '';
     if (!/^[A-Z0-9-]{3,16}$/.test(code)) return bad(c, 400, 'code');
-    const r = await db.query(
-      `select state from device_state d where exists (
-         select 1 from jsonb_array_elements(coalesce(d.state->'gyms', '[]'::jsonb)) g
-         where upper(g->>'code') = $1)
-       order by updated_at desc limit 1`, [code]);
-    if (!r.rows[0]) return bad(c, 404, 'none');
-    return c.json({ ok: true, state: r.rows[0].state });
+    const state = await merged(db);
+    const has = (state.gyms as { code?: unknown }[] | undefined)?.some((g) => String(g.code ?? '').toUpperCase() === code);
+    if (!has) return bad(c, 404, 'none');
+    return c.json({ ok: true, state });
   });
 
   return app;
+}
+
+/** One shared world from every device's synced state: lists merge by item id
+ * (newest device wins per item), plain values come from the newest device. */
+async function merged(db: { query: (sql: string) => Promise<{ rows: { state: Record<string, unknown> }[] }> }) {
+  const r = await db.query('select state from device_state order by updated_at asc');
+  const out: Record<string, unknown> = {};
+  for (const { state } of r.rows) {
+    for (const [k, v] of Object.entries(state)) {
+      const prev = out[k];
+      if (!Array.isArray(v) || !Array.isArray(prev)) { out[k] = v; continue; }
+      const key = (x: unknown) => (x && typeof x === 'object' && 'id' in x ? `id:${(x as { id: unknown }).id}` : `v:${JSON.stringify(x)}`);
+      const m = new Map(prev.map((x) => [key(x), x]));
+      for (const x of v) m.set(key(x), x);
+      out[k] = [...m.values()];
+    }
+  }
+  return out;
 }

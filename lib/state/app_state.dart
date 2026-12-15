@@ -276,11 +276,12 @@ class AppState extends ChangeNotifier {
   /// TODO: confirm a free one-time code before trusting the number.
   Future<String?> signInCloud(String phone) async {
     final api = ApiClient();
-    // This phone's own data first: a gym just registered here may not have
-    // reached the cloud yet, and restoring would replace it.
-    if (byPhone(phone) != null) return null;
-    if (!api.configured) return 'No account with this number. Join a gym first.';
+    // Always pull the shared cloud world so every account made on any phone
+    // can sign in here; local-only items are kept by [_restore].
+    final local = byPhone(phone) != null;
+    if (!api.configured) return local ? null : 'No account with this number. Join a gym first.';
     final err = await _restore(api, '/v1/sync/restore', {'phone': phoneKey(phone)});
+    if (err != null && local) return null;
     if (err == 404) return 'No account with this number. Join a gym first.';
     if (err != null) return 'Could not reach GymGen. Check your internet.';
     return byPhone(phone) == null ? 'No account with this number. Join a gym first.' : null;
@@ -306,6 +307,18 @@ class AppState extends ChangeNotifier {
         ..remove('me')
         ..remove('gym')
         ..remove('role');
+      // Keep items this phone has that the cloud has not received yet.
+      final mine = prefs?.getString(_key);
+      if (mine != null) {
+        final m = jsonDecode(mine) as Map<String, dynamic>;
+        m.forEach((k, v) {
+          final c = st[k];
+          if (v is! List || c is! List) return;
+          String id(dynamic x) => x is Map && x.containsKey('id') ? 'id:${x['id']}' : 'v:${jsonEncode(x)}';
+          final have = c.map(id).toSet();
+          st[k] = [...c, ...v.where((x) => !have.contains(id(x)))];
+        });
+      }
       st['secrets'] = secrets;
       await prefs?.setString(_key, jsonEncode(st));
       _load();
