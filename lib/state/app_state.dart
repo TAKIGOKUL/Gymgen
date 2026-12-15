@@ -2553,7 +2553,7 @@ class AppState extends ChangeNotifier {
       }
       remind = j['remind'] as String? ?? '';
       meId = j['me'];
-      gymId = j['gym'];
+      gymId = j['gym'] as String? ?? '';
       role = j['role'] == null ? null : Role.values.byName(j['role']);
     } catch (e) {
       // The error text can contain member data, so only its type is logged.

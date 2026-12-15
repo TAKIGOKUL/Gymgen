@@ -134,12 +134,30 @@ void main() {
       expect(AppState.validPhone('12345'), isFalse);
       expect(AppState.validPhone('5000010000'), isFalse, reason: 'Indian mobiles start with 6 to 9');
     });
+    test('a cloud restore without me/gym/role still opens the owner app', () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = await SharedPreferences.getInstance();
+      final o = make(p), g = o.people.first.gymId;
+      o.people.add(Person(id: 'own2', gymId: g, name: 'Owner', phone: '9000000002', plan: '', fee: 0, due: o.people.first.due, isOwner: true));
+      o.signInDemo('9000000002');
+      final j = Map<String, dynamic>.from(jsonDecode(p.getString('gymgen.v2')!))..remove('me')..remove('gym')..remove('role');
+      await p.setString('gymgen.v2', jsonEncode(j));
+      final s = make(p);
+      expect(s.byPhone('9000000002')?.isOwner, isTrue, reason: 'restored people must survive the load');
+      expect(s.signInDemo('9000000002'), isTrue);
+      expect((s.role, s.gymId), (Role.owner, g));
+    });
     test('signing in picks the right gym and role', () {
       final s = make();
       expect(s.signInDemo('90000 10037'), isTrue);
       expect((s.meId, s.role, s.gymId), ('t1', Role.trainer, 'iron'));
       expect(s.splashDone, isFalse, reason: 'the opening screen shows after signing in');
       expect(make().signInDemo('9999999999'), isFalse);
+      final o = make(), g = o.people.first.gymId;
+      final owner = Person(id: 'own1', gymId: g, name: 'Owner', phone: '9000000001', plan: '', fee: 0, due: o.people.first.due, isOwner: true);
+      o.people.add(owner);
+      expect(o.signInDemo(owner.phone), isTrue);
+      expect((o.meId, o.role, o.gymId), (owner.id, Role.owner, owner.gymId), reason: "an owner's number opens the owner app");
     });
     test('the plan chosen at sign-up is kept', () {
       final s = make();
