@@ -42,13 +42,13 @@ class PeopleToday extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 28),
+        const SizedBox(height: S.section),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.only(top: 4),
                 child: Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 8,
@@ -64,7 +64,7 @@ class PeopleToday extends StatelessWidget {
                           width: 32,
                           height: 32,
                           decoration: BoxDecoration(color: c.surface, shape: BoxShape.circle),
-                          child: Icon(Icons.person_add_alt_1_outlined, size: 17, color: c.ink),
+                          child: Icon(Icons.person_add_alt_1_outlined, size: 16, color: c.ink),
                         ),
                       ),
                     ),
@@ -76,11 +76,11 @@ class PeopleToday extends StatelessWidget {
             const Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [RsvpToggle(), MyPlanLine()]),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         if (top.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text('No buddies yet', style: T.body(c.muted)),
+            child: Text('No buddies yet', style: T.body(c.muted, size: 14)),
           ),
         for (final p in top) BuddyRow(p),
         if (extra.isNotEmpty)
@@ -92,17 +92,17 @@ class PeopleToday extends StatelessWidget {
               child: Row(
                 children: [
                   SizedBox(
-                    width: 18.0 * extra.length + 10,
-                    height: 26,
+                    width: (16 * extra.length + 12).toDouble(),
+                    height: 28,
                     child: Stack(
                       children: [
                         for (final (i, p) in extra.indexed)
                           Positioned(
                             left: i * 16.0,
                             child: Container(
-                              padding: const EdgeInsets.all(1.5),
+                              padding: const EdgeInsets.all(2),
                               decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
-                              child: Avatar(p, size: 22),
+                              child: Avatar(p, size: 24),
                             ),
                           ),
                       ],
@@ -112,10 +112,10 @@ class PeopleToday extends StatelessWidget {
                   Expanded(
                     child: Text(
                       '${people.length - top.length} more ${people.length - top.length == 1 ? 'buddy' : 'buddies'}',
-                      style: T.title(c.good, size: 13),
+                      style: T.title(c.good, size: 14),
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, size: 18, color: c.good),
+                  Icon(Icons.chevron_right_rounded, size: 20, color: c.good),
                 ],
               ),
             ),
@@ -138,7 +138,7 @@ class GymCirclesSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 28),
+        const SizedBox(height: S.section),
         Row(
           children: [
             Expanded(
@@ -150,11 +150,11 @@ class GymCirclesSection extends StatelessWidget {
                   Text('Gym circles', style: T.h2(c.ink, size: 20)),
                   if (invites.isNotEmpty)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: c.goodBg, borderRadius: BorderRadius.circular(R.full)),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(color: c.goodBg, borderRadius: BorderRadius.circular(R.m)),
                       child: Text(
                         '${invites.length} ${invites.length == 1 ? 'request' : 'requests'}',
-                        style: T.label(c.good, size: 11),
+                        style: T.label(c.good, size: 12),
                       ),
                     ),
                 ],
@@ -174,9 +174,9 @@ class GymCirclesSection extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.add_rounded, size: 17, color: c.good),
+                      Icon(Icons.add_rounded, size: 16, color: c.good),
                       const SizedBox(width: 4),
-                      Text('New circle', style: T.title(c.good, size: 13)),
+                      Text('New circle', style: T.label(c.good, size: 12)),
                     ],
                   ),
                 ),
@@ -184,10 +184,10 @@ class GymCirclesSection extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: S.gutter),
         for (final cr in invites)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: S.gutter),
             child: Panel(
               padding: const EdgeInsets.all(S.card),
               child: Column(
@@ -195,21 +195,16 @@ class GymCirclesSection extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.m)),
-                        child: Icon(Icons.group_add_outlined, size: 20, color: c.good),
-                      ),
-                      const SizedBox(width: 12),
+                      const IconTile(Icons.group_add_outlined),
+                      const SizedBox(width: S.gutter),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(cr.name, style: T.title(c.ink, size: 16)),
                             Text(
-                              'Invited to join · ${cr.members.length} ${cr.members.length == 1 ? 'member' : 'members'}',
-                              style: T.body(c.muted, size: 12),
+                              '${cr.members.length} ${cr.members.length == 1 ? 'member' : 'members'}',
+                              style: T.label(c.muted, size: 12),
                             ),
                           ],
                         ),
@@ -218,12 +213,12 @@ class GymCirclesSection extends StatelessWidget {
                     ],
                   ),
                   if (cr.members.isNotEmpty) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     Row(
                       children: [
                         for (final id in cr.members.take(5))
                           Padding(
-                            padding: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsets.only(right: 8),
                             child: Avatar(s.person(id), size: 28),
                           ),
                         const SizedBox(width: 4),
@@ -232,7 +227,7 @@ class GymCirclesSection extends StatelessWidget {
                             cr.members.map((id) => s.person(id).first).take(3).join(', '),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: T.body(c.muted, size: 12),
+                            style: T.label(c.muted, size: 12),
                           ),
                         ),
                       ],
@@ -249,7 +244,7 @@ class GymCirclesSection extends StatelessWidget {
                           onTap: () => s.answerCircleInvite(cr, false),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: S.gutter),
                       Expanded(
                         child: AppButton(
                           'Accept & join',
@@ -264,32 +259,14 @@ class GymCirclesSection extends StatelessWidget {
             ),
           ),
         if (circles.isEmpty && invites.isEmpty)
-          Panel(
-            padding: const EdgeInsets.all(S.card),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Create a gym circle', style: T.title(c.ink, size: 16)),
-                const SizedBox(height: 4),
-                Text(
-                  'Group close friends inside ${s.gym.name}. Invited members approve before joining.',
-                  style: T.body(c.muted, size: 13),
-                ),
-                const SizedBox(height: 12),
-                AppButton(
-                  'Start a circle',
-                  icon: Icons.add_rounded,
-                  small: true,
-                  expand: true,
-                  onTap: () => newCrewSheet(context),
-                ),
-              ],
-            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text('No circles yet', style: T.body(c.muted, size: 14)),
           )
         else
           for (final cr in circles)
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: S.gutter),
               child: Panel(
                 padding: const EdgeInsets.all(S.card),
                 onTap: () => push(context, CrewPage(cr)),
@@ -298,65 +275,43 @@ class GymCirclesSection extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const IconTile(Icons.groups_rounded),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(cr.name, style: T.title(c.ink, size: 16)),
-                              Text(
-                                '${cr.members.length} ${cr.members.length == 1 ? 'member' : 'members'}${cr.invited.isEmpty ? '' : ' · ${cr.invited.length} pending'}',
-                                style: T.body(c.muted, size: 12),
-                              ),
-                            ],
-                          ),
-                        ),
+                        Expanded(child: Text(cr.name, style: T.title(c.ink, size: 16))),
                         if (cr.members.length + cr.invited.length < 6)
                           IconButton(
                             tooltip: 'Invite to ${cr.name}',
                             onPressed: () => inviteCircleSheet(context, cr),
-                            icon: Icon(Icons.person_add_outlined, size: 19, color: c.ink),
+                            icon: Icon(Icons.person_add_outlined, size: 20, color: c.ink),
                           ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: s.crewPercent(cr) >= HabitRules.crewTarget ? c.goodBg : c.warmBg,
-                            borderRadius: BorderRadius.circular(R.full),
-                          ),
-                          child: Text(
-                            '${s.crewPercent(cr)}%',
-                            style: T.title(s.crewPercent(cr) >= HabitRules.crewTarget ? c.good : c.warm, size: 13),
-                          ),
+                        Text(
+                          '${s.crewPercent(cr)}%',
+                          style: T.h2(s.crewPercent(cr) >= HabitRules.crewTarget ? c.good : c.muted, size: 20),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     CrewBar(s.crewPercent(cr)),
                     const SizedBox(height: 12),
                     Row(
                       children: [
                         for (final id in cr.members.take(4))
                           Padding(
-                            padding: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsets.only(right: 8),
                             child: Avatar(
                               s.person(id),
-                              size: 28,
+                              size: 32,
                               dot: s.visitedOn(s.person(id), s.today) || s.intentOf(s.person(id), s.today).$1 == Going.coming ? c.good : null,
                             ),
                           ),
-                        const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             cr.chat.isEmpty
-                                ? 'Tap to view circle plans'
+                                ? 'No messages yet'
                                 : '${cr.chat.last.from == s.meId ? 'You' : s.person(cr.chat.last.from).first}: ${cr.chat.last.text}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: T.body(c.muted, size: 13),
+                            style: T.body(c.muted, size: 14),
                           ),
                         ),
-                        Icon(Icons.chevron_right_rounded, size: 18, color: c.muted),
                       ],
                     ),
                   ],

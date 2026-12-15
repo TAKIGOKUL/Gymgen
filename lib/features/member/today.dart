@@ -144,10 +144,8 @@ class _WorkoutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
     final muscles = {for (final e in w.exercises) e.muscle};
     final focusList = [for (final m in muscles) m];
-    final why = reason(s, w);
     final compact = MediaQuery.sizeOf(context).width < 360 || MediaQuery.textScalerOf(context).scale(1) > 1.25;
 
     return Semantics(
@@ -183,7 +181,7 @@ class _WorkoutCard extends StatelessWidget {
               builder: (_, box) => SizedBox(
                 height: box.hasBoundedHeight ? box.maxHeight : null,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(S.hero, S.hero, 14, S.hero),
+                  padding: const EdgeInsets.all(S.hero),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -200,28 +198,19 @@ class _WorkoutCard extends StatelessWidget {
                                   "TODAY'S WORKOUT",
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: T.label(cream.withValues(alpha: 0.78), size: 11).copyWith(letterSpacing: 1.3),
+                                  style: T.label(cream.withValues(alpha: 0.78), size: 12).copyWith(letterSpacing: 1.2),
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: 8),
                                 Text(
                                   w.title.replaceAll('\n', ' '),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: T.h1(cream, size: compact ? 24 : 28).copyWith(height: 1.04),
                                 ),
-                                if (why != null) ...[
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    why,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: T.body(cream.withValues(alpha: 0.78), size: 12),
-                                  ),
-                                ],
                                 const SizedBox(height: 12),
                                 Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
+                                  spacing: 8,
+                                  runSpacing: 8,
                                   children: [
                                     _MetaPill(Icons.timer_outlined, '${w.minutes} min'),
                                     _MetaPill(Icons.fitness_center_rounded, '${w.exercises.length} moves'),
@@ -230,21 +219,21 @@ class _WorkoutCard extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 16),
                             Container(
-                              padding: const EdgeInsets.fromLTRB(16, 11, 20, 11),
+                              padding: const EdgeInsets.fromLTRB(16, 12, 20, 12),
                               decoration: BoxDecoration(gradient: limeGradient, borderRadius: BorderRadius.circular(R.full)),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.play_arrow_rounded, color: onLime, size: 22),
-                                  const SizedBox(width: 5),
+                                  const Icon(Icons.play_arrow_rounded, color: onLime, size: 20),
+                                  const SizedBox(width: 4),
                                   Flexible(
                                     child: Text(
                                       'Start workout',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: T.title(onLime, size: 15),
+                                      style: T.title(onLime, size: 16),
                                     ),
                                   ),
                                 ],
@@ -253,21 +242,21 @@ class _WorkoutCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           BodyFocus(muscles, height: compact ? 132 : 156),
                           if (focusList.isNotEmpty) ...[
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 8),
                             SizedBox(
-                              width: compact ? 76 : 92,
+                              width: compact ? 80 : 96,
                               child: Text(
                                 focusList.take(2).join(' · '),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
-                                style: T.label(cream.withValues(alpha: 0.88), size: 10),
+                                style: T.label(cream.withValues(alpha: 0.88), size: 12),
                               ),
                             ),
                           ],
@@ -292,14 +281,14 @@ class _MetaPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-    decoration: BoxDecoration(color: G.abyss.withValues(alpha: 0.44), borderRadius: BorderRadius.circular(R.full)),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(color: G.abyss.withValues(alpha: 0.44), borderRadius: BorderRadius.circular(R.m)),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 13, color: lime),
+        Icon(icon, size: 14, color: lime),
         const SizedBox(width: 4),
-        Text(text, style: T.title(cream, size: 12)),
+        Text(text, style: T.label(cream, size: 12)),
       ],
     ),
   );
