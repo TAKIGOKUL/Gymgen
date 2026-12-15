@@ -273,8 +273,28 @@ class AppState extends ChangeNotifier {
   Future<String?> signInCloud(String phone) async {
     final api = ApiClient();
     if (!api.configured) return byPhone(phone) == null ? 'No account with this number. Join a gym first.' : null;
+    final err = await _restore(api, '/v1/sync/restore', {'phone': phoneKey(phone)});
+    if (err == 404) return 'No account with this number. Join a gym first.';
+    if (err != null) return 'Could not reach GymGen. Check your internet.';
+    return byPhone(phone) == null ? 'No account with this number. Join a gym first.' : null;
+  }
+
+  /// Looks a gym code up in the cloud when this phone does not hold it yet
+  /// (a fresh install starts empty). Only before anyone signs in, so a
+  /// signed-in phone's own data is never replaced.
+  Future<Gym?> findGym(String code) async {
+    final local = gymByCode(code);
+    if (local != null || meId != null) return local;
+    final api = ApiClient();
+    if (!api.configured) return null;
+    await _restore(api, '/v1/sync/gym', {'code': code.trim().toUpperCase()});
+    return gymByCode(code);
+  }
+
+  /// Loads a synced state from [path]; returns null, an HTTP status, or 0 when offline.
+  Future<int?> _restore(ApiClient api, String path, Map<String, dynamic> body) async {
     try {
-      final r = await api.post('/v1/sync/restore', {'phone': phoneKey(phone)});
+      final r = await api.post(path, body);
       final st = Map<String, dynamic>.from(r['state'] as Map)
         ..remove('me')
         ..remove('gym')
@@ -282,13 +302,13 @@ class AppState extends ChangeNotifier {
       st['secrets'] = secrets;
       await prefs?.setString(_key, jsonEncode(st));
       _load();
+      notifyListeners();
+      return null;
     } on ApiError catch (e) {
-      if (e.status == 404) return 'No account with this number. Join a gym first.';
-      return 'Could not reach GymGen. Check your internet.';
+      return e.status;
     } catch (_) {
-      return 'Could not reach GymGen. Check your internet.';
+      return 0;
     }
-    return byPhone(phone) == null ? 'No account with this number. Join a gym first.' : null;
   }
 
   /// Signs in as the local person with [phone] (after [signInCloud] synced).

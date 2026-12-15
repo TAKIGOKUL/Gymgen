@@ -134,6 +134,14 @@ void main() {
       expect(AppState.validPhone('12345'), isFalse);
       expect(AppState.validPhone('5000010000'), isFalse, reason: 'Indian mobiles start with 6 to 9');
     });
+    test('gym codes match local gyms in any case and reject unknown ones', () async {
+      SharedPreferences.setMockInitialValues({});
+      final o = make(await SharedPreferences.getInstance());
+      final code = o.gyms.first.code;
+      expect((await o.findGym(' ${code.toLowerCase()} '))?.code, code);
+      expect(await o.findGym('ZZZ99'), isNull);
+    });
+
     test('a cloud restore without me/gym/role still opens the owner app', () async {
       SharedPreferences.setMockInitialValues({});
       final p = await SharedPreferences.getInstance();

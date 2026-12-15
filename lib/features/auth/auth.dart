@@ -1121,7 +1121,7 @@ class _JoinScanState extends State<JoinScan> {
   bool _done = false;
 
   /// Reads `gymgen:join:CODE`, `gymgen:trainer:GYMCODE:TRAINERCODE`, or a bare code.
-  void _read(String raw) {
+  Future<void> _read(String raw) async {
     if (_done) return;
     final s = context.read<AppState>();
     final trimmed = raw.trim();
@@ -1136,7 +1136,8 @@ class _JoinScanState extends State<JoinScan> {
     } else if (trimmed.startsWith('gymgen:join:')) {
       code = trimmed.substring(12);
     }
-    final gym = s.gymByCode(code);
+    final gym = await s.findGym(code);
+    if (!mounted || _done) return;
     if (gym == null) {
       s.say('That is not a GymGen gym code');
       return;
@@ -1170,7 +1171,12 @@ class _JoinScanState extends State<JoinScan> {
                   helperText: gym == null ? null : '${gym.name}, ${gym.area}',
                   errorText: ctl.text.length >= 4 && gym == null ? 'No gym uses this code' : null,
                 ),
-                onChanged: (_) => set(() {}),
+                onChanged: (v) {
+                  set(() {});
+                  if (v.trim().length >= 4 && s.gymByCode(v) == null) {
+                    s.findGym(v).then((_) => ctx.mounted ? set(() {}) : null);
+                  }
+                },
               ),
               const SizedBox(height: 12),
               AppButton(

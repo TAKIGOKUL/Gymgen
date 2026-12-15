@@ -23,7 +23,7 @@ export function makeApp(db: Db, auth: Auth, now: () => Date = () => new Date()) 
 
   // ---- signed-in user ----
   const user = app.use('/v1/*', async (c, next) => {
-    if (c.req.path.startsWith('/v1/desk/') || c.req.path === '/v1/sync/state' || c.req.path === '/v1/sync/restore') return next();
+    if (c.req.path.startsWith('/v1/desk/') || c.req.path === '/v1/sync/state' || c.req.path === '/v1/sync/restore' || c.req.path === '/v1/sync/gym') return next();
     const s = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!s) return bad(c, 401, 'signin');
     c.set('userId', s.user.id);
@@ -254,6 +254,20 @@ export function makeApp(db: Db, auth: Auth, now: () => Date = () => new Date()) 
          select 1 from jsonb_array_elements(coalesce(d.state->'people', '[]'::jsonb)) p
          where right(regexp_replace(p->>'phone', '\\D', '', 'g'), 10) = $1)
        order by updated_at desc limit 1`, [phone]);
+    if (!r.rows[0]) return bad(c, 404, 'none');
+    return c.json({ ok: true, state: r.rows[0].state });
+  });
+
+  // A fresh install has no gyms yet: find the newest synced state holding this gym code.
+  app.post('/v1/sync/gym', async (c) => {
+    const b = (await c.req.json().catch(() => null)) as { code?: unknown } | null;
+    const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : '';
+    if (!/^[A-Z0-9-]{3,16}$/.test(code)) return bad(c, 400, 'code');
+    const r = await db.query(
+      `select state from device_state d where exists (
+         select 1 from jsonb_array_elements(coalesce(d.state->'gyms', '[]'::jsonb)) g
+         where upper(g->>'code') = $1)
+       order by updated_at desc limit 1`, [code]);
     if (!r.rows[0]) return bad(c, 404, 'none');
     return c.json({ ok: true, state: r.rows[0].state });
   });
