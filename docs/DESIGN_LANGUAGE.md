@@ -2,6 +2,8 @@
 
 One page of rules. If a value is not listed here, it is wrong. Tokens map to `lib/widgets/common.dart` and `lib/theme/app_theme.dart`.
 
+**Data rule:** every build saves to the cloud (`API_URL` is required). There is no demo or local-only build.
+
 ---
 
 ## 1. Principles

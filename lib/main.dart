@@ -13,13 +13,18 @@ import 'theme/app_theme.dart';
 import 'widgets/common.dart';
 import 'widgets/surface.dart';
 
-/// Off by default. Turn on with --dart-define=DEMO=true.
-const demoBuild = bool.fromEnvironment('DEMO');
+/// Every build keeps its data in the cloud. There is no demo or offline-only
+/// build: without API_URL the app stops at a notice instead of saving locally.
+const cloudUrl = String.fromEnvironment('API_URL');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (cloudUrl.isEmpty) {
+    runApp(const _NoCloud());
+    return;
+  }
   final prefs = await SharedPreferences.getInstance();
-  final state = AppState(demo: demoBuild, prefs: prefs);
+  final state = AppState(demo: false, prefs: prefs);
   Grain.warm();
   runApp(GymGenApp(state));
   Taps.record = state.used;
@@ -61,6 +66,23 @@ class GymGenApp extends StatelessWidget {
                 ),
         );
       },
+    ),
+  );
+}
+
+class _NoCloud extends StatelessWidget {
+  const _NoCloud();
+
+  @override
+  Widget build(BuildContext context) => const MaterialApp(
+    debugShowCheckedModeBanner: false,
+    home: Scaffold(
+      body: Center(
+        child: Padding(
+          padding: EdgeInsets.all(20),
+          child: Text('This build has no cloud server, so it cannot save anything.\nRebuild with --dart-define=API_URL=…', textAlign: TextAlign.center),
+        ),
+      ),
     ),
   );
 }
