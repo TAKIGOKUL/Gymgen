@@ -843,8 +843,6 @@ class _SignInScreenState extends State<SignInScreen> {
             decoration: const InputDecoration(labelText: 'Phone number', prefixText: '+91 ', floatingLabelBehavior: FloatingLabelBehavior.always),
             validator: (v) => !AppState.validPhone(v ?? '')
                 ? 'Enter a 10-digit mobile number'
-                : s.byPhone(v!) == null
-                ? 'No account uses this number. Join with your gym code first.'
                 : null,
           ),
           if (s.demo) ...[const SizedBox(height: 12), Text('Demo: 90000 10000 (member), 90000 10037 (trainer)', style: T.body(c.muted, size: 13))],
