@@ -16,6 +16,17 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "gymgen/music").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "musicState" -> {
+                    val audio = getSystemService(AUDIO_SERVICE) as AudioManager
+                    val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                    val cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, max)
+                    result.success(mapOf("playing" to audio.isMusicActive, "volume" to cur.toDouble() / max.toDouble()))
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(engine.dartExecutor.binaryMessenger, "gymgen/system").setMethodCallHandler { call, result ->
             when (call.method) {
                 // Blocks screenshots and screen recording while gym photos are open.
@@ -81,6 +92,12 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "playing" -> result.success((getSystemService(AUDIO_SERVICE) as AudioManager).isMusicActive)
+                "musicState" -> {
+                    val audio = getSystemService(AUDIO_SERVICE) as AudioManager
+                    val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                    val cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, max)
+                    result.success(mapOf("playing" to audio.isMusicActive, "volume" to cur.toDouble() / max.toDouble()))
+                }
                 "open" -> {
                     val pkg = call.arguments as? String
                     val intent = pkg?.let { packageManager.getLaunchIntentForPackage(it) }

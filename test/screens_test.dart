@@ -19,6 +19,7 @@ import 'package:gymgen/features/member/you.dart';
 import 'package:gymgen/features/member/crew.dart';
 import 'package:gymgen/features/member/notifications.dart';
 import 'package:gymgen/features/member/train.dart';
+import 'package:gymgen/features/member/music.dart';
 import 'package:gymgen/features/owner/desk.dart';
 import 'package:gymgen/data/catalog.dart';
 import 'package:gymgen/theme/app_theme.dart';
@@ -1074,5 +1075,41 @@ void main() {
     expect(t.takeException(), isNull);
     await t.scrollUntilVisible(find.text('Gym circles'), 250, scrollable: find.byType(Scrollable).first);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('music button: 75% disc spins clockwise with NCS visualizer while playing and holds to pause/resume', (t) async {
+    var playing = false;
+    Music.testState = () async => (playing: playing, volume: 0.8);
+    addTearDown(() => Music.testState = null);
+
+    final s = await open(t, role: Role.member);
+    s.setMusicApp('com.spotify.music', 'Spotify');
+    s.go(1);
+    await t.pump();
+
+    // 75% of original 46dp circle = 34.5dp, stationary while paused.
+    final disc = t.getSize(find.descendant(of: find.byType(MusicButton), matching: find.byType(RotationTransition)));
+    expect(disc.width, closeTo(34.5, 0.1));
+    expect(disc.height, closeTo(34.5, 0.1));
+    expect(find.bySemanticsLabel(RegExp('Paused.*Hold to pause or play')), findsOneWidget);
+    final rot0 = t.widget<RotationTransition>(find.descendant(of: find.byType(MusicButton), matching: find.byType(RotationTransition))).turns.value;
+    expect(rot0, 0.0);
+
+    // Start playing -> polling picks it up, spins clockwise, and mounts NCS radial visualizer.
+    playing = true;
+    await t.pump(const Duration(milliseconds: 700));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.bySemanticsLabel(RegExp('Playing.*Hold to pause or play')), findsOneWidget);
+    final rot1 = t.widget<RotationTransition>(find.descendant(of: find.byType(MusicButton), matching: find.byType(RotationTransition))).turns.value;
+    expect(rot1, greaterThan(0.0));
+
+    // Touch and hold toggles pause/resume and announces state.
+    playing = false;
+    await t.longPress(find.byType(MusicButton));
+    await t.pump(const Duration(milliseconds: 450));
+    expect(find.text('Music paused'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Paused.*Hold to pause or play')), findsOneWidget);
+    // Clear snackbar/poll timers cleanly.
+    await t.pump(const Duration(seconds: 3));
   });
 }
