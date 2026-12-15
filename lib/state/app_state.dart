@@ -50,6 +50,10 @@ class AppState extends ChangeNotifier {
       claims = [];
       reports = [];
       referrals = [];
+      // Real builds keep the signed-in session across restarts.
+      _load();
+      final saved = prefs?.getString(_key);
+      if (saved != null) CloudSync.instance.push(prefs!, saved);
     }
     _prune();
   }
