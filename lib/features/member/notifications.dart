@@ -25,7 +25,7 @@ class _NewsPageState extends State<NewsPage> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final inbox = s.inbox, asks = s.askedMe, old = s.archived;
+    final inbox = s.inbox, asks = s.askedMe, circleInvites = s.myCircleInvites, old = s.archived;
     if (s.role == Role.owner) return const _OwnerNews();
     return SubPage(
       title: 'Notifications',
@@ -41,6 +41,38 @@ class _NewsPageState extends State<NewsPage> {
                   child: Text('Read all', style: T.title(c.good, size: 13)),
                 ),
             ],
+          ),
+        for (final cr in circleInvites)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Panel(
+              child: Row(
+                children: [
+                  const IconTile(Icons.group_add_outlined),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(cr.name, style: T.title(c.ink)),
+                        Text('Invited you to a gym circle · ${cr.members.length} members', style: T.body(c.muted, size: 13)),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Decline ${cr.name}',
+                    onPressed: () => s.answerCircleInvite(cr, false),
+                    icon: Icon(Icons.close_rounded, color: c.muted),
+                  ),
+                  IconButton.filled(
+                    tooltip: 'Accept ${cr.name}',
+                    style: IconButton.styleFrom(backgroundColor: accentFill),
+                    onPressed: () => s.answerCircleInvite(cr, true),
+                    icon: const Icon(Icons.check_rounded, color: cream),
+                  ),
+                ],
+              ),
+            ),
           ),
         for (final p in asks)
           Padding(
@@ -74,7 +106,7 @@ class _NewsPageState extends State<NewsPage> {
               ),
             ),
           ),
-        if (inbox.isEmpty && asks.isEmpty) const Empty('All caught up', 'Announcements from your gym appear here.'),
+        if (inbox.isEmpty && asks.isEmpty && circleInvites.isEmpty) const Empty('All caught up', 'Announcements from your gym appear here.'),
         for (final n in inbox) Padding(padding: const EdgeInsets.only(top: 12), child: _Swipe(n)),
         if (old.isNotEmpty) ...[
           const SizedBox(height: 12),

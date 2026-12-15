@@ -306,12 +306,20 @@ class Message {
 class Crew {
   final String id, gymId, name;
   final List<String> members;
+
+  /// Members who have been sent a circle join request and must accept first.
+  final List<String> invited;
+
+  /// When true (the default, like WhatsApp), new additions receive a join
+  /// request and only join once they approve. Can be turned off per circle.
+  bool requireApproval;
   final List<Message> chat;
 
   /// Days a message is kept before it disappears from every phone.
   /// Zero keeps them. Trainer and client chats start at a year.
   int keepDays;
-  Crew(this.id, this.gymId, this.name, this.members, this.chat, {this.keepDays = 0});
+  Crew(this.id, this.gymId, this.name, this.members, this.chat, {this.keepDays = 0, List<String>? invited, this.requireApproval = true})
+    : invited = invited ?? [];
 
   /// A private chat between a trainer and one client.
   bool get direct => id.startsWith('dm:');
@@ -320,11 +328,21 @@ class Crew {
     'g': gymId,
     'n': name,
     'm': members,
+    'inv': invited,
+    'req': requireApproval,
     'c': [for (final m in chat) m.toJson()],
     'k': keepDays,
   };
-  factory Crew.fromJson(Map<String, dynamic> j) =>
-      Crew(j['id'], j['g'], j['n'], List<String>.from(j['m']), [for (final m in j['c']) Message.fromJson(m)], keepDays: j['k'] as int? ?? 0);
+  factory Crew.fromJson(Map<String, dynamic> j) => Crew(
+    j['id'],
+    j['g'],
+    j['n'],
+    List<String>.from(j['m']),
+    [for (final m in j['c']) Message.fromJson(m)],
+    keepDays: j['k'] as int? ?? 0,
+    invited: List<String>.from(j['inv'] ?? const []),
+    requireApproval: j['req'] as bool? ?? true,
+  );
 }
 
 class Announcement {

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import '../api/api_client.dart';
 import '../api/cloud_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -266,11 +267,34 @@ class AppState extends ChangeNotifier {
   static bool validPhone(String phone) => RegExp(r'^[6-9]\d{9}$').hasMatch(phoneKey(phone));
   Person? byPhone(String phone) => people.where((p) => phoneKey(p.phone) == phoneKey(phone)).firstOrNull;
 
-  /// Demo only. The live version must confirm a one-time code sent to the
-  /// number before this runs, on the server, never on the phone.
+  /// Pulls the newest cloud state holding [phone] into this device, then
+  /// signs in as that person. Returns null on success, else the reason.
+  /// TODO: confirm a free one-time code before trusting the number.
+  Future<String?> signInCloud(String phone) async {
+    final api = ApiClient();
+    if (!api.configured) return byPhone(phone) == null ? 'No account with this number. Join a gym first.' : null;
+    try {
+      final r = await api.post('/v1/sync/restore', {'phone': phoneKey(phone)});
+      final st = Map<String, dynamic>.from(r['state'] as Map)
+        ..remove('me')
+        ..remove('gym')
+        ..remove('role');
+      st['secrets'] = secrets;
+      await prefs?.setString(_key, jsonEncode(st));
+      _load();
+    } on ApiError catch (e) {
+      if (e.status == 404) return 'No account with this number. Join a gym first.';
+      return 'Could not reach GymGen. Check your internet.';
+    } catch (_) {
+      return 'Could not reach GymGen. Check your internet.';
+    }
+    return byPhone(phone) == null ? 'No account with this number. Join a gym first.' : null;
+  }
+
+  /// Signs in as the local person with [phone] (after [signInCloud] synced).
   bool signInDemo(String phone) {
     final p = byPhone(phone);
-    if (!demo || signedIn || p == null) return false;
+    if (signedIn || p == null) return false;
     gymId = p.gymId;
     meId = p.id;
     role = p.isOwner ? Role.owner : (p.isTrainer ? Role.trainer : Role.member);
@@ -366,17 +390,20 @@ class AppState extends ChangeNotifier {
   List<Person> get members => roster.where((p) => !p.isTrainer).toList();
   List<Person> clientsOf(String id) => roster.where((p) => p.trainerId == id).toList();
   List<Crew> get myCrews => crews.where((c) => c.gymId == gymId && !c.direct && c.members.contains(meId)).toList();
+
+  /// Circles this member has been invited to join and has not accepted yet.
+  List<Crew> get myCircleInvites => crews.where((c) => c.gymId == gymId && !c.direct && c.invited.contains(meId) && !c.members.contains(meId)).toList();
   List<Announcement> get gymNews =>
       news.where((n) => n.gymId == gymId).toList()..sort((a, b) => a.pinned == b.pinned ? b.at.compareTo(a.at) : (a.pinned ? -1 : 1));
   List<Announcement> get myNews => gymNews.where((n) => gets(n, me)).toList();
   List<Payment> get gymPayments => payments.where((p) => p.gymId == gymId).toList()..sort((a, b) => b.at.compareTo(a.at));
 
-  /// What the bell counts: announcements not read or archived, and friend requests.
+  /// What the bell counts: announcements not read or archived, friend requests, and circle invites.
   List<Announcement> get inbox => myNews.where((n) => !n.archivedBy.contains(meId)).toList();
   List<Announcement> get archived => myNews.where((n) => n.archivedBy.contains(meId)).toList();
   int get unread => role == Role.owner
       ? requests.length + gymClaims.length + openReports.length
-      : inbox.where((n) => !n.readBy.contains(meId)).length + askedMe.length;
+      : inbox.where((n) => !n.readBy.contains(meId)).length + askedMe.length + myCircleInvites.length;
 
   /// Fee reminder from five days before the due date until it is paid.
   bool get feeDue => role == Role.member && meId != null && !me.isTrainer && dueIn(me) <= 5;
@@ -779,28 +806,44 @@ class AppState extends ChangeNotifier {
   /// When this phone last opened each private chat, for the unread dot.
   Map<String, DateTime> dmSeen = {};
 
-  /// The private chat between a trainer and their client, made on first use.
-  /// Null when the two are not trainer and client.
+  /// Whether [a] and [b] are currently an active trainer-client pair.
+  static bool isTrainerPair(Person a, Person b) => (a.isTrainer && b.trainerId == a.id) || (b.isTrainer && a.trainerId == b.id);
+
+  /// Only mutually accepted friends (from the People page) or trainer-client pairs can message privately.
+  bool canMessage(Person other) =>
+      signedIn &&
+      me.approved &&
+      other.id != meId &&
+      other.gymId == gymId &&
+      other.approved &&
+      !blocked.contains(other.id) &&
+      (isTrainerPair(me, other) || isFriend(other));
+
+  /// The private chat between a trainer and their client, or between two accepted buddies.
+  /// Null when neither trainer-client nor mutually accepted friends.
   Crew? chatWith(Person other) {
-    final pair = me.isTrainer ? (me, other) : (other, me);
-    final ok = signedIn && other.gymId == gymId && pair.$2.trainerId == pair.$1.id && pair.$1.isTrainer;
-    if (!ok) return null;
-    final id = 'dm:${pair.$1.id}:${pair.$2.id}';
+    if (!canMessage(other)) return null;
+    final pair = me.isTrainer && other.trainerId == me.id
+        ? (me, other)
+        : (other.isTrainer && me.trainerId == other.id ? (other, me) : null);
+    final id = pair != null ? 'dm:${pair.$1.id}:${pair.$2.id}' : 'dm:${_pair(meId!, other.id)}';
+    final members = pair != null ? [pair.$1.id, pair.$2.id] : _pair(meId!, other.id).split('|');
     final found = crews.where((c) => c.id == id).firstOrNull;
     if (found != null) return found;
-    final c = Crew(id, gymId, '', [pair.$1.id, pair.$2.id], [], keepDays: 365);
+    final c = Crew(id, gymId, '', members, [], keepDays: 365);
     crews.add(c);
     _commit();
     return c;
   }
 
-  /// A private chat stays open only while the two are trainer and client.
-  /// After a client moves to another trainer it is closed and read-only, and
-  /// the old trainer no longer sees it.
+  /// A private chat stays open only while the two are trainer-client or still accepted buddies (and not blocked).
   bool chatOpen(Crew c) {
     if (!c.direct) return true;
-    final client = person(c.members[1]);
-    return client.trainerId == c.members[0] && person(c.members[0]).isTrainer;
+    if (c.members.length != 2 || !c.members.contains(meId)) return false;
+    final a = person(c.members[0]), b = person(c.members[1]);
+    if (blocked.contains(a.id) || blocked.contains(b.id)) return false;
+    if (!c.id.contains('|')) return a.isTrainer && b.trainerId == a.id;
+    return friendships.contains(_pair(a.id, b.id)) && roster.any((p) => p.id == a.id) && roster.any((p) => p.id == b.id);
   }
 
   /// The other person in a private chat.
@@ -833,13 +876,77 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Crew? addCrew(String name, List<String> ids) {
-    final ok = ids.length <= 5 && ids.every((id) => roster.any((p) => p.id == id)) && clean(name, 24).isNotEmpty;
+  Crew? addCrew(String name, List<String> ids, {bool requireApproval = true}) {
+    final cleanIds = [for (final id in ids.toSet()) if (id != meId) id];
+    final ok = cleanIds.length <= 5 && cleanIds.every((id) => roster.any((p) => p.id == id && isFriend(p))) && clean(name, 24).isNotEmpty;
     if (_denied(me.approved && ok)) return null;
-    final c = Crew(_id('c'), gymId, clean(name, 24), {meId!, ...ids}.toList(), []);
+    final n = clean(name, 24);
+    final c = Crew(
+      _id('c'),
+      gymId,
+      n,
+      requireApproval ? [meId!] : [meId!, ...cleanIds],
+      [],
+      invited: requireApproval ? cleanIds : [],
+      requireApproval: requireApproval,
+    );
     crews.add(c);
+    if (cleanIds.isEmpty) {
+      say('$n created');
+    } else if (requireApproval) {
+      say('$n created · ${cleanIds.length == 1 ? 'request sent' : '${cleanIds.length} requests sent'}');
+    } else {
+      say('$n created');
+    }
     _commit();
     return c;
+  }
+
+  /// Sends a join request (or adds directly if [c.requireApproval] is off) for an accepted gym buddy.
+  bool inviteToCircle(Crew c, String personId) {
+    final ok =
+        signedIn &&
+        me.approved &&
+        !c.direct &&
+        c.gymId == gymId &&
+        c.members.contains(meId) &&
+        personId != meId &&
+        roster.any((p) => p.id == personId && isFriend(p)) &&
+        !c.members.contains(personId) &&
+        !c.invited.contains(personId) &&
+        (c.members.length + c.invited.length) < 6;
+    if (_denied(ok)) return false;
+    final who = person(personId);
+    if (c.requireApproval) {
+      c.invited.add(personId);
+      say('Sent ${c.name} invite to ${who.first}');
+    } else {
+      c.members.add(personId);
+      say('${who.first} joined ${c.name}');
+    }
+    _commit();
+    return true;
+  }
+
+  /// Approves or declines a pending invite to a gym circle.
+  void answerCircleInvite(Crew c, bool accept) {
+    final ok = signedIn && me.approved && !c.direct && c.gymId == gymId && c.invited.contains(meId);
+    if (_denied(ok)) return;
+    c.invited.remove(meId);
+    if (accept) {
+      if (!c.members.contains(meId)) c.members.add(meId!);
+      say('Joined ${c.name}');
+    } else {
+      say('Declined ${c.name}');
+    }
+    _commit();
+  }
+
+  /// Toggles whether invited members must approve joining before being added.
+  void setCircleApproval(Crew c, bool require) {
+    if (_denied(signedIn && !c.direct && c.gymId == gymId && c.members.contains(meId))) return;
+    c.requireApproval = require;
+    _commit();
   }
 
   void readNews() {

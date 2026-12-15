@@ -23,7 +23,7 @@ export function makeApp(db: Db, auth: Auth, now: () => Date = () => new Date()) 
 
   // ---- signed-in user ----
   const user = app.use('/v1/*', async (c, next) => {
-    if (c.req.path.startsWith('/v1/desk/') || c.req.path === '/v1/sync/state') return next();
+    if (c.req.path.startsWith('/v1/desk/') || c.req.path === '/v1/sync/state' || c.req.path === '/v1/sync/restore') return next();
     const s = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!s) return bad(c, 401, 'signin');
     c.set('userId', s.user.id);
@@ -241,6 +241,21 @@ export function makeApp(db: Db, auth: Auth, now: () => Date = () => new Date()) 
       await q.query('delete from device_events where device_id = $1 and id not in (select id from device_events where device_id = $1 order by id desc limit 500)', [id]);
       return c.json({ ok: true, changed: true });
     });
+  });
+
+  // Restore: the newest synced state that holds this phone number, so any
+  // device can sign in and continue with cloud data. TODO: gate behind a phone OTP.
+  app.post('/v1/sync/restore', async (c) => {
+    const b = (await c.req.json().catch(() => null)) as { phone?: unknown } | null;
+    const phone = typeof b?.phone === 'string' ? b.phone.replace(/\D/g, '').slice(-10) : '';
+    if (!/^[6-9]\d{9}$/.test(phone)) return bad(c, 400, 'phone');
+    const r = await db.query(
+      `select state from device_state d where exists (
+         select 1 from jsonb_array_elements(coalesce(d.state->'people', '[]'::jsonb)) p
+         where right(regexp_replace(p->>'phone', '\\D', '', 'g'), 10) = $1)
+       order by updated_at desc limit 1`, [phone]);
+    if (!r.rows[0]) return bad(c, 404, 'none');
+    return c.json({ ok: true, state: r.rows[0].state });
   });
 
   return app;

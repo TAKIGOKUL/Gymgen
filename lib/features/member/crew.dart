@@ -11,6 +11,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import 'notifications.dart';
+import 'people.dart';
 import 'you.dart';
 
 class CrewTab extends StatelessWidget {
@@ -19,8 +20,8 @@ class CrewTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     return TabPage(
-      title: 'Buddies',
-      actions: [RoundIcon(Icons.group_add_outlined, tip: 'New buddies', onTap: () => newCrewSheet(context))],
+      title: 'Gym circles',
+      actions: [RoundIcon(Icons.group_add_outlined, tip: 'New gym circle', onTap: () => newCrewSheet(context))],
       children: [
         Padding(
           padding: pad,
@@ -49,50 +50,182 @@ void newCrewSheet(BuildContext context) {
   final s = context.read<AppState>();
   final name = TextEditingController();
   final picked = <String>{};
+  var requireApproval = true;
   sheet(
     context,
-    'New buddies',
+    'New gym circle',
     (ctx) => StatefulBuilder(
-      builder: (ctx, set) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: name,
-            maxLength: 24,
-            onChanged: (_) => set(() {}),
-            decoration: const InputDecoration(labelText: 'Group name', hintText: 'Evening buddies'),
-          ),
-          const SizedBox(height: 6),
-          Text('Pick up to five buddies', style: T.title(ctx.c.ink)),
-          SizedBox(
-            height: 260,
-            child: ListView(
-              children: [
-                for (final p in s.roster.where((p) => p.id != s.meId))
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    activeColor: accentFill,
-                    checkColor: Colors.white,
-                    value: picked.contains(p.id),
-                    title: Text(p.name, style: T.title(ctx.c.ink)),
-                    onChanged: picked.length >= 5 && !picked.contains(p.id) ? null : (_) => set(() => picked.remove(p.id) || picked.add(p.id)),
-                  ),
-              ],
+      builder: (ctx, set) {
+        final eligible = s.friends;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: name,
+              maxLength: 24,
+              onChanged: (_) => set(() {}),
+              decoration: const InputDecoration(labelText: 'Circle name', hintText: 'Evening lifters'),
             ),
-          ),
-          const SizedBox(height: 12),
-          AppButton(
-            'Create buddies',
-            expand: true,
-            onTap: name.text.trim().isEmpty || picked.isEmpty
-                ? null
-                : () {
-                    s.addCrew(name.text, picked.toList());
+            const SizedBox(height: 4),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              activeTrackColor: accentFill,
+              title: Text('Require approval to join', style: T.title(ctx.c.ink)),
+              subtitle: Text(
+                requireApproval ? 'Invited buddies must accept first (like WhatsApp)' : 'Selected buddies join right away',
+                style: T.body(ctx.c.muted, size: 12),
+              ),
+              value: requireApproval,
+              onChanged: (v) => set(() => requireApproval = v),
+            ),
+            const SizedBox(height: 6),
+            if (eligible.isEmpty) ...[
+              Text('Accept buddies first', style: T.title(ctx.c.ink)),
+              const SizedBox(height: 4),
+              Text(
+                'Only people who accepted your request on the Gym buddies page can be added to a circle or messaged.',
+                style: T.body(ctx.c.muted, size: 13),
+              ),
+              const SizedBox(height: 12),
+              AppButton(
+                'Open Gym buddies',
+                expand: true,
+                kind: Btn.outline,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  push(context, const FindMatesPage());
+                },
+              ),
+            ] else ...[
+              Text('Select accepted buddies (up to 5)', style: T.title(ctx.c.ink)),
+              SizedBox(
+                height: 220,
+                child: ListView(
+                  children: [
+                    for (final p in eligible)
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        activeColor: accentFill,
+                        checkColor: cream,
+                        value: picked.contains(p.id),
+                        title: Text(p.name, style: T.title(ctx.c.ink)),
+                        subtitle: p.isTrainer ? Text('Trainer', style: T.body(ctx.c.muted, size: 12)) : null,
+                        onChanged: picked.length >= 5 && !picked.contains(p.id) ? null : (_) => set(() => picked.remove(p.id) || picked.add(p.id)),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            AppButton(
+              requireApproval && picked.isNotEmpty ? 'Create & send invites' : 'Create circle',
+              expand: true,
+              onTap: name.text.trim().isEmpty || (eligible.isEmpty && picked.isEmpty)
+                  ? null
+                  : () {
+                      s.addCrew(name.text, picked.toList(), requireApproval: requireApproval);
+                      Navigator.pop(ctx);
+                    },
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+void inviteCircleSheet(BuildContext context, Crew crew) {
+  final s = context.read<AppState>();
+  final picked = <String>{};
+  final remaining = (6 - crew.members.length - crew.invited.length).clamp(0, 5);
+  sheet(
+    context,
+    'Invite to ${crew.name}',
+    (ctx) => StatefulBuilder(
+      builder: (ctx, set) {
+        final candidates = s.friends.where((p) => !crew.members.contains(p.id) && !crew.invited.contains(p.id)).toList();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              activeTrackColor: accentFill,
+              title: Text('Require approval to join', style: T.title(ctx.c.ink)),
+              subtitle: Text(
+                crew.requireApproval ? 'Invited buddies accept before joining' : 'Selected buddies join right away',
+                style: T.body(ctx.c.muted, size: 12),
+              ),
+              value: crew.requireApproval,
+              onChanged: (v) {
+                s.setCircleApproval(crew, v);
+                set(() {});
+              },
+            ),
+            if (crew.invited.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Pending requests: ${crew.invited.map((id) => s.person(id).first).join(', ')}',
+                style: T.body(ctx.c.muted, size: 12),
+              ),
+            ],
+            const SizedBox(height: 8),
+            if (candidates.isEmpty || remaining == 0) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  remaining == 0
+                      ? 'This circle is full (up to 6 members).'
+                      : 'Only accepted buddies from your Gym buddies page can be invited to a circle.',
+                  style: T.body(ctx.c.muted),
+                ),
+              ),
+              if (remaining > 0)
+                AppButton(
+                  'Open Gym buddies',
+                  expand: true,
+                  kind: Btn.outline,
+                  onTap: () {
                     Navigator.pop(ctx);
+                    push(context, const FindMatesPage());
                   },
-          ),
-        ],
-      ),
+                ),
+            ] else ...[
+              Text('Pick accepted buddies (up to $remaining)', style: T.title(ctx.c.ink)),
+              SizedBox(
+                height: 220,
+                child: ListView(
+                  children: [
+                    for (final p in candidates)
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        activeColor: accentFill,
+                        checkColor: cream,
+                        value: picked.contains(p.id),
+                        title: Text(p.name, style: T.title(ctx.c.ink)),
+                        onChanged: picked.length >= remaining && !picked.contains(p.id)
+                            ? null
+                            : (_) => set(() => picked.remove(p.id) || picked.add(p.id)),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              AppButton(
+                crew.requireApproval ? 'Send circle invite${picked.length == 1 ? '' : 's'}' : 'Add to circle',
+                expand: true,
+                onTap: picked.isEmpty
+                    ? null
+                    : () {
+                        for (final id in picked) {
+                          s.inviteToCircle(crew, id);
+                        }
+                        Navigator.pop(ctx);
+                      },
+              ),
+            ],
+          ],
+        );
+      },
     ),
   );
 }
@@ -104,7 +237,7 @@ class _Buddies extends StatelessWidget {
     final s = context.watch<AppState>();
     final c = context.c;
     if (s.myCrews.isEmpty) {
-      return const Empty('No buddies yet', 'Tap the button at the top right and add one or two people you train with.');
+      return const Empty('No gym circles yet', 'Tap the button at the top right to create a circle and invite buddies.');
     }
     return Column(
       children: [
@@ -137,7 +270,7 @@ class _Buddies extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     crew.chat.isEmpty
-                        ? 'Say hello to your buddies'
+                        ? 'Say hello to your circle'
                         : '${crew.chat.last.from == s.meId ? 'You' : s.person(crew.chat.last.from).first}: ${crew.chat.last.text}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -536,6 +669,23 @@ class _CrewPageState extends State<CrewPage> {
             CrewBar(percent),
             const SizedBox(height: 12),
             for (final p in widget.crew.members.map(s.person)) PlanLine(p, s.today),
+            if (widget.crew.invited.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text('Waiting for approval', style: T.title(ctx.c.muted, size: 13)),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final id in widget.crew.invited)
+                    Chip(
+                      label: Text(s.person(id).first, style: T.title(ctx.c.ink, size: 13)),
+                      backgroundColor: ctx.c.surface,
+                      side: BorderSide(color: ctx.c.line),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 12),
             MyPlan(day: s.today),
           ],
@@ -554,12 +704,17 @@ class _CrewPageState extends State<CrewPage> {
     final mentions = at == null ? <Person>[] : people.where((p) => p.id != s.meId && p.first.toLowerCase().startsWith(at[1]!.toLowerCase())).toList();
     final percent = s.crewPercent(crew);
     final other = crew.direct ? s.otherIn(crew) : null;
+    final trainerPair = other != null && AppState.isTrainerPair(s.me, other);
     if (crew.direct && s.unseen(crew)) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? s.markSeen(crew) : null);
     return SubPage(
       title: other?.name ?? crew.name,
-      subtitle: other != null ? (other.isTrainer ? 'Your trainer' : 'Your client') : '${crew.members.length} members · $percent% this week',
+      subtitle: other != null
+          ? (trainerPair ? (other.isTrainer ? 'Your trainer' : 'Your client') : 'Gym buddy')
+          : '${crew.members.length} members${crew.invited.isEmpty ? '' : ' · ${crew.invited.length} pending'} · $percent% this week',
       onTitle: other != null ? null : () => _members(context),
       actions: [
+        if (other == null && crew.members.length + crew.invited.length < 6)
+          RoundIcon(Icons.person_add_outlined, tip: 'Invite to circle', onTap: () => inviteCircleSheet(context, crew)),
         if (other != null)
           Semantics(
             button: true,
@@ -589,7 +744,9 @@ class _CrewPageState extends State<CrewPage> {
           ? Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                '${other?.first ?? 'They'} ${other?.isTrainer == true ? 'is no longer your trainer' : 'is no longer your client'}. This chat is closed.',
+                crew.id.contains('|')
+                    ? 'Accept each other as gym buddies on the Gym buddies page to message.'
+                    : '${other?.first ?? 'They'} ${other?.isTrainer == true ? 'is no longer your trainer' : 'is no longer your client'}. This chat is closed.',
                 textAlign: TextAlign.center,
                 style: T.body(c.muted, size: 13),
               ),

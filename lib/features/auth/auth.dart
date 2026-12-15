@@ -814,22 +814,20 @@ class _SignInScreenState extends State<SignInScreen> {
       child: SubPage(
         title: 'Sign in',
         footer: AppButton(
-          s.demo ? 'Demo: sign in without a code' : 'Send me a code',
+          'Sign in',
           icon: Icons.arrow_forward_rounded,
           expand: true,
-          onTap: () {
+          onTap: () async {
             if (!_form.currentState!.validate()) return;
-            if (!s.demo) {
-              s.say('Sign-in codes are sent by the live version');
-              return;
-            }
             final phone = _phone.text;
-            if (s.byPhone(phone) == null) {
-              s.say('No account with this number. Join a gym first.');
+            final nav = Navigator.of(context);
+            FocusScope.of(context).unfocus();
+            final err = await s.signInCloud(phone);
+            if (err != null) {
+              s.say(err);
               return;
             }
-            FocusScope.of(context).unfocus();
-            Navigator.of(context).popUntil((r) => r.isFirst);
+            nav.popUntil((r) => r.isFirst);
             WelcomeScreen.signIn(() => s.signInDemo(phone));
           },
         ),

@@ -1007,13 +1007,14 @@ class BodyFocus extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox(
       height: height,
-      width: height * 0.5,
+      width: height * 0.56,
       child: CustomPaint(
         painter: _BodyPainter(
-          (m) => muscles.contains(m) ? lime : Colors.white.withValues(alpha: 0.22),
-          Colors.white.withValues(alpha: 0.22),
+          (m) => muscles.contains(m) ? lime : cream.withValues(alpha: 0.30),
+          cream.withValues(alpha: 0.30),
           front: true,
           glow: muscles,
+          outline: G.abyss.withValues(alpha: 0.72),
         ),
       ),
     ),
@@ -1023,9 +1024,10 @@ class BodyFocus extends StatelessWidget {
 class _BodyPainter extends CustomPainter {
   final Color Function(String muscle) tone;
   final Color base;
+  final Color? outline;
   final bool front;
   final Set<String> glow;
-  _BodyPainter(this.tone, this.base, {this.front = false, this.glow = const {}});
+  _BodyPainter(this.tone, this.base, {this.front = false, this.glow = const {}, this.outline});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1042,12 +1044,23 @@ class _BodyPainter extends CustomPainter {
         0,
       );
       canvas.scale(s);
+      void drawShape(RRect shape, Paint fill, {bool lit = false}) {
+        if (outline != null) {
+          canvas.drawRRect(shape.inflate(1.4), Paint()..color = outline!);
+        }
+        canvas.drawRRect(shape, fill);
+        if (lit) {
+          canvas.drawRRect(shape.deflate(2.2), Paint()..color = cream.withValues(alpha: 0.32));
+        }
+      }
+
       void part(String m, double x, double y, double w, double h, [double r = 8, double turn = 0]) {
+        final lit = glow.contains(m);
         final paint = Paint()..color = tone(m);
-        final halo = glow.contains(m)
+        final halo = lit
             ? (Paint()
-                ..color = tone(m).withValues(alpha: 0.55)
-                ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7))
+                ..color = tone(m).withValues(alpha: 0.6)
+                ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8))
             : null;
         for (final side in [-1.0, 1.0]) {
           canvas.save();
@@ -1055,19 +1068,25 @@ class _BodyPainter extends CustomPainter {
           canvas.rotate(side * turn);
           final shape = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: w, height: h), Radius.circular(r));
           if (halo != null) canvas.drawRRect(shape, halo);
-          canvas.drawRRect(shape, paint);
+          drawShape(shape, paint, lit: lit);
           canvas.restore();
         }
       }
 
       final plain = Paint()..color = base;
-      canvas.drawOval(Rect.fromCenter(center: const Offset(0, 16), width: 25, height: 30), plain);
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: const Offset(0, 36), width: 13, height: 9), const Radius.circular(3)), plain);
+      final head = Rect.fromCenter(center: const Offset(0, 16), width: 25, height: 30);
+      if (outline != null) canvas.drawOval(head.inflate(1.4), Paint()..color = outline!);
+      canvas.drawOval(head, plain);
+      drawShape(RRect.fromRectAndRadius(Rect.fromCenter(center: const Offset(0, 36), width: 13, height: 9), const Radius.circular(3)), plain);
       part('Shoulders', 31, 51, 21, 19, 10);
       if (back) {
         part('Back', 11, 61, 20, 34, 8, 0.08);
         part('Back', 10, 92, 17, 24, 8, 0.18);
       } else {
+        // Show upper lat silhouettes on the front figure too so Back/Pull days light up clearly.
+        if (glow.contains('Back')) {
+          part('Back', 23, 66, 9, 28, 4, -0.14);
+        }
         part('Chest', 11, 57, 20, 25, 8);
         for (final y in [77.0, 89.0, 101.0]) {
           part('Core', 7, y, 12, 10, 3);

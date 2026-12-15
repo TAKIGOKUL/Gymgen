@@ -531,4 +531,73 @@ void main() {
     expect(s.sharePending, isTrue);
     expect(s.shareLeft.inSeconds, inInclusiveRange(28, 30));
   });
+
+  test('gym circles require member approval when enabled and allow optional instant add', () {
+    final s = make()..enter(Role.member);
+    // Strangers cannot be added to a circle or messaged directly until mutually accepted on People.
+    expect(s.canMessage(s.person('a1')), isFalse);
+    expect(s.chatWith(s.person('a1')), isNull);
+    expect(s.addCrew('Strangers', ['a1']), isNull);
+
+    // Mutually accept a1 and a3 as friends from People requests.
+    for (final id in ['a1', 'a3']) {
+      s.meId = 'me';
+      s.askFriend(s.person(id));
+      s.meId = id;
+      s.answerFriend(s.person('me'), true);
+    }
+    s.meId = 'me';
+    expect(s.canMessage(s.person('a1')), isTrue);
+    final dm = s.chatWith(s.person('a1'))!;
+    expect(s.chatOpen(dm), isTrue);
+    s.send(dm, 'Hey Arun, chest day at 6?');
+    expect(dm.chat.last.text, 'Hey Arun, chest day at 6?');
+
+    final circle = s.addCrew('Peak circle', ['a1', 'a3'])!;
+    expect(circle.requireApproval, isTrue);
+    expect(circle.members, ['me']);
+    expect(circle.invited, ['a1', 'a3']);
+    expect(s.unread, greaterThan(0));
+
+    // Non-friend a5 cannot be invited to an existing circle.
+    expect(s.inviteToCircle(circle, 'a5'), isFalse);
+
+    // Pending invite shows for invited buddy and adds only on acceptance.
+    s.meId = 'a1';
+    expect(s.myCircleInvites.map((c) => c.id), contains(circle.id));
+    s.answerCircleInvite(circle, true);
+    expect(circle.members, containsAll(['me', 'a1']));
+    expect(circle.invited, ['a3']);
+
+    // Declining removes request without adding member.
+    s.meId = 'a3';
+    s.answerCircleInvite(circle, false);
+    expect(circle.members, ['me', 'a1']);
+    expect(circle.invited, isEmpty);
+
+    // Unfriending closes direct chat so spam stops immediately.
+    s.meId = 'me';
+    s.unfriend(s.person('a1'));
+    expect(s.canMessage(s.person('a1')), isFalse);
+    expect(s.chatOpen(dm), isFalse);
+    final beforeMsgCount = dm.chat.length;
+    s.send(dm, 'blocked message');
+    expect(dm.chat.length, beforeMsgCount);
+
+    // Accept a5 as buddy -> optional instant add works when approval is turned off.
+    s.askFriend(s.person('a5'));
+    s.meId = 'a5';
+    s.answerFriend(s.person('me'), true);
+    s.meId = 'me';
+    s.setCircleApproval(circle, false);
+    expect(s.inviteToCircle(circle, 'a5'), isTrue);
+    expect(circle.members, contains('a5'));
+    expect(circle.invited, isEmpty);
+
+    // Round-trip serialization preserves invited and requireApproval fields.
+    final roundTrip = Crew.fromJson(jsonDecode(jsonEncode(circle.toJson())));
+    expect(roundTrip.requireApproval, isFalse);
+    expect(roundTrip.invited, isEmpty);
+    expect(roundTrip.members, circle.members);
+  });
 }

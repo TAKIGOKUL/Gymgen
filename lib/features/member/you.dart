@@ -444,7 +444,7 @@ class MilestoneCard extends StatelessWidget {
             Row(
               children: [
                 if (s.myCrews.isNotEmpty) ...[
-                  Expanded(child: AppButton('Share with buddies', small: true, onTap: () => s.shareBadge(a))),
+                  Expanded(child: AppButton('Share with circles', small: true, onTap: () => s.shareBadge(a))),
                   const SizedBox(width: 10),
                 ],
                 AppButton(s.myCrews.isEmpty ? 'Nice' : 'Not now', small: true, kind: Btn.outline, onTap: () => s.keepBadge(a)),
