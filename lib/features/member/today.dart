@@ -208,12 +208,14 @@ class _WorkoutCard extends StatelessWidget {
                                   style: T.h1(cream, size: compact ? 24 : 28).copyWith(height: 1.04),
                                 ),
                                 const SizedBox(height: 12),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
                                     _MetaPill(Icons.timer_outlined, '${w.minutes} min'),
+                                    const SizedBox(height: 8),
                                     _MetaPill(Icons.fitness_center_rounded, '${w.exercises.length} moves'),
+                                    const SizedBox(height: 8),
                                     _MetaPill(Icons.signal_cellular_alt_rounded, w.level),
                                   ],
                                 ),
