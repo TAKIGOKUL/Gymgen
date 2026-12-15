@@ -6,7 +6,7 @@ GymGen is a Flutter Android app (package `app.gymgen`) for memberships across se
 ```bash
 flutter test                      # 181 pass
 flutter analyze                   # 5 info lints, no errors
-flutter build apk --release --dart-define=DEMO=true --dart-define=API_URL=http://localhost:8787
+flutter build apk --release --dart-define=API_URL=http://localhost:8787
 cp build/app/outputs/flutter-apk/app-release.apk ~/Desktop/GymGen/dist/GymGen.apk
 adb install -r ~/Desktop/GymGen/dist/GymGen.apk && adb reverse tcp:8787 tcp:8787
 cd server && npx tsx --env-file=.env src/index.ts   # API on :8787 (DATABASE_URL in server/.env, never commit)
