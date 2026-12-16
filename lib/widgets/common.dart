@@ -632,19 +632,21 @@ class TabPage extends StatelessWidget {
               ),
               Expanded(
                 // Cards dissolve into the header instead of being cut off by it.
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (r) => LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: const [Color(0x00000000), Color(0xFF000000)],
-                    stops: [0, r.height <= 0 ? 1 : (22 / r.height).clamp(0.0, 1.0)],
-                  ).createShader(r),
-                  child: ListView(
-                    controller: controller,
-                    physics: physics,
-                    padding: EdgeInsets.fromLTRB(0, 10, 0, 24 + (MediaQuery.paddingOf(context).bottom < 100 ? 100 : MediaQuery.paddingOf(context).bottom)),
-                    children: children,
+                child: RepaintBoundary(
+                  child: ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (r) => LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: const [Color(0x00000000), Color(0xFF000000)],
+                      stops: [0, r.height <= 0 ? 1 : (22 / r.height).clamp(0.0, 1.0)],
+                    ).createShader(r),
+                    child: ListView(
+                      controller: controller,
+                      physics: physics,
+                      padding: EdgeInsets.fromLTRB(0, 10, 0, 24 + (MediaQuery.paddingOf(context).bottom < 100 ? 100 : MediaQuery.paddingOf(context).bottom)),
+                      children: children,
+                    ),
                   ),
                 ),
               ),
@@ -1231,16 +1233,19 @@ class Matte extends StatelessWidget {
     final on = context.select((AppState s) => s.grain);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final bg = context.c.bg;
-    return CustomPaint(
-      painter: BackdropPainter(
-        screen: MediaQuery.sizeOf(context),
-        ratio: MediaQuery.devicePixelRatioOf(context),
-        bg: bg,
-        glow: context.c.glow,
-        dark: dark,
-        grain: on,
+    return RepaintBoundary(
+      child: CustomPaint(
+        isComplex: true,
+        painter: BackdropPainter(
+          screen: MediaQuery.sizeOf(context),
+          ratio: MediaQuery.devicePixelRatioOf(context),
+          bg: bg,
+          glow: context.c.glow,
+          dark: dark,
+          grain: on,
+        ),
+        child: child,
       ),
-      child: child,
     );
   }
 }

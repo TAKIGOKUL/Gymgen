@@ -164,6 +164,9 @@ class Person {
 
   /// Blocked from posting Instants through this calendar date.
   DateTime? instantBanUntil;
+
+  /// Body measurement history used to plot BMI changes over time.
+  final List<BodyLog> bodyLogs;
   Person({
     required this.id,
     required this.gymId,
@@ -196,6 +199,7 @@ class Person {
     this.committed,
     Map<DateTime, String>? pauseWhy,
     Set<DateTime>? easyWeeks,
+    List<BodyLog>? bodyLogs,
   }) : consent = consent ?? {},
        why = why ?? {},
        pauseWhy = pauseWhy ?? {},
@@ -204,7 +208,8 @@ class Person {
        visits = visits ?? [],
        goals = goals ?? {},
        pausedWeeks = pausedWeeks ?? {},
-       intents = intents ?? {};
+       intents = intents ?? {},
+       bodyLogs = bodyLogs ?? [];
 
   String get first => name.split(' ').first;
   String get initials => name.split(' ').where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join().toUpperCase();
@@ -241,6 +246,7 @@ class Person {
     if (dueDay != null) 'dd': dueDay,
     if (instantBanUntil != null) 'ibu': _d(instantBanUntil!),
     if (workDays.isNotEmpty) 'wd': (workDays.toList()..sort()),
+    if (bodyLogs.isNotEmpty) 'bl': [for (final b in bodyLogs) b.toJson()],
     'v': visits.map(_d).toList(),
     'g': goals.map((k, v) => MapEntry(_d(k), v)),
     'p': pausedWeeks.map(_d).toList(),
@@ -279,10 +285,26 @@ class Person {
           goals: {for (final e in (j['g'] as Map).entries) _p(e.key): e.value as int},
           pausedWeeks: {for (final v in j['p']) _p(v)},
           intents: {for (final e in (j['i'] as Map).entries) _p(e.key): (Going.values.byName(e.value[0]), e.value[1] as String)},
+          bodyLogs: [for (final b in (j['bl'] ?? const []) as List) BodyLog.fromJson(Map<String, dynamic>.from(b))],
         )
         ..dueDay = j['dd'] as int?
         ..instantBanUntil = j['ibu'] == null ? null : _p(j['ibu'])
         ..workDays = {for (final d in (j['wd'] ?? const []) as List) d as int};
+}
+
+class BodyLog {
+  final DateTime at;
+  final int heightCm, weightKg;
+  const BodyLog(this.at, this.heightCm, this.weightKg);
+
+  double get bmi {
+    if (heightCm < 100) return 0;
+    final m = heightCm / 100;
+    return (weightKg / (m * m) * 10).round() / 10;
+  }
+
+  Map<String, dynamic> toJson() => {'a': _d(at), 'h': heightCm, 'w': weightKg};
+  factory BodyLog.fromJson(Map<String, dynamic> j) => BodyLog(_p(j['a']), j['h'] as int, j['w'] as int);
 }
 
 String _d(DateTime d) => d.toIso8601String();

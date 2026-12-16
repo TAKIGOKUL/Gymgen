@@ -379,6 +379,20 @@ void main() {
     await t.fling(find.descendant(of: find.byType(Deck), matching: find.byType(PageView)), const Offset(260, 0), 1200);
     await t.pump();
     await t.pump(const Duration(seconds: 1));
+    // First card displays member BMI and shows BMI trend chart when multiple logs exist.
+    s.me.bodyLogs.addAll([
+      BodyLog(now.subtract(const Duration(days: 14)), 174, 76),
+      BodyLog(now.subtract(const Duration(days: 1)), 174, 72),
+    ]);
+    s.say('');
+    await t.pump();
+    expect(find.textContaining('BMI '), findsOneWidget);
+    await tap(t, find.textContaining('BMI '));
+    expect(find.text('BMI trend'), findsOneWidget);
+    await tap(t, find.byTooltip('Lighter'));
+    await tap(t, find.text('Save body check-in'));
+    await t.pump(const Duration(seconds: 3));
+
     await tap(t, find.textContaining('/week'));
     await shot(t, 'goal');
     await tap(t, find.byTooltip('More days'));

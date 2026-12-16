@@ -1,10 +1,12 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../logic/achievements.dart';
+import '../../logic/fit.dart';
 import '../../logic/insights.dart';
 import '../../logic/streak.dart';
 import '../../data/onboarding_fields.dart' show weekdays;
@@ -37,6 +39,14 @@ class _YouTabState extends State<YouTab> {
     super.dispose();
   }
 
+  void _openActivity() {
+    if (!_deck.hasClients) return;
+    final at = _deck.page?.round() ?? Deck.start;
+    if (at % 2 == 0) {
+      _deck.animateToPage(at + 1, duration: M.base, curve: Curves.easeOutCubic);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
@@ -45,7 +55,7 @@ class _YouTabState extends State<YouTab> {
     final nextGoal = goalFor(addDays(weekOf(s.now), 7), me.goals);
     final visits = {for (final v in me.visits) dayOf(v)}.length;
     final cards = [
-      _StreakHero(st: st, next: nextGoal, visits: visits),
+      _StreakHero(p: me, st: st, next: nextGoal, visits: visits, onOpenActivity: _openActivity),
       ActivityCard(me),
     ];
     return TabPage(
@@ -128,7 +138,7 @@ class _YouTabState extends State<YouTab> {
             ],
           ),
         ),
-        Deck(controller: _deck, onPage: (i) => setState(() => _page = i), children: cards),
+        RepaintBoundary(child: Deck(controller: _deck, onPage: (i) => setState(() => _page = i), children: cards)),
         const SizedBox(height: 12),
         Dots(count: cards.length, at: _page),
         Padding(
@@ -141,7 +151,7 @@ class _YouTabState extends State<YouTab> {
             ],
           ),
         ),
-        BadgeShelf(badgesOf(s, me)),
+        RepaintBoundary(child: BadgeShelf(badgesOf(s, me))),
         Padding(
           padding: pad,
           child: Column(
@@ -168,108 +178,361 @@ class _YouTabState extends State<YouTab> {
   }
 }
 
-/// Streak & goal aligned on one row, with rearranged key stats and week progress inside the hero card.
+/// Streak, weekly goal, BMI overview (plus trend graph when recorded), and quick personal navigation.
 class _StreakHero extends StatelessWidget {
+  final Person p;
   final StreakState st;
   final int next, visits;
-  const _StreakHero({required this.st, required this.next, required this.visits});
+  final VoidCallback onOpenActivity;
+  const _StreakHero({required this.p, required this.st, required this.next, required this.visits, required this.onOpenActivity});
   @override
-  Widget build(BuildContext context) => Hero2(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.center,
+  Widget build(BuildContext context) {
+    final bmi = bmiOf(p);
+    final history = bmiHistoryOf(p);
+    final hasTrend = history.length >= 2;
+    return Hero2(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.local_fire_department_rounded, color: ember, size: 24),
+                          const SizedBox(width: 4),
+                          Text('${st.weeks}', style: T.number(cream, size: 40)),
+                          const SizedBox(width: 8),
+                          Text(
+                            st.weeks == 1 ? 'week\nstreak' : 'weeks\nstreak',
+                            style: T.label(cream.withValues(alpha: 0.85), size: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(child: _GoalButton(goal: st.goal, next: next, paused: st.paused)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Text('This week', style: T.label(cream.withValues(alpha: 0.82), size: 12)),
+                  const SizedBox(width: S.gutter),
+                  Expanded(
+                    child: Wrap(
+                      runSpacing: 8,
                       children: [
-                        const Icon(Icons.local_fire_department_rounded, color: ember, size: 24),
-                        const SizedBox(width: 4),
-                        Text('${st.weeks}', style: T.number(cream, size: 40)),
-                        const SizedBox(width: 8),
-                        Text(
-                          st.weeks == 1 ? 'week\nstreak' : 'weeks\nstreak',
-                          style: T.label(cream.withValues(alpha: 0.85), size: 12),
+                        for (var i = 0; i < st.goal; i++)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: AnimatedContainer(
+                              duration: M.base,
+                              width: 14,
+                              height: 14,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: i < st.done ? limeGradient : null,
+                                border: i < st.done ? null : Border.all(color: cream.withValues(alpha: 0.5), width: 1.5),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Text('${st.done.clamp(0, st.goal)} of ${st.goal}', style: T.title(cream, size: 14)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(R.m),
+                  onTap: () => _bodySheet(context),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: sq(color: G.abyss.withValues(alpha: 0.36), borderRadius: BorderRadius.circular(R.m)),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                bmi == null ? 'Body & BMI' : 'BMI ${bmi.toStringAsFixed(1)} · ${bmiCategory(bmi)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: T.title(bmi == null ? cream : lime, size: 14),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                bmi == null ? 'Add height & weight' : '${p.weightKg} kg · ${p.heightCm} cm',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: T.label(cream.withValues(alpha: 0.76), size: 12),
+                              ),
+                            ],
+                          ),
                         ),
+                        if (hasTrend) ...[
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 64,
+                            height: 24,
+                            child: CustomPaint(painter: _BmiChartPainter(history, line: lime, compact: true)),
+                          ),
+                        ],
+                        const SizedBox(width: 4),
+                        Icon(Icons.chevron_right_rounded, size: 18, color: cream.withValues(alpha: 0.78)),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Flexible(child: _GoalButton(goal: st.goal, next: next, paused: st.paused)),
-              ],
-            ),
-            const SizedBox(height: S.card),
-            Row(
+              ),
+            ],
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              Divider(height: 1, color: cream.withValues(alpha: 0.16)),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  _HeroMetric(Icons.ac_unit_rounded, ice, '${st.freezes}', 'freezes', onTap: () => goalSheet(context)),
+                  _HeroMetric(Icons.check_circle_outline_rounded, lime, '$visits', 'total visits', onTap: onOpenActivity),
+                  _HeroMetric(Icons.local_fire_department_outlined, ember, '${st.best}', 'best streak'),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+void _bodySheet(BuildContext context) {
+  final s = context.read<AppState>();
+  final p = s.me;
+  var cm = p.heightCm ?? 170;
+  var kg = p.weightKg ?? 70;
+  sheet(
+    context,
+    'Body & BMI',
+    (ctx) => Consumer<AppState>(
+      builder: (ctx, st, _) {
+        final c = ctx.c;
+        final hist = bmiHistoryOf(st.me);
+        final curBmi = bmiOf(st.me);
+        return StatefulBuilder(
+          builder: (ctx, set) {
+            final preview = (kg / ((cm / 100) * (cm / 100)) * 10).round() / 10;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('This week', style: T.label(cream.withValues(alpha: 0.82), size: 12)),
-                const SizedBox(width: S.gutter),
-                Expanded(
-                  child: Wrap(
-                    runSpacing: 8,
-                    children: [
-                      for (var i = 0; i < st.goal; i++)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: AnimatedContainer(
-                            duration: M.base,
-                            width: 14,
-                            height: 14,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: i < st.done ? limeGradient : null,
-                              border: i < st.done ? null : Border.all(color: cream.withValues(alpha: 0.5), width: 1.5),
-                            ),
-                          ),
+                if (hist.length >= 2) ...[
+                  Panel(
+                    padding: const EdgeInsets.all(S.card),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text('BMI trend', style: T.title(c.ink, size: 16)),
+                            const Spacer(),
+                            if (curBmi != null) Text('${curBmi.toStringAsFixed(1)} · ${bmiCategory(curBmi)}', style: T.label(c.good, size: 12)),
+                          ],
                         ),
-                    ],
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 96,
+                          width: double.infinity,
+                          child: CustomPaint(painter: _BmiChartPainter(hist, line: c.good)),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('${hist.first.bmi.toStringAsFixed(1)} (${hist.first.weightKg} kg)', style: T.label(c.muted, size: 12)),
+                            Text('${hist.last.bmi.toStringAsFixed(1)} (${hist.last.weightKg} kg)', style: T.label(c.good, size: 12)),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(height: 12),
+                ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: Panel(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          children: [
+                            Text('Height', style: T.label(c.muted, size: 12)),
+                            const SizedBox(height: 4),
+                            Text('$cm cm', style: T.title(c.ink, size: 16)),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Shorter',
+                                  onPressed: cm <= 100 ? null : () => set(() => cm--),
+                                  icon: const Icon(Icons.remove_rounded, size: 18),
+                                ),
+                                IconButton(
+                                  tooltip: 'Taller',
+                                  onPressed: cm >= 250 ? null : () => set(() => cm++),
+                                  icon: const Icon(Icons.add_rounded, size: 18),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Panel(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          children: [
+                            Text('Weight', style: T.label(c.muted, size: 12)),
+                            const SizedBox(height: 4),
+                            Text('$kg kg', style: T.title(c.ink, size: 16)),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Lighter',
+                                  onPressed: kg <= 25 ? null : () => set(() => kg--),
+                                  icon: const Icon(Icons.remove_rounded, size: 18),
+                                ),
+                                IconButton(
+                                  tooltip: 'Heavier',
+                                  onPressed: kg >= 300 ? null : () => set(() => kg++),
+                                  icon: const Icon(Icons.add_rounded, size: 18),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                Text('${st.done.clamp(0, st.goal)} of ${st.goal}', style: T.title(cream, size: 14)),
+                const SizedBox(height: 12),
+                Text('New BMI: ${preview.toStringAsFixed(1)} · ${bmiCategory(preview)}', style: T.label(c.muted, size: 12)),
+                const SizedBox(height: 12),
+                AppButton(
+                  'Save body check-in',
+                  expand: true,
+                  onTap: () {
+                    st.logBody(heightCm: cm, weightKg: kg);
+                    Navigator.pop(ctx);
+                  },
+                ),
               ],
-            ),
-          ],
-        ),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: S.card),
-            Divider(height: 1, color: cream.withValues(alpha: 0.16)),
-            const SizedBox(height: S.card),
-            Row(
-              children: [
-                _HeroMetric(Icons.ac_unit_rounded, ice, '${st.freezes}', 'freezes'),
-                _HeroMetric(Icons.check_circle_outline_rounded, lime, '$visits', 'total visits'),
-                _HeroMetric(Icons.local_fire_department_outlined, ember, '${st.best}', 'best streak'),
-              ],
-            ),
-          ],
-        ),
-      ],
+            );
+          },
+        );
+      },
     ),
   );
+}
+
+class _BmiChartPainter extends CustomPainter {
+  final List<BodyLog> logs;
+  final Color line;
+  final bool compact;
+  const _BmiChartPainter(this.logs, {required this.line, this.compact = false});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (logs.length < 2) return;
+    final bmis = [for (final l in logs) l.bmi];
+    final minV = bmis.reduce(math.min);
+    final maxV = bmis.reduce(math.max);
+    final span = math.max(1.0, maxV - minV);
+    final padY = compact ? 4.0 : 8.0;
+    final usableH = math.max(4.0, size.height - padY * 2);
+
+    Offset pt(int i) {
+      final x = logs.length == 1 ? size.width / 2 : (i / (logs.length - 1)) * size.width;
+      final norm = (bmis[i] - minV) / span;
+      final y = size.height - padY - norm * usableH;
+      return Offset(x, y);
+    }
+
+    final pts = [for (var i = 0; i < logs.length; i++) pt(i)];
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 1; i < pts.length; i++) {
+      path.lineTo(pts[i].dx, pts[i].dy);
+    }
+    if (!compact) {
+      final fill = Path.from(path)
+        ..lineTo(pts.last.dx, size.height)
+        ..lineTo(pts.first.dx, size.height)
+        ..close();
+      canvas.drawPath(
+        fill,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [line.withValues(alpha: 0.28), line.withValues(alpha: 0.0)],
+          ).createShader(Offset.zero & size),
+      );
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = line
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = compact ? 2.0 : 2.5
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    final dotPaint = Paint()..color = line;
+    if (compact) {
+      canvas.drawCircle(pts.last, 3.0, dotPaint);
+    } else {
+      for (final p in pts) {
+        canvas.drawCircle(p, 3.5, dotPaint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BmiChartPainter old) => old.logs.length != logs.length || old.line != line || old.compact != compact;
 }
 
 class _HeroMetric extends StatelessWidget {
   final IconData icon;
   final Color tint;
   final String value, label;
-  const _HeroMetric(this.icon, this.tint, this.value, this.label);
+  final VoidCallback? onTap;
+  const _HeroMetric(this.icon, this.tint, this.value, this.label, {this.onTap});
 
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: Column(
+  Widget build(BuildContext context) {
+    final child = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -286,11 +549,14 @@ class _HeroMetric extends StatelessWidget {
         const SizedBox(height: 4),
         Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label(cream.withValues(alpha: 0.72), size: 12)),
       ],
-    ),
-  );
+    );
+    return Expanded(
+      child: onTap == null ? child : InkWell(borderRadius: BorderRadius.circular(R.s), onTap: onTap, child: child),
+    );
+  }
 }
 
-/// Attendance as a month calendar, or as a twelve-week heat map, inside the carousel card.
+/// Attendance as a compact month calendar, or as a twelve-week heat map, inside the carousel card.
 class ActivityCard extends StatelessWidget {
   final Person p;
   const ActivityCard(this.p, {super.key});
@@ -300,43 +566,34 @@ class ActivityCard extends StatelessWidget {
     final s = context.watch<AppState>();
     final c = context.c;
     final heat = s.preferHeatmap;
-    return Panel(
-      padding: const EdgeInsets.all(S.card),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text('Activity', style: T.h2(c.ink, size: 20))),
-              TextButton(
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 32),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                onPressed: () => s.setPreferHeatmap(!heat),
-                child: Text(heat ? 'Calendar' : 'Heat map', style: T.title(c.good, size: 14)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          // Both views stay laid out in one box so switching never jumps.
-          Stack(
-            alignment: Alignment.topLeft,
-            children: [
-              for (final (on, child) in [(!heat, VisitCalendar(p)), (heat, Heatmap(p))])
-                AnimatedOpacity(
-                  opacity: on ? 1 : 0,
-                  duration: M.base,
-                  child: IgnorePointer(
-                    ignoring: !on,
-                    child: ExcludeSemantics(excluding: !on, child: child),
+    return RepaintBoundary(
+      child: Panel(
+        padding: const EdgeInsets.all(S.card),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text('Activity', style: T.h2(c.ink, size: 20))),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
+                  onPressed: () => s.setPreferHeatmap(!heat),
+                  child: Text(heat ? 'Calendar' : 'Heat map', style: T.title(c.good, size: 14)),
                 ),
-            ],
-          ),
-        ],
+              ],
+            ),
+            const SizedBox(height: 4),
+            AnimatedSwitcher(
+              duration: M.quick,
+              child: heat ? Heatmap(p, key: const ValueKey('heat')) : VisitCalendar(p, key: const ValueKey('cal')),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -370,27 +627,35 @@ class _HeatmapState extends State<Heatmap> {
       label: '$count visits from ${label(first)} to ${label(last)}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _back == 0 ? 'Last 6 weeks' : '${label(first)} to ${label(last)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: T.h2(c.ink, size: 18),
-                    ),
-                    Text('$count ${count == 1 ? 'visit' : 'visits'}', style: T.body(c.muted, size: 13)),
-                  ],
+                child: Text(
+                  '${_back == 0 ? 'Last 6 weeks' : '${label(first)} to ${label(last)}'} · $count',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: T.title(c.ink, size: 16),
                 ),
               ),
-              IconButton(tooltip: 'Earlier weeks', onPressed: _back >= 7 ? null : () => setState(() => _back++), icon: const Icon(Icons.chevron_left_rounded)),
-              IconButton(tooltip: 'Later weeks', onPressed: _back == 0 ? null : () => setState(() => _back--), icon: const Icon(Icons.chevron_right_rounded)),
+              IconButton(
+                tooltip: 'Earlier weeks',
+                constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+                padding: EdgeInsets.zero,
+                onPressed: _back >= 7 ? null : () => setState(() => _back++),
+                icon: const Icon(Icons.chevron_left_rounded, size: 20),
+              ),
+              IconButton(
+                tooltip: 'Later weeks',
+                constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+                padding: EdgeInsets.zero,
+                onPressed: _back == 0 ? null : () => setState(() => _back--),
+                icon: const Icon(Icons.chevron_right_rounded, size: 20),
+              ),
             ],
           ),
+          const SizedBox(height: 4),
           Row(
             children: [
               for (final d in 'MTWTFSS'.split(''))
@@ -399,11 +664,11 @@ class _HeatmapState extends State<Heatmap> {
                 ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           for (final w in weeks)
             Container(
-              margin: const EdgeInsets.only(bottom: 5),
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              margin: const EdgeInsets.only(bottom: 4),
+              padding: const EdgeInsets.symmetric(vertical: 2),
               child: Row(
                 children: [
                   for (var i = 0; i < 7; i++)
@@ -416,12 +681,12 @@ class _HeatmapState extends State<Heatmap> {
                             final hit = days.contains(d);
                             final streak = st.streakWeeks.contains(w);
                             return Container(
-                              width: 36,
-                              height: 36,
+                              width: 28,
+                              height: 28,
                               decoration: sq(
                                 gradient: hit ? limeGradient : null,
                                 color: hit ? null : (future ? Colors.transparent : (streak ? c.goodBg : c.surface)),
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(8),
                                 border: d == today ? Border.all(color: c.ink, width: 2) : (future ? Border.all(color: c.line) : null),
                               ),
                             );
@@ -432,22 +697,22 @@ class _HeatmapState extends State<Heatmap> {
                 ],
               ),
             ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Wrap(
-            spacing: 16,
-            runSpacing: 6,
+            spacing: 12,
+            runSpacing: 4,
             children: [
               for (final (fill, grad, text) in [(null, true, 'Visit'), (c.goodBg, false, 'Streak week'), (c.surface, false, 'Missed')])
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 14,
-                      height: 14,
+                      width: 12,
+                      height: 12,
                       decoration: sq(color: fill, gradient: grad ? limeGradient : null, borderRadius: BorderRadius.circular(R.xs)),
                     ),
-                    const SizedBox(width: 6),
-                    Text(text, style: T.body(c.muted, size: 13)),
+                    const SizedBox(width: 4),
+                    Text(text, style: T.label(c.muted, size: 12)),
                   ],
                 ),
             ],
@@ -1492,22 +1757,35 @@ class _VisitCalendarState extends State<VisitCalendar> {
     final count = days.where((d) => d.year == month.year && d.month == month.month).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(monthNames[month.month - 1], style: T.h2(c.ink, size: 18)),
-                  Text('$count ${count == 1 ? 'visit' : 'visits'}', style: T.body(c.muted, size: 13)),
-                ],
+              child: Text(
+                '${monthNames[month.month - 1]} · $count',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: T.title(c.ink, size: 16),
               ),
             ),
-            IconButton(tooltip: 'Earlier month', onPressed: _back >= 11 ? null : () => setState(() => _back++), icon: const Icon(Icons.chevron_left_rounded)),
-            IconButton(tooltip: 'Later month', onPressed: _back == 0 ? null : () => setState(() => _back--), icon: const Icon(Icons.chevron_right_rounded)),
+            IconButton(
+              tooltip: 'Earlier month',
+              constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+              padding: EdgeInsets.zero,
+              onPressed: _back >= 11 ? null : () => setState(() => _back++),
+              icon: const Icon(Icons.chevron_left_rounded, size: 20),
+            ),
+            IconButton(
+              tooltip: 'Later month',
+              constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+              padding: EdgeInsets.zero,
+              onPressed: _back == 0 ? null : () => setState(() => _back--),
+              icon: const Icon(Icons.chevron_right_rounded, size: 20),
+            ),
           ],
         ),
+        const SizedBox(height: 4),
         Row(
           children: [
             for (final d in 'MTWTFSS'.split(''))
@@ -1516,12 +1794,12 @@ class _VisitCalendarState extends State<VisitCalendar> {
               ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         for (final w in weeks) _week(context, s, st, w, month, days),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         Wrap(
-          spacing: 16,
-          runSpacing: 6,
+          spacing: 12,
+          runSpacing: 4,
           children: [
             _key(context, accentFill, 'Visit'),
             _key(context, _band(c), 'Week in your streak'),
@@ -1539,12 +1817,12 @@ class _VisitCalendarState extends State<VisitCalendar> {
     mainAxisSize: MainAxisSize.min,
     children: [
       Container(
-        width: 14,
-        height: 14,
+        width: 12,
+        height: 12,
         decoration: sq(color: color, borderRadius: BorderRadius.circular(R.xs)),
       ),
-      const SizedBox(width: 6),
-      Text(text, style: T.body(context.c.muted, size: 13)),
+      const SizedBox(width: 4),
+      Text(text, style: T.label(context.c.muted, size: 12)),
     ],
   );
 
@@ -1555,8 +1833,8 @@ class _VisitCalendarState extends State<VisitCalendar> {
     return Semantics(
       label: inStreak ? 'Week in your streak' : null,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 5),
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        margin: const EdgeInsets.only(bottom: 4),
+        padding: const EdgeInsets.symmetric(vertical: 2),
         decoration: sq(color: st.frozenWeeks.contains(w) ? _ice(c) : (inStreak ? _band(c) : null), borderRadius: BorderRadius.circular(R.l)),
         child: Row(
           children: [
@@ -1568,18 +1846,17 @@ class _VisitCalendarState extends State<VisitCalendar> {
                     final hit = days.contains(d);
                     return Center(
                       child: Container(
-                        width: 36,
-                        height: 36,
+                        width: 28,
+                        height: 28,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           gradient: hit ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [G.primary, G.forest]) : null,
                           shape: BoxShape.circle,
-                          boxShadow: hit ? [BoxShadow(color: G.primary.withValues(alpha: 0.2), blurRadius: 6, offset: const Offset(0, 2))] : null,
                           border: d == s.today ? Border.all(color: c.ink, width: 2) : null,
                         ),
                         child: Fixed(
                           max: 1.2,
-                          child: Text('${d.day}', style: T.title(hit ? Colors.white : (d.month == month.month ? c.ink : c.muted), size: 13)),
+                          child: Text('${d.day}', style: T.label(hit ? cream : (d.month == month.month ? c.ink : c.muted), size: 12)),
                         ),
                       ),
                     );

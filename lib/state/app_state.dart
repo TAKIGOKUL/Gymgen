@@ -12,6 +12,7 @@ import '../data/onboarding_fields.dart';
 import '../logic/achievements.dart';
 import '../logic/comeback.dart';
 import '../logic/desk_code.dart';
+import '../logic/fit.dart';
 import '../logic/insights.dart';
 import '../logic/reminders.dart';
 import '../logic/streak.dart';
@@ -395,6 +396,10 @@ class AppState extends ChangeNotifier {
         age: within(age, 10, 90),
         heightCm: within(heightCm, 100, 250),
         weightKg: within(weightKg, 25, 300),
+        bodyLogs: [
+          if (within(heightCm, 100, 250) case final h?)
+            if (within(weightKg, 25, 300) case final w?) BodyLog(now, h, w),
+        ],
         gender: genders.contains(gender) ? gender : '',
         aim: asTrainer ? '' : (aims.contains(aim) ? aim : ''),
         level: asTrainer ? '' : (levels.contains(level) ? level : 'Beginner'),
@@ -1832,6 +1837,24 @@ class AppState extends ChangeNotifier {
     preferHeatmap = on;
     prefs?.setBool(_heatmapKey, on);
     notifyListeners();
+  }
+
+  /// Logs a member's height/weight update so BMI and its trend graph update.
+  bool logBody({int? heightCm, required int weightKg}) {
+    final h = heightCm ?? me.heightCm;
+    if (_denied(signedIn && me.approved && h != null && h >= 100 && h <= 250 && weightKg >= 25 && weightKg <= 300)) return false;
+    me.heightCm = h;
+    me.weightKg = weightKg;
+    final d = today;
+    me.bodyLogs.removeWhere((b) => dayOf(b.at) == d);
+    me.bodyLogs.add(BodyLog(now, h!, weightKg));
+    if (me.bodyLogs.length > 24) {
+      me.bodyLogs.removeRange(0, me.bodyLogs.length - 24);
+    }
+    final bmi = bmiOf(me);
+    say(bmi == null ? 'Body stats updated' : 'Updated · BMI ${bmi.toStringAsFixed(1)}');
+    _commit();
+    return true;
   }
 
   void setAlerts({bool? buddy, bool? gym, bool? streak}) {
