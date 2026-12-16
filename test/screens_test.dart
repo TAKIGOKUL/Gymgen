@@ -1230,4 +1230,27 @@ void main() {
     await t.pump(const Duration(seconds: 3));
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('Back navigation from Settings to You does not leak MusicButton hold hint or trigger TabPager build exceptions', (t) async {
+    final s = await open(t, role: Role.member);
+    s.setMusicApp('com.spotify.music', 'Spotify');
+    s.go(3);
+    await t.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('Hold to play or pause'), findsNothing);
+    await tap(t, find.byTooltip('Settings'));
+    await t.pump(const Duration(milliseconds: 250));
+    expect(find.text('Settings'), findsOneWidget);
+
+    await tap(t, find.byType(BackButton));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 250));
+    expect(find.text('Hold to play or pause'), findsNothing);
+    expect(t.takeException(), isNull);
+
+    // Tab switch while returning to Today produces zero build-phase exceptions.
+    s.go(0);
+    await t.pump(const Duration(milliseconds: 350));
+    expect(t.takeException(), isNull);
+  });
 }

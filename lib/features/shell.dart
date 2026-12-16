@@ -291,15 +291,13 @@ class _TabPagerState extends State<TabPager> with TickerProviderStateMixin {
     animation: _enter,
     builder: (_, child) {
       final t = Curves.easeOutCubic.transform(_enter.value);
-      return Opacity(
-        opacity: 0.2 + 0.8 * t,
-        child: Transform.translate(offset: Offset(28 * _from * (1 - t), 0), child: child),
-      );
+      return Transform.translate(offset: Offset(24 * _from * (1 - t), 0), child: child);
     },
     child: NotificationListener<ScrollEndNotification>(
-      // The tab is set once the swipe has settled, so nothing rebuilds mid-gesture.
+      // The tab is set once the swipe has settled, so nothing rebuilds mid-gesture
+      // or synchronously while jumpToPage runs inside didUpdateWidget.
       onNotification: (n) {
-        if (n.depth != 0) return false;
+        if (n.depth != 0 || _tapping) return false;
         final i = (_pages.page ?? widget.tab.toDouble()).round();
         if (i != widget.tab) widget.onTab(i);
         return false;

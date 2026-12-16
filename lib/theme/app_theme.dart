@@ -299,14 +299,18 @@ class SqDecoration extends Decoration {
   @override
   SqDecoration? lerpTo(Decoration? b, double t) => b is SqDecoration ? _lerp(this, b, t) : null;
 
-  static SqDecoration _lerp(SqDecoration a, SqDecoration b, double t) => SqDecoration(
-    color: Color.lerp(a.color, b.color, t),
-    gradient: Gradient.lerp(a.gradient, b.gradient, t),
-    shadows: BoxShadow.lerpList(a.shadows, b.shadows, t),
-    side: BorderSide.lerp(a.side, b.side, t),
-    radius: BorderRadius.lerp(a.radius, b.radius, t)!,
-    image: t < 0.5 ? a.image : b.image,
-  );
+  static SqDecoration _lerp(SqDecoration a, SqDecoration b, double t) {
+    final g = Gradient.lerp(a.gradient, b.gradient, t);
+    return SqDecoration(
+      // ShapeDecoration forbids non-null color and gradient together during lerp.
+      color: g == null ? Color.lerp(a.color, b.color, t) : null,
+      gradient: g,
+      shadows: BoxShadow.lerpList(a.shadows, b.shadows, t),
+      side: BorderSide.lerp(a.side, b.side, t),
+      radius: BorderRadius.lerp(a.radius, b.radius, t)!,
+      image: t < 0.5 ? a.image : b.image,
+    );
+  }
 
   @override
   BoxPainter createBoxPainter([VoidCallback? onChanged]) => _SqPainter(this, onChanged);

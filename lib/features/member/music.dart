@@ -54,7 +54,8 @@ class Music {
 /// Tap opens the member's music app; touch and hold pauses or resumes music.
 class MusicButton extends StatefulWidget {
   final bool showHint;
-  const MusicButton({super.key, this.showHint = false});
+  final bool active;
+  const MusicButton({super.key, this.showHint = false, this.active = true});
 
   @override
   State<MusicButton> createState() => _MusicButtonState();
@@ -93,15 +94,35 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
   void didChangeDependencies() {
     super.didChangeDependencies();
     _ticking = TickerMode.valuesOf(context).enabled;
-    if (_ticking && !_wasTicking) {
+    final canRun = _ticking && widget.active;
+    if (canRun && !_wasTicking) {
       _refresh();
       _maybeShowHint();
-    } else if (!_ticking) {
-      _hintShownForVisit = false;
+    } else if (!canRun) {
+      // Dismiss any active overlay when pushed behind another route or inactive,
+      // without resetting visit state on off-screen tabs during back navigation.
       _clearHint();
     }
-    _wasTicking = _ticking;
+    _wasTicking = canRun;
     _syncAnimation();
+  }
+
+  @override
+  void didUpdateWidget(covariant MusicButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active || oldWidget.showHint != widget.showHint) {
+      final canRun = _ticking && widget.active;
+      if (!widget.active || !widget.showHint) {
+        _hintShownForVisit = false;
+        _clearHint();
+      }
+      if (canRun && (!oldWidget.active || (!oldWidget.showHint && widget.showHint))) {
+        _refresh();
+        _maybeShowHint();
+      }
+      _wasTicking = canRun;
+      _syncAnimation();
+    }
   }
 
   @override
@@ -130,12 +151,17 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
   }
 
   void _maybeShowHint() {
-    if (!widget.showHint || !_ticking || _hintShownForVisit || !mounted) return;
+    if (!widget.showHint || !widget.active || !_ticking || _hintShownForVisit || !mounted) return;
     final set = context.read<AppState>().musicApp.isNotEmpty;
     if (!set) return;
     _hintShownForVisit = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_ticking || context.read<AppState>().musicApp.isEmpty) {
+      if (!mounted ||
+          !_ticking ||
+          !widget.active ||
+          !widget.showHint ||
+          ModalRoute.of(context)?.isCurrent == false ||
+          context.read<AppState>().musicApp.isEmpty) {
         _hintShownForVisit = false;
         return;
       }
@@ -186,7 +212,7 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
   }
 
   Future<void> _refresh() async {
-    if (!mounted || !_ticking) return;
+    if (!mounted || !_ticking || !widget.active) return;
     final st = await Music.state();
     if (!mounted) return;
     if (st.playing != _playing || (st.volume - _volume).abs() > 0.02) {
@@ -200,7 +226,7 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
 
   void _syncAnimation() {
     final quiet = MediaQuery.disableAnimationsOf(context);
-    if (_playing && !quiet) {
+    if (_playing && widget.active && !quiet) {
       if (!_spin.isAnimating) _spin.repeat();
       if (!_viz.isAnimating) _viz.repeat();
     } else {
@@ -243,7 +269,7 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
 
     final ringColor = c.isLight ? c.good : lime;
     final stateNote = _playing ? 'Playing' : 'Paused';
-    if (set && widget.showHint && _ticking && !_hintShownForVisit) _maybeShowHint();
+    if (set && widget.showHint && widget.active && _ticking && !_hintShownForVisit) _maybeShowHint();
 
     return Padding(
       padding: const EdgeInsets.only(left: 4, right: 8),

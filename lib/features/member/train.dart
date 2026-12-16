@@ -58,7 +58,7 @@ class _TrainTabState extends State<TrainTab> {
       final e = exercises.where((e) => hit('${e.name} ${e.muscle}')).toList();
       return TabPage(
         title: 'Train',
-        actions: const [MusicButton(showHint: true)],
+        actions: [MusicButton(showHint: s.tab == 1, active: s.tab == 1)],
         children: [
           search,
           inset([
@@ -74,7 +74,7 @@ class _TrainTabState extends State<TrainTab> {
 
     return TabPage(
       title: 'Train',
-      actions: const [MusicButton(showHint: true), TrainerChip()],
+      actions: [MusicButton(showHint: s.tab == 1, active: s.tab == 1), const TrainerChip()],
       children: [
         search,
         inset([
