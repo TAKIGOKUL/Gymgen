@@ -949,6 +949,18 @@ void main() {
     expect(find.text('Delete account'), findsOneWidget);
     expect(find.text('Switch role'), findsNothing);
     expect(find.text('Reset demo'), findsNothing);
+
+    // Tapping Delete account opens a confirmation dialog; Cancel preserves account, confirm deletes it.
+    await tap(t, find.text('Delete account'));
+    expect(find.text('Delete your account?'), findsOneWidget);
+    await tap(t, find.text('Cancel'));
+    expect(find.text('Delete your account?'), findsNothing);
+    expect(s.signedIn, isTrue);
+
+    await tap(t, find.text('Delete account').first);
+    expect(find.text('Delete your account?'), findsOneWidget);
+    await tap(t, find.text('Delete account').last);
+    expect(s.signedIn, isFalse);
   });
 
   testWidgets('narrow 320x640 1.5x zoom check-in, custom plan per-month, and broadcast gym-switch safety', (t) async {

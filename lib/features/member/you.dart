@@ -1397,31 +1397,19 @@ class _PrivacyPage extends StatelessWidget {
   }
 }
 
-void _confirmDeleteAccount(BuildContext context, AppState s) => sheet(
-  context,
-  'Delete your account?',
-  (ctx) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(
-        s.role == Role.owner
-            ? 'This permanently removes your owner account and gym records. This cannot be undone.'
-            : 'This permanently deletes your profile, photo, visits, posts, messages and data. This cannot be undone.',
-        style: T.body(ctx.c.muted),
-      ),
-      const SizedBox(height: 16),
-      AppButton(
-        'Delete everything',
-        kind: Btn.dark,
-        expand: true,
-        onTap: () {
-          Navigator.of(context).popUntil((r) => r.isFirst);
-          s.deleteMe();
-        },
-      ),
-    ],
-  ),
-);
+Future<void> _confirmDeleteAccount(BuildContext context, AppState s) async {
+  final ok = await confirmAction(
+    context,
+    title: 'Delete your account?',
+    message: s.role == Role.owner
+        ? 'This permanently removes your owner account and gym records. This cannot be undone.'
+        : 'This permanently deletes your profile, photo, visits, posts, messages and data. This cannot be undone.',
+    confirm: 'Delete account',
+  );
+  if (!ok || !context.mounted) return;
+  Navigator.of(context).popUntil((r) => r.isFirst);
+  s.deleteMe();
+}
 
 /// Sun, moon and auto as one small switch.
 class ThemePicker extends StatelessWidget {

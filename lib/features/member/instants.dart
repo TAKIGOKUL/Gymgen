@@ -423,10 +423,21 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                 if (mine)
                                   IconButton(
                                     tooltip: 'Delete this photo',
-                                    onPressed: () {
+                                    onPressed: () async {
                                       _clock.stop();
-                                      s.removeInstant(it);
-                                      Navigator.maybePop(context);
+                                      final ok = await confirmAction(
+                                        context,
+                                        title: 'Delete this photo?',
+                                        message: 'This removes your instant photo from ${s.gym.name}.',
+                                        confirm: 'Delete photo',
+                                      );
+                                      if (!context.mounted) return;
+                                      if (ok) {
+                                        s.removeInstant(it);
+                                        Navigator.maybePop(context);
+                                      } else {
+                                        _clock.forward();
+                                      }
                                     },
                                     icon: const Icon(Icons.delete_outline_rounded, color: Colors.white),
                                   )

@@ -795,6 +795,36 @@ Future<V?> sheet<V>(BuildContext context, String title, WidgetBuilder builder) =
   ),
 );
 
+/// Asks for explicit confirmation before an irreversible or critical operation.
+Future<bool> confirmAction(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirm,
+  String cancel = 'Cancel',
+  bool destructive = true,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: d.c.card,
+        shape: squircle(R.xl),
+        title: Text(title, style: T.h2(d.c.ink, size: 20)),
+        content: Text(message, style: T.body(d.c.muted)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: Text(cancel, style: T.title(d.c.muted, size: 14)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(d, true),
+            child: Text(confirm, style: T.title(destructive ? d.c.bad : d.c.good, size: 14)),
+          ),
+        ],
+      ),
+    ) ==
+    true;
+
 /// Shows [AppState.toast] above whatever screen is open.
 class ToastHost extends StatefulWidget {
   final Widget child;

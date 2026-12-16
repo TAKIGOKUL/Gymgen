@@ -321,32 +321,19 @@ class PersonPage extends StatelessWidget {
             icon: Icons.person_remove_outlined,
             lead: true,
             expand: true,
-            onTap: () => sheet(
-              context,
-              'Remove ${p.first}?',
-              (ctx) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    p.isTrainer
-                        ? '${p.name} will be removed from ${s.gym.name}. Their ${s.clientsOf(p.id).length} clients will become unassigned.'
-                        : '${p.name} will be removed from ${s.gym.name}. You can undo for 10 seconds.',
-                    style: T.body(ctx.c.muted),
-                  ),
-                  const SizedBox(height: 16),
-                  AppButton(
-                    p.isTrainer ? 'Remove trainer' : 'Remove member',
-                    kind: Btn.dark,
-                    expand: true,
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      Navigator.pop(context);
-                      s.removePerson(p);
-                    },
-                  ),
-                ],
-              ),
-            ),
+            onTap: () async {
+              final ok = await confirmAction(
+                context,
+                title: 'Remove ${p.first}?',
+                message: p.isTrainer
+                    ? '${p.name} will be removed from ${s.gym.name}. Their ${s.clientsOf(p.id).length} clients will become unassigned.'
+                    : '${p.name} will be removed from ${s.gym.name}. You can undo for 10 seconds.',
+                confirm: p.isTrainer ? 'Remove trainer' : 'Remove member',
+              );
+              if (!ok || !context.mounted) return;
+              Navigator.pop(context);
+              s.removePerson(p);
+            },
           ),
         ],
       ],
