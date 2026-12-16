@@ -701,11 +701,9 @@ class SubPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: ToastHost(
-      child: DecoratedBox(
-        decoration: const BoxDecoration(),
-        child: Matte(
-          child: Material(
-            type: MaterialType.transparency,
+      child: Matte(
+        child: Material(
+          type: MaterialType.transparency,
             child: Column(
               children: [
                 Container(
@@ -747,12 +745,21 @@ class SubPage extends StatelessWidget {
             ),
           ),
         ),
-      ),
     ),
   );
 }
 
-Future<V?> push<V>(BuildContext context, Widget page) => Navigator.of(context).push<V>(MaterialPageRoute(builder: (_) => page));
+class FastPageRoute<V> extends MaterialPageRoute<V> {
+  FastPageRoute({required super.builder, super.fullscreenDialog, super.settings});
+
+  @override
+  Duration get transitionDuration => M.base;
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 190);
+}
+
+Future<V?> push<V>(BuildContext context, Widget page) => Navigator.of(context).push<V>(FastPageRoute(builder: (_) => page));
 
 Future<V?> sheet<V>(BuildContext context, String title, WidgetBuilder builder) => showModalBottomSheet<V>(
   context: context,
@@ -809,46 +816,45 @@ class _ToastHostState extends State<ToastHost> {
     super.dispose();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final s = Provider.of<AppState>(context);
-    if (s.toastId != _seen) {
-      final id = _seen = s.toastId;
-      _tick?.cancel();
-      _text = s.toast;
-      _action = s.toastAction;
-      final secs = s.toastSeconds;
-      if (secs != null && secs > 0 && _action != null) {
-        _left = secs;
-        _tick = Timer.periodic(const Duration(seconds: 1), (t) {
-          if (!mounted || _seen != id) {
-            t.cancel();
-            return;
-          }
-          if ((_left ?? 1) <= 1) {
-            t.cancel();
-            setState(() {
-              _text = null;
-              _left = null;
-            });
-          } else {
-            setState(() => _left = _left! - 1);
-          }
-        });
-      } else {
-        _left = null;
-        _tick = Timer(Duration(milliseconds: _action == null ? 2600 : 4500), () {
-          if (mounted && _seen == id) setState(() => _text = null);
-        });
-      }
+  void _syncToast(int id, AppState s) {
+    _seen = id;
+    _tick?.cancel();
+    _text = s.toast;
+    _action = s.toastAction;
+    final secs = s.toastSeconds;
+    if (secs != null && secs > 0 && _action != null) {
+      _left = secs;
+      _tick = Timer.periodic(const Duration(seconds: 1), (t) {
+        if (!mounted || _seen != id) {
+          t.cancel();
+          return;
+        }
+        if ((_left ?? 1) <= 1) {
+          t.cancel();
+          setState(() {
+            _text = null;
+            _left = null;
+          });
+        } else {
+          setState(() => _left = _left! - 1);
+        }
+      });
+    } else {
+      _left = null;
+      _tick = Timer(Duration(milliseconds: _action == null ? 2600 : 4500), () {
+        if (mounted && _seen == id) setState(() => _text = null);
+      });
     }
   }
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      Positioned.fill(child: widget.child),
+  Widget build(BuildContext context) {
+    // Watch only toastId so background routes do not rebuild on unrelated state changes.
+    final id = context.select((AppState s) => s.toastId);
+    if (id != _seen) _syncToast(id, context.read<AppState>());
+    return Stack(
+      children: [
+        Positioned.fill(child: RepaintBoundary(child: widget.child)),
       Positioned(
         left: 20,
         right: 20,
@@ -891,9 +897,10 @@ class _ToastHostState extends State<ToastHost> {
                   ),
           ),
         ),
-      ),
-    ],
-  );
+        ),
+      ],
+    );
+  }
 }
 
 /// Placeholder artwork built from gym shapes. Swap for licensed photos later.

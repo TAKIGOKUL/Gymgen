@@ -213,6 +213,18 @@ ThemeData buildTheme(Brightness b) {
     scaffoldBackgroundColor: p.bg,
     colorScheme: ColorScheme.fromSeed(seedColor: p.accent, brightness: b, primary: p.accent, surface: p.bg, onSurface: p.ink),
     extensions: [p],
+    // Avoid Material 3's ZoomPageTransitionsBuilder: dual full-screen zoom+fade
+    // allocates offscreen saveLayers and stalls Android swap-chain frames on pop.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: _FastSlideTransitionsBuilder(),
+        TargetPlatform.iOS: _FastSlideTransitionsBuilder(),
+        TargetPlatform.linux: _FastSlideTransitionsBuilder(),
+        TargetPlatform.macOS: _FastSlideTransitionsBuilder(),
+        TargetPlatform.windows: _FastSlideTransitionsBuilder(),
+        TargetPlatform.fuchsia: _FastSlideTransitionsBuilder(),
+      },
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: p.card,
@@ -339,3 +351,83 @@ class _SqPainter extends BoxPainter {
 /// Continuous-corner shape for buttons, sheets and ink.
 RoundedSuperellipseBorder squircle(double r, {BorderSide side = BorderSide.none}) =>
     RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(r), side: side);
+
+class _FastSlideTransitionsBuilder extends PageTransitionsBuilder {
+  const _FastSlideTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<V>(
+    PageRoute<V> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return RepaintBoundary(child: child);
+    }
+    return _FastSlideTransition(
+      animation: animation,
+      secondaryAnimation: secondaryAnimation,
+      child: child,
+    );
+  }
+}
+
+class _FastSlideTransition extends StatefulWidget {
+  final Animation<double> animation;
+  final Animation<double> secondaryAnimation;
+  final Widget child;
+  const _FastSlideTransition({
+    required this.animation,
+    required this.secondaryAnimation,
+    required this.child,
+  });
+  @override
+  State<_FastSlideTransition> createState() => _FastSlideTransitionState();
+}
+
+class _FastSlideTransitionState extends State<_FastSlideTransition> {
+  static final _enterTween = Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero);
+  static final _exitTween = Tween<Offset>(begin: Offset.zero, end: const Offset(-0.22, 0));
+
+  late CurvedAnimation _primary = _curve(widget.animation);
+  late CurvedAnimation _secondary = _curve(widget.secondaryAnimation);
+
+  CurvedAnimation _curve(Animation<double> parent) =>
+      CurvedAnimation(parent: parent, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+
+  @override
+  void didUpdateWidget(covariant _FastSlideTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation) {
+      _primary.dispose();
+      _primary = _curve(widget.animation);
+    }
+    if (oldWidget.secondaryAnimation != widget.secondaryAnimation) {
+      _secondary.dispose();
+      _secondary = _curve(widget.secondaryAnimation);
+    }
+  }
+
+  @override
+  void dispose() {
+    _primary.dispose();
+    _secondary.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dir = Directionality.maybeOf(context);
+    return SlideTransition(
+      position: _exitTween.animate(_secondary),
+      textDirection: dir,
+      child: SlideTransition(
+        position: _enterTween.animate(_primary),
+        textDirection: dir,
+        child: RepaintBoundary(child: widget.child),
+      ),
+    );
+  }
+}

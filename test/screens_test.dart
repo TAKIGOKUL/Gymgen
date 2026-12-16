@@ -1177,4 +1177,57 @@ void main() {
     await t.pump();
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('Back navigation uses fast slide route transitions and ToastHost ignores unrelated AppState changes', (t) async {
+    final lightTheme = buildTheme(Brightness.light);
+    final darkTheme = buildTheme(Brightness.dark);
+    expect(lightTheme.pageTransitionsTheme.builders[TargetPlatform.android], isNot(isA<ZoomPageTransitionsBuilder>()));
+    expect(darkTheme.pageTransitionsTheme.builders[TargetPlatform.android], isNot(isA<ZoomPageTransitionsBuilder>()));
+
+    final s = AppState(demo: true, fixture: demoFixture, clock: () => now)..enter(Role.member, gym: 'iron');
+    late BuildContext rootCtx;
+
+    await t.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: s,
+        child: MaterialApp(
+          theme: lightTheme,
+          home: ToastHost(
+            child: Builder(
+              builder: (ctx) {
+                rootCtx = ctx;
+                return const Scaffold(body: Center(child: Text('Home')));
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+
+    // Unrelated AppState updates must not mark ToastHost dirty.
+    s.go(1);
+    expect(t.element(find.byType(ToastHost)).dirty, isFalse);
+    await t.pump();
+
+    // Push a SubPage via push() -> FastPageRoute duration and BackButton pop within 200ms.
+    final pushed = push(rootCtx, const SubPage(title: 'Inner', children: [Text('Inner body')]));
+    expect(pushed, isA<Future<dynamic>>());
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 220));
+    expect(find.text('Inner'), findsOneWidget);
+
+    await t.tap(find.byType(BackButton));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 200));
+    expect(find.text('Inner'), findsNothing);
+    expect(find.text('Home'), findsOneWidget);
+
+    s.say('Saved');
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 250));
+    expect(find.text('Saved'), findsOneWidget);
+    await t.pump(const Duration(seconds: 3));
+    expect(t.takeException(), isNull);
+  });
 }
