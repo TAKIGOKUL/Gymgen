@@ -29,6 +29,7 @@ class YouTab extends StatefulWidget {
 }
 
 class _YouTabState extends State<YouTab> {
+  int _view = 0;
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
@@ -120,41 +121,130 @@ class _YouTabState extends State<YouTab> {
         ),
         Padding(
           padding: pad,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _StreakHero(st: st, next: nextGoal),
-              const SizedBox(height: S.gutter),
-              ActivityCard(me),
-              const Head('Muscles you trained'),
-              const MusclesCard(),
-              if (s.badgeCount(me) > 0) Head('Badges', action: 'All', onAction: () => BadgeShelf.showAll(context, badgesOf(s, me))),
-              if (s.newBadge case final fresh?) MilestoneCard(fresh),
-            ],
+          child: Center(
+            child: _Pills(
+              labels: const ['Progress', 'League'],
+              index: _view,
+              onChanged: (i) => setState(() => _view = i),
+            ),
           ),
         ),
-        if (s.badgeCount(me) > 0) RepaintBoundary(child: BadgeShelf(badgesOf(s, me))),
+        const SizedBox(height: S.card),
+        AnimatedSwitcher(
+          duration: M.base,
+          child: _view == 0
+              ? Column(
+                  key: const ValueKey('progress'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: pad,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _StreakHero(st: st, next: nextGoal),
+                          const SizedBox(height: S.gutter),
+                          ActivityCard(me),
+                          const Head('Muscles you trained'),
+                          const MusclesCard(),
+                          if (s.badgeCount(me) > 0) Head('Badges', action: 'All', onAction: () => BadgeShelf.showAll(context, badgesOf(s, me))),
+                          if (s.newBadge case final fresh?) MilestoneCard(fresh),
+                        ],
+                      ),
+                    ),
+                    if (s.badgeCount(me) > 0) RepaintBoundary(child: BadgeShelf(badgesOf(s, me))),
+                  ],
+                )
+              : Padding(
+                  key: const ValueKey('league'),
+                  padding: pad,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [Head('${me.level} league'), const LeagueBlock()],
+                  ),
+                ),
+        ),
+        const SizedBox(height: S.section),
         Padding(
           padding: pad,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Head('${me.level} league'),
-              const LeagueBlock(),
-              const SizedBox(height: S.section),
-              Center(
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: c.bad),
-                  onPressed: s.signOut,
-                  icon: const Icon(Icons.logout_rounded, size: 18),
-                  label: Text('Log out', style: T.title(c.bad, size: 14)),
-                ),
-              ),
+              _Shortcut(Icons.card_membership_outlined, 'Your membership', () => push(context, const _MembershipPage())),
+              _Shortcut(Icons.emoji_events_outlined, 'See all your badges', () => BadgeShelf.showAll(context, badgesOf(s, me))),
+              _Shortcut(Icons.watch_outlined, 'Link a watch or music app', () => push(context, const _LinkedAppsPage())),
+              _Shortcut(Icons.settings_outlined, 'Settings and privacy', () => push(context, const SettingsPage())),
+              _Shortcut(Icons.logout_rounded, 'Log out', s.signOut, color: c.bad),
               const SizedBox(height: S.card),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Pill toggle: the picked option sits in a raised pill; the rest are plain text.
+class _Pills extends StatelessWidget {
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onChanged;
+  const _Pills({required this.labels, required this.index, required this.onChanged});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < labels.length; i++)
+          Semantics(
+            button: true,
+            selected: i == index,
+            child: GestureDetector(
+              onTap: () => onChanged(i),
+              child: AnimatedContainer(
+                duration: M.quick,
+                constraints: const BoxConstraints(minHeight: 48),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                decoration: BoxDecoration(
+                  color: i == index ? c.card : Colors.transparent,
+                  borderRadius: BorderRadius.circular(R.full),
+                  border: Border.all(color: i == index ? c.line : Colors.transparent),
+                ),
+                child: Text(labels[i], style: T.title(i == index ? c.ink : c.muted, size: 15)),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A plain icon row with no card around it, like a list of suggestions.
+class _Shortcut extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final VoidCallback onTap;
+  final Color? color;
+  const _Shortcut(this.icon, this.text, this.onTap, {this.color});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final ink = color ?? c.ink;
+    return InkWell(
+      borderRadius: BorderRadius.circular(R.m),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
+        child: Row(
+          children: [
+            Icon(icon, color: ink, size: 24),
+            const SizedBox(width: S.edge),
+            Expanded(child: Text(text, style: T.body(ink, size: 16))),
+          ],
+        ),
+      ),
     );
   }
 }
