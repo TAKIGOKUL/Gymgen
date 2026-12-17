@@ -115,9 +115,9 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Ironyard Fitness'), findsOneWidget);
-    await tap(t, find.text('Send join request'));
+    expect(find.text('Step 1 of 3 · Identity'), findsOneWidget);
+    await tap(t, find.text('Next'));
     expect(find.text('Enter your name'), findsOneWidget);
-    expect(find.text('A photo of your face is needed to join'), findsOneWidget);
     Future<void> fill(String label, String text) async {
       final f = find.widgetWithText(TextFormField, label);
       await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
@@ -126,10 +126,11 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
     }
 
-    await t.drag(find.byType(Scrollable).first, const Offset(0, 3000));
-    await t.pump(const Duration(milliseconds: 400));
     await fill('Your name', 'Asha K');
     await fill('Phone number', '9000012345');
+    await tap(t, find.text('Next'));
+
+    expect(find.text('Step 2 of 3 · Goals & health'), findsOneWidget);
     await fill('Age', '31');
     await fill('Height', '165');
     await fill('Weight', '620');
@@ -138,6 +139,7 @@ void main() {
     await t.pump();
     await fill('Weight', '62');
     await t.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining('BMI 22.8'), findsOneWidget);
     for (final chip in ['Lose fat', 'Diabetes']) {
       await tap(t, find.text(chip));
     }
@@ -149,11 +151,13 @@ void main() {
     await shot(t, 'join_dark');
     s.setTheme(ThemeMode.light);
     await t.pump(const Duration(milliseconds: 400));
+    await tap(t, find.text('Next'));
+
+    expect(find.text('Step 3 of 3 · Photo & send'), findsOneWidget);
+    await tap(t, find.text('Send join request'));
+    expect(find.text('A photo of your face is needed to join'), findsOneWidget);
     FaceCheck.fake = () async => '/nowhere/face.jpg';
     addTearDown(() => FaceCheck.fake = null);
-    await t.scrollUntilVisible(find.text('Your face photo'), -300, scrollable: find.byType(Scrollable).first);
-    await t.drag(find.byType(Scrollable).first, const Offset(0, 400));
-    await t.pump(const Duration(milliseconds: 600));
     await t.tap(find.text('Your face photo'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
@@ -865,8 +869,16 @@ void main() {
     await t.pump();
     await tap(t, find.text('Continue'));
 
+    // Advance Step 1 -> Step 2 (fill identity first).
+    await t.enterText(find.widgetWithText(TextFormField, 'Your name'), 'Riya M');
+    await t.enterText(find.widgetWithText(TextFormField, 'Phone number'), '9000088877');
+    await t.pump();
+    await tap(t, find.text('Next'));
+    expect(find.text('Step 2 of 3 · Goals & health'), findsOneWidget);
+
     // Male removes Pregnancy; Female shows Pregnancy.
     await t.scrollUntilVisible(find.text('Male'), 200, scrollable: find.byType(Scrollable).first);
+
     await tap(t, find.text('Male'));
     expect(find.text('Pregnancy'), findsNothing);
     await tap(t, find.text('Female'));
@@ -884,16 +896,17 @@ void main() {
     await t.pump(const Duration(milliseconds: 800));
     expect(find.widgetWithText(Choice, 'Sciatica'), findsOneWidget);
 
-    // Missing aim blocks submission with explicit error.
-    await t.tap(find.text('Send join request'));
+    // Missing aim blocks advancing Step 2 -> Step 3 with explicit error.
+    await t.tap(find.text('Next'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
     await t.scrollUntilVisible(find.text('Pick your aim to continue'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Pick your aim to continue'), findsOneWidget);
 
-    // Trainer mode hides Your aim & Experience and uppercases trainer code.
-    await t.drag(find.byType(Scrollable).first, const Offset(0, 3000));
-    await t.pump(const Duration(milliseconds: 300));
+    // BackButton returns to Step 1 preserving inputs; trainer mode hides Your aim & Experience on Step 2.
+    await tap(t, find.byType(BackButton));
+    expect(find.text('Step 1 of 3 · Identity'), findsOneWidget);
+    expect(find.text('Riya M'), findsOneWidget);
     await tap(t, find.text('Joining as a trainer?'));
     await t.enterText(find.widgetWithText(TextFormField, 'Trainer code'), 'abc123');
     await t.pump();

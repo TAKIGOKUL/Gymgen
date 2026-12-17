@@ -178,7 +178,32 @@ class _JoinScreenState extends State<JoinScreen> {
   String? _photo;
   final Set<String> _health = {};
   final List<String> _customHealth = [];
-  bool _faceOk = true, _healthOk = true, _trainer = false, _tried = false;
+  bool _faceOk = true, _healthOk = true, _trainer = false;
+  int _step = 0, _maxStep = 0;
+  final Set<int> _triedSteps = {};
+
+  void _goStep(int step) {
+    setState(() {
+      _step = step;
+      if (step > _maxStep) _maxStep = step;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  String? _bmiSummary() {
+    final cm = int.tryParse(_cm.text), kg = int.tryParse(_kg.text);
+    if (cm == null || kg == null || cm < minCm || kg < minKg || !bodyMakesSense(cm, kg)) return null;
+    final m = cm / 100;
+    final bmi = kg / (m * m);
+    final tag = bmi < 18.5
+        ? 'Underweight'
+        : bmi < 25
+        ? 'Healthy'
+        : bmi < 30
+        ? 'Overweight'
+        : 'Obese';
+    return 'BMI ${bmi.toStringAsFixed(1)} · $tag';
+  }
 
   @override
   void dispose() {
@@ -242,302 +267,371 @@ class _JoinScreenState extends State<JoinScreen> {
         }),
       );
     }
-    return Form(
-      key: _form,
-      autovalidateMode: AutovalidateMode.disabled,
-      child: SubPage(
-        controller: _scroll,
-        title: 'Join your gym',
-        footer: AppButton(
-          _trainer
-              ? 'Send trainer request'
-              : gym.entryFee > 0
-              ? 'Pay ₹${gym.entryFee} & send request'
-              : 'Send join request',
-          icon: Icons.arrow_forward_rounded,
-          expand: true,
-          onTap: () {
-            if (!_tried) setState(() => _tried = true);
-            final missingTop =
-                _photo == null ||
-                clean(_name.text, 40).isEmpty ||
-                !AppState.validPhone(_phone.text) ||
-                s.byPhone(_phone.text) != null ||
-                (_trainer && !s.trainerCodeOk(gym, _tcode.text)) ||
-                (!_trainer && gym.entryFee > 0 && _utr.text.trim().length < 6);
-            if (!_form.currentState!.validate() || missingTop || (!_trainer && _aim.isEmpty)) {
-              s.say(!_trainer && _aim.isEmpty && !missingTop ? 'Pick your aim to continue' : 'Please complete the highlighted fields');
-              if (missingTop && _scroll.hasClients) {
-                _scroll.animateTo(0, duration: M.base, curve: Curves.easeOutCubic).then((_) {
-                  if (mounted) _form.currentState?.validate();
-                });
-              }
-              return;
-            }
-            if (_trainer && _days.isEmpty) {
-              s.say('Pick the days you come in');
-              return;
-            }
-            final err = s.join(
-              gym,
-              _name.text,
-              _phone.text,
-              _goal,
-              plan: _plan ?? gym.plans.keys.first,
-              age: int.tryParse(_age.text),
-              heightCm: int.tryParse(_cm.text),
-              weightKg: int.tryParse(_kg.text),
-              gender: _gender,
-              aim: _trainer ? '' : _aim,
-              level: _trainer ? '' : _level,
-              health: _health,
-              photo: _photo,
-              consent: {if (_faceOk) 'face', if (_healthOk && _health.isNotEmpty) 'health'},
-              entryRef: _utr.text,
-              asTrainer: _trainer,
-              workDays: _days,
-              trainerCode: _tcode.text,
-            );
-            if (err != null) {
-              s.say(err);
-              return;
-            }
-            Navigator.of(context).popUntil((r) => r.isFirst);
-          },
-        ),
-        children: [
-          const SizedBox(height: 12),
-          Panel(
-            child: Row(
+    final tried = _triedSteps.contains(_step);
+    final stepTitles = ['1. Identity', '2. Goals & health', gym.entryFee > 0 && !_trainer ? '3. Photo & fee' : '3. Photo & send'];
+
+    void nextOrSubmit() {
+      if (!tried) setState(() => _triedSteps.add(_step));
+      if (_step == 0) {
+        final formOk = _form.currentState!.validate();
+        final nameOk = clean(_name.text, 40).isNotEmpty;
+        final phoneOk = AppState.validPhone(_phone.text) && s.byPhone(_phone.text) == null;
+        final trainerOk = !_trainer || s.trainerCodeOk(gym, _tcode.text);
+        if (!formOk || !nameOk || !phoneOk || !trainerOk) {
+          s.say('Please complete the highlighted fields');
+          if (_scroll.hasClients) _scroll.animateTo(0, duration: M.base, curve: Curves.easeOutCubic);
+          return;
+        }
+        if (_trainer && _days.isEmpty) {
+          s.say('Pick the days you come in');
+          return;
+        }
+        _goStep(1);
+        return;
+      }
+      if (_step == 1) {
+        final formOk = _form.currentState!.validate();
+        if (!formOk || (!_trainer && _aim.isEmpty)) {
+          s.say(!_trainer && _aim.isEmpty && formOk ? 'Pick your aim to continue' : 'Please complete the highlighted fields');
+          return;
+        }
+        _goStep(2);
+        return;
+      }
+      final formOk = _form.currentState!.validate();
+      final utrOk = _trainer || gym.entryFee <= 0 || _utr.text.trim().length >= 6;
+      if (!formOk || _photo == null || !utrOk) {
+        s.say('Please complete the highlighted fields');
+        return;
+      }
+      final err = s.join(
+        gym,
+        _name.text,
+        _phone.text,
+        _goal,
+        plan: _plan ?? gym.plans.keys.first,
+        age: int.tryParse(_age.text),
+        heightCm: int.tryParse(_cm.text),
+        weightKg: int.tryParse(_kg.text),
+        gender: _gender,
+        aim: _trainer ? '' : _aim,
+        level: _trainer ? '' : _level,
+        health: _health,
+        photo: _photo,
+        consent: {if (_faceOk) 'face', if (_healthOk && _health.isNotEmpty) 'health'},
+        entryRef: _utr.text,
+        asTrainer: _trainer,
+        workDays: _days,
+        trainerCode: _tcode.text,
+      );
+      if (err != null) {
+        s.say(err);
+        return;
+      }
+      Navigator.of(context).popUntil((r) => r.isFirst);
+    }
+
+    final footerLabel = _step < 2
+        ? 'Next'
+        : _trainer
+        ? 'Send trainer request'
+        : gym.entryFee > 0
+        ? 'Pay ₹${gym.entryFee} & send request'
+        : 'Send join request';
+
+    return PopScope(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && _step > 0) _goStep(_step - 1);
+      },
+      child: Form(
+        key: _form,
+        autovalidateMode: AutovalidateMode.disabled,
+        child: SubPage(
+          controller: _scroll,
+          title: 'Join your gym',
+          subtitle: 'Step ${_step + 1} of 3 · ${stepTitles[_step].substring(3)}',
+          footer: AppButton(footerLabel, icon: Icons.arrow_forward_rounded, expand: true, onTap: nextOrSubmit),
+          children: [
+            const SizedBox(height: 8),
+            Row(
               children: [
-                Icon(Icons.check_circle_rounded, color: c.good, size: 24),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(gym.name, style: T.title(c.ink, size: 16)),
-                      Text(gym.area, style: T.body(c.muted, size: 13)),
-                    ],
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => setState(_code.clear),
-                  child: Text('Change', style: T.title(c.good, size: 14)),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Panel(
-            child: SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('Joining as a trainer?', style: T.title(c.ink, size: 16)),
-              subtitle: Text(
-                _trainer ? 'No plan or fee. The owner must confirm you are on staff.' : 'Turn on only if you coach at this gym',
-                style: T.body(c.muted, size: 13),
-              ),
-              value: _trainer,
-              onChanged: (v) => setState(() => _trainer = v),
-            ),
-          ),
-          if (_trainer) ...[
-            const SizedBox(height: 12),
-            Panel(
-              child: TextFormField(
-                controller: _tcode,
-                textCapitalization: TextCapitalization.characters,
-                inputFormatters: [_UpperCaseFormatter()],
-                decoration: const InputDecoration(labelText: 'Trainer code', hintText: 'Ask the owner for this gym’s trainer code'),
-                validator: (v) => s.trainerCodeOk(gym, v ?? '') ? null : 'Wrong trainer code. Ask the owner.',
-              ),
-            ),
-          ],
-          if (gym.entryFee > 0 && !_trainer) ...[
-            const SizedBox(height: 12),
-            Panel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Entry fee  ₹${gym.entryFee}', style: T.title(c.ink, size: 16)),
-                  const SizedBox(height: 4),
-                  Text(
-                    gym.upi.isEmpty
-                        ? 'Pay the one-time entry fee at the desk, then enter the receipt number.'
-                        : 'Pay once to ${gym.upi} by UPI. The owner sees your request after this.',
-                    style: T.body(c.muted, size: 13),
-                  ),
-                  const SizedBox(height: 10),
-                  TextFormField(
-                    controller: _utr,
-                    decoration: const InputDecoration(labelText: 'Payment reference (UTR)', hintText: 'From your UPI app’s receipt'),
-                    validator: (v) => (v ?? '').trim().length < 6 ? 'Pay the entry fee and enter its reference' : null,
+                for (final (i, label) in stepTitles.indexed) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: i <= _maxStep ? () => _goStep(i) : null,
+                      child: AnimatedContainer(
+                        duration: M.quick,
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                        decoration: sq(
+                          color: i == _step
+                              ? c.goodBg
+                              : i < _step
+                              ? c.surface
+                              : c.card,
+                          border: Border.all(color: i == _step ? c.good : c.line),
+                          borderRadius: BorderRadius.circular(R.m),
+                        ),
+                        child: Text(
+                          i < _step ? '✓ ${label.substring(3)}' : label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: T.label(i == _step ? c.good : (i <= _maxStep ? c.ink : c.muted), size: 11),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (_step == 0) ...[
+              Panel(
+                child: Row(
+                  children: [
+                    Icon(Icons.check_circle_rounded, color: c.good, size: 24),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(gym.name, style: T.title(c.ink, size: 16)),
+                          Text(gym.area, style: T.body(c.muted, size: 13)),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => setState(_code.clear),
+                      child: Text('Change', style: T.title(c.good, size: 14)),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-          const SizedBox(height: 18),
-          FormField<String>(
-            validator: (_) => _photo == null ? 'A photo of your face is needed to join' : null,
-            builder: (field) => FacePhotoField(
-              photo: _photo,
-              error: field.errorText ?? (_tried && _photo == null ? 'A photo of your face is needed to join' : null),
-              onPhoto: (p) {
-                setState(() => _photo = p);
-                field.didChange(p);
-              },
-            ),
-          ),
-          const SizedBox(height: 18),
-          TextFormField(
-            controller: _name,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Your name'),
-            validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your name' : null,
-          ),
-          const SizedBox(height: 14),
-          TextFormField(
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
-            decoration: const InputDecoration(
-              labelText: 'Phone number',
-              prefixText: '+91 ',
-              floatingLabelBehavior: FloatingLabelBehavior.always,
-              helperText: 'Your sign-in',
-            ),
-            onChanged: (_) => setState(() {}),
-            validator: (_) => !AppState.validPhone(_phone.text)
-                ? 'Enter a 10-digit mobile number'
-                : s.byPhone(_phone.text) != null
-                ? 'This number already has an account. Sign in instead.'
-                : null,
-          ),
-          if (!_trainer) ...[
-            const Head('Pick a plan'),
-            PlanPicker(plans: gym.plans, perks: gym.perks, months: gym.months, value: _plan ?? gym.plans.keys.first, onChanged: (p) => setState(() => _plan = p)),
-          ],
-          const SizedBox(height: 6),
-          if (_trainer) ...[
-            const Head('Days you come in'),
-            WeekdayPicker(value: _days, closed: s.offDaysOf(gym.id), onChanged: (d) => setState(() => _days = d)),
-          ] else ...[
-            Head('Days a week', action: 'Open ${s.openDays(gym.id)} days', onAction: null),
-            GoalPicker(value: _goal.clamp(1, s.openDays(gym.id)), max: s.openDays(gym.id), onChanged: (g) => setState(() => _goal = g)),
-          ],
-          const Head('About you'),
-          Text('Only your trainer sees this', style: T.body(c.muted, size: 13)),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              for (final (i, (ctl, label, unit, lo, hi)) in [
-                (_age, 'Age', 'years', minAge, maxAge),
-                (_cm, 'Height', 'cm', minCm, maxCm),
-                (_kg, 'Weight', 'kg', minKg, maxKg),
-              ].indexed) ...[
-                if (i > 0) const SizedBox(width: 10),
-                Expanded(
+              const SizedBox(height: 12),
+              Panel(
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Joining as a trainer?', style: T.title(c.ink, size: 16)),
+                  subtitle: Text(
+                    _trainer ? 'No plan or fee. The owner must confirm you are on staff.' : 'Turn on only if you coach at this gym',
+                    style: T.body(c.muted, size: 13),
+                  ),
+                  value: _trainer,
+                  onChanged: (v) => setState(() => _trainer = v),
+                ),
+              ),
+              if (_trainer) ...[
+                const SizedBox(height: 12),
+                Panel(
                   child: TextFormField(
-                    controller: ctl,
-                    keyboardType: TextInputType.number,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
-                    decoration: InputDecoration(labelText: label, suffixText: unit, errorMaxLines: 2),
-                    onChanged: (_) => setState(() {}),
-                    validator: (v) {
-                      final n = int.tryParse(v ?? '');
-                      if ((v ?? '').isEmpty) return null;
-                      if (n == null || n < lo || n > hi) return '$lo to $hi';
-                      return ctl == _kg && !bodyMakesSense(int.tryParse(_cm.text), n) ? 'Check height and weight' : null;
-                    },
+                    controller: _tcode,
+                    textCapitalization: TextCapitalization.characters,
+                    inputFormatters: [_UpperCaseFormatter()],
+                    decoration: const InputDecoration(labelText: 'Trainer code', hintText: 'Ask the owner for this gym’s trainer code'),
+                    validator: (v) => s.trainerCodeOk(gym, v ?? '') ? null : 'Wrong trainer code. Ask the owner.',
                   ),
                 ),
               ],
-            ],
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final g in genders)
-                Choice(
-                  g,
-                  on: _gender == g,
-                  onTap: () => setState(() {
-                    _gender = _gender == g ? '' : g;
-                    if (_gender == 'Male') _health.removeAll(femaleConditions);
-                  }),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _name,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: 'Your name'),
+                validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your name' : null,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _phone,
+                keyboardType: TextInputType.phone,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+                decoration: const InputDecoration(
+                  labelText: 'Phone number',
+                  prefixText: '+91 ',
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                  helperText: 'Your sign-in',
                 ),
-            ],
-          ),
-          if (!_trainer) ...[
-            const Head('Your aim'),
-            FormField<String>(
-              validator: (_) => _aim.isEmpty ? 'Pick your aim to continue' : null,
-              builder: (field) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                onChanged: (_) => setState(() {}),
+                validator: (_) => !AppState.validPhone(_phone.text)
+                    ? 'Enter a 10-digit mobile number'
+                    : s.byPhone(_phone.text) != null
+                    ? 'This number already has an account. Sign in instead.'
+                    : null,
+              ),
+              if (!_trainer) ...[
+                const Head('Pick a plan'),
+                PlanPicker(plans: gym.plans, perks: gym.perks, months: gym.months, value: _plan ?? gym.plans.keys.first, onChanged: (p) => setState(() => _plan = p)),
+              ],
+              const SizedBox(height: 6),
+              if (_trainer) ...[
+                const Head('Days you come in'),
+                WeekdayPicker(value: _days, closed: s.offDaysOf(gym.id), onChanged: (d) => setState(() => _days = d)),
+              ] else ...[
+                Head('Days a week', action: 'Open ${s.openDays(gym.id)} days', onAction: null),
+                GoalPicker(value: _goal.clamp(1, s.openDays(gym.id)), max: s.openDays(gym.id), onChanged: (g) => setState(() => _goal = g)),
+              ],
+            ] else if (_step == 1) ...[
+              const Head('About you'),
+              Text('Only your trainer sees this', style: T.body(c.muted, size: 13)),
+              const SizedBox(height: 12),
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      for (final (i, a) in aims.indexed) ...[
-                        if (i > 0) const SizedBox(width: 8),
-                        Expanded(
-                          child: OptionCard(
-                            a,
-                            aimWords[a]!,
-                            on: _aim == a,
-                            onTap: () {
-                              final next = _aim == a ? '' : a;
-                              setState(() => _aim = next);
-                              field.didChange(next);
-                            },
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (field.hasError || (_tried && _aim.isEmpty))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(field.errorText ?? 'Pick your aim to continue', style: T.body(c.bad, size: 12)),
+                  for (final (i, (ctl, label, unit, lo, hi)) in [
+                    (_age, 'Age', 'years', minAge, maxAge),
+                    (_cm, 'Height', 'cm', minCm, maxCm),
+                    (_kg, 'Weight', 'kg', minKg, maxKg),
+                  ].indexed) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        controller: ctl,
+                        keyboardType: TextInputType.number,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+                        decoration: InputDecoration(labelText: label, suffixText: unit, errorMaxLines: 2),
+                        onChanged: (_) => setState(() {}),
+                        validator: (v) {
+                          final n = int.tryParse(v ?? '');
+                          if ((v ?? '').isEmpty) return null;
+                          if (n == null || n < lo || n > hi) return '$lo to $hi';
+                          return ctl == _kg && !bodyMakesSense(int.tryParse(_cm.text), n) ? 'Check height and weight' : null;
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (_bmiSummary() case final bmiText?) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.m)),
+                  child: Text(bmiText, style: T.label(c.good, size: 12)),
+                ),
+              ],
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final g in genders)
+                    Choice(
+                      g,
+                      on: _gender == g,
+                      onTap: () => setState(() {
+                        _gender = _gender == g ? '' : g;
+                        if (_gender == 'Male') _health.removeAll(femaleConditions);
+                      }),
                     ),
                 ],
               ),
-            ),
-            const Head('Experience'),
-            Segments(options: [for (final l in levels) (l, l)], value: _level, onChanged: (l) => setState(() => _level = l)),
-          ],
-          const Head('Health'),
-          Text('Anything your trainer should plan around', style: T.body(c.muted, size: 13)),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              Choice('None', on: _health.isEmpty, onTap: () => setState(_health.clear)),
-              for (final h in [...conditionsFor(_gender), ..._customHealth])
-                Choice(h, on: _health.contains(h), onTap: () => setState(() => _health.contains(h) ? _health.remove(h) : _health.add(h))),
-              Choice('+ Add custom', on: false, onTap: _addCustomCondition),
+              if (!_trainer) ...[
+                const Head('Your aim'),
+                FormField<String>(
+                  validator: (_) => _aim.isEmpty ? 'Pick your aim to continue' : null,
+                  builder: (field) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          for (final (i, a) in aims.indexed) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: OptionCard(
+                                a,
+                                aimWords[a]!,
+                                on: _aim == a,
+                                onTap: () {
+                                  final next = _aim == a ? '' : a;
+                                  setState(() => _aim = next);
+                                  field.didChange(next);
+                                },
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (field.hasError || (tried && _aim.isEmpty))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(field.errorText ?? 'Pick your aim to continue', style: T.body(c.bad, size: 12)),
+                        ),
+                    ],
+                  ),
+                ),
+                const Head('Experience'),
+                Segments(options: [for (final l in levels) (l, l)], value: _level, onChanged: (l) => setState(() => _level = l)),
+              ],
+              const Head('Health'),
+              Text('Anything your trainer should plan around', style: T.body(c.muted, size: 13)),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  Choice('None', on: _health.isEmpty, onTap: () => setState(_health.clear)),
+                  for (final h in [...conditionsFor(_gender), ..._customHealth])
+                    Choice(h, on: _health.contains(h), onTap: () => setState(() => _health.contains(h) ? _health.remove(h) : _health.add(h))),
+                  Choice('+ Add custom', on: false, onTap: _addCustomCondition),
+                ],
+              ),
+            ] else ...[
+              Text('Used to identify you at the front desk. You can turn off desk display anytime in Privacy.', style: T.body(c.muted, size: 13)),
+              const SizedBox(height: 12),
+              FormField<String>(
+                validator: (_) => _photo == null ? 'A photo of your face is needed to join' : null,
+                builder: (field) => FacePhotoField(
+                  photo: _photo,
+                  error: field.errorText ?? (tried && _photo == null ? 'A photo of your face is needed to join' : null),
+                  onPhoto: (p) {
+                    setState(() => _photo = p);
+                    field.didChange(p);
+                  },
+                ),
+              ),
+              const Head('Your consent'),
+              _Consent(
+                on: _faceOk,
+                title: 'Show my photo at the front desk',
+                sub: '${gym.name} can display your face photo at check-in. You can turn this off any time in Privacy.',
+                onChanged: (v) => setState(() => _faceOk = v),
+              ),
+              if (_health.isNotEmpty)
+                _Consent(
+                  on: _healthOk,
+                  title: 'Share my health details with my trainer',
+                  sub: 'Only your own trainer sees them, to plan around them. Nobody else.',
+                  onChanged: (v) => setState(() => _healthOk = v),
+                ),
+              if (gym.entryFee > 0 && !_trainer) ...[
+                const SizedBox(height: 12),
+                Panel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Entry fee  ₹${gym.entryFee}', style: T.title(c.ink, size: 16)),
+                      const SizedBox(height: 4),
+                      Text(
+                        gym.upi.isEmpty
+                            ? 'Pay the one-time entry fee at the desk, then enter the receipt number.'
+                            : 'Pay once to ${gym.upi} by UPI. The owner sees your request after this.',
+                        style: T.body(c.muted, size: 13),
+                      ),
+                      const SizedBox(height: 10),
+                      TextFormField(
+                        controller: _utr,
+                        decoration: const InputDecoration(labelText: 'Payment reference (UTR)', hintText: 'From your UPI app’s receipt'),
+                        validator: (v) => (v ?? '').trim().length < 6 ? 'Pay the entry fee and enter its reference' : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
-          ),
-          const Head('Your consent'),
-          _Consent(
-            on: _faceOk,
-            title: 'Show my photo at the front desk',
-            sub: '${gym.name} can display your face photo at check-in. You can turn this off any time in Privacy.',
-            onChanged: (v) => setState(() => _faceOk = v),
-          ),
-          if (_health.isNotEmpty)
-            _Consent(
-              on: _healthOk,
-              title: 'Share my health details with my trainer',
-              sub: 'Only your own trainer sees them, to plan around them. Nobody else.',
-              onChanged: (v) => setState(() => _healthOk = v),
-            ),
-          const SizedBox(height: 12),
-        ],
+            const SizedBox(height: 12),
+          ],
+        ),
       ),
     );
   }
