@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../state/gym_draft.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
+import 'walkthrough.dart';
 import 'photo.dart';
 
 /// Renders any [FieldSpec] against a [GymDraft]. Screens never build fields by hand.
@@ -52,9 +53,14 @@ class _Labelled extends StatelessWidget {
       const SizedBox(height: 8),
       child,
       if (error != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(error!, style: T.body(context.c.bad, size: 12)),
+        Builder(
+          builder: (ctx) {
+            walkRevealError(ctx);
+            return Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(error!, style: T.body(context.c.bad, size: 12)),
+            );
+          },
         ),
     ],
   );

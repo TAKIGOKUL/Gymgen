@@ -105,28 +105,36 @@ final List<String> facilityOptions = [for (final c in facilityCategories) ...c.i
 const proofKinds = ['GST / Shop license', 'Rent agreement', 'Utility bill', 'Gym storefront photo'];
 
 const onboardingSteps = <StepSpec>[
-  StepSpec('Gym identity & contact', 'Basic details members and GymGen use to find and reach you.', [
+  StepSpec('Gym name & area', 'How members will find you on GymGen.', [
     FieldSpec(F.gymName, 'Gym name', FieldKind.text, required: true, hint: 'e.g. Iron Temple'),
     FieldSpec(F.area, 'Area / town', FieldKind.text, required: true, hint: 'e.g. Kakkanad, Kochi'),
+    FieldSpec(F.photo, 'Profile photo', FieldKind.photo),
+  ]),
+  StepSpec('Owner contact', 'Only GymGen sees this — used to verify and reach you.', [
     FieldSpec(F.ownerName, 'Owner name', FieldKind.text, required: true),
     FieldSpec(F.ownerPhone, 'Owner phone', FieldKind.phone, required: true),
     FieldSpec(F.email, 'Email', FieldKind.email, required: true),
-    FieldSpec(F.photo, 'Profile photo', FieldKind.photo),
+  ]),
+  StepSpec('Partner & links', 'All optional — skip if you run it solo.', [
     FieldSpec(F.partnerName, 'Partner name', FieldKind.text),
     FieldSpec(F.partnerPhone, 'Partner phone', FieldKind.phone),
     FieldSpec(F.deskPhone, 'Front desk phone', FieldKind.phone),
     FieldSpec(F.maps, 'Google Maps / Business profile URL', FieldKind.url, hint: 'https://maps.app.goo.gl/…'),
     FieldSpec(F.instagram, 'Instagram URL', FieldKind.url, hint: 'https://instagram.com/…'),
   ]),
-  StepSpec('Schedule & profile', 'Opening hours, open days, and optional equipment & amenities.', [
+  StepSpec('Timings', 'When members can walk in.', [
     FieldSpec(F.opens, 'Opens at', FieldKind.time, required: true),
     FieldSpec(F.closes, 'Closes at', FieldKind.time, required: true),
     FieldSpec(F.openDays, 'Open days', FieldKind.days, required: true, options: weekdays, hint: 'Tap a day to mark it open or closed'),
+  ]),
+  StepSpec('Gym profile', 'Equipment & amenities — optional, but members filter by them.', [
     FieldSpec(F.machines, 'Workout machines', FieldKind.multi, categories: machineCategories),
     FieldSpec(F.facilities, 'Facilities', FieldKind.multi, categories: facilityCategories),
   ]),
-  StepSpec('Plans, join fee & UPI', 'What members pay you. Save at least one plan.', [
+  StepSpec('Membership plans', 'What members pay you. Save at least one plan.', [
     FieldSpec(F.plans, 'Plans', FieldKind.plans, required: true),
+  ]),
+  StepSpec('Join fee & UPI', 'Optional one-time fee, and where fees land.', [
     FieldSpec(F.entryFee, 'Join fee', FieldKind.money, hint: '₹ 0 if none (one-time)'),
     FieldSpec(F.upi, 'UPI ID for fees', FieldKind.text, hint: 'gymname@upi'),
   ]),

@@ -31,6 +31,8 @@ class _WalkthroughState extends State<Walkthrough> {
   int i = 0;
   int maxReached = 0;
   bool tried = false, busy = false;
+  int attempt = 0;
+  final _errScroll = _ErrorScroll();
   final _curveScroll = ScrollController();
 
   @override
@@ -62,7 +64,13 @@ class _WalkthroughState extends State<Walkthrough> {
     if (widget.onBeforeLeave != null && !await widget.onBeforeLeave!(i)) return;
     widget.onLeaveStep?.call(i);
     final step = widget.steps[i];
-    if (!step.valid()) return setState(() => tried = true);
+    if (!step.valid()) {
+      HapticFeedback.mediumImpact();
+      return setState(() {
+        tried = true;
+        attempt++;
+      });
+    }
     if (i < widget.steps.length - 1) {
       setState(() {
         i++;
@@ -102,6 +110,7 @@ class _WalkthroughState extends State<Walkthrough> {
           setState(() {
             i = k;
             tried = true;
+            attempt++;
           });
           _scrollCurveTo(i);
           return;
@@ -168,7 +177,7 @@ class _WalkthroughState extends State<Walkthrough> {
                         const SizedBox(height: 6),
                         Text(step.blurb, style: T.body(c.muted)),
                         const SizedBox(height: 20),
-                        _Tried(tried, child: Builder(builder: step.body)),
+                        _Tried(tried, attempt, _errScroll, _jumpTo, child: Builder(builder: step.body)),
                       ],
                     ),
                   ),
@@ -412,9 +421,29 @@ class _CurvePainter extends CustomPainter {
 /// Lets step bodies know whether to show errors (after a blocked Next).
 class _Tried extends InheritedWidget {
   final bool tried;
-  const _Tried(this.tried, {required super.child});
+  final int attempt;
+  final _ErrorScroll scroll;
+  final Future<void> Function(int) jump;
+  const _Tried(this.tried, this.attempt, this.scroll, this.jump, {required super.child});
   @override
-  bool updateShouldNotify(_Tried old) => old.tried != tried;
+  bool updateShouldNotify(_Tried old) => old.tried != tried || old.attempt != attempt;
+}
+
+class _ErrorScroll {
+  int claimed = -1;
 }
 
 bool walkTried(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_Tried>()?.tried ?? false;
+
+/// Jumps the enclosing walkthrough to step [index] (e.g. review-page "Edit" links).
+void walkJump(BuildContext context, int index) => context.getInheritedWidgetOfExactType<_Tried>()?.jump(index);
+
+/// Call from an error widget: the first one shown after a blocked Next scrolls into view.
+void walkRevealError(BuildContext context) {
+  final t = context.dependOnInheritedWidgetOfExactType<_Tried>();
+  if (t == null || !t.tried || t.scroll.claimed == t.attempt) return;
+  t.scroll.claimed = t.attempt;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (context.mounted) Scrollable.ensureVisible(context, duration: M.base, curve: Curves.easeOutCubic, alignment: 0.2);
+  });
+}

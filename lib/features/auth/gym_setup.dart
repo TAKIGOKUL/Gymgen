@@ -50,7 +50,7 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
 
   Future<bool> _onBeforeLeave(int stepIndex) async {
     if (stepIndex < onboardingSteps.length &&
-        (onboardingSteps[stepIndex].title == 'Plans, join fee & UPI' || onboardingSteps[stepIndex].title == 'Membership plans') &&
+        onboardingSteps[stepIndex].title == 'Membership plans' &&
         draft.hasUnsavedPlan) {
       final discard = await confirmAction(
         context,
@@ -98,7 +98,7 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
             st.title,
             st.blurb,
             (ctx) {
-              if (st.title == 'Gym identity & contact' || st.title == 'Owner & partners' || st.title == 'Contact') {
+              if (st.title == 'Gym identity & contact') {
                 final req = st.fields.where((f) => f.required).toList();
                 final opt = st.fields.where((f) => !f.required).toList();
                 return Column(
@@ -125,7 +125,7 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
               }
               if (st.title == 'Timings') return _TimingsStep(st, draft, showErrors: walkTried(ctx));
               if (st.title == 'Gym profile') return _GymProfileStep(st, draft);
-              if (st.title == 'Plans, join fee & UPI' || st.title == 'Membership plans') return _PlansStep(st, draft, showErrors: walkTried(ctx));
+              if (st.title == 'Membership plans' || st.title == 'Join fee & UPI') return _PlansStep(st, draft, showErrors: walkTried(ctx));
               return Column(children: [for (final f in st.fields) FieldInput(f, draft, showErrors: walkTried(ctx))]);
             },
             valid: () => draft.stepValid(st),
@@ -136,19 +136,7 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
           (ctx) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Panel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(draft[F.gymName], style: T.title(context.c.ink, size: 17)),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${draft[F.area]} · Owner: ${draft[F.ownerName]} · ${draft.plans.length} plan(s)',
-                      style: T.body(context.c.muted, size: 13),
-                    ),
-                  ],
-                ),
-              ),
+              _ReviewSummary(draft),
               const SizedBox(height: 14),
               Panel(
                 child: Column(
@@ -346,16 +334,17 @@ class _PlansStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final plans = spec.fields.firstWhere((f) => f.id == F.plans);
-    final entry = spec.fields.firstWhere((f) => f.id == F.entryFee);
-    final upi = spec.fields.firstWhere((f) => f.id == F.upi);
+    FieldSpec? pick(String id) => spec.fields.where((f) => f.id == id).firstOrNull;
+    final plans = pick(F.plans);
+    final entry = pick(F.entryFee);
+    final upi = pick(F.upi);
     final upiVal = draft[F.upi].trim();
-    final upiValid = upiVal.isNotEmpty && draft.error(upi) == null;
+    final upiValid = upi != null && upiVal.isNotEmpty && draft.error(upi) == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FieldInput(plans, draft, showErrors: showErrors),
-        Panel(
+        if (plans != null) FieldInput(plans, draft, showErrors: showErrors),
+        if (entry != null) Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -373,8 +362,10 @@ class _PlansStep extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        FieldInput(upi, draft, showErrors: showErrors),
+        if (upi != null) ...[
+          const SizedBox(height: 16),
+          FieldInput(upi, draft, showErrors: showErrors),
+        ],
         if (upiValid)
           Align(
             alignment: Alignment.centerLeft,
@@ -642,4 +633,82 @@ class _OptionalAccordionState extends State<_OptionalAccordion> {
       ),
     );
   }
+}
+
+String _maskPhone(String v) {
+  final d = v.replaceAll(RegExp(r'\D'), '');
+  return d.length < 4 ? (d.isEmpty ? '—' : '••••') : '•••••• ${d.substring(d.length - 4)}';
+}
+
+String _maskUpi(String v) {
+  final t = v.trim();
+  final at = t.indexOf('@');
+  if (at < 0) return t.isEmpty ? 'Not added' : '••••';
+  final user = t.substring(0, at);
+  return '••••${user.length > 4 ? user.substring(user.length - 4) : ''}${t.substring(at)}';
+}
+
+/// Review page: one Panel per step with an Edit link that jumps back (walkJump).
+class _ReviewSummary extends StatelessWidget {
+  final GymDraft draft;
+  const _ReviewSummary(this.draft);
+
+  int _step(String title) => onboardingSteps.indexWhere((s) => s.title == title);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    String or(String v, [String none = '—']) => v.trim().isEmpty ? none : v.trim();
+    final sections = <(String, String, List<(String, String)>)>[
+      ('Gym name & area', 'Gym', [('Name', or(draft[F.gymName])), ('Area', or(draft[F.area])), ('Photo', draft[F.photo].isEmpty ? 'None' : 'Added')]),
+      ('Owner contact', 'Owner', [('Name', or(draft[F.ownerName])), ('Phone', _maskPhone(draft[F.ownerPhone])), ('Email', or(draft[F.email]))]),
+      ('Partner & links', 'Partner & links', [
+        ('Partner', or(draft[F.partnerName], 'None')),
+        ('Desk phone', draft[F.deskPhone].isEmpty ? 'None' : _maskPhone(draft[F.deskPhone])),
+        ('Links', [if (draft[F.maps].isNotEmpty) 'Maps', if (draft[F.instagram].isNotEmpty) 'Instagram'].join(' · ').ifEmpty('None')),
+      ]),
+      ('Timings', 'Timings', [('Hours', '${or(draft[F.opens])} – ${or(draft[F.closes])}')]),
+      ('Gym profile', 'Equipment & amenities', [('Machines', '${draft.picks[F.machines]?.length ?? 0}'), ('Facilities', '${draft.picks[F.facilities]?.length ?? 0}')]),
+      ('Membership plans', 'Plans', [('Saved', '${draft.plans.length} plan(s)')]),
+      ('Join fee & UPI', 'Fees', [('Join fee', draft.chargeJoinFee ? '₹${or(draft[F.entryFee], '0')}' : 'Free'), ('UPI', _maskUpi(draft[F.upi]))]),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (step, label, rows) in sections) ...[
+          Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(label, style: T.title(c.ink, size: 15))),
+                    TextButton(
+                      onPressed: _step(step) < 0 ? null : () => walkJump(context, _step(step)),
+                      child: Text('Edit', style: T.label(c.good)),
+                    ),
+                  ],
+                ),
+                for (final (k, v) in rows)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      children: [
+                        SizedBox(width: 96, child: Text(k, style: T.body(c.muted, size: 13))),
+                        Expanded(child: Text(v, style: T.body(c.ink, size: 13), overflow: TextOverflow.ellipsis)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: S.gutter),
+        ],
+      ],
+    );
+  }
+}
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
 }
