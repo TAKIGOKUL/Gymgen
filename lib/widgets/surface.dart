@@ -47,7 +47,16 @@ class Backdrop {
     final canvas = Canvas(rec)..scale(ratio);
     final rect = Offset.zero & screen;
     canvas.drawRect(rect, Paint()..color = bg);
-    canvas.drawRect(rect, Paint()..shader = RadialGradient(center: const Alignment(0.9, -1.1), radius: 1.2, colors: [glow, bg]).createShader(rect));
+    canvas.drawRect(rect, Paint()..shader = RadialGradient(center: const Alignment(0.9, -1.1), radius: dark ? 1.75 : 1.2, colors: [glow, bg]).createShader(rect));
+    if (dark) {
+      // Dark page: a second, softer green glow from the bottom left, so the
+      // page reads green rather than near black.
+      final moss = Color.alphaBlend(const Color(0xFF2E7D22).withValues(alpha: 0.32), bg);
+      canvas.drawRect(
+        rect,
+        Paint()..shader = RadialGradient(center: const Alignment(-1.2, 1.15), radius: 1.3, colors: [moss, moss.withValues(alpha: 0)]).createShader(rect),
+      );
+    }
     if (!dark) {
       // A second, cooler glow from the bottom left, so the light page has depth too.
       final mint = Color.alphaBlend(const Color(0xFF4CAE38).withValues(alpha: 0.16), bg);

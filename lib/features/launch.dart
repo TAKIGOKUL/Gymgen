@@ -15,7 +15,7 @@ import 'auth/auth.dart';
 class LaunchOverlay extends StatefulWidget {
   final VoidCallback onDone;
   const LaunchOverlay({super.key, required this.onDone});
-  static const length = Duration(milliseconds: 5000);
+  static const length = Duration(milliseconds: 6000);
   @override
   State<LaunchOverlay> createState() => _LaunchOverlayState();
 }
@@ -51,7 +51,7 @@ class _LaunchOverlayState extends State<LaunchOverlay> with SingleTickerProvider
 
   /// A tap hurries the end along: it keeps playing, just from the fade.
   void _skip() {
-    if (_t.value < 0.86) _t.forward(from: 0.86);
+    if (_t.value < 0.92) _t.forward(from: 0.92);
   }
 
   @override
@@ -83,11 +83,11 @@ class _LaunchOverlayState extends State<LaunchOverlay> with SingleTickerProvider
               animation: _t,
               builder: (context, _) {
                 final t = _t.value;
-                final grow = _grown ? 1.0 : _span(t, 0, 0.6);
-                final burst = _span(t, 0.6, 0.9);
+                final grow = _grown ? 1.0 : _span(t, 0, 0.5);
+                final burst = _span(t, 0.5, 1.0);
                 final brand = Curves.easeOutCubic.transform(_span(t, 0, 0.1)) * (1 - Curves.easeIn.transform(_span(t, 0.74, 0.86)));
                 return Opacity(
-                  opacity: 1 - Curves.easeInOut.transform(_span(t, 0.86, 1)),
+                  opacity: 1 - Curves.easeInOut.transform(_span(t, 0.92, 1)),
                   child: Art(
                     0,
                     radius: 0,
