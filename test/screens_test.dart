@@ -990,7 +990,7 @@ void main() {
     final o = await open(t, role: Role.owner);
     o.go(3);
     await t.pump(const Duration(seconds: 1));
-    await tap(t, find.textContaining('Everyone').first);
+    await tap(t, find.byType(DropdownButton<String>));
     await tap(t, find.textContaining("clients").first);
     o.switchGym(o.gyms.last.id);
     await t.pump();

@@ -80,6 +80,16 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
                   ),
                   const SizedBox(height: 12),
                 ],
+                Row(
+                  children: [
+                    Expanded(child: _stat(context, Icons.people_alt_rounded, '${s.members.length}', 'Members', c.ink, () => s.go(1))),
+                    const SizedBox(width: S.gutter),
+                    Expanded(child: _stat(context, Icons.currency_rupee_rounded, '$overdue', 'Overdue', overdue == 0 ? c.good : c.bad, () => s.go(2))),
+                    const SizedBox(width: S.gutter),
+                    Expanded(child: _stat(context, Icons.campaign_rounded, '${asks.length}', 'Want to join', asks.isEmpty ? c.muted : c.warm, null)),
+                  ],
+                ),
+                const SizedBox(height: S.gutter),
                 const AttendanceCard(),
                 if (asks.isNotEmpty) ...[
                   Head('Wants to join, ${asks.length}'),
@@ -114,16 +124,6 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
                 const ReportsPanel(),
                 const Head('Keep them coming'),
                 const AtRiskLine(),
-                Head('Money this month', action: 'Details', onAction: () => s.go(2)),
-                Panel(
-                  onTap: () => s.go(2),
-                  child: Row(
-                    children: [
-                      Expanded(child: _money(context, 'Collected', s.collected, c.good)),
-                      Expanded(child: _money(context, 'Overdue, $overdue ${overdue == 1 ? 'person' : 'people'}', s.pending, s.pending == 0 ? c.good : c.bad)),
-                    ],
-                  ),
-                ),
                 const SizedBox(height: S.section),
               ],
             ),
@@ -189,13 +189,18 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
     );
   }
 
-  Widget _money(BuildContext context, String label, int n, Color color) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text('₹${money(n)}', style: T.h1(color, size: 26)),
-      const SizedBox(height: 2),
-      Text(label, style: T.body(context.c.muted, size: 13)),
-    ],
+  Widget _stat(BuildContext context, IconData icon, String n, String label, Color color, VoidCallback? onTap) => Panel(
+    onTap: onTap,
+    padding: const EdgeInsets.all(S.gutter),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: color),
+        const SizedBox(height: 8),
+        Text(n, style: T.h1(color, size: 24)),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(context.c.muted, size: 12)),
+      ],
+    ),
   );
 }
 
