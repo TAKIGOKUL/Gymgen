@@ -787,7 +787,7 @@ class SubPage extends StatelessWidget {
 
 /// The lighter backdrop behind chat messages (circles and broadcasts).
 Color chatPanel(BuildContext context) => context.c.isLight
-    ? const Color(0xFFF1F8EC)
+    ? const Color(0xFFEFFBF5)
     : Color.alphaBlend(const Color(0xFF3E8A2E).withValues(alpha: 0.16), context.c.card);
 
 class FastPageRoute<V> extends MaterialPageRoute<V> {

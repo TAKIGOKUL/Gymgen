@@ -67,19 +67,17 @@ class Palette extends ThemeExtension<Palette> {
     required this.warmBg,
   });
 
-  // Tailwind's green scale (50-950): one tested family, so every tint agrees.
+  // Light: the Midnight Emerald lights (#174D38, #2E7D5B, #5EBE97, #D6F7E8)
+  // with the signature green; white cards lift off the mint page.
   static const light = Palette(
-    // green-50 page: near white with a fresh green cast; white cards lift off it.
-    bg: Color(0xFFF0FDF4),
+    bg: Color(0xFFD6F7E8),
     card: Colors.white,
-    // green-100 for inputs, chips and wells.
-    surface: Color(0xFFDCFCE7),
-    // green-950: deep green-black text, softer than pure black.
-    ink: Color(0xFF052E16),
-    // green-700: 5:1 on white, AA for text and icons.
-    accent: Color(0xFF15803D),
-    good: Color(0xFF15803D),
-    goodBg: Color(0xFFDCFCE7),
+    // #5EBE97 at about a fifth over white: inputs, chips and wells.
+    surface: Color(0xFFDFF2EA),
+    ink: Color(0xFF174D38),
+    accent: Color(0xFF2E7D5B),
+    good: Color(0xFF2E7D5B),
+    goodBg: Color(0xFFD6F7E8),
     badBg: Color(0xFFFEE2E2),
     bad: Color(0xFFB91C1C),
     warm: Color(0xFFB45309),
@@ -107,7 +105,7 @@ class Palette extends ThemeExtension<Palette> {
 
   /// The soft light in the page corner: the hub's green in dark, a lime haze in light.
   // Light: the Instants button's green (G.primary) at about half strength.
-  Color get glow => bg == G.night ? G.base : const Color(0xFFA3D797);
+  Color get glow => bg == G.night ? G.base : const Color(0xFF5EBE97);
 
   bool get isLight => bg != G.night;
 
@@ -119,13 +117,13 @@ class Palette extends ThemeExtension<Palette> {
   /// The lift that goes with [control]: a green-tinted shadow in light only.
   List<BoxShadow>? get lift => isLight
       ? const [
-          BoxShadow(color: Color(0x1F14532D), blurRadius: 16, offset: Offset(0, 6)),
-          BoxShadow(color: Color(0x1A14532D), blurRadius: 2, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x1F174D38), blurRadius: 16, offset: Offset(0, 6)),
+          BoxShadow(color: Color(0x1A174D38), blurRadius: 2, offset: Offset(0, 1)),
         ]
       : null;
 
   /// Light only: cards catch the light at the top left and sink into mint.
-  Gradient get cardGradient => const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFF0FDF4)]);
+  Gradient get cardGradient => const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFEFFBF5)]);
 
   @override
   Palette copyWith() => this;
