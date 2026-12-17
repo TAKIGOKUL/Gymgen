@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../widgets/circle_add_icon.dart';
 import 'package:provider/provider.dart';
 
 import '../../logic/streak.dart';
@@ -84,7 +85,7 @@ class _TrainerClientsTabState extends State<TrainerClientsTab> {
       actions: [
         if (weeks.isNotEmpty) RoundIcon(Icons.campaign_outlined, tip: 'Message all clients', onTap: () => messageSheet(context)),
         RoundIcon(Icons.person_add_alt_1_outlined, tip: 'Add from members', onTap: () => addClientSheet(context)),
-        RoundIcon(Icons.group_add_outlined, tip: 'New buddies', onTap: () => newCrewSheet(context)),
+        CircleAddButton(tip: 'New buddies', onTap: () => newCrewSheet(context)),
       ],
       below: weeks.isEmpty
           ? null

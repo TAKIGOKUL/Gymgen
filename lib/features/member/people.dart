@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../widgets/circle_add_icon.dart';
 import 'package:provider/provider.dart';
 
 import '../../logic/streak.dart';
@@ -195,7 +196,7 @@ class GymCirclesSection extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const IconTile(Icons.group_add_outlined),
+                      const CircleAddTile(),
                       const SizedBox(width: S.gutter),
                       Expanded(
                         child: Column(
@@ -511,7 +512,7 @@ void personSheet(BuildContext context, Person p) {
               ),
             if (canJoin)
               Line(
-                lead: const IconTile(Icons.group_add_outlined),
+                lead: const CircleAddTile(),
                 title: 'Join at $time',
                 onTap: () {
                   s.setIntent(s.today, Going.coming, time);
@@ -628,7 +629,7 @@ class _FindMatesPageState extends State<FindMatesPage> {
     );
     return SubPage(
       title: 'Gym buddies',
-      actions: [RoundIcon(Icons.group_add_outlined, tip: 'New gym circle', onTap: () => newCrewSheet(context))],
+      actions: [CircleAddButton(tip: 'New gym circle', onTap: () => newCrewSheet(context))],
       children: [
         SearchBox(hint: 'Search ${s.gym.name}', controller: _q, onChanged: (_) => setState(() {})),
         const SizedBox(height: 6),
@@ -638,7 +639,7 @@ class _FindMatesPageState extends State<FindMatesPage> {
             const Head('Circle invites'),
             for (final cr in s.myCircleInvites)
               Line(
-                lead: const IconTile(Icons.group_add_outlined),
+                lead: const CircleAddTile(),
                 title: cr.name,
                 sub: '${cr.members.length} members · Tap Accept to join',
                 trail: Row(

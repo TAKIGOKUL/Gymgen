@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import '../../widgets/circle_add_icon.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/models.dart';
@@ -48,7 +49,7 @@ class _NewsPageState extends State<NewsPage> {
             child: Panel(
               child: Row(
                 children: [
-                  const IconTile(Icons.group_add_outlined),
+                  const CircleAddTile(),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../logic/insights.dart';
 
 import 'package:flutter/services.dart';
+import '../../widgets/circle_add_icon.dart';
 import 'package:provider/provider.dart';
 
 import '../../logic/streak.dart';
@@ -21,7 +22,7 @@ class CrewTab extends StatelessWidget {
     final s = context.watch<AppState>();
     return TabPage(
       title: 'Gym circles',
-      actions: [RoundIcon(Icons.group_add_outlined, tip: 'New gym circle', onTap: () => newCrewSheet(context))],
+      actions: [CircleAddButton(tip: 'New gym circle', onTap: () => newCrewSheet(context))],
       children: [
         Padding(
           padding: pad,
