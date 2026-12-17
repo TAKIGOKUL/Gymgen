@@ -298,12 +298,26 @@ class _ChipsInput extends StatelessWidget {
   }
 }
 
-class _CategorizedChipsInput extends StatelessWidget {
+class _CategorizedChipsInput extends StatefulWidget {
   final FieldSpec spec;
   final GymDraft draft;
   final String label;
   final String? error;
   const _CategorizedChipsInput(this.spec, this.draft, this.label, this.error);
+
+  @override
+  State<_CategorizedChipsInput> createState() => _CategorizedChipsInputState();
+}
+
+class _CategorizedChipsInputState extends State<_CategorizedChipsInput> {
+  final _q = TextEditingController();
+  final Set<String> _open = {};
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
 
   void _toggleCategory(List<String> current, List<String> items, bool selectAll) {
     final next = [...current];
@@ -314,16 +328,17 @@ class _CategorizedChipsInput extends StatelessWidget {
     } else {
       next.removeWhere(items.contains);
     }
-    draft.setPicks(spec.id, next);
+    widget.draft.setPicks(widget.spec.id, next);
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final picked = draft.picked(spec.id);
+    final picked = widget.draft.picked(widget.spec.id);
+    final q = _q.text.trim().toLowerCase();
     return _Labelled(
-      label,
-      error,
+      widget.label,
+      widget.error,
       trail: picked.isEmpty
           ? null
           : Row(
@@ -332,7 +347,7 @@ class _CategorizedChipsInput extends StatelessWidget {
                 Tag('${picked.length} selected', bg: c.goodBg, fg: c.good),
                 const SizedBox(width: 8),
                 GestureDetector(
-                  onTap: () => draft.setPicks(spec.id, const []),
+                  onTap: () => widget.draft.setPicks(widget.spec.id, const []),
                   child: Text('Clear', style: T.label(c.muted, size: 12)),
                 ),
               ],
@@ -340,47 +355,69 @@ class _CategorizedChipsInput extends StatelessWidget {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (i, cat) in spec.categories.indexed) ...[
-            if (i > 0) const SizedBox(height: 12),
+          SearchBox(hint: 'Search ${widget.label.toLowerCase()}', controller: _q, onChanged: (_) => setState(() {})),
+          const SizedBox(height: 10),
+          for (final (i, cat) in widget.spec.categories.indexed)
             Builder(
               builder: (context) {
+                final filtered = q.isEmpty ? cat.items : cat.items.where((x) => x.toLowerCase().contains(q)).toList();
+                if (q.isNotEmpty && filtered.isEmpty) return const SizedBox.shrink();
                 final count = cat.items.where(picked.contains).length;
                 final all = count == cat.items.length;
-                return Panel(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text(cat.title, style: T.title(c.ink, size: 15))),
-                          Text('$count/${cat.items.length}', style: T.label(count > 0 ? c.good : c.muted, size: 12)),
-                          const SizedBox(width: 10),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(R.s),
-                            onTap: () => _toggleCategory(picked, cat.items, !all),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                              child: Text(all ? 'None' : 'All', style: T.title(c.accent, size: 12)),
+                final expanded = q.isNotEmpty || _open.contains(cat.title);
+                return Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+                  child: Panel(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InkWell(
+                          borderRadius: BorderRadius.circular(R.s),
+                          onTap: () => setState(() => expanded ? _open.remove(cat.title) : _open.add(cat.title)),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  count > 0 ? '${cat.title} ($count)' : cat.title,
+                                  style: T.title(count > 0 ? c.good : c.ink, size: 15),
+                                ),
+                              ),
+                              Text('$count/${cat.items.length}', style: T.label(count > 0 ? c.good : c.muted, size: 12)),
+                              const SizedBox(width: 6),
+                              Icon(expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 20, color: c.muted),
+                            ],
+                          ),
+                        ),
+                        if (expanded) ...[
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(R.s),
+                              onTap: () => _toggleCategory(picked, cat.items, !all),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                child: Text(all ? 'Clear group' : 'Select all', style: T.title(c.accent, size: 12)),
+                              ),
                             ),
                           ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final item in filtered)
+                                Choice(item, on: picked.contains(item), checkmark: true, onTap: () => widget.draft.toggle(widget.spec.id, item)),
+                            ],
+                          ),
                         ],
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final item in cat.items)
-                            Choice(item, on: picked.contains(item), checkmark: true, onTap: () => draft.toggle(spec.id, item)),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 );
               },
             ),
-          ],
         ],
       ),
     );
@@ -397,7 +434,7 @@ class _PlansInput extends StatefulWidget {
 }
 
 class _PlansInputState extends State<_PlansInput> {
-  static const _commonNames = ['Monthly', 'Quarterly', 'Half-yearly', 'Yearly'];
+  static const _commonNames = ['Monthly', 'Quarterly', 'Half-yearly', 'Annual'];
   late final TextEditingController name, fee, perks;
   late int _seenSync;
 
@@ -558,16 +595,16 @@ class _PlansInputState extends State<_PlansInput> {
                 ),
                 const SizedBox(height: 12),
                 AppButton(
-                  widget.draft.plans.isEmpty ? 'Save plan' : 'Add another plan',
+                  'Save plan',
                   small: true,
                   kind: ready ? Btn.primary : Btn.outline,
-                  icon: Icons.add_rounded,
+                  icon: Icons.check_rounded,
                   expand: true,
                   onTap: ready ? _add : null,
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Features entered above are saved with this plan automatically when you continue.',
+                  'Tap Save plan to add this plan before continuing.',
                   style: T.body(c.muted, size: 12),
                 ),
               ],

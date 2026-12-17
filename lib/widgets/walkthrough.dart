@@ -20,8 +20,9 @@ class Walkthrough extends StatefulWidget {
   final Listenable listen;
   final Future<void> Function() onDone;
   final ValueChanged<int>? onLeaveStep;
+  final Future<bool> Function(int step)? onBeforeLeave;
   final VoidCallback? onSaveExit;
-  const Walkthrough({super.key, required this.steps, required this.listen, required this.onDone, this.onLeaveStep, this.onSaveExit});
+  const Walkthrough({super.key, required this.steps, required this.listen, required this.onDone, this.onLeaveStep, this.onBeforeLeave, this.onSaveExit});
   @override
   State<Walkthrough> createState() => _WalkthroughState();
 }
@@ -58,6 +59,7 @@ class _WalkthroughState extends State<Walkthrough> {
   }
 
   Future<void> _next() async {
+    if (widget.onBeforeLeave != null && !await widget.onBeforeLeave!(i)) return;
     widget.onLeaveStep?.call(i);
     final step = widget.steps[i];
     if (!step.valid()) return setState(() => tried = true);
@@ -75,11 +77,12 @@ class _WalkthroughState extends State<Walkthrough> {
     if (mounted) setState(() => busy = false);
   }
 
-  void _back() {
+  Future<void> _back() async {
     if (i == 0) {
       Navigator.pop(context);
       return;
     }
+    if (widget.onBeforeLeave != null && !await widget.onBeforeLeave!(i)) return;
     widget.onLeaveStep?.call(i);
     setState(() {
       i--;
@@ -88,8 +91,9 @@ class _WalkthroughState extends State<Walkthrough> {
     _scrollCurveTo(i);
   }
 
-  void _jumpTo(int target) {
+  Future<void> _jumpTo(int target) async {
     if (target == i) return;
+    if (widget.onBeforeLeave != null && !await widget.onBeforeLeave!(i)) return;
     widget.onLeaveStep?.call(i);
     if (target > i) {
       // Ensure every step before target is currently valid before jumping ahead.

@@ -8,6 +8,7 @@ import 'package:gymgen/theme/app_theme.dart';
 import 'package:gymgen/widgets/form_fields.dart';
 import 'package:gymgen/widgets/walkthrough.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('draft validates steps and creates a gym with no seeded people', () {
@@ -153,20 +154,15 @@ void main() {
     expect(find.text('Open'), findsNWidgets(6));
     expect(find.text('Closed'), findsOneWidget);
 
-    // Next -> Machines (categorized).
+    // Next -> Combined Gym profile (Machines + Facilities collapsed accordions).
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();
     expect(find.text('Cardio'), findsOneWidget);
     expect(find.text('Free weights'), findsOneWidget);
-    expect(find.text('Cable & pulley'), findsOneWidget);
-
-    // Next -> Facilities (categorized).
-    await t.tap(find.text('Next'));
-    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Training & classes'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Training & classes'), findsOneWidget);
-    expect(find.text('Locker room & recovery'), findsOneWidget);
 
-    // Next -> Membership plans: Join fee label, no optional tag, auto-commit typed plan + features.
+    // Next -> Membership plans: explicit Save plan button (no silent auto-commit).
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();
     expect(find.text('Join fee'), findsOneWidget);
@@ -175,22 +171,26 @@ void main() {
     await t.enterText(find.widgetWithText(TextField, 'Plan name *'), 'Quarterly');
     await t.enterText(find.widgetWithText(TextField, 'Fee ₹ *'), '3600');
     await t.enterText(find.widgetWithText(TextField, "What's included (one per line)"), 'Locker\nSteam');
+    await t.pump();
+    await t.ensureVisible(find.text('Save plan'));
+    await t.tap(find.text('Save plan'));
+    await t.pump();
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();
 
-    // Step 9 is directly GymGen subscription (no Customize / Gym Color step).
+    // Step 8 is GymGen subscription.
     expect(find.text('GymGen subscription'), findsWidgets);
     expect(d.plans, [('Quarterly', 3600, 'Locker\nSteam')]);
 
-    // Jump back to Membership plans and confirm the plan + features stayed visible.
-    await t.tap(find.bySemanticsLabel('Step 8: Membership plans'));
+    // Jump back to Membership plans and confirm the saved plan + features stayed visible.
+    await t.tap(find.bySemanticsLabel('Step 7: Membership plans'));
     await t.pumpAndSettle();
     expect(find.text('Quarterly'), findsWidgets);
     expect(find.text('• Locker'), findsOneWidget);
     expect(find.text('• Steam'), findsOneWidget);
 
     // Jump back to GymGen subscription and finish.
-    await t.tap(find.bySemanticsLabel('Step 9: GymGen subscription'));
+    await t.tap(find.bySemanticsLabel('Step 8: GymGen subscription'));
     await t.pumpAndSettle();
     await t.tap(find.text('Pay ₹499'));
     await t.pump();
@@ -217,5 +217,60 @@ void main() {
     await t.tap(find.text('Add more details'));
     await t.pumpAndSettle();
     expect(find.text('Partner name'), findsOneWidget);
+  });
+
+  testWidgets("GymSetupScreen Steps 5-9: split-shift/overnight, bundle presets, explicit Save plan, and You're live hand-off", (t) async {
+    final pre = GymDraft()
+      ..setText(F.gymName, 'Iron Core')
+      ..setText(F.area, 'Kakkanad')
+      ..setText(F.ownerName, 'Meera')
+      ..setText(F.ownerPhone, '9876501234')
+      ..setText(F.email, 'meera@ironcore.in')
+      ..toggle(F.proofKind, 'Property tax bill')
+      ..setText(F.proof, 'bill.jpg')
+      ..setText(F.opens, '5:30 AM')
+      ..setText(F.closes, '10:00 PM');
+    SharedPreferences.setMockInitialValues({'gym_setup_draft_v1': pre.toJson()});
+    final s = AppState(demo: true, prefs: await SharedPreferences.getInstance());
+    await pumpSetup(t, s);
+
+    // Jump directly to Step 5: Timings (steps 1-4 are cleared via prefilled draft).
+    await t.ensureVisible(find.bySemanticsLabel('Step 5: Timings'));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Step 5: Timings'));
+    await t.pumpAndSettle();
+    expect(find.text('+ Add second slot (split shift)'), findsOneWidget);
+    expect(find.text('Different hours for weekends / holidays'), findsOneWidget);
+    await t.tap(find.text('Next'));
+    await t.pumpAndSettle();
+
+    // Step 6: Gym profile (starter bundles + collapsed accordions + optional Next)
+    expect(find.text('Basic Strength'), findsOneWidget);
+    await t.tap(find.text('Basic Strength'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Next'));
+    await t.pumpAndSettle();
+
+    // Step 7: Membership plans (explicit Save plan + UPI)
+    await t.enterText(find.widgetWithText(TextField, 'Plan name *'), 'Monthly');
+    await t.enterText(find.widgetWithText(TextField, 'Fee ₹ *'), '1500');
+    await t.pump();
+    await t.ensureVisible(find.text('Save plan'));
+    await t.tap(find.text('Save plan'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.widgetWithText(TextField, 'UPI ID for fees'));
+    await t.enterText(find.widgetWithText(TextField, 'UPI ID for fees'), 'ironcore@okaxis');
+    await t.pump();
+    await t.tap(find.text('Next'));
+    await t.pumpAndSettle();
+
+    // Step 8: GymGen subscription (Starter Trial ₹0 default -> Create my gym -> You're live!)
+    expect(find.text('Starter Trial'), findsOneWidget);
+    await t.tap(find.text('Create my gym'));
+    await t.pumpAndSettle();
+
+    expect(find.text("You're live!"), findsOneWidget);
+    expect(find.text('Member join QR'), findsOneWidget);
+    expect(find.text('Go to Owner Dashboard'), findsOneWidget);
   });
 }

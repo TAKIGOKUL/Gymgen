@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../data/onboarding_fields.dart';
 import '../../models/models.dart';
@@ -11,7 +14,7 @@ import '../../widgets/form_fields.dart';
 import '../../widgets/walkthrough.dart';
 import 'auth.dart';
 
-/// Owner sign-up: gym details, then the GymGen subscription plan, then the gym is created.
+/// Owner sign-up: gym details, optional profile, plans & trial/subscription, then "You're live!" hand-off.
 class GymSetupScreen extends StatefulWidget {
   const GymSetupScreen({super.key});
   @override
@@ -22,6 +25,7 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
   static const _draftKey = 'gym_setup_draft_v1';
   final draft = GymDraft();
   bool paid = false;
+  Gym? _created;
 
   @override
   void initState() {
@@ -37,17 +41,30 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
   }
 
   Future<void> _saveExit() async {
-    draft.commitPendingPlan();
     final s = context.read<AppState>();
     await s.prefs?.setString(_draftKey, draft.toJson());
     s.say('Setup draft saved');
     if (mounted) Navigator.pop(context);
   }
 
+  Future<bool> _onBeforeLeave(int stepIndex) async {
+    if (stepIndex < onboardingSteps.length && onboardingSteps[stepIndex].title == 'Membership plans' && draft.hasUnsavedPlan) {
+      final discard = await confirmAction(
+        context,
+        title: 'Discard unsaved plan?',
+        message: 'You have unsaved edits in the plan editor. Discard them or keep editing to tap Save plan?',
+        confirm: 'Discard edits',
+        cancel: 'Keep editing',
+      );
+      if (!discard) return false;
+      draft.clearPendingPlan();
+    }
+    return true;
+  }
+
   Future<void> _finish() async {
-    draft.commitPendingPlan();
     final s = context.read<AppState>();
-    final nav = Navigator.of(context), msg = ScaffoldMessenger.of(context);
+    final msg = ScaffoldMessenger.of(context);
     Gym? g;
     WelcomeScreen.signIn(() => g = s.createGym(draft.toProfile(DateTime.now()), draft.planMap, perks: draft.perkMap));
     if (g == null) {
@@ -56,67 +73,266 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
       return;
     }
     await s.prefs?.remove(_draftKey);
-    nav.popUntil((r) => r.isFirst);
+    if (mounted) setState(() => _created = g);
   }
 
   @override
-  Widget build(BuildContext context) => Walkthrough(
-    listen: draft,
-    onLeaveStep: (_) => draft.commitPendingPlan(),
-    onSaveExit: _saveExit,
-    onDone: _finish,
-    steps: [
-      for (final st in onboardingSteps)
-        WalkStep(
-          st.title,
-          st.blurb,
-          (ctx) {
-            final collapseOptional = st.title == 'Owner & partners' || st.title == 'Contact';
-            if (!collapseOptional) {
+  Widget build(BuildContext context) {
+    if (_created case final liveGym?) {
+      return _LiveGymScreen(gym: liveGym);
+    }
+    final s = context.read<AppState>();
+    final selectedTier = gymgenTiers.firstWhere((t) => t.name == draft.tier, orElse: () => gymgenTiers.first);
+    final requiresPaid = selectedTier.pricePerMonth > 0 && (kDebugMode || s.demo);
+    return Walkthrough(
+      listen: draft,
+      onBeforeLeave: _onBeforeLeave,
+      onSaveExit: _saveExit,
+      onDone: _finish,
+      steps: [
+        for (final st in onboardingSteps)
+          WalkStep(
+            st.title,
+            st.blurb,
+            (ctx) {
+              if (st.title == 'Owner & partners' || st.title == 'Contact') {
+                final req = st.fields.where((f) => f.required).toList();
+                final opt = st.fields.where((f) => !f.required).toList();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final f in req) FieldInput(f, draft, showErrors: walkTried(ctx)),
+                    _OptionalAccordion(fields: opt, draft: draft, showErrors: walkTried(ctx)),
+                  ],
+                );
+              }
+              if (st.title == 'Timings') return _TimingsStep(st, draft, showErrors: walkTried(ctx));
+              if (st.title == 'Gym profile') return _GymProfileStep(st, draft);
+              if (st.title == 'Membership plans') return _PlansStep(st, draft, showErrors: walkTried(ctx));
               return Column(children: [for (final f in st.fields) FieldInput(f, draft, showErrors: walkTried(ctx))]);
-            }
-            final req = st.fields.where((f) => f.required).toList();
-            final opt = st.fields.where((f) => !f.required).toList();
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final f in req) FieldInput(f, draft, showErrors: walkTried(ctx)),
-                _OptionalAccordion(fields: opt, draft: draft, showErrors: walkTried(ctx)),
-              ],
-            );
-          },
-          valid: () => draft.stepValid(st),
+            },
+            valid: () => draft.stepValid(st),
+          ),
+        WalkStep(
+          'GymGen subscription',
+          'Start on the Free Starter Trial right away, or preview upgrade tiers.',
+          (ctx) => _SubscriptionStep(
+            draft,
+            paid: paid,
+            allowSimPay: kDebugMode || s.demo,
+            showError: walkTried(ctx) && requiresPaid && !paid,
+            onTierChanged: (name) => setState(() {
+              if (draft.tier != name) {
+                draft.setTier(name);
+                paid = false;
+              }
+            }),
+            onPaid: () => setState(() => paid = true),
+          ),
+          valid: () => !requiresPaid || paid,
+          next: 'Create my gym',
         ),
-      WalkStep(
-        'GymGen subscription',
-        'Pick your GymGen plan and pay the subscription fee to go live.',
-        (ctx) => _SubscriptionStep(
-          draft,
-          paid: paid,
-          showError: walkTried(ctx) && !paid,
-          onTierChanged: (name) => setState(() {
-            if (draft.tier != name) {
-              draft.setTier(name);
-              paid = false;
-            }
-          }),
-          onPaid: () => setState(() => paid = true),
-        ),
-        valid: () => paid,
-        next: 'Create my gym',
+      ],
+    );
+  }
+}
+
+class _TimingsStep extends StatelessWidget {
+  final StepSpec spec;
+  final GymDraft draft;
+  final bool showErrors;
+  const _TimingsStep(this.spec, this.draft, {required this.showErrors});
+
+  Widget _overnightBadge(BuildContext context, bool on) {
+    if (!on) return const SizedBox.shrink();
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Tag('Next day · late-night hours', bg: c.goodBg, fg: c.good),
       ),
-    ],
-  );
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final opens = spec.fields.firstWhere((f) => f.id == F.opens);
+    final closes = spec.fields.firstWhere((f) => f.id == F.closes);
+    final days = spec.fields.firstWhere((f) => f.id == F.openDays);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FieldInput(opens, draft, showErrors: showErrors),
+        FieldInput(closes, draft, showErrors: showErrors),
+        _overnightBadge(context, draft.isOvernight),
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(R.m),
+                onTap: () => draft.setSplitShift(!draft.splitShift),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Icon(draft.splitShift ? Icons.remove_circle_outline_rounded : Icons.add_circle_outline_rounded, size: 20, color: c.good),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          draft.splitShift ? 'Remove second slot (split shift)' : '+ Add second slot (split shift)',
+                          style: T.title(c.good, size: 14),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (draft.splitShift) ...[
+                const SizedBox(height: 12),
+                FieldInput(const FieldSpec(F.opens2, 'Second slot opens', FieldKind.time, required: true), draft, showErrors: showErrors),
+                FieldInput(const FieldSpec(F.closes2, 'Second slot closes', FieldKind.time, required: true), draft, showErrors: showErrors),
+                _overnightBadge(context, draft.isOvernight2),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('Different hours for weekends / holidays', style: T.title(c.ink, size: 14)),
+                value: draft.weekendDiff,
+                onChanged: draft.setWeekendDiff,
+              ),
+              if (draft.weekendDiff) ...[
+                const SizedBox(height: 8),
+                FieldInput(const FieldSpec(F.weekendOpens, 'Weekend opens', FieldKind.time, required: true), draft, showErrors: showErrors),
+                FieldInput(const FieldSpec(F.weekendCloses, 'Weekend closes', FieldKind.time, required: true), draft, showErrors: showErrors),
+                _overnightBadge(context, draft.isWeekendOvernight),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        FieldInput(days, draft, showErrors: showErrors),
+      ],
+    );
+  }
+}
+
+class _GymProfileStep extends StatelessWidget {
+  final StepSpec spec;
+  final GymDraft draft;
+  const _GymProfileStep(this.spec, this.draft);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Panel(
+          color: c.goodBg,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Starter presets (one tap)', style: T.title(c.good, size: 14)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final b in gymBundles)
+                    Choice(
+                      b.name,
+                      on: b.machines.every((m) => draft.picked(F.machines).contains(m)),
+                      onTap: () => draft.applyBundle(b),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        for (final f in spec.fields) FieldInput(f, draft),
+      ],
+    );
+  }
+}
+
+class _PlansStep extends StatelessWidget {
+  final StepSpec spec;
+  final GymDraft draft;
+  final bool showErrors;
+  const _PlansStep(this.spec, this.draft, {required this.showErrors});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final plans = spec.fields.firstWhere((f) => f.id == F.plans);
+    final entry = spec.fields.firstWhere((f) => f.id == F.entryFee);
+    final upi = spec.fields.firstWhere((f) => f.id == F.upi);
+    final upiVal = draft[F.upi].trim();
+    final upiValid = upiVal.isNotEmpty && draft.error(upi) == null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FieldInput(plans, draft, showErrors: showErrors),
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('Charge a one-time join fee?', style: T.title(c.ink, size: 15)),
+                subtitle: Text(draft.chargeJoinFee ? 'Collected once when a member joins' : 'Off — joining is free', style: T.body(c.muted, size: 12)),
+                value: draft.chargeJoinFee,
+                onChanged: draft.setChargeJoinFee,
+              ),
+              if (draft.chargeJoinFee) ...[
+                const SizedBox(height: 8),
+                FieldInput(entry, draft, showErrors: showErrors),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        FieldInput(upi, draft, showErrors: showErrors),
+        if (upiValid)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton(
+              'Copy / Test UPI link',
+              small: true,
+              kind: Btn.outline,
+              icon: Icons.link_rounded,
+              onTap: () {
+                final uri = 'upi://pay?pa=$upiVal&pn=${Uri.encodeComponent(draft[F.gymName].isEmpty ? 'Gym' : draft[F.gymName])}&cu=INR';
+                Clipboard.setData(ClipboardData(text: uri));
+                context.read<AppState>().say('Copied test link: $upiVal');
+              },
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 class _SubscriptionStep extends StatelessWidget {
   final GymDraft draft;
-  final bool paid, showError;
+  final bool paid, showError, allowSimPay;
   final ValueChanged<String> onTierChanged;
   final VoidCallback onPaid;
   const _SubscriptionStep(
     this.draft, {
     required this.paid,
+    required this.allowSimPay,
     required this.showError,
     required this.onTierChanged,
     required this.onPaid,
@@ -125,7 +341,7 @@ class _SubscriptionStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final t = gymgenTiers.firstWhere((t) => t.name == draft.tier);
+    final t = gymgenTiers.firstWhere((t) => t.name == draft.tier, orElse: () => gymgenTiers.first);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -147,7 +363,7 @@ class _SubscriptionStep extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Text('₹${tier.pricePerMonth}/mo', style: T.title(c.ink)),
+                  Text(tier.pricePerMonth == 0 ? 'Free' : '₹${tier.pricePerMonth}/mo', style: T.title(tier.pricePerMonth == 0 ? c.good : c.ink)),
                 ],
               ),
             ),
@@ -157,31 +373,138 @@ class _SubscriptionStep extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('GymGen ${t.name} subscription', style: T.title(c.ink, size: 16)),
+              Text('GymGen ${t.name}', style: T.title(c.ink, size: 16)),
               const SizedBox(height: 4),
-              Text('₹${t.pricePerMonth} / month', style: T.body(c.muted, size: 13)),
-              const SizedBox(height: 14),
-              paid
-                  ? Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.m)),
-                      child: Row(
-                        children: [
-                          Icon(Icons.check_circle_rounded, color: c.good, size: 20),
-                          const SizedBox(width: 8),
-                          Text('Subscription paid ✓', style: T.title(c.good)),
-                        ],
-                      ),
-                    )
-                  : AppButton('Pay ₹${t.pricePerMonth} via UPI', icon: Icons.lock_rounded, kind: Btn.dark, expand: true, onTap: onPaid),
-              if (showError)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text('Complete the GymGen subscription payment above first.', style: T.body(c.bad, size: 12)),
-                ),
+              Text(
+                t.pricePerMonth == 0
+                    ? 'Free Starter Trial · upgrade only when you hit member or trainer caps.'
+                    : '₹${t.pricePerMonth} / month',
+                style: T.body(c.muted, size: 13),
+              ),
+              if (t.pricePerMonth > 0 && allowSimPay) ...[
+                const SizedBox(height: 14),
+                paid
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.m)),
+                        child: Row(
+                          children: [
+                            Icon(Icons.check_circle_rounded, color: c.good, size: 20),
+                            const SizedBox(width: 8),
+                            Text('Subscription paid ✓', style: T.title(c.good)),
+                          ],
+                        ),
+                      )
+                    : AppButton('Pay ₹${t.pricePerMonth} via UPI', icon: Icons.lock_rounded, kind: Btn.dark, expand: true, onTap: onPaid),
+                if (showError)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text('Complete the GymGen subscription payment above first.', style: T.body(c.bad, size: 12)),
+                  ),
+              ],
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+class _LiveGymScreen extends StatelessWidget {
+  final Gym gym;
+  const _LiveGymScreen({required this.gym});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.read<AppState>();
+    final c = context.c;
+    return SubPage(
+      title: "You're live!",
+      footer: AppButton(
+        'Go to Owner Dashboard',
+        icon: Icons.arrow_forward_rounded,
+        expand: true,
+        onTap: () => Navigator.of(context).popUntil((r) => r.isFirst),
+      ),
+      children: [
+        const SizedBox(height: 8),
+        Panel(
+          color: c.goodBg,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(gym.name, style: T.h1(c.good, size: 26)),
+              const SizedBox(height: 4),
+              Text('Share these QR codes so members and trainers can join right away.', style: T.body(c.ink, size: 14)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Panel(
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: sq(color: Colors.white, borderRadius: BorderRadius.circular(R.m)),
+                child: QrImageView(data: 'gymgen:join:${gym.code}', size: 96, padding: EdgeInsets.zero),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Member join QR', style: T.label(c.muted)),
+                    Text(gym.code, style: T.h1(c.ink, size: 24)),
+                    const SizedBox(height: 8),
+                    AppButton(
+                      'Copy gym code',
+                      small: true,
+                      kind: Btn.outline,
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: gym.code));
+                        s.say('Gym code copied');
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (gym.trainerCode.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Panel(
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: sq(color: Colors.white, borderRadius: BorderRadius.circular(R.m)),
+                  child: QrImageView(data: 'gymgen:trainer:${gym.code}:${gym.trainerCode}', size: 96, padding: EdgeInsets.zero),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Trainer invite QR', style: T.label(c.muted)),
+                      Text(gym.trainerCode, style: T.h1(c.ink, size: 22)),
+                      const SizedBox(height: 8),
+                      AppButton(
+                        'Copy trainer code',
+                        small: true,
+                        kind: Btn.outline,
+                        onTap: () {
+                          Clipboard.setData(ClipboardData(text: gym.trainerCode));
+                          s.say('Trainer code copied');
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

@@ -35,7 +35,9 @@ abstract final class F {
   static const gymName = 'gymName', area = 'area', ownerName = 'ownerName', ownerPhone = 'ownerPhone';
   static const partnerName = 'partnerName', partnerPhone = 'partnerPhone', deskPhone = 'deskPhone', email = 'email';
   static const maps = 'maps', instagram = 'instagram', proofKind = 'proofKind', proof = 'proof', photo = 'photo';
-  static const opens = 'opens', closes = 'closes', openDays = 'openDays', machines = 'machines', facilities = 'facilities';
+  static const opens = 'opens', closes = 'closes', opens2 = 'opens2', closes2 = 'closes2';
+  static const weekendOpens = 'weekendOpens', weekendCloses = 'weekendCloses';
+  static const openDays = 'openDays', machines = 'machines', facilities = 'facilities';
   static const plans = 'plans', entryFee = 'entryFee', upi = 'upi';
 }
 
@@ -129,17 +131,55 @@ const onboardingSteps = <StepSpec>[
     FieldSpec(F.closes, 'Closes at', FieldKind.time, required: true),
     FieldSpec(F.openDays, 'Open days', FieldKind.days, required: true, options: weekdays, hint: 'Tap a day to mark it open or closed'),
   ]),
-  StepSpec('Machines', 'Pick what your floor has.', [
+  StepSpec('Gym profile', 'Optional — pick equipment & amenities, or skip for now.', [
     FieldSpec(F.machines, 'Workout machines', FieldKind.multi, categories: machineCategories),
-  ]),
-  StepSpec('Facilities', 'Anything else you offer.', [
-    FieldSpec(F.facilities, 'Features', FieldKind.multi, categories: facilityCategories),
+    FieldSpec(F.facilities, 'Facilities', FieldKind.multi, categories: facilityCategories),
   ]),
   StepSpec('Membership plans', 'What members pay you. Add at least one.', [
     FieldSpec(F.plans, 'Plans', FieldKind.plans, required: true),
     FieldSpec(F.entryFee, 'Join fee', FieldKind.money, hint: '₹ 0 if none (one-time)'),
     FieldSpec(F.upi, 'UPI ID for fees', FieldKind.text, hint: 'gymname@upi'),
   ]),
+];
+
+class GymBundle {
+  final String name;
+  final List<String> machines, facilities;
+  const GymBundle(this.name, this.machines, this.facilities);
+}
+
+const gymBundles = [
+  GymBundle(
+    'Basic Strength',
+    ['Dumbbells', 'Barbells & weight plates', 'Adjustable benches', 'Squat rack', 'Power rack', 'Lat pulldown', 'Pull-up bar'],
+    ['Lockers', 'RO drinking water', 'Personal training'],
+  ),
+  GymBundle(
+    'Full Commercial',
+    [
+      'Treadmill',
+      'Cross trainer / Elliptical',
+      'Spin / Stationary bike',
+      'Dumbbells',
+      'Barbells & weight plates',
+      'Squat rack',
+      'Smith machine',
+      'Leg press',
+      'Cable crossover',
+      'Lat pulldown',
+      'Seated cable row',
+      'Chest press machine',
+      'Pec deck / Fly',
+      'Leg extension',
+      'Leg curl',
+    ],
+    ['Personal training', 'Group classes', 'Lockers', 'Showers', 'Changing rooms', 'Air conditioning', 'Parking', 'Wi-Fi', 'RO drinking water'],
+  ),
+  GymBundle(
+    'Functional & Cardio',
+    ['Treadmill', 'Rowing machine', 'Air / Assault bike', 'Kettlebells', 'Battle ropes', 'Plyo boxes', 'Resistance bands', 'Medicine balls', 'Yoga & stretch mats'],
+    ['Group classes', 'CrossFit / HIIT', 'Functional zone', 'Showers', 'RO drinking water'],
+  ),
 ];
 
 /// Single-choice fields: [FieldKind.multi] with these ids take one pick.
@@ -152,7 +192,7 @@ class GymgenTier {
 }
 
 const gymgenTiers = [
-  GymgenTier('Starter', 499, 'Up to 100 members, desk check-in, fee reminders'),
-  GymgenTier('Growth', 999, 'Up to 400 members, trainers, leagues, broadcasts'),
-  GymgenTier('Pro', 1999, 'Unlimited members, multiple desks, shop listing'),
+  GymgenTier('Starter Trial', 0, 'Free trial · up to 100 members, desk check-in & reminders'),
+  GymgenTier('Growth', 999, 'Up to 400 members, trainers, leagues & broadcasts'),
+  GymgenTier('Pro', 1999, 'Unlimited members, multiple desks & shop listing'),
 ];
