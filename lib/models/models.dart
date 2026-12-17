@@ -29,6 +29,10 @@ class Gym {
 
   /// Code staff type to join as a trainer. Changes only when the owner resets it.
   String trainerCode;
+
+  /// Whether ownership documents have been verified. Unverified gyms run in
+  /// scoped sandbox mode (plans/schedules/QRs work; public discovery & live payments wait).
+  bool verified;
   Gym(
     this.id,
     this.name,
@@ -44,6 +48,7 @@ class Gym {
     this.referPct = 40,
     this.entryFee = 0,
     this.trainerCode = '',
+    this.verified = true,
     this.profile,
   }) : perks = perks ?? {},
        months = months ?? {};
@@ -66,6 +71,7 @@ class Gym {
     'referPct': referPct,
     'entry': entryFee,
     'tc': trainerCode,
+    'verified': verified,
     if (profile != null) 'profile': profile!.toJson(),
   };
 
@@ -84,6 +90,7 @@ class Gym {
     referPct: j['referPct'] ?? 40,
     entryFee: j['entry'] ?? 0,
     trainerCode: j['tc'] as String? ?? '',
+    verified: j['verified'] as bool? ?? true,
     profile: j['profile'] == null ? null : GymProfile.fromJson(Map<String, dynamic>.from(j['profile'])),
   );
 

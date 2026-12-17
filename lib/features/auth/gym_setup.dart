@@ -11,6 +11,7 @@ import '../../state/gym_draft.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/form_fields.dart';
+import '../../widgets/photo.dart';
 import '../../widgets/walkthrough.dart';
 import 'auth.dart';
 
@@ -48,7 +49,9 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
   }
 
   Future<bool> _onBeforeLeave(int stepIndex) async {
-    if (stepIndex < onboardingSteps.length && onboardingSteps[stepIndex].title == 'Membership plans' && draft.hasUnsavedPlan) {
+    if (stepIndex < onboardingSteps.length &&
+        (onboardingSteps[stepIndex].title == 'Plans, join fee & UPI' || onboardingSteps[stepIndex].title == 'Membership plans') &&
+        draft.hasUnsavedPlan) {
       final discard = await confirmAction(
         context,
         title: 'Discard unsaved plan?',
@@ -95,7 +98,7 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
             st.title,
             st.blurb,
             (ctx) {
-              if (st.title == 'Owner & partners' || st.title == 'Contact') {
+              if (st.title == 'Gym identity & contact' || st.title == 'Owner & partners' || st.title == 'Contact') {
                 final req = st.fields.where((f) => f.required).toList();
                 final opt = st.fields.where((f) => !f.required).toList();
                 return Column(
@@ -106,28 +109,96 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
                   ],
                 );
               }
+              if (st.title == 'Schedule & profile') {
+                final profileFields = st.fields.where((f) => f.id == F.machines || f.id == F.facilities).toList();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _TimingsStep(st, draft, showErrors: walkTried(ctx)),
+                    const SizedBox(height: 16),
+                    _GymProfileStep(
+                      StepSpec('Gym profile', '', profileFields),
+                      draft,
+                    ),
+                  ],
+                );
+              }
               if (st.title == 'Timings') return _TimingsStep(st, draft, showErrors: walkTried(ctx));
               if (st.title == 'Gym profile') return _GymProfileStep(st, draft);
-              if (st.title == 'Membership plans') return _PlansStep(st, draft, showErrors: walkTried(ctx));
+              if (st.title == 'Plans, join fee & UPI' || st.title == 'Membership plans') return _PlansStep(st, draft, showErrors: walkTried(ctx));
               return Column(children: [for (final f in st.fields) FieldInput(f, draft, showErrors: walkTried(ctx))]);
             },
             valid: () => draft.stepValid(st),
           ),
         WalkStep(
-          'GymGen subscription',
-          'Start on the Free Starter Trial right away, or preview upgrade tiers.',
-          (ctx) => _SubscriptionStep(
-            draft,
-            paid: paid,
-            allowSimPay: kDebugMode || s.demo,
-            showError: walkTried(ctx) && requiresPaid && !paid,
-            onTierChanged: (name) => setState(() {
-              if (draft.tier != name) {
-                draft.setTier(name);
-                paid = false;
-              }
-            }),
-            onPaid: () => setState(() => paid = true),
+          'Review, verify & launch',
+          'Upload ownership proof now or verify later in sandbox mode, then launch.',
+          (ctx) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(draft[F.gymName], style: T.title(context.c.ink, size: 17)),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${draft[F.area]} · Owner: ${draft[F.ownerName]} · ${draft.plans.length} plan(s)',
+                      style: T.body(context.c.muted, size: 13),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text('Proof of ownership', style: T.title(context.c.ink, size: 16))),
+                        Tag(
+                          draft[F.proof].trim().isEmpty ? 'Verify later' : 'Attached',
+                          bg: draft[F.proof].trim().isEmpty ? context.c.warmBg : context.c.goodBg,
+                          fg: draft[F.proof].trim().isEmpty ? context.c.warm : context.c.good,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      draft[F.proof].trim().isEmpty
+                          ? 'Optional right now: skip to launch with a Pending verification badge. Plans, schedules & QR invites work immediately; public discovery & live member payments unlock after verification.'
+                          : 'Proof attached — we will review it after you launch.',
+                      style: T.body(context.c.muted, size: 12),
+                    ),
+                    const SizedBox(height: 12),
+                    ProofUploadCard(
+                      proofKind: draft.picked(F.proofKind).isEmpty ? '' : draft.picked(F.proofKind).first,
+                      proofPath: draft[F.proof],
+                      onKindChanged: (k) {
+                        draft.picks[F.proofKind] = [k];
+                        draft.setText(F.proof, draft[F.proof]);
+                      },
+                      onPathChanged: (p) => draft.setText(F.proof, p),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _SubscriptionStep(
+                draft,
+                paid: paid,
+                allowSimPay: kDebugMode || s.demo,
+                showError: walkTried(ctx) && requiresPaid && !paid,
+                onTierChanged: (name) => setState(() {
+                  if (draft.tier != name) {
+                    draft.setTier(name);
+                    paid = false;
+                  }
+                }),
+                onPaid: () => setState(() => paid = true),
+              ),
+            ],
           ),
           valid: () => !requiresPaid || paid,
           next: 'Create my gym',
@@ -429,13 +500,23 @@ class _LiveGymScreen extends StatelessWidget {
       children: [
         const SizedBox(height: 8),
         Panel(
-          color: c.goodBg,
+          color: gym.verified ? c.goodBg : c.warmBg,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(gym.name, style: T.h1(c.good, size: 26)),
+              Row(
+                children: [
+                  Expanded(child: Text(gym.name, style: T.h1(gym.verified ? c.good : c.ink, size: 26))),
+                  if (!gym.verified) Tag('Pending verification', bg: c.card, fg: c.warm),
+                ],
+              ),
               const SizedBox(height: 4),
-              Text('Share these QR codes so members and trainers can join right away.', style: T.body(c.ink, size: 14)),
+              Text(
+                gym.verified
+                    ? 'Share these QR codes so members and trainers can join right away.'
+                    : 'Plans, schedules & invite QRs are ready now. Upload ownership proof from Desk anytime to unlock public discovery & live member payments.',
+                style: T.body(c.ink, size: 14),
+              ),
             ],
           ),
         ),

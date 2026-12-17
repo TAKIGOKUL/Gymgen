@@ -183,7 +183,7 @@ class GymDraft extends ChangeNotifier {
 
   bool stepValid(StepSpec s) {
     if (!s.fields.every((f) => error(f) == null)) return false;
-    if (s.title == 'Timings') {
+    if (s.title == 'Timings' || s.title == 'Schedule & profile') {
       if (splitShift) {
         if (this[F.opens2].isEmpty || this[F.closes2].isEmpty || minutesOf(this[F.opens2]) == minutesOf(this[F.closes2])) return false;
       }

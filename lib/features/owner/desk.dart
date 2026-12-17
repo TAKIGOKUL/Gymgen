@@ -6,6 +6,7 @@ import '../../logic/streak.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/photo.dart';
 import '../member/instants.dart';
 import 'care.dart';
 import '../member/notifications.dart';
@@ -49,6 +50,36 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (!s.gym.verified) ...[
+                  Panel(
+                    color: c.warmBg,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: Text('Verification pending', style: T.title(c.ink, size: 16))),
+                            Tag('Pending verification', bg: c.card, fg: c.warm),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Plans, schedules & invite QRs work now. Upload ownership proof to unlock public gym discovery & live member payments.',
+                          style: T.body(c.muted, size: 13),
+                        ),
+                        const SizedBox(height: 10),
+                        AppButton(
+                          'Upload proof',
+                          small: true,
+                          kind: Btn.dark,
+                          icon: Icons.verified_user_outlined,
+                          onTap: () => _verifySheet(context, s),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 const AttendanceCard(),
                 if (asks.isNotEmpty) ...[
                   Head('Wants to join, ${asks.length}'),
@@ -98,6 +129,39 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _verifySheet(BuildContext context, AppState s) {
+    var kind = '';
+    var path = '';
+    sheet(
+      context,
+      'Verify gym ownership',
+      (ctx) => StatefulBuilder(
+        builder: (ctx, set) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ProofUploadCard(
+              proofKind: kind,
+              proofPath: path,
+              onKindChanged: (k) => set(() => kind = k),
+              onPathChanged: (p) => set(() => path = p),
+            ),
+            const SizedBox(height: 16),
+            AppButton(
+              'Submit proof',
+              expand: true,
+              onTap: path.isEmpty
+                  ? null
+                  : () {
+                      s.submitVerification(kind, path);
+                      Navigator.pop(ctx);
+                    },
+            ),
+          ],
+        ),
       ),
     );
   }

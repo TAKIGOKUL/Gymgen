@@ -199,6 +199,7 @@ class AppState extends ChangeNotifier {
       cleanPlans,
       upi: clean(p[F.upi], 60),
       entryFee: int.tryParse(p[F.entryFee].trim()) ?? 0,
+      verified: p[F.proof].trim().isNotEmpty,
       profile: p,
     );
     for (final e in perks.entries) {
@@ -220,6 +221,19 @@ class AppState extends ChangeNotifier {
     tab = 0;
     _commit();
     return g;
+  }
+
+  /// Owner submits ownership proof after skipping verification during setup.
+  void submitVerification(String proofKind, String proofPath) {
+    final g = gym;
+    final p = g.profile;
+    if (p != null) {
+      p.text[F.proof] = proofPath;
+      p.picks[F.proofKind] = [proofKind];
+    }
+    g.verified = true;
+    say('Ownership proof submitted · ${g.name} is now verified');
+    _commit();
   }
 
   /// An owner of several gyms moves between them without signing out.

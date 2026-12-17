@@ -6,6 +6,7 @@ import 'package:gymgen/state/app_state.dart';
 import 'package:gymgen/state/gym_draft.dart';
 import 'package:gymgen/theme/app_theme.dart';
 import 'package:gymgen/widgets/form_fields.dart';
+import 'package:gymgen/widgets/photo.dart';
 import 'package:gymgen/widgets/walkthrough.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -61,9 +62,11 @@ void main() {
     final s = AppState(demo: true);
     await pumpSetup(t, s, keyboard: 320);
 
+    expect(find.text('Step 1 of 4'), findsOneWidget);
     expect(find.text('Gym name *'), findsOneWidget);
     expect(find.text('Area / town *'), findsOneWidget);
-    expect(find.text('Profile photo'), findsOneWidget);
+    expect(find.text('Owner name *'), findsOneWidget);
+    expect(find.text('Add more details'), findsOneWidget);
     expect(find.textContaining('(optional)'), findsNothing);
 
     final nextRect = t.getRect(find.text('Next'));
@@ -75,19 +78,22 @@ void main() {
     await pumpSetup(t, s);
 
     // Locked step 2 cannot be jumped to before step 1 is valid.
-    await t.tap(find.bySemanticsLabel('Step 2: Owner & partners'));
+    await t.tap(find.bySemanticsLabel('Step 2: Schedule & profile'));
     await t.pump();
-    expect(find.text('Your gym'), findsWidgets);
+    expect(find.text('Gym identity & contact'), findsWidgets);
 
     // Fill required fields on step 1.
     await t.enterText(find.widgetWithText(TextField, 'Gym name *'), 'Iron Den');
     await t.enterText(find.widgetWithText(TextField, 'Area / town *'), 'Kakkanad');
+    await t.enterText(find.widgetWithText(TextField, 'Owner name *'), 'Asha');
+    await t.enterText(find.widgetWithText(TextField, 'Owner phone *'), '9876543210');
+    await t.enterText(find.widgetWithText(TextField, 'Email *'), 'asha@iron.in');
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();
-    expect(find.text('Owner name *'), findsOneWidget);
+    expect(find.text('Schedule & profile'), findsWidgets);
 
     // Jump back to step 1 via the dotted curve node and verify edits remain.
-    await t.tap(find.bySemanticsLabel('Step 1: Your gym'));
+    await t.tap(find.bySemanticsLabel('Step 1: Gym identity & contact'));
     await t.pumpAndSettle();
     expect(find.text('Iron Den'), findsOneWidget);
   });
@@ -145,8 +151,8 @@ void main() {
     );
     await t.pump();
 
-    // Jump to Timings (step 5) via dotted curve.
-    await t.tap(find.bySemanticsLabel('Step 5: Timings'));
+    // Jump to Schedule & profile (step 2) via dotted curve.
+    await t.tap(find.bySemanticsLabel('Step 2: Schedule & profile'));
     await t.pumpAndSettle();
     expect(find.text('Open'), findsNWidgets(7));
     await t.tap(find.text('Mon–Sat'));
@@ -154,15 +160,13 @@ void main() {
     expect(find.text('Open'), findsNWidgets(6));
     expect(find.text('Closed'), findsOneWidget);
 
-    // Next -> Combined Gym profile (Machines + Facilities collapsed accordions).
-    await t.tap(find.text('Next'));
-    await t.pumpAndSettle();
+    // Categorized Machines & Facilities on same step.
     expect(find.text('Cardio'), findsOneWidget);
     expect(find.text('Free weights'), findsOneWidget);
     await t.scrollUntilVisible(find.text('Training & classes'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Training & classes'), findsOneWidget);
 
-    // Next -> Membership plans: explicit Save plan button (no silent auto-commit).
+    // Next -> Plans, join fee & UPI (step 3).
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();
     expect(find.text('Join fee'), findsOneWidget);
@@ -178,19 +182,19 @@ void main() {
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();
 
-    // Step 8 is GymGen subscription.
+    // Step 4 is GymGen subscription.
     expect(find.text('GymGen subscription'), findsWidgets);
     expect(d.plans, [('Quarterly', 3600, 'Locker\nSteam')]);
 
-    // Jump back to Membership plans and confirm the saved plan + features stayed visible.
-    await t.tap(find.bySemanticsLabel('Step 7: Membership plans'));
+    // Jump back to Plans, join fee & UPI and confirm the saved plan + features stayed visible.
+    await t.tap(find.bySemanticsLabel('Step 3: Plans, join fee & UPI'));
     await t.pumpAndSettle();
     expect(find.text('Quarterly'), findsWidgets);
     expect(find.text('• Locker'), findsOneWidget);
     expect(find.text('• Steam'), findsOneWidget);
 
     // Jump back to GymGen subscription and finish.
-    await t.tap(find.bySemanticsLabel('Step 8: GymGen subscription'));
+    await t.tap(find.bySemanticsLabel('Step 4: GymGen subscription'));
     await t.pumpAndSettle();
     await t.tap(find.text('Pay ₹499'));
     await t.pump();
@@ -199,59 +203,52 @@ void main() {
     expect(finished, isTrue);
   });
 
-  testWidgets('Save draft & exit button and collapsible optional fields on Owner & partners', (t) async {
+  testWidgets('Save draft & exit button and collapsible optional fields on Step 1', (t) async {
     final s = AppState(demo: true);
     await pumpSetup(t, s);
     expect(find.text('Save draft & exit'), findsOneWidget);
 
-    await t.enterText(find.widgetWithText(TextField, 'Gym name *'), 'Apex Barbell');
-    await t.enterText(find.widgetWithText(TextField, 'Area / town *'), 'Edappally');
-    await t.tap(find.text('Next'));
-    await t.pumpAndSettle();
-
-    // Optional Partner fields start collapsed under "Add more details".
+    // Optional Partner & URL fields start collapsed under "Add more details".
     expect(find.text('Owner name *'), findsOneWidget);
     expect(find.text('Add more details'), findsOneWidget);
     expect(find.text('Partner name'), findsNothing);
 
+    await t.ensureVisible(find.text('Add more details'));
     await t.tap(find.text('Add more details'));
     await t.pumpAndSettle();
     expect(find.text('Partner name'), findsOneWidget);
   });
 
-  testWidgets("GymSetupScreen Steps 5-9: split-shift/overnight, bundle presets, explicit Save plan, and You're live hand-off", (t) async {
+  testWidgets("4-step GymSetupScreen: split-shift, presets, Save plan, Verify later & You're live hand-off", (t) async {
     final pre = GymDraft()
       ..setText(F.gymName, 'Iron Core')
       ..setText(F.area, 'Kakkanad')
       ..setText(F.ownerName, 'Meera')
       ..setText(F.ownerPhone, '9876501234')
       ..setText(F.email, 'meera@ironcore.in')
-      ..toggle(F.proofKind, 'Property tax bill')
-      ..setText(F.proof, 'bill.jpg')
       ..setText(F.opens, '5:30 AM')
       ..setText(F.closes, '10:00 PM');
     SharedPreferences.setMockInitialValues({'gym_setup_draft_v1': pre.toJson()});
     final s = AppState(demo: true, prefs: await SharedPreferences.getInstance());
     await pumpSetup(t, s);
 
-    // Jump directly to Step 5: Timings (steps 1-4 are cleared via prefilled draft).
-    await t.ensureVisible(find.bySemanticsLabel('Step 5: Timings'));
-    await t.pumpAndSettle();
-    await t.tap(find.bySemanticsLabel('Step 5: Timings'));
-    await t.pumpAndSettle();
-    expect(find.text('+ Add second slot (split shift)'), findsOneWidget);
-    expect(find.text('Different hours for weekends / holidays'), findsOneWidget);
+    expect(find.text('Step 1 of 4'), findsOneWidget);
+
+    // Step 1 -> Step 2 (Schedule & profile)
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();
-
-    // Step 6: Gym profile (starter bundles + collapsed accordions + optional Next)
+    expect(find.text('Step 2 of 4'), findsOneWidget);
+    expect(find.text('+ Add second slot (split shift)'), findsOneWidget);
+    expect(find.text('Different hours for weekends / holidays'), findsOneWidget);
     expect(find.text('Basic Strength'), findsOneWidget);
+    await t.ensureVisible(find.text('Basic Strength'));
     await t.tap(find.text('Basic Strength'));
     await t.pumpAndSettle();
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();
 
-    // Step 7: Membership plans (explicit Save plan + UPI)
+    // Step 3: Plans, join fee & UPI
+    expect(find.text('Step 3 of 4'), findsOneWidget);
     await t.enterText(find.widgetWithText(TextField, 'Plan name *'), 'Monthly');
     await t.enterText(find.widgetWithText(TextField, 'Fee ₹ *'), '1500');
     await t.pump();
@@ -264,13 +261,66 @@ void main() {
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();
 
-    // Step 8: GymGen subscription (Starter Trial ₹0 default -> Create my gym -> You're live!)
+    // Step 4: Review, verify & launch (Verify later allowed without blocking!)
+    expect(find.text('Step 4 of 4'), findsOneWidget);
+    expect(find.text('Verify later'), findsOneWidget);
+    expect(find.textContaining('24–48 hours'), findsOneWidget);
+    expect(find.textContaining('solely for verification'), findsOneWidget);
     expect(find.text('Starter Trial'), findsOneWidget);
     await t.tap(find.text('Create my gym'));
     await t.pumpAndSettle();
 
     expect(find.text("You're live!"), findsOneWidget);
+    expect(find.text('Pending verification'), findsOneWidget);
     expect(find.text('Member join QR'), findsOneWidget);
     expect(find.text('Go to Owner Dashboard'), findsOneWidget);
+    expect(s.gym.verified, isFalse);
+  });
+
+  testWidgets('ProofUploadCard supports camera/file picker, filename preview, remove, and inline retry', (t) async {
+    var kind = '';
+    var path = '';
+    var shouldFail = true;
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.light),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (ctx, set) => SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: ProofUploadCard(
+                proofKind: kind,
+                proofPath: path,
+                onKindChanged: (k) => set(() => kind = k),
+                onPathChanged: (p) => set(() => path = p),
+                onPick: (src) async {
+                  if (shouldFail) return (path: null, error: 'Picker failed');
+                  return (path: '/tmp/gst_license.pdf', error: null);
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await t.tap(find.text('GST / Shop license'));
+    await t.pump();
+    await t.tap(find.text('Choose image / PDF'));
+    await t.pumpAndSettle();
+
+    expect(find.text('Picker failed'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+
+    shouldFail = false;
+    await t.tap(find.text('Retry'));
+    await t.pumpAndSettle();
+
+    expect(find.text('gst_license.pdf'), findsOneWidget);
+    expect(find.text('GST / Shop license · Ready'), findsOneWidget);
+
+    await t.tap(find.byTooltip('Remove'));
+    await t.pumpAndSettle();
+    expect(find.text('Take photo'), findsOneWidget);
   });
 }
