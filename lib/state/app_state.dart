@@ -1007,7 +1007,7 @@ class AppState extends ChangeNotifier {
       other.gymId == gymId &&
       other.approved &&
       !blocked.contains(other.id) &&
-      (isTrainerPair(me, other) || isFriend(other));
+      (isTrainerPair(me, other) || isFriend(other) || me.isOwner || other.isOwner);
 
   /// The private chat between a trainer and their client, or between two accepted buddies.
   /// Null when neither trainer-client nor mutually accepted friends.
@@ -1033,6 +1033,7 @@ class AppState extends ChangeNotifier {
     final a = person(c.members[0]), b = person(c.members[1]);
     if (blocked.contains(a.id) || blocked.contains(b.id)) return false;
     if (!c.id.contains('|')) return a.isTrainer && b.trainerId == a.id;
+    if (a.isOwner || b.isOwner) return true;
     return friendships.contains(_pair(a.id, b.id)) && roster.any((p) => p.id == a.id) && roster.any((p) => p.id == b.id);
   }
 

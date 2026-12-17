@@ -757,12 +757,18 @@ class SubPage extends StatelessWidget {
                 ),
                 if (pinned != null) Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 4), child: pinned),
                 Expanded(
-                  child: ListView(
+                  // Chats sit on a lighter, green-tinted panel of their own.
+                  child: Container(
+                    margin: reverse ? const EdgeInsets.fromLTRB(10, 4, 10, 6) : EdgeInsets.zero,
+                    clipBehavior: reverse ? Clip.antiAlias : Clip.none,
+                    decoration: reverse ? sq(color: chatPanel(context), borderRadius: BorderRadius.circular(R.xl)) : null,
+                    child: ListView(
                     controller: controller,
                     reverse: reverse,
                     keyboardDismissBehavior: reverse ? ScrollViewKeyboardDismissBehavior.onDrag : ScrollViewKeyboardDismissBehavior.manual,
                     padding: reverse ? EdgeInsets.fromLTRB(side, 12, side, 8) : EdgeInsets.fromLTRB(side, 8, side, 32),
                     children: reverse ? children.reversed.toList() : children,
+                  ),
                   ),
                 ),
                 if (footer != null)
@@ -778,6 +784,11 @@ class SubPage extends StatelessWidget {
     ),
   );
 }
+
+/// The lighter backdrop behind chat messages (circles and broadcasts).
+Color chatPanel(BuildContext context) => context.c.isLight
+    ? const Color(0xFFF1F8EC)
+    : Color.alphaBlend(const Color(0xFF3E8A2E).withValues(alpha: 0.16), context.c.card);
 
 class FastPageRoute<V> extends MaterialPageRoute<V> {
   FastPageRoute({required super.builder, super.fullscreenDialog, super.settings});

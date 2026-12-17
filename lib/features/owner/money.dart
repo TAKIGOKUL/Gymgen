@@ -556,8 +556,12 @@ class _BroadcastTabState extends State<BroadcastTab> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(
+                            child: Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            clipBehavior: Clip.antiAlias,
+                            decoration: sq(color: chatPanel(context), borderRadius: BorderRadius.circular(R.xl)),
                             child: ListView(
-                              padding: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
                               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                               children: [
                                 Container(
@@ -614,6 +618,7 @@ class _BroadcastTabState extends State<BroadcastTab> {
                                   child: Center(child: _Sent(n, audienceName(s, n.audience))),
                                 ),
                               ],
+                            ),
                             ),
                           ),
                           Padding(

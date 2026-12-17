@@ -202,6 +202,9 @@ class PersonPage extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 16),
+        if (s.canMessage(p))
+          AppButton('Message ${p.first}', icon: Icons.chat_bubble_outline_rounded, lead: true, expand: true, onTap: () => openChat(context, p)),
         const SizedBox(height: 18),
         if (s.instantBanned(p)) ...[
           Panel(

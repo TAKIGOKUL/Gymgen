@@ -59,7 +59,7 @@ class Backdrop {
     }
     if (!dark) {
       // A second, cooler glow from the bottom left, so the light page has depth too.
-      final mint = Color.alphaBlend(const Color(0xFF4CAE38).withValues(alpha: 0.16), bg);
+      final mint = Color.alphaBlend(const Color(0xFF4CAE38).withValues(alpha: 0.32), bg);
       canvas.drawRect(
         rect,
         Paint()..shader = RadialGradient(center: const Alignment(-1.1, 1.1), radius: 1.0, colors: [mint, mint.withValues(alpha: 0)]).createShader(rect),
