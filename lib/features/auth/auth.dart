@@ -894,6 +894,7 @@ class SignInScreen extends StatefulWidget {
 class _SignInScreenState extends State<SignInScreen> {
   final _form = GlobalKey<FormState>();
   final _phone = TextEditingController();
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -911,15 +912,17 @@ class _SignInScreenState extends State<SignInScreen> {
       child: SubPage(
         title: 'Sign in',
         footer: AppButton(
-          'Sign in',
-          icon: Icons.arrow_forward_rounded,
+          _busy ? 'Signing in…' : 'Sign in',
+          icon: _busy ? Icons.hourglass_top_rounded : Icons.arrow_forward_rounded,
           expand: true,
-          onTap: () async {
+          onTap: _busy ? null : () async {
             if (!_form.currentState!.validate()) return;
             final phone = _phone.text;
             final nav = Navigator.of(context);
             FocusScope.of(context).unfocus();
+            setState(() => _busy = true);
             final err = await s.signInCloud(phone);
+            if (mounted) setState(() => _busy = false);
             if (err != null) {
               s.say(err);
               return;

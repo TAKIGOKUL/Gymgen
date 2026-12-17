@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -294,12 +295,12 @@ class AppState extends ChangeNotifier {
     final api = ApiClient();
     // Always pull the shared cloud world so every account made on any phone
     // can sign in here; local-only items are kept by [_restore].
+    if (!validPhone(phone)) return 'Enter a valid 10-digit mobile number.';
     final local = byPhone(phone) != null;
     if (!api.configured) return local ? null : 'No account with this number. Join a gym first.';
     final err = await _restore(api, '/v1/sync/restore', {'phone': phoneKey(phone)});
     if (err != null && local) return null;
-    if (err == 404) return 'No account with this number. Join a gym first.';
-    if (err != null) return 'Could not reach GymGen. Check your internet.';
+    if (err != null) return restoreError(err);
     return byPhone(phone) == null ? 'No account with this number. Join a gym first.' : null;
   }
 
@@ -315,7 +316,18 @@ class AppState extends ChangeNotifier {
     return gymByCode(code);
   }
 
-  /// Loads a synced state from [path]; returns null, an HTTP status, or 0 when offline.
+  /// What to tell the person for a [_restore] result: 0 offline, -2 slow,
+  /// -1 an unreadable reply, else the HTTP status.
+  static String restoreError(int err) => switch (err) {
+        0 => 'No internet connection. Check your network and try again.',
+        -2 => 'GymGen is taking too long to answer. Try again.',
+        400 => 'Enter a valid 10-digit mobile number.',
+        404 => 'No account with this number. Join a gym first.',
+        _ => 'GymGen had a problem signing you in. Try again in a moment.',
+      };
+
+  /// Loads a synced state from [path]; returns null, an HTTP status, 0 when
+  /// offline, -2 on a timeout or -1 for any other failure.
   Future<int?> _restore(ApiClient api, String path, Map<String, dynamic> body) async {
     try {
       final r = await api.post(path, body);
@@ -342,8 +354,15 @@ class AppState extends ChangeNotifier {
       return null;
     } on ApiError catch (e) {
       return e.status;
-    } catch (_) {
+    } on TimeoutException {
+      return -2;
+    } on SocketException {
       return 0;
+    } on HttpException {
+      return 0;
+    } catch (e) {
+      // http's ClientException wraps a dropped connection.
+      return e.runtimeType.toString() == 'ClientException' ? 0 : -1;
     }
   }
 
