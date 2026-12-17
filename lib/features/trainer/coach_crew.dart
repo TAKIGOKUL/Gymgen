@@ -60,7 +60,7 @@ class _TrainerClientsTabState extends State<TrainerClientsTab> {
     final c = context.c;
     final weeks = [for (final p in s.clientsOf(s.meId!)) weekOf(s, p)]
       ..sort((a, b) => (a.done / (a.goal == 0 ? 1 : a.goal)).compareTo(b.done / (b.goal == 0 ? 1 : b.goal)));
-    final needs = weeks.where((w) => w.need != null).toList()..sort((a, b) => a.need!.index - b.need!.index);
+    final needs = weeks.where((w) => w.need == Need.unread || (w.need != null && !nudgedToday.contains('${s.today}|${w.p.id}'))).toList()..sort((a, b) => a.need!.index - b.need!.index);
     final inToday = weeks.where((w) => s.inNow(w.p) || s.visitedOn(w.p, s.today)).toList();
     final onTrack = weeks.where((w) => w.done >= w.goal || w.paused).toList();
 

@@ -13,6 +13,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../services/share.dart';
 import '../../widgets/common.dart';
+import '../../widgets/kit.dart';
 import '../../widgets/deck.dart';
 import '../../widgets/face.dart';
 import '../auth/auth.dart';
@@ -35,7 +36,6 @@ class _YouTabState extends State<YouTab> {
     final s = context.watch<AppState>();
     final c = context.c;
     final me = s.me, st = s.streak(me);
-    final nextGoal = goalFor(addDays(weekOf(s.now), 7), me.goals);
     final visits = {for (final v in me.visits) dayOf(v)}.length;
     Future<void> photo() async {
       final p = await takeFacePhoto(context);
@@ -45,10 +45,11 @@ class _YouTabState extends State<YouTab> {
     final phone = me.phone.length >= 4 ? '•••• ${me.phone.substring(me.phone.length - 4)}' : '';
     return TabPage(
       title: '',
+      leading: const WatchButton(),
       actions: [
-        const WatchButton(),
-        const SizedBox(width: 8),
         RoundIcon(Icons.settings_outlined, tip: 'Settings', onTap: () => push(context, const SettingsPage())),
+        const SizedBox(width: 8),
+        RoundIcon(Icons.logout_rounded, tip: 'Log out', onTap: s.signOut),
       ],
       children: [
         Padding(
@@ -57,7 +58,6 @@ class _YouTabState extends State<YouTab> {
             me: me,
             sub: [me.isTrainer ? 'Trainer at ${s.gym.name}' : s.gym.name, if (phone.isNotEmpty) phone].join('  ·  '),
             onPhoto: photo,
-            onMembership: () => push(context, const _MembershipPage()),
             onSettings: () => push(context, const SettingsPage()),
           ),
         ),
@@ -66,8 +66,6 @@ class _YouTabState extends State<YouTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: S.card),
-              _StatRow([(visits, 'Check-ins'), (st.weeks, 'Week streak'), (s.buddies.length, 'Buddies')]),
               const SizedBox(height: S.card),
               if (s.myComeback case final back?) ...[
                 Panel(
@@ -122,17 +120,15 @@ class _YouTabState extends State<YouTab> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _StreakHero(st: st, next: nextGoal),
+                          _StreakHero(st: st, stats: [(visits, 'Check-ins'), (s.buddies.length, 'Buddies')]),
                           const SizedBox(height: S.gutter),
                           ActivityCard(me),
                           const Head('Muscles you trained'),
                           const MusclesCard(),
-                          if (s.badgeCount(me) > 0) Head('Badges', action: 'All', onAction: () => BadgeShelf.showAll(context, badgesOf(s, me))),
                           if (s.newBadge case final fresh?) MilestoneCard(fresh),
                         ],
                       ),
                     ),
-                    if (s.badgeCount(me) > 0) RepaintBoundary(child: BadgeShelf(badgesOf(s, me))),
                   ],
                 )
               : Padding(
@@ -150,16 +146,6 @@ class _YouTabState extends State<YouTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _Group([
-                _Row(Icons.card_membership_rounded, c.accent, 'Your membership', 'Plan, renewal and payments', () => push(context, const _MembershipPage())),
-                _Row(Icons.emoji_events_rounded, c.warm, 'Badges', 'Everything you have earned', () => BadgeShelf.showAll(context, badgesOf(s, me))),
-                _Row(Icons.watch_rounded, c.good, 'Linked apps', 'Watch and music apps', () => push(context, const _LinkedAppsPage())),
-              ]),
-              const SizedBox(height: S.gutter),
-              _Group([
-                _Row(Icons.settings_rounded, c.muted, 'Settings and privacy', 'Notifications, privacy, account', () => push(context, const SettingsPage())),
-                _Row(Icons.logout_rounded, c.bad, 'Log out', 'Sign out of this phone', s.signOut, danger: true),
-              ]),
               const SizedBox(height: S.card),
             ],
           ),
@@ -207,54 +193,59 @@ class _Pills extends StatelessWidget {
 }
 
 /// A plain icon row with no card around it, like a list of suggestions.
-/// Centred avatar with camera badge, name, gym line and three action tiles.
+/// Name left, avatar right, settings and logout sit in the top bar.
 class _ProfileHeader extends StatelessWidget {
   final Person me;
   final String sub;
-  final VoidCallback onPhoto, onMembership, onSettings;
-  const _ProfileHeader({required this.me, required this.sub, required this.onPhoto, required this.onMembership, required this.onSettings});
+  final VoidCallback onPhoto, onSettings;
+  const _ProfileHeader({required this.me, required this.sub, required this.onPhoto, required this.onSettings});
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final avatar = Semantics(
+      button: true,
+      label: 'Change profile photo',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onPhoto,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Ringed(me, ring: c.good, size: 84),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle, border: Border.all(color: c.bg, width: 3)),
+                child: Icon(Icons.camera_alt_rounded, size: 14, color: onLime),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: S.gutter),
-        Semantics(
-          button: true,
-          label: 'Change profile photo',
-          excludeSemantics: true,
-          child: GestureDetector(
-            onTap: onPhoto,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Ringed(me, ring: c.good, size: 104),
-                Positioned(
-                  right: 2,
-                  bottom: 2,
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle, border: Border.all(color: c.bg, width: 3)),
-                    child: Icon(Icons.camera_alt_rounded, size: 15, color: onLime),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: S.card),
-        Text(me.name, style: T.title(c.ink, size: 24), textAlign: TextAlign.center),
-        const SizedBox(height: 4),
-        Text(sub, style: T.body(c.muted, size: 14), textAlign: TextAlign.center),
-        const SizedBox(height: S.edge),
         Row(
           children: [
-            Expanded(child: _Tile(Icons.add_a_photo_outlined, 'Set photo', onPhoto)),
-            const SizedBox(width: S.gutter),
-            Expanded(child: _Tile(Icons.card_membership_outlined, 'Membership', onMembership)),
-            const SizedBox(width: S.gutter),
-            Expanded(child: _Tile(Icons.settings_outlined, 'Settings', onSettings)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const KitLabel('Profile'),
+                  const SizedBox(height: 8),
+                  Text(me.name, style: T.h1(c.ink, size: 30), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 4),
+                  Text(sub, style: T.body(c.muted, size: 14)),
+                ],
+              ),
+            ),
+            const SizedBox(width: S.card),
+            avatar,
           ],
         ),
       ],
@@ -357,8 +348,8 @@ class _Row extends StatelessWidget {
 /// Streak, weekly goal and this week at a glance.
 class _StreakHero extends StatelessWidget {
   final StreakState st;
-  final int next;
-  const _StreakHero({required this.st, required this.next});
+  final List<(int, String)> stats;
+  const _StreakHero({required this.st, required this.stats});
   @override
   Widget build(BuildContext context) {
     return Hero2(
@@ -390,9 +381,20 @@ class _StreakHero extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Flexible(
-                    child: _GoalButton(goal: st.goal, next: next, paused: st.paused),
-                  ),
+                  for (final (n, label) in stats)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 16),
+                      child: Semantics(
+                        label: '$n $label',
+                        excludeSemantics: true,
+                        child: Column(
+                          children: [
+                            Text('$n', style: T.number(cream, size: 22)),
+                            Text(label, style: T.label(cream.withValues(alpha: 0.82), size: 12)),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -453,6 +455,14 @@ class ActivityCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(child: Text('Activity', style: T.h2(c.ink, size: 20))),
+                if (p.id == s.me.id)
+                  Flexible(
+                    child: _GoalButton(
+                      goal: s.streak(p).goal,
+                      next: goalFor(addDays(weekOf(s.now), 7), p.goals),
+                      paused: s.streak(p).paused,
+                    ),
+                  ),
                 TextButton(
                   style: TextButton.styleFrom(
                     minimumSize: const Size(0, 32),
@@ -465,20 +475,13 @@ class ActivityCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            AnimatedSize(
-              duration: M.quick,
+            // Both stay laid out so the card keeps the taller one's height
+            // and nothing below it jumps when switching views.
+            IndexedStack(
+              index: heat ? 1 : 0,
               alignment: Alignment.topCenter,
-              child: AnimatedSwitcher(
-                duration: M.quick,
-                layoutBuilder: (cur, prev) => Stack(
-                  alignment: Alignment.topCenter,
-                  children: [
-                    ...prev.map((w) => Positioned(top: 0, left: 0, right: 0, child: w)),
-                    ?cur,
-                  ],
-                ),
-                child: heat ? Heatmap(p, key: const ValueKey('heat')) : VisitCalendar(p, key: const ValueKey('cal')),
-              ),
+              sizing: StackFit.loose,
+              children: [VisitCalendar(p), Heatmap(p)],
             ),
           ],
         ),
@@ -1091,42 +1094,51 @@ class SettingsPage extends StatelessWidget {
       title: 'Settings',
       children: [
         const SizedBox(height: 8),
-        Line(
-          lead: Avatar(s.me, size: 40),
-          title: s.me.name,
-          sub: s.me.phone.isEmpty ? s.gym.name : '+91 ${s.me.phone}',
-          trail: more('Account'),
-          onTap: () => push(context, const _AccountPage()),
-        ),
-        if (s.role == Role.member)
-          Line(
-            lead: const IconTile(Icons.card_membership_rounded),
-            title: 'Membership',
-            sub: '${s.me.plan} · ₹${money(s.billOf(s.me).amount)}',
-            trail: more(''),
-            onTap: () => push(context, const _MembershipPage()),
+        _TgGroup(rows: [
+          _TgRow(
+            lead: Avatar(s.me, size: 44),
+            title: s.me.name,
+            sub: s.me.phone.isEmpty ? s.gym.name : '+91 ${s.me.phone}',
+            trail: more('Account'),
+            onTap: () => push(context, const _AccountPage()),
           ),
-        Line(
-          lead: const IconTile(Icons.notifications_none_rounded),
-          title: 'Notifications',
-          trail: more(''),
-          onTap: () => push(context, const _NotifyPage()),
-        ),
-        Line(lead: const IconTile(Icons.contrast_rounded), title: 'Theme', trail: const ThemePicker()),
-        Line(
-          lead: const IconTile(Icons.apps_rounded),
-          title: 'Linked apps',
-          sub: linked.isEmpty ? 'Not linked' : linked.join(' · '),
-          trail: more(''),
-          onTap: () => push(context, const _LinkedAppsPage()),
-        ),
-        Line(
-          lead: const IconTile(Icons.lock_outline_rounded),
-          title: 'Privacy',
-          trail: more(''),
-          onTap: () => push(context, const _PrivacyPage()),
-          last: true,
-        ),
+        ]),
+        if (s.role == Role.member) ...[
+          const _TgLabel('Your plan'),
+          _TgGroup(rows: [
+            _TgRow(
+              lead: const _TgTile(Icons.card_membership_rounded, Color(0xFF34C759)),
+              title: 'Membership',
+              sub: '${s.me.plan} · ₹${money(s.billOf(s.me).amount)}',
+              trail: more(''),
+              onTap: () => push(context, const _MembershipPage()),
+            ),
+          ]),
+        ],
+        const _TgLabel('App'),
+        _TgGroup(rows: [
+          _TgRow(
+            lead: const _TgTile(Icons.notifications_rounded, Color(0xFFFF3B30)),
+            title: 'Notifications',
+            trail: more(''),
+            onTap: () => push(context, const _NotifyPage()),
+          ),
+          const _TgRow(lead: _TgTile(Icons.contrast_rounded, Color(0xFF0A84FF)), title: 'Theme', trail: ThemePicker()),
+          _TgRow(
+            lead: const _TgTile(Icons.apps_rounded, Color(0xFFFF9500)),
+            title: 'Linked apps',
+            sub: linked.isEmpty ? 'Not linked' : linked.join(' · '),
+            trail: more(''),
+            onTap: () => push(context, const _LinkedAppsPage()),
+          ),
+          _TgRow(
+            lead: const _TgTile(Icons.lock_rounded, Color(0xFFAF52DE)),
+            title: 'Privacy',
+            trail: more(''),
+            onTap: () => push(context, const _PrivacyPage()),
+          ),
+        ]),
+        const _TgNote('Choose what your gym and friends can see.'),
         if (s.role == Role.owner) const GymGenCard(),
         if (s.me.isTrainer) ...[const Head('My days'), const WorkDaysCard()],
         const Head('Customization'),
@@ -1222,6 +1234,13 @@ class _LinkedAppsPage extends StatelessWidget {
                   child: Text('Delink', style: T.title(c.bad, size: 14)),
                 ),
           onTap: () => pickApp(context, music: true),
+        ),
+        Line(
+          lead: const IconTile(Icons.emoji_events_rounded),
+          title: 'Badges',
+          sub: '${s.badgeCount(s.me)} earned',
+          trail: pick('All'),
+          onTap: () => BadgeShelf.showAll(context, badgesOf(s, s.me)),
           last: true,
         ),
       ],
@@ -1783,39 +1802,10 @@ class _VisitCalendarState extends State<VisitCalendar> {
   }
 }
 
-/// The gym league: unified card for joining or viewing the level leaderboard.
-/// Instagram-style counts: number over label, three across.
-class _StatRow extends StatelessWidget {
-  final List<(int, String)> stats;
-  const _StatRow(this.stats);
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Row(
-      children: [
-        for (final (n, label) in stats)
-          Expanded(
-            child: Semantics(
-              label: '$n $label',
-              excludeSemantics: true,
-              child: Column(
-                children: [
-                  Text('$n', style: T.h2(c.ink, size: 20)),
-                  Text(label, style: T.label(c.muted, size: 12)),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Contest-style leaderboard: podium for the top three, ranked rows below,
-/// your own row always shown and highlighted.
+/// League ranking board: your standing up top, then one plain ranked list.
+/// Top 3 move up a level, bottom 3 move down (only when 8+ are in the league).
 class LeagueBlock extends StatelessWidget {
   const LeagueBlock({super.key});
-  static const shown = 5;
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
@@ -1823,88 +1813,162 @@ class LeagueBlock extends StatelessWidget {
     final c = context.c;
     final rows = s.leagueRows(s.me);
     int rank(int score) => 1 + rows.where((r) => r.$2 > score).length;
-    final podium = rows.take(3).toList();
-    final rest = rows.skip(3).take(shown - 3).toList();
     final mine = rows.firstWhere((r) => r.$1.id == s.meId);
-    if (!podium.contains(mine) && !rest.contains(mine)) rest.add(mine);
+    final myRank = rank(mine.$2);
+    final zones = rows.length >= 8;
+    final up = rows.length > 2 ? rows[2].$2 : mine.$2;
+    final gap = (up - mine.$2).clamp(0, 1 << 30);
 
-    Widget step((Person, int) r, double h) {
+    Widget row((Person, int) r, bool last) {
       final n = rank(r.$2), me = r.$1.id == s.meId;
-      final medal = [const Color(0xFFE8B931), const Color(0xFFB8BEC6), const Color(0xFFCD8A55)][(n - 1).clamp(0, 2)];
-      return Expanded(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            Ringed(r.$1, ring: medal, size: n == 1 ? 56 : 44),
-            const SizedBox(height: 4),
-            Text(me ? 'You' : r.$1.first, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 14)),
-            Text('${r.$2}', style: T.label(c.muted, size: 12)),
-            const SizedBox(height: 4),
-            Container(
-              height: h,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: me ? c.goodBg : c.surface,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(R.m)),
-              ),
-              child: Text('$n', style: T.h2(me ? c.good : c.ink, size: 20)),
-            ),
-          ],
-        ),
-      );
-    }
-
-    Widget line((Person, int) r) {
-      final me = r.$1.id == s.meId;
+      final edge = n <= 3 ? c.good : (zones && n > rows.length - 3 ? c.bad : Colors.transparent);
       return Container(
-        height: 56,
-        padding: const EdgeInsets.symmetric(horizontal: S.gutter),
-        decoration: BoxDecoration(color: me ? c.goodBg : null, borderRadius: BorderRadius.circular(R.m)),
-        child: Row(
-          children: [
-            SizedBox(width: 28, child: Text('${rank(r.$2)}', style: T.title(c.muted, size: 16))),
-            Avatar(r.$1, size: 36),
+        decoration: BoxDecoration(
+          color: me ? c.accent.withValues(alpha: .14) : null,
+          border: last ? null : Border(bottom: BorderSide(color: c.line)),
+        ),
+        child: IntrinsicHeight(
+          child: Row(children: [
+            Container(width: 3, color: edge),
             const SizedBox(width: S.gutter),
-            Expanded(
-              child: Text(me ? 'You' : r.$1.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 14)),
-            ),
-            Text('${r.$2}', style: T.title(me ? c.good : c.ink, size: 14)),
-          ],
+            SizedBox(width: 28, child: Text('$n', style: T.h2(n <= 3 ? c.ink : c.muted, size: 18))),
+            Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Avatar(r.$1, size: 36)),
+            const SizedBox(width: S.gutter),
+            Expanded(child: Text(me ? 'You' : r.$1.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 15))),
+            Text('${r.$2}', style: T.title(c.ink, size: 15)),
+            const SizedBox(width: 4),
+            Text('pts', style: T.label(c.muted, size: 12)),
+            const SizedBox(width: S.card),
+          ]),
         ),
       );
     }
 
-    final dropFrom = rows.length >= 8 ? rows.length - 2 : 1 << 30;
-    Widget zone(String text, Color fg, Color bg, IconData icon) => Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.symmetric(horizontal: S.gutter, vertical: 6),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(R.m)),
-      child: Row(children: [
-        Icon(icon, size: 16, color: fg),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      KitCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const KitLabel('Your rank'),
+          const SizedBox(height: 8),
+          Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+            Text('#$myRank', style: T.h1(c.ink, size: 44)),
+            const SizedBox(width: 8),
+            Text('of ${rows.length}', style: T.body(c.muted, size: 15)),
+            const Spacer(),
+            Text('${mine.$2}', style: T.h2(c.ink, size: 24)),
+            const SizedBox(width: 4),
+            Text('pts', style: T.label(c.muted, size: 12)),
+          ]),
+          const SizedBox(height: S.gutter),
+          KitSegments(filled: (rows.length - myRank + 1).clamp(0, rows.length), total: rows.length, color: myRank <= 3 ? c.good : c.accent),
+          const SizedBox(height: 8),
+          Text(myRank <= 3 ? 'In the top 3. You move up a level this week.' : '$gap pts to reach the top 3.',
+              style: T.body(c.muted, size: 13)),
+        ]),
+      ),
+      const SizedBox(height: S.gutter),
+      KitCard(
+        padding: EdgeInsets.zero,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Column(children: [for (var i = 0; i < rows.length; i++) row(rows[i], i == rows.length - 1)]),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Row(children: [
+        Container(width: 8, height: 8, color: c.good),
         const SizedBox(width: 6),
-        Text(text, style: T.label(fg, size: 12)),
+        Text('Moves up', style: T.label(c.muted, size: 12)),
+        if (zones) ...[
+          const SizedBox(width: S.card),
+          Container(width: 8, height: 8, color: c.bad),
+          const SizedBox(width: 6),
+          Text('Moves down', style: T.label(c.muted, size: 12)),
+        ],
+      ]),
+    ]);
+  }
+}
+
+/// Telegram-style settings group: one rounded card, rows split by inset hairlines.
+class _TgGroup extends StatelessWidget {
+  final List<Widget> rows;
+  const _TgGroup({required this.rows});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(R.l)),
+      child: Column(children: [
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) Divider(height: 1, thickness: 1, indent: 64, color: c.line),
+          rows[i],
+        ],
       ]),
     );
-    var dropShown = false;
-    const heights = [88.0, 64.0, 48.0];
-    final order = [if (podium.length > 1) 1, 0, if (podium.length > 2) 2];
-    return Panel(
-      padding: const EdgeInsets.all(S.card),
-      child: Column(
-        children: [
-          zone('Promotion zone · top 3 move up', c.good, c.goodBg, Icons.arrow_upward_rounded),
-          SizedBox(
-            height: 200,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [for (final i in order) step(podium[i], heights[i])]),
+  }
+}
+
+class _TgRow extends StatelessWidget {
+  final Widget lead;
+  final String title;
+  final String? sub;
+  final Widget? trail;
+  final VoidCallback? onTap;
+  const _TgRow({required this.lead, required this.title, this.sub, this.trail, this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(children: [
+          lead,
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: T.body(c.ink, size: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
+              if (sub != null) Text(sub!, style: T.label(c.muted, size: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ]),
           ),
-          if (rest.isNotEmpty) ...[const SizedBox(height: S.gutter), for (final r in rest) ...[
-            if (!dropShown && rank(r.$2) >= dropFrom && (dropShown = true))
-              zone('Demotion zone · bottom 3 move down', c.bad, c.badBg, Icons.arrow_downward_rounded),
-            line(r),
-          ]],
-        ],
+          if (trail != null) trail!,
+        ]),
       ),
     );
   }
+}
+
+/// Coloured rounded-square icon, like Telegram's settings glyphs.
+class _TgTile extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  const _TgTile(this.icon, this.color);
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 34,
+    height: 34,
+    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(R.s + 2)),
+    child: Icon(icon, size: 20, color: Colors.white),
+  );
+}
+
+class _TgLabel extends StatelessWidget {
+  final String text;
+  const _TgLabel(this.text);
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(14, 20, 14, 8),
+    child: Text(text, style: T.title(context.c.accent, size: 14)),
+  );
+}
+
+class _TgNote extends StatelessWidget {
+  final String text;
+  const _TgNote(this.text);
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+    child: Text(text, style: T.label(context.c.muted, size: 12)),
+  );
 }

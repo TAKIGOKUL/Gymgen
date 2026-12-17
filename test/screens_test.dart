@@ -365,8 +365,8 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(find.bySemanticsLabel(RegExp('^Yearly')), findsNothing, reason: 'plans stay hidden until asked');
     // Old summary stats section below hero is removed; Badges sit directly below the carousel.
-    expect(find.text('perfect weeks'), findsNothing);
-    expect(find.text('Badges'), findsWidgets);
+    // Badges moved into Settings > Linked apps.
+    expect(find.text('Badges'), findsNothing);
 
     await t.ensureVisible(find.byType(ActivityCard));
     await t.pump(const Duration(seconds: 1));
@@ -388,7 +388,8 @@ void main() {
     await t.pump(const Duration(seconds: 1));
 
     // Settings tree: profile name header, Membership -> Change plan, Theme, Privacy.
-    await tap(t, find.byTooltip('Settings'));
+    await t.pump(const Duration(milliseconds: 300));
+    await tap(t, find.byTooltip('Settings').first);
     await shot(t, 'settings');
     expect(find.text(s.me.name), findsOneWidget);
     expect(find.text('Profile photo'), findsNothing);
@@ -413,8 +414,6 @@ void main() {
     expect(find.text('Your gym sees'), findsOneWidget);
     await tap(t, find.byType(BackButton));
     await tap(t, find.byType(BackButton));
-    await tap(t, find.text('All'));
-    await shot(t, 'badges');
     await t.pump(const Duration(seconds: 1));
   });
 
@@ -580,10 +579,10 @@ void main() {
     await tap(t, find.byType(BackButton));
     s.go(3);
     await t.pump();
-    await t.enterText(find.byType(TextField).at(1), 'Holiday');
-    await t.enterText(find.byType(TextField).at(2), 'Closed on Friday');
+    await t.enterText(find.byType(TextField).at(1), 'Holiday\nClosed on Friday');
     await t.pump();
-    await tap(t, find.text('Send'));
+    await tap(t, find.byIcon(Icons.arrow_upward_rounded));
+    await tap(t, find.text('Send').last);
     expect(s.gymNews.any((n) => n.title == 'Holiday'), isTrue);
     s.go(0);
     await t.pump();
@@ -964,7 +963,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     s.go(3);
     await t.pump(const Duration(seconds: 1));
-    await tap(t, find.byTooltip('Settings'));
+    await tap(t, find.byTooltip('Settings').first);
     await tap(t, find.text('Linked apps'));
     expect(find.text('Band Health'), findsOneWidget);
     await tap(t, find.text('Delink').first);
@@ -1023,13 +1022,11 @@ void main() {
     final o = await open(t, role: Role.owner);
     o.go(3);
     await t.pump(const Duration(seconds: 1));
-    await tap(t, find.byType(DropdownButton<String>));
-    await tap(t, find.textContaining("clients").first);
     o.switchGym(o.gyms.last.id);
     await t.pump();
     o.go(3);
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('New post'), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
   });
 
   testWidgets('trainer Clients tab replaces Crew and redesigns trainer home & client views', (t) async {
@@ -1272,7 +1269,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 350));
 
     expect(find.text('Hold to play or pause'), findsNothing);
-    await tap(t, find.byTooltip('Settings'));
+    await tap(t, find.byTooltip('Settings').first);
     await t.pump(const Duration(milliseconds: 250));
     expect(find.text('Settings'), findsOneWidget);
 
@@ -1321,9 +1318,9 @@ void main() {
     await tap(t, find.text('Cancel request').last);
     expect(sp.signedIn, isFalse);
 
-    // Trainer home surfaces consented health flags directly on client cards.
+    // Health flags stay off the trainer home client cards.
     final st = await open(t, role: Role.trainer);
     expect(st.canSeeHealth(st.person('a2')), isTrue);
-    expect(find.textContaining('Asthma'), findsWidgets);
+    expect(find.textContaining('Asthma'), findsNothing);
   });
 }

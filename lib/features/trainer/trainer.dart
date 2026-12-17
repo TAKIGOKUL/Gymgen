@@ -238,44 +238,61 @@ class ClientsToday extends StatelessWidget {
 class _TrainerClientsSection extends StatelessWidget {
   final List<Person> clients;
   const _TrainerClientsSection(this.clients);
-  static const _preview = 5;
+  static const _preview = 4;
 
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
     final c = context.c;
     final shown = clients.take(_preview).toList();
+    final extra = clients.skip(_preview).take(3).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Head('Clients', action: 'Message all', onAction: () => messageSheet(context)),
-        Panel(
-            padding: const EdgeInsets.symmetric(horizontal: S.card, vertical: 6),
-            child: Column(
-              children: [
-                for (final (i, p) in shown.indexed) ...[
-                  if (i > 0) Divider(height: 1, color: c.line),
-                  ClientRow(p),
-                ],
-                if (clients.length > _preview) ...[
-                  Divider(height: 1, color: c.line),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(R.m),
-                    onTap: () => s.go(1),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: S.gutter),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text('Open all ${clients.length} clients', style: T.title(c.good)),
-                          const SizedBox(width: 6),
-                          Icon(Icons.arrow_forward_rounded, size: 16, color: c.good),
-                        ],
-                      ),
+        const SizedBox(height: S.section),
+        Row(
+          children: [
+            Text('Clients', style: T.h2(c.ink, size: 20)),
+            const SizedBox(width: 8),
+            RoundIcon(Icons.campaign_outlined, tip: 'Message all', onTap: () => messageSheet(context)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text('No clients yet', style: T.body(c.muted, size: 14)),
+          ),
+        for (final p in shown) ClientRow(p),
+        if (extra.isNotEmpty)
+          InkWell(
+            borderRadius: BorderRadius.circular(R.l),
+            onTap: () => s.go(1),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: (16 * extra.length + 12).toDouble(),
+                    height: 28,
+                    child: Stack(
+                      children: [
+                        for (final (i, p) in extra.indexed)
+                          Positioned(
+                            left: i * 16.0,
+                            child: Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
+                              child: Avatar(p, size: 24),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
+                  const SizedBox(width: 8),
+                  Text('+${clients.length - shown.length} more', style: T.body(c.muted, size: 14)),
                 ],
-              ],
+              ),
             ),
           ),
       ],
@@ -283,7 +300,7 @@ class _TrainerClientsSection extends StatelessWidget {
   }
 }
 
-/// One client: face, name, aim and level, weekly progress, health flag, today's answer pill, and chat button.
+/// One client: face, name, today's answer pill, and chat button. Health and goals live on ClientPage.
 class ClientRow extends StatelessWidget {
   final Person p;
   const ClientRow(this.p, {super.key});
@@ -291,14 +308,7 @@ class ClientRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final st = s.streak(p);
     final badge = clientBadge(s, p, c);
-    final notes = s.canSeeHealth(p) && p.health.isNotEmpty;
-    final about = [
-      if (p.aim.isNotEmpty) p.aim,
-      p.level,
-      '${st.done}/${st.goal} wk',
-    ].join(' · ');
     return InkWell(
       borderRadius: BorderRadius.circular(R.l),
       onTap: () => push(context, ClientPage(p)),
@@ -309,40 +319,7 @@ class ClientRow extends StatelessWidget {
             Ringed(p, ring: ringFor(s, p, c), size: 44),
             const SizedBox(width: S.gutter),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink)),
-                      ),
-                      if (notes) ...[
-                        const SizedBox(width: 6),
-                        Tooltip(
-                          message: '${p.health.length} health ${p.health.length == 1 ? 'note' : 'notes'}',
-                          child: Icon(Icons.medical_information_outlined, size: 15, color: c.warm),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(about, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.muted, size: 12)),
-                  if (notes) ...[
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: sq(color: c.warmBg, borderRadius: BorderRadius.circular(R.full)),
-                      child: Text(
-                        p.health.length <= 2 ? p.health.join(' · ') : '${p.health.take(2).join(' · ')} +${p.health.length - 2}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: T.label(c.warm, size: 11),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+              child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink)),
             ),
             const SizedBox(width: 8),
             Container(
@@ -359,6 +336,9 @@ class ClientRow extends StatelessWidget {
 }
 
 /// A short message to one client, or the same one to all of them.
+/// Clients nudged today from this device; hides them from Needs until tomorrow.
+final nudgedToday = <String>{};
+
 void messageSheet(BuildContext context, {Person? to}) {
   final s = context.read<AppState>();
   final text = TextEditingController();
@@ -399,6 +379,7 @@ void messageSheet(BuildContext context, {Person? to}) {
                 ? null
                 : () {
                     s.messageClients(text.text, to: to);
+                    if (to != null) nudgedToday.add('${s.today}|${to.id}');
                     Navigator.pop(ctx);
                   },
           ),
