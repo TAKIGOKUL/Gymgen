@@ -304,116 +304,116 @@ class _StreakHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tags = [me.level, if (!me.isTrainer) me.plan].where((t) => t.isNotEmpty).toList();
+    final done = st.done.clamp(0, st.goal);
     return Hero2(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.symmetric(vertical: 5),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Top: photo on the left, streak on the right.
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Semantics(
-                  button: true,
-                  label: 'Change profile photo',
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    onTap: onPhoto,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Ringed(me, ring: G.signature, size: 84),
-                        Positioned(
-                          right: -2,
-                          bottom: -2,
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(color: G.signature, shape: BoxShape.circle, border: Border.all(color: G.base, width: 2)),
-                            child: const Icon(Icons.camera_alt_rounded, size: 14, color: onLime),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.local_fire_department_rounded, color: ember, size: 30),
-                        const SizedBox(width: 2),
-                        Text('${st.weeks}', style: T.number(cream, size: 42)),
-                        const SizedBox(width: 4),
-                        Text(st.weeks == 1 ? 'wk' : 'wks', style: T.label(cream.withValues(alpha: 0.85), size: 13)),
-                      ],
-                    ),
-                    if (st.freezes > 0)
-                      Tooltip(
-                        message: '${st.freezes} streak ${st.freezes == 1 ? 'freeze' : 'freezes'} saved',
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.ac_unit_rounded, size: 14, color: cream.withValues(alpha: 0.85)),
-                            const SizedBox(width: 4),
-                            Text('${st.freezes}', style: T.title(cream, size: 13)),
-                          ],
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Who you are: photo, name block, streak — one row.
+          Row(
+            children: [
+              Semantics(
+                button: true,
+                label: 'Change profile photo',
+                excludeSemantics: true,
+                child: GestureDetector(
+                  onTap: onPhoto,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Ringed(me, ring: G.signature, size: 64),
+                      Positioned(
+                        right: -3,
+                        bottom: -3,
+                        child: Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(color: G.signature, shape: BoxShape.circle, border: Border.all(color: G.base, width: 2)),
+                          child: const Icon(Icons.camera_alt_rounded, size: 11, color: onLime),
                         ),
                       ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(me.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h1(cream, size: 24)),
+                    const SizedBox(height: 2),
+                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(cream.withValues(alpha: 0.75), size: 12)),
+                    if (tags.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(tags.join('  ·  ').toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label(cream, size: 11).copyWith(letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+                    ],
                   ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            // Who you are, across the full width.
-            Text(me.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h1(cream, size: 28)),
-            const SizedBox(height: 6),
-            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(cream.withValues(alpha: 0.8), size: 14)),
-            if (tags.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  for (final t in tags)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      decoration: BoxDecoration(color: cream.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(R.full)),
-                      child: Text(t, style: T.label(cream, size: 13)),
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.local_fire_department_rounded, color: ember, size: 48),
+                      Text('${st.weeks}', style: T.number(cream, size: 72).copyWith(height: 1)),
+                    ],
+                  ),
+                  Text(st.weeks == 1 ? 'WEEK STREAK' : 'WEEKS STREAK', style: T.label(cream.withValues(alpha: 0.75), size: 9).copyWith(letterSpacing: 1.1)),
                 ],
               ),
             ],
-            const SizedBox(height: 20),
-            Container(height: 1, color: cream.withValues(alpha: 0.14)),
-            const SizedBox(height: 16),
-            // Bottom: this week's progress across the full width.
-            Row(
+          ),
+          const SizedBox(height: 24),
+          // Nested strip: this week's progress.
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(R.m)),
+            child: Row(
               children: [
-                Text('This week ${st.done.clamp(0, st.goal)}/${st.goal}', style: T.label(cream.withValues(alpha: 0.82), size: 13)),
+                Text('This week', style: T.body(cream.withValues(alpha: 0.75), size: 12)),
+                const SizedBox(width: 6),
+                Text('$done/${st.goal}', style: T.title(cream, size: 14)),
+                if (st.freezes > 0) ...[
+                  const SizedBox(width: 12),
+                  Tooltip(
+                    message: '${st.freezes} streak ${st.freezes == 1 ? 'freeze' : 'freezes'} saved',
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.ac_unit_rounded, size: 13, color: cream.withValues(alpha: 0.85)),
+                        const SizedBox(width: 3),
+                        Text('${st.freezes}', style: T.title(cream, size: 12)),
+                      ],
+                    ),
+                  ),
+                ],
                 const Spacer(),
                 for (var i = 0; i < st.goal; i++)
                   Padding(
-                    padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
+                    padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
                     child: AnimatedContainer(
                       duration: M.base,
-                      width: 16,
-                      height: 16,
+                      width: 22,
+                      height: 6,
                       decoration: BoxDecoration(
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(3),
                         gradient: i < st.done ? limeGradient : null,
-                        border: i < st.done ? null : Border.all(color: cream.withValues(alpha: 0.5), width: 1.5),
+                        color: i < st.done ? null : cream.withValues(alpha: 0.22),
                       ),
                     ),
                   ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
       ),
     );
   }
