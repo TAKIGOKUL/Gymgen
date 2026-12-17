@@ -910,7 +910,10 @@ void main() {
     expect(find.byTooltip('Share trainer QR'), findsOneWidget);
     expect(find.byTooltip('Refresh trainer code'), findsOneWidget);
 
-    await t.scrollUntilVisible(find.text('Custom'), 200, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.text('Payments and fees'), 200, scrollable: find.byType(Scrollable).first);
+    await tap(t, find.text('Payments and fees'));
+    await t.pump(const Duration(seconds: 1));
+    await t.scrollUntilVisible(find.text('Custom'), 200, scrollable: find.byType(Scrollable).last);
     await tap(t, find.text('Custom'));
     await t.enterText(find.widgetWithText(TextField, 'Friend discount (%)'), '25');
     await t.pump();
@@ -919,6 +922,8 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
     expect(s.gym.referPct, 25);
+    await t.pageBack();
+    await t.pump(const Duration(seconds: 1));
 
     await t.scrollUntilVisible(find.text('Log out'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Log out'), findsOneWidget);

@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -190,6 +189,8 @@ class MoreTab extends StatelessWidget {
                         lead: const IconTile(Icons.receipt_long_outlined),
                         title: e.key,
                         sub: [
+                          _duration(AppState.monthsOf(e.key, g)),
+                          if (_saving(g, e.key, e.value) > 0) 'Save ${_saving(g, e.key, e.value)}%',
                           '${s.members.where((p) => p.plan == e.key).length} members',
                           if (g.perksOf(e.key).isNotEmpty) '${g.perksOf(e.key).length} benefits' else 'Add benefits',
                         ].join(' \u00b7 '),
@@ -205,7 +206,12 @@ class MoreTab extends StatelessWidget {
                         last: false,
                       ),
                     Line(
-                      lead: const IconTile(Icons.add_rounded),
+                      lead: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(gradient: limeGradient, borderRadius: BorderRadius.circular(R.m)),
+                        child: const Icon(Icons.add_rounded, color: onLime),
+                      ),
                       title: 'Add a plan',
                       sub: 'Name, price and how many months it covers',
                       onTap: () => _price(context, null, 0),
@@ -217,69 +223,13 @@ class MoreTab extends StatelessWidget {
               const Head('Collecting fees'),
               Panel(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Column(
-                  children: [
-                    Line(
-                      lead: const IconTile(Icons.account_balance_outlined),
-                      title: 'UPI ID',
-                      sub: g.upi.isEmpty ? 'Members pay you here' : g.upi,
-                      trail: Icon(Icons.edit_outlined, size: 18, color: c.muted),
-                      onTap: () => _text(context, 'UPI ID', g.upi, 'name@bank', (v) => s.setGymPay(upi: v)),
-                    ),
-                    Line(
-                      lead: const IconTile(Icons.how_to_reg_outlined),
-                      title: 'Entry fee',
-                      sub: g.entryFee > 0 ? '₹${money(g.entryFee)} once, paid before the join request' : 'None. Joining is free',
-                      trail: Icon(Icons.edit_outlined, size: 18, color: c.muted),
-                      onTap: () => _entryFee(context, g.entryFee),
-                    ),
-                    Line(
-                      lead: const IconTile(Icons.description_outlined),
-                      title: 'GST number',
-                      sub: g.gstin.isEmpty ? 'Add it to send tax invoices' : g.gstin,
-                      trail: Icon(Icons.edit_outlined, size: 18, color: c.muted),
-                      onTap: () => _text(context, 'GST number', g.gstin, '15 characters, like 32ABCDE1234F1Z5', (v) => s.setGymPay(gstin: v)),
-                    ),
-                    const Line(
-                      lead: IconTile(Icons.hourglass_bottom_rounded),
-                      title: 'Grace after the due date',
-                      sub: 'Members can still check in, then it stops until they pay',
-                      last: true,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Segments<int>(
-                        options: const [(7, '7 days'), (10, '10 days')],
-                        value: g.grace,
-                        onChanged: (v) => s.setGymPay(grace: v),
-                      ),
-                    ),
-                    const Line(
-                      lead: IconTile(Icons.card_giftcard_rounded),
-                      title: 'Referral offer',
-                      sub: 'A friend\'s discount on one month. The member who invited them gets a month free. You approve each one',
-                      last: true,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Segments<int>(
-                        options: [
-                          const (30, '30%'),
-                          const (40, '40%'),
-                          const (50, '50%'),
-                          (-1, const [30, 40, 50].contains(g.referPct) ? 'Custom' : '${g.referPct}%'),
-                        ],
-                        value: const [30, 40, 50].contains(g.referPct) ? g.referPct : -1,
-                        onChanged: (v) {
-                          if (v == -1) {
-                            _customReferPct(context, s, g.referPct);
-                          } else {
-                            s.setGymPay(referPct: v);
-                          }
-                        },
-                      ),
-                    ),
-                  ],
+                child: Line(
+                  lead: const IconTile(Icons.payments_outlined),
+                  title: 'Payments and fees',
+                  sub: [g.upi.isEmpty ? 'Add UPI ID' : 'UPI set', 'Grace ${g.grace} days', 'Referral ${g.referPct}%'].join(' \u00b7 '),
+                  trail: Icon(Icons.chevron_right_rounded, color: c.muted),
+                  onTap: () => push(context, const _FeeCollectionPage()),
+                  last: true,
                 ),
               ),
               const Head('GymGen'),
@@ -339,7 +289,10 @@ class MoreTab extends StatelessWidget {
                           lead: const IconTile(Icons.watch_outlined),
                           title: s.watchLabel,
                           sub: 'Watch / fitness app',
-                          trail: TextButton(onPressed: s.clearWatchApp, child: Text('Reset', style: T.title(c.bad, size: 13))),
+                          trail: TextButton(
+                            onPressed: s.clearWatchApp,
+                            child: Text('Reset', style: T.title(c.bad, size: 13)),
+                          ),
                           last: s.musicApp.isEmpty,
                         ),
                       if (s.musicApp.isNotEmpty)
@@ -347,7 +300,10 @@ class MoreTab extends StatelessWidget {
                           lead: const IconTile(Icons.music_note_rounded),
                           title: s.musicLabel,
                           sub: 'Music app',
-                          trail: TextButton(onPressed: s.clearMusicApp, child: Text('Reset', style: T.title(c.bad, size: 13))),
+                          trail: TextButton(
+                            onPressed: s.clearMusicApp,
+                            child: Text('Reset', style: T.title(c.bad, size: 13)),
+                          ),
                           last: true,
                         ),
                     ],
@@ -355,14 +311,7 @@ class MoreTab extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 24),
-              AppButton(
-                'Log out',
-                kind: Btn.outline,
-                icon: Icons.logout_rounded,
-                lead: true,
-                expand: true,
-                onTap: s.signOut,
-              ),
+              AppButton('Log out', kind: Btn.outline, icon: Icons.logout_rounded, lead: true, expand: true, onTap: s.signOut),
               const SizedBox(height: S.section),
             ],
           ),
@@ -533,6 +482,17 @@ void _price(BuildContext context, String? plan, int now) {
               ),
               onChanged: (_) => set(() {}),
             ),
+            if (adding) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final t in const ['Starter', 'Basic', 'Standard', 'Pro', 'Advanced'])
+                    if (!s.gym.plans.keys.any((k) => k.toLowerCase() == t.toLowerCase())) ActionChip(label: Text(t), onPressed: () => set(() => name.text = t)),
+                ],
+              ),
+            ],
             const SizedBox(height: 14),
             TextField(
               controller: ctl,
@@ -826,4 +786,104 @@ void _text(BuildContext context, String title, String now, String hint, void Fun
       ],
     ),
   );
+}
+
+String _duration(int m) => switch (m) {
+  1 => '1 month',
+  12 => '1 year',
+  _ => '$m months',
+};
+
+/// Percent saved against the cheapest one-month plan for the same months.
+int _saving(Gym g, String plan, int price) {
+  final m = AppState.monthsOf(plan, g);
+  if (m <= 1) return 0;
+  final monthly = g.plans.entries.where((e) => AppState.monthsOf(e.key, g) == 1).map((e) => e.value);
+  if (monthly.isEmpty) return 0;
+  final base = monthly.reduce((a, b) => a < b ? a : b) * m;
+  final pct = ((base - price) * 100 / base).round();
+  return pct > 0 ? pct : 0;
+}
+
+class _FeeCollectionPage extends StatelessWidget {
+  const _FeeCollectionPage();
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final g = s.gym;
+    return SubPage(
+      title: 'Payments and fees',
+      children: [
+        const SizedBox(height: S.gutter),
+        Panel(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Column(
+            children: [
+              Line(
+                lead: const IconTile(Icons.account_balance_outlined),
+                title: 'UPI ID',
+                sub: g.upi.isEmpty ? 'Members pay you here' : g.upi,
+                trail: Icon(Icons.edit_outlined, size: 18, color: c.muted),
+                onTap: () => _text(context, 'UPI ID', g.upi, 'name@bank', (v) => s.setGymPay(upi: v)),
+              ),
+              Line(
+                lead: const IconTile(Icons.how_to_reg_outlined),
+                title: 'Entry fee',
+                sub: g.entryFee > 0 ? '₹${money(g.entryFee)} once, paid before the join request' : 'None. Joining is free',
+                trail: Icon(Icons.edit_outlined, size: 18, color: c.muted),
+                onTap: () => _entryFee(context, g.entryFee),
+              ),
+              Line(
+                lead: const IconTile(Icons.description_outlined),
+                title: 'GST number',
+                sub: g.gstin.isEmpty ? 'Add it to send tax invoices' : g.gstin,
+                trail: Icon(Icons.edit_outlined, size: 18, color: c.muted),
+                onTap: () => _text(context, 'GST number', g.gstin, '15 characters, like 32ABCDE1234F1Z5', (v) => s.setGymPay(gstin: v)),
+              ),
+              const Line(
+                lead: IconTile(Icons.hourglass_bottom_rounded),
+                title: 'Grace after the due date',
+                sub: 'Members can still check in, then it stops until they pay',
+                last: true,
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Segments<int>(
+                  options: const [(7, '7 days'), (10, '10 days')],
+                  value: g.grace,
+                  onChanged: (v) => s.setGymPay(grace: v),
+                ),
+              ),
+              const Line(
+                lead: IconTile(Icons.card_giftcard_rounded),
+                title: 'Referral offer',
+                sub: 'A friend\'s discount on one month. The member who invited them gets a month free. You approve each one',
+                last: true,
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Segments<int>(
+                  options: [
+                    const (30, '30%'),
+                    const (40, '40%'),
+                    const (50, '50%'),
+                    (-1, const [30, 40, 50].contains(g.referPct) ? 'Custom' : '${g.referPct}%'),
+                  ],
+                  value: const [30, 40, 50].contains(g.referPct) ? g.referPct : -1,
+                  onChanged: (v) {
+                    if (v == -1) {
+                      _customReferPct(context, s, g.referPct);
+                    } else {
+                      s.setGymPay(referPct: v);
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
