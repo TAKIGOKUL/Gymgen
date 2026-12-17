@@ -37,10 +37,7 @@ class Music {
     try {
       final res = await _stateCh.invokeMethod<Map<Object?, Object?>>('musicState');
       if (res != null) {
-        return (
-          playing: res['playing'] == true,
-          volume: ((res['volume'] as num?)?.toDouble() ?? 0.75).clamp(0.0, 1.0),
-        );
+        return (playing: res['playing'] == true, volume: ((res['volume'] as num?)?.toDouble() ?? 0.75).clamp(0.0, 1.0));
       }
       return (playing: false, volume: 0.0);
     } on Object {
@@ -174,30 +171,38 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
           final c = context.c;
           final bg = c.isLight ? G.abyss : c.card;
           final fg = c.isLight ? cream : c.ink;
-          return IgnorePointer(
-            child: CompositedTransformFollower(
-              link: _hintLink,
-              targetAnchor: Alignment.bottomRight,
-              followerAnchor: Alignment.topRight,
-              offset: const Offset(0, 6),
-              child: Material(
-                type: MaterialType.transparency,
-                child: AnimatedOpacity(
-                  opacity: _hintVisible ? 1 : 0,
-                  duration: M.slow,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: sq(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(R.m),
-                      border: Border.all(color: c.line),
-                      boxShadow: [BoxShadow(color: shade(0.24), blurRadius: 12, offset: const Offset(0, 4))],
+          return Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                child: IgnorePointer(
+                  child: CompositedTransformFollower(
+                    link: _hintLink,
+                    targetAnchor: Alignment.bottomRight,
+                    followerAnchor: Alignment.topRight,
+                    offset: const Offset(0, 6),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: AnimatedOpacity(
+                        opacity: _hintVisible ? 1 : 0,
+                        duration: M.slow,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: sq(
+                            color: bg,
+                            borderRadius: BorderRadius.circular(R.m),
+                            border: Border.all(color: c.line),
+                            boxShadow: [BoxShadow(color: shade(0.24), blurRadius: 12, offset: const Offset(0, 4))],
+                          ),
+                          child: Text('Hold to play or pause', style: T.label(fg, size: 12)),
+                        ),
+                      ),
                     ),
-                    child: Text('Hold to play or pause', style: T.label(fg, size: 12)),
                   ),
                 ),
               ),
-            ),
+            ],
           );
         },
       );
@@ -277,7 +282,9 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
         link: _hintLink,
         child: Semantics(
           button: true,
-          label: set ? 'Open ${s.musicLabel}. $stateNote. Hold to pause or play' : 'Choose your music app. $stateNote. Hold to pause or play',
+          label: set
+              ? 'Open ${s.musicLabel}. $stateNote. Hold to pause or play'
+              : 'Choose your music app. $stateNote. Hold to pause or play',
           excludeSemantics: true,
           child: RawGestureDetector(
             gestures: {
@@ -286,7 +293,10 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
                 () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 300)),
                 (g) => g.onLongPress = _toggle,
               ),
-              TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(TapGestureRecognizer.new, (g) => g.onTap = open),
+              TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                TapGestureRecognizer.new,
+                (g) => g.onTap = open,
+              ),
             },
             child: SizedBox(
               width: _haloSize,
@@ -316,7 +326,13 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: limeGradient,
-                        boxShadow: [BoxShadow(color: lime.withValues(alpha: _playing ? 0.42 : 0.28), blurRadius: _playing ? 12 : 8, offset: const Offset(0, 2))],
+                        boxShadow: [
+                          BoxShadow(
+                            color: lime.withValues(alpha: _playing ? 0.42 : 0.28),
+                            blurRadius: _playing ? 12 : 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
                       child: CustomPaint(
                         painter: _playing ? const _DiscGroovesPainter() : null,
@@ -360,7 +376,12 @@ class _DiscGroovesPainter extends CustomPainter {
 class _NcsVisualizerPainter extends CustomPainter {
   final double phase, volume, discRadius;
   final Color color;
-  const _NcsVisualizerPainter({required this.phase, required this.volume, required this.color, required this.discRadius});
+  const _NcsVisualizerPainter({
+    required this.phase,
+    required this.volume,
+    required this.color,
+    required this.discRadius,
+  });
 
   static const _bars = 24;
 
