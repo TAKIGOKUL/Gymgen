@@ -147,6 +147,7 @@ class GymCirclesSection extends StatelessWidget {
     final c = context.c;
     final invites = s.myCircleInvites;
     final circles = s.myCrews;
+    final many = circles.length > _homeLimit;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -174,11 +175,11 @@ class GymCirclesSection extends StatelessWidget {
             ),
             Semantics(
               button: true,
-              label: 'New gym circle',
+              label: many ? 'View all gym circles' : 'New gym circle',
               excludeSemantics: true,
               child: InkWell(
                 borderRadius: BorderRadius.circular(R.full),
-                onTap: () => newCrewSheet(context),
+                onTap: () => many ? push(context, const AllCirclesPage()) : newCrewSheet(context),
                 child: Container(
                   height: 36,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -186,9 +187,9 @@ class GymCirclesSection extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.add_rounded, size: 16, color: c.good),
+                      Icon(many ? Icons.groups_rounded : Icons.add_rounded, size: 16, color: c.good),
                       const SizedBox(width: 4),
-                      Text('New circle', style: T.label(c.good, size: 12)),
+                      Text(many ? 'View circles' : 'New circle', style: T.label(c.good, size: 12)),
                     ],
                   ),
                 ),
@@ -282,13 +283,48 @@ class GymCirclesSection extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
-                for (final (i, cr) in ([...circles]..sort((a, b) => (b.chat.lastOrNull?.at ?? DateTime(2000)).compareTo(a.chat.lastOrNull?.at ?? DateTime(2000)))).indexed) ...[
+                for (final (i, cr) in _recent(circles).take(_homeLimit).indexed) ...[
                   if (i > 0) Divider(height: 1, indent: 76, color: c.line),
                   CircleChatRow(cr),
                 ],
               ],
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// The home page shows this many circles; the rest are on [AllCirclesPage].
+const _homeLimit = 5;
+
+List<Crew> _recent(List<Crew> circles) =>
+    [...circles]..sort((a, b) => (b.chat.lastOrNull?.at ?? DateTime(2000)).compareTo(a.chat.lastOrNull?.at ?? DateTime(2000)));
+
+/// Every circle I am in, newest chat first, with a way to start another.
+class AllCirclesPage extends StatelessWidget {
+  const AllCirclesPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final circles = _recent(s.myCrews);
+    return SubPage(
+      title: 'Gym circles',
+      subtitle: '${circles.length} circles',
+      actions: [CircleAddButton(tip: 'New gym circle', onTap: () => newCrewSheet(context))],
+      children: [
+        Panel(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: [
+              for (final (i, cr) in circles.indexed) ...[
+                if (i > 0) Divider(height: 1, indent: 76, color: c.line),
+                CircleChatRow(cr),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
