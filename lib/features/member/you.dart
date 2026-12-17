@@ -1678,17 +1678,34 @@ class LeagueBlock extends StatelessWidget {
       );
     }
 
+    final dropFrom = rows.length >= 8 ? rows.length - 2 : 1 << 30;
+    Widget zone(String text, Color fg, Color bg, IconData icon) => Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: S.gutter, vertical: 6),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(R.m)),
+      child: Row(children: [
+        Icon(icon, size: 16, color: fg),
+        const SizedBox(width: 6),
+        Text(text, style: T.label(fg, size: 12)),
+      ]),
+    );
+    var dropShown = false;
     const heights = [88.0, 64.0, 48.0];
     final order = [if (podium.length > 1) 1, 0, if (podium.length > 2) 2];
     return Panel(
       padding: const EdgeInsets.all(S.card),
       child: Column(
         children: [
+          zone('Promotion zone · top 3 move up', c.good, c.goodBg, Icons.arrow_upward_rounded),
           SizedBox(
             height: 200,
             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [for (final i in order) step(podium[i], heights[i])]),
           ),
-          if (rest.isNotEmpty) ...[const SizedBox(height: S.gutter), for (final r in rest) line(r)],
+          if (rest.isNotEmpty) ...[const SizedBox(height: S.gutter), for (final r in rest) ...[
+            if (!dropShown && rank(r.$2) >= dropFrom && (dropShown = true))
+              zone('Demotion zone · bottom 3 move down', c.bad, c.badBg, Icons.arrow_downward_rounded),
+            line(r),
+          ]],
         ],
       ),
     );
