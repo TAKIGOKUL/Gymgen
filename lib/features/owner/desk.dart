@@ -85,14 +85,19 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
                   ),
                   const SizedBox(height: 12),
                 ],
-                Row(
-                  children: [
-                    Expanded(child: _stat(context, Icons.people_alt_rounded, '${s.members.length}', 'Members', c.ink, () => s.go(1))),
-                    const SizedBox(width: S.gutter),
-                    Expanded(child: _stat(context, Icons.currency_rupee_rounded, '$overdue', 'Overdue', overdue == 0 ? c.good : c.bad, () => s.go(2))),
-                    const SizedBox(width: S.gutter),
-                    Expanded(child: _stat(context, Icons.campaign_rounded, '${asks.length}', 'Want to join', asks.isEmpty ? c.muted : c.warm, null)),
-                  ],
+                // Three squarish tiles, each 75% of an equal third of the row.
+                LayoutBuilder(
+                  builder: (context, box) {
+                    final w = (box.maxWidth - 2 * S.gutter) / 3 * 0.75;
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        SizedBox(width: w, child: _stat(context, Icons.people_alt_rounded, '${s.members.length}', 'Members', c.ink, () => s.go(1))),
+                        SizedBox(width: w, child: _stat(context, Icons.currency_rupee_rounded, '$overdue', 'Overdue', overdue == 0 ? c.good : c.bad, () => s.go(2))),
+                        SizedBox(width: w, child: _stat(context, Icons.campaign_rounded, '${asks.length}', 'Want to join', asks.isEmpty ? c.muted : c.warm, null)),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: S.gutter),
                 const NotifyBanner(),
@@ -228,7 +233,7 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
 
   Widget _stat(BuildContext context, IconData icon, String n, String label, Color color, VoidCallback? onTap) => Panel(
     onTap: onTap,
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
