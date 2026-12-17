@@ -1,4 +1,3 @@
-import '../desk/desk_mode.dart';
 
 import 'dart:async';
 
@@ -81,22 +80,53 @@ class MoreTab extends StatelessWidget {
                       onTap: () => push(context, const DeskCodePage()),
                     ),
                     Line(
-                      lead: const IconTile(Icons.tablet_android_rounded),
-                      title: 'Desk mode',
-                      sub: 'Lock this phone to the check-in screen',
-                      onTap: () => push(context, const DeskModePage()),
-                    ),
-                    Line(
                       lead: const IconTile(Icons.assignment_ind_outlined),
                       title: 'Trainers',
                       sub: '${s.trainers.length} trainers',
                       onTap: () => push(context, const _Trainers()),
+                    ),
+                    Line(
+                      lead: const IconTile(Icons.badge_outlined),
+                      title: 'Trainer code',
+                      sub: g.trainerCode.isEmpty ? 'Not set. Trainers need it to join' : g.trainerCode,
+                      trail: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (g.trainerCode.isNotEmpty) ...[
+                            IconButton(
+                              tooltip: 'Copy trainer code',
+                              icon: Icon(Icons.copy_rounded, size: 18, color: c.muted),
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(text: g.trainerCode));
+                                s.say('Trainer code copied');
+                              },
+                            ),
+                            IconButton(
+                              tooltip: 'Share trainer QR',
+                              icon: Icon(Icons.qr_code_2_rounded, size: 19, color: c.muted),
+                              onPressed: () => _trainerCodeSheet(context, s),
+                            ),
+                          ],
+                          IconButton(
+                            tooltip: g.trainerCode.isEmpty ? 'Make trainer code' : 'Refresh trainer code',
+                            icon: Icon(Icons.refresh_rounded, size: 19, color: c.muted),
+                            onPressed: () => _confirmResetTrainerCode(context, s),
+                          ),
+                        ],
+                      ),
                       last: true,
+                      onTap: () {
+                        if (g.trainerCode.isEmpty) {
+                          _confirmResetTrainerCode(context, s);
+                        } else {
+                          _trainerCodeSheet(context, s);
+                        }
+                      },
                     ),
                   ],
                 ),
               ),
-              const Head('Opening hours'),
+              const Head('Hours and days'),
               Panel(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: Column(
@@ -118,7 +148,7 @@ class MoreTab extends StatelessWidget {
                   ],
                 ),
               ),
-              const Head('Open days'),
+              const SizedBox(height: S.gutter),
               Row(
                 children: [
                   for (final (i, d) in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'].indexed)
@@ -155,7 +185,7 @@ class MoreTab extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: Column(
                   children: [
-                    for (final e in g.plans.entries)
+                    for (final e in g.plans.entries.toList()..sort((a, b) => a.value.compareTo(b.value)))
                       Line(
                         lead: const IconTile(Icons.receipt_long_outlined),
                         title: e.key,
@@ -202,43 +232,6 @@ class MoreTab extends StatelessWidget {
                       sub: g.entryFee > 0 ? '₹${money(g.entryFee)} once, paid before the join request' : 'None. Joining is free',
                       trail: Icon(Icons.edit_outlined, size: 18, color: c.muted),
                       onTap: () => _entryFee(context, g.entryFee),
-                    ),
-                    Line(
-                      lead: const IconTile(Icons.badge_outlined),
-                      title: 'Trainer code',
-                      sub: g.trainerCode.isEmpty ? 'Not set. Trainers need it to join' : g.trainerCode,
-                      trail: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (g.trainerCode.isNotEmpty) ...[
-                            IconButton(
-                              tooltip: 'Copy trainer code',
-                              icon: Icon(Icons.copy_rounded, size: 18, color: c.muted),
-                              onPressed: () {
-                                Clipboard.setData(ClipboardData(text: g.trainerCode));
-                                s.say('Trainer code copied');
-                              },
-                            ),
-                            IconButton(
-                              tooltip: 'Share trainer QR',
-                              icon: Icon(Icons.qr_code_2_rounded, size: 19, color: c.muted),
-                              onPressed: () => _trainerCodeSheet(context, s),
-                            ),
-                          ],
-                          IconButton(
-                            tooltip: g.trainerCode.isEmpty ? 'Make trainer code' : 'Refresh trainer code',
-                            icon: Icon(Icons.refresh_rounded, size: 19, color: c.muted),
-                            onPressed: () => _confirmResetTrainerCode(context, s),
-                          ),
-                        ],
-                      ),
-                      onTap: () {
-                        if (g.trainerCode.isEmpty) {
-                          _confirmResetTrainerCode(context, s);
-                        } else {
-                          _trainerCodeSheet(context, s);
-                        }
-                      },
                     ),
                     Line(
                       lead: const IconTile(Icons.description_outlined),
