@@ -294,6 +294,45 @@ class _BroadcastTabState extends State<BroadcastTab> {
   String _to = 'Everyone';
   bool _pin = false;
   String? _image;
+  bool _railOpen = true;
+  String _rail = 'Everyone';
+  String _query = '';
+
+  /// Pick who a new circle reaches, from the gym's live roster groups.
+  void _newCircle(AppState s, List<String> circles, void Function(String) pick) {
+    final c = context.c;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: c.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(R.xxl))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(S.edge, S.edge, S.edge, S.gutter),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('New circle', style: T.title(c.ink, size: 20)),
+              const SizedBox(height: 4),
+              Text('Choose who this circle reaches.', style: T.body(c.muted, size: 14)),
+              const SizedBox(height: S.gutter),
+              for (final a in circles)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.group_add_outlined, color: c.good),
+                  title: Text(audienceName(s, a), style: T.title(c.ink, size: 15)),
+                  trailing: Text('${s.reachOf(a)}', style: T.body(c.muted, size: 13)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    pick(a);
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   static String audienceName(AppState s, String a) => a.startsWith('tr:')
       ? '${s.person(a.substring(3)).first}\u2019s clients'
@@ -338,73 +377,123 @@ class _BroadcastTabState extends State<BroadcastTab> {
       contentPadding: EdgeInsets.zero,
       isDense: true,
     );
+    final circles = ['Fee overdue', ...s.trainers.map((t) => 'tr:${t.id}')];
+    final q = _query.trim().toLowerCase();
+    final shown = sent
+        .where((n) => _rail == 'Everyone' || n.audience == _rail)
+        .where((n) => q.isEmpty || n.title.toLowerCase().contains(q) || n.body.toLowerCase().contains(q))
+        .toList();
+    void pick(String a) => setState(() {
+      _rail = a;
+      if (audiences.contains(a)) _to = a;
+    });
     return TabPage(
       title: 'Broadcast',
       children: [
         Padding(
-          padding: pad,
-          child: Container(
-            padding: const EdgeInsets.all(S.card),
-            decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.xl), boxShadow: softShadow),
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(gradient: limeGradient, shape: BoxShape.circle),
-                  child: Text(s.gym.name.isEmpty ? 'G' : s.gym.name[0].toUpperCase(), style: T.title(onLime, size: 22)),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s.gym.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 18)),
-                      const SizedBox(height: 2),
-                      Text('Channel · ${s.reachOf('Everyone')} followers', style: T.body(c.muted, size: 13)),
-                    ],
-                  ),
-                ),
-                Icon(Icons.campaign_rounded, color: c.good),
-              ],
-            ),
-          ),
-        ),
-        if (sent.any((n) => n.pinned))
-          Padding(
-            padding: const EdgeInsets.fromLTRB(S.gutter, S.gutter, S.gutter, 0),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.m)),
-              child: Row(
-                children: [
-                  Icon(Icons.push_pin_rounded, size: 16, color: c.good),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(sent.firstWhere((n) => n.pinned).title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 14)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        Padding(
-          padding: pad,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          padding: const EdgeInsets.fromLTRB(S.edge, 0, S.edge, S.gutter),
+          child: Row(
             children: [
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: sq(color: c.surface, borderRadius: BorderRadius.circular(R.full)),
-                  child: Text('Sent, ${sent.length}', style: T.label(c.muted)),
-                ),
+              IconButton(
+                tooltip: _railOpen ? 'Hide circles' : 'Show circles',
+                onPressed: () => setState(() => _railOpen = !_railOpen),
+                icon: Icon(_railOpen ? Icons.menu_open_rounded : Icons.menu_rounded, color: c.ink),
               ),
-              const SizedBox(height: 12),
-              if (sent.isEmpty) Center(child: Text('Nothing sent yet. Your first post shows here.', style: T.body(c.muted))),
-              for (final n in sent.reversed) Padding(padding: const EdgeInsets.only(bottom: 10), child: _Sent(n, audienceName(s, n.audience))),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text('${s.gym.name} · ${s.reachOf('Everyone')} followers', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.muted, size: 13)),
+              ),
+              Icon(Icons.campaign_rounded, color: c.good),
             ],
           ),
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AnimatedSize(
+              duration: M.base,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topLeft,
+              child: !_railOpen
+                  ? const SizedBox(width: S.gutter)
+                  : Container(
+                      width: 84,
+                      margin: const EdgeInsets.only(left: S.gutter, right: S.gutter),
+                      padding: const EdgeInsets.symmetric(vertical: S.gutter),
+                      decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.xl), boxShadow: softShadow),
+                      child: Column(
+                        children: [
+                          _RailItem(icon: Icons.add_rounded, label: 'New circle', on: false, accent: true, onTap: () => _newCircle(s, circles, pick)),
+                          Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), child: Divider(color: c.line, height: 1)),
+                          _RailItem(icon: Icons.all_inbox_rounded, label: 'All', on: _rail == 'Everyone', onTap: () => pick('Everyone')),
+                          _RailItem(icon: Icons.sports_rounded, label: 'Trainers', on: _rail == 'Trainers', onTap: () => pick('Trainers')),
+                          for (final a in circles)
+                            _RailItem(
+                              icon: a == 'Fee overdue' ? Icons.schedule_rounded : null,
+                              letter: audienceName(s, a)[0].toUpperCase(),
+                              label: audienceName(s, a),
+                              on: _rail == a,
+                              onTap: () => pick(a),
+                            ),
+                        ],
+                      ),
+                    ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(right: S.edge),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: sq(color: c.surface, borderRadius: BorderRadius.circular(R.full)),
+                      child: Row(
+                        children: [
+                          Icon(Icons.search_rounded, size: 20, color: c.muted),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              onChanged: (v) => setState(() => _query = v),
+                              style: T.body(c.ink, size: 15),
+                              decoration: bare('Search posts'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (sent.any((n) => n.pinned))
+                      Padding(
+                        padding: const EdgeInsets.only(top: S.gutter),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.m)),
+                          child: Row(
+                            children: [
+                              Icon(Icons.push_pin_rounded, size: 16, color: c.good),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(sent.firstWhere((n) => n.pinned).title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 14)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: S.gutter),
+                    Text('${_rail == 'Everyone' ? 'All broadcasts' : audienceName(s, _rail)} · ${shown.length}', style: T.label(c.muted)),
+                    const SizedBox(height: 10),
+                    if (shown.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: S.card),
+                        child: Text(q.isEmpty ? 'Nothing sent here yet. Your first post shows here.' : 'No posts match.', style: T.body(c.muted)),
+                      ),
+                    for (final n in shown.reversed) Padding(padding: const EdgeInsets.only(bottom: 10), child: _Sent(n, audienceName(s, n.audience))),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
         Padding(
           padding: pad,
@@ -546,6 +635,53 @@ class _BroadcastTabState extends State<BroadcastTab> {
         ),
         const SizedBox(height: S.section),
       ],
+    );
+  }
+}
+
+class _RailItem extends StatelessWidget {
+  final IconData? icon;
+  final String? letter;
+  final String label;
+  final bool on, accent;
+  final VoidCallback onTap;
+  const _RailItem({this.icon, this.letter, required this.label, required this.on, required this.onTap, this.accent = false});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      button: true,
+      selected: on,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(R.l),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          child: Column(
+            children: [
+              AnimatedContainer(
+                duration: M.quick,
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: accent ? limeGradient : null,
+                  color: accent ? null : (on ? c.goodBg : c.surface),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: on ? c.good : Colors.transparent, width: 2),
+                ),
+                child: icon != null
+                    ? Icon(icon, size: 22, color: accent ? onLime : (on ? c.good : c.ink))
+                    : Text(letter ?? '?', style: T.title(on ? c.good : c.ink, size: 18)),
+              ),
+              const SizedBox(height: 4),
+              Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.body(on ? c.ink : c.muted, size: 11)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

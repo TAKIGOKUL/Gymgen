@@ -580,8 +580,8 @@ void main() {
     await tap(t, find.byType(BackButton));
     s.go(3);
     await t.pump();
-    await t.enterText(find.byType(TextField).at(0), 'Holiday');
-    await t.enterText(find.byType(TextField).at(1), 'Closed on Friday');
+    await t.enterText(find.byType(TextField).at(1), 'Holiday');
+    await t.enterText(find.byType(TextField).at(2), 'Closed on Friday');
     await t.pump();
     await tap(t, find.text('Send'));
     expect(s.gymNews.any((n) => n.title == 'Holiday'), isTrue);

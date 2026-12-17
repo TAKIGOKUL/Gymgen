@@ -37,50 +37,30 @@ class _YouTabState extends State<YouTab> {
     final me = s.me, st = s.streak(me);
     final nextGoal = goalFor(addDays(weekOf(s.now), 7), me.goals);
     final visits = {for (final v in me.visits) dayOf(v)}.length;
+    Future<void> photo() async {
+      final p = await takeFacePhoto(context);
+      if (p != null) s.setPhoto(p);
+    }
+
+    final phone = me.phone.length >= 4 ? '•••• ${me.phone.substring(me.phone.length - 4)}' : '';
     return TabPage(
       title: '',
-      script: me.name,
-      over: me.isTrainer ? 'Trainer at ${s.gym.name}' : s.gym.name,
-      leading: Semantics(
-        button: true,
-        label: 'Change profile photo',
-        excludeSemantics: true,
-        child: Tooltip(
-          message: 'Change profile photo',
-          child: GestureDetector(
-            onTap: () async {
-              final p = await takeFacePhoto(context);
-              if (p != null) s.setPhoto(p);
-            },
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Ringed(me, ring: c.good, size: 48),
-                Positioned(
-                  right: -2,
-                  bottom: -2,
-                  child: Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: c.card,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: c.line),
-                    ),
-                    child: Icon(Icons.camera_alt_outlined, size: 12, color: c.ink),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
       actions: [
         const WatchButton(),
         const SizedBox(width: 8),
         RoundIcon(Icons.settings_outlined, tip: 'Settings', onTap: () => push(context, const SettingsPage())),
       ],
       children: [
+        Padding(
+          padding: pad,
+          child: _ProfileHeader(
+            me: me,
+            sub: [me.isTrainer ? 'Trainer at ${s.gym.name}' : s.gym.name, if (phone.isNotEmpty) phone].join('  ·  '),
+            onPhoto: photo,
+            onMembership: () => push(context, const _MembershipPage()),
+            onSettings: () => push(context, const SettingsPage()),
+          ),
+        ),
         Padding(
           padding: pad,
           child: Column(
@@ -170,11 +150,16 @@ class _YouTabState extends State<YouTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _Shortcut(Icons.card_membership_outlined, 'Your membership', () => push(context, const _MembershipPage())),
-              _Shortcut(Icons.emoji_events_outlined, 'See all your badges', () => BadgeShelf.showAll(context, badgesOf(s, me))),
-              _Shortcut(Icons.watch_outlined, 'Link a watch or music app', () => push(context, const _LinkedAppsPage())),
-              _Shortcut(Icons.settings_outlined, 'Settings and privacy', () => push(context, const SettingsPage())),
-              _Shortcut(Icons.logout_rounded, 'Log out', s.signOut, color: c.bad),
+              _Group([
+                _Row(Icons.card_membership_rounded, c.accent, 'Your membership', 'Plan, renewal and payments', () => push(context, const _MembershipPage())),
+                _Row(Icons.emoji_events_rounded, c.warm, 'Badges', 'Everything you have earned', () => BadgeShelf.showAll(context, badgesOf(s, me))),
+                _Row(Icons.watch_rounded, c.good, 'Linked apps', 'Watch and music apps', () => push(context, const _LinkedAppsPage())),
+              ]),
+              const SizedBox(height: S.gutter),
+              _Group([
+                _Row(Icons.settings_rounded, c.muted, 'Settings and privacy', 'Notifications, privacy, account', () => push(context, const SettingsPage())),
+                _Row(Icons.logout_rounded, c.bad, 'Log out', 'Sign out of this phone', s.signOut, danger: true),
+              ]),
               const SizedBox(height: S.card),
             ],
           ),
@@ -222,26 +207,146 @@ class _Pills extends StatelessWidget {
 }
 
 /// A plain icon row with no card around it, like a list of suggestions.
-class _Shortcut extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  final VoidCallback onTap;
-  final Color? color;
-  const _Shortcut(this.icon, this.text, this.onTap, {this.color});
+/// Centred avatar with camera badge, name, gym line and three action tiles.
+class _ProfileHeader extends StatelessWidget {
+  final Person me;
+  final String sub;
+  final VoidCallback onPhoto, onMembership, onSettings;
+  const _ProfileHeader({required this.me, required this.sub, required this.onPhoto, required this.onMembership, required this.onSettings});
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final ink = color ?? c.ink;
+    return Column(
+      children: [
+        const SizedBox(height: S.gutter),
+        Semantics(
+          button: true,
+          label: 'Change profile photo',
+          excludeSemantics: true,
+          child: GestureDetector(
+            onTap: onPhoto,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Ringed(me, ring: c.good, size: 104),
+                Positioned(
+                  right: 2,
+                  bottom: 2,
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle, border: Border.all(color: c.bg, width: 3)),
+                    child: Icon(Icons.camera_alt_rounded, size: 15, color: onLime),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: S.card),
+        Text(me.name, style: T.title(c.ink, size: 24), textAlign: TextAlign.center),
+        const SizedBox(height: 4),
+        Text(sub, style: T.body(c.muted, size: 14), textAlign: TextAlign.center),
+        const SizedBox(height: S.edge),
+        Row(
+          children: [
+            Expanded(child: _Tile(Icons.add_a_photo_outlined, 'Set photo', onPhoto)),
+            const SizedBox(width: S.gutter),
+            Expanded(child: _Tile(Icons.card_membership_outlined, 'Membership', onMembership)),
+            const SizedBox(width: S.gutter),
+            Expanded(child: _Tile(Icons.settings_outlined, 'Settings', onSettings)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _Tile(this.icon, this.label, this.onTap);
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Material(
+      color: c.card,
+      borderRadius: BorderRadius.circular(R.l),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(R.l),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Column(
+            children: [
+              Icon(icon, color: c.ink, size: 24),
+              const SizedBox(height: 6),
+              Text(label, style: T.label(c.ink, size: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One rounded card holding settings-style rows, divided by hairlines.
+class _Group extends StatelessWidget {
+  final List<Widget> rows;
+  const _Group(this.rows);
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Container(
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(R.xl), boxShadow: softShadow),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, indent: 68, color: c.line),
+            rows[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  final IconData icon;
+  final Color tint;
+  final String title, sub;
+  final VoidCallback onTap;
+  final bool danger;
+  const _Row(this.icon, this.tint, this.title, this.sub, this.onTap, {this.danger = false});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
     return InkWell(
-      borderRadius: BorderRadius.circular(R.m),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: S.card, vertical: 12),
         child: Row(
           children: [
-            Icon(icon, color: ink, size: 24),
-            const SizedBox(width: S.edge),
-            Expanded(child: Text(text, style: T.body(ink, size: 16))),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(R.m)),
+              child: Icon(icon, size: 20, color: tint == c.accent ? onLime : Colors.white),
+            ),
+            const SizedBox(width: S.card),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: T.body(danger ? c.bad : c.ink, size: 16)),
+                  const SizedBox(height: 2),
+                  Text(sub, style: T.label(c.muted, size: 13)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: c.muted),
           ],
         ),
       ),
