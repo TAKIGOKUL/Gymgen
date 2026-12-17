@@ -188,7 +188,7 @@ class _BellButtonState extends State<BellButton> with SingleTickerProviderStateM
           backgroundColor: c.control,
           elevation: c.isLight ? 3 : 0,
           shadowColor: const Color(0x8822601F),
-          fixedSize: const Size(42, 42),
+          fixedSize: const Size(48, 48),
           shape: const CircleBorder(),
         ),
         icon: Stack(

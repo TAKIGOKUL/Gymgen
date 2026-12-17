@@ -15,7 +15,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deck.dart';
 
-String _left(Duration d) => d.inHours >= 1 ? '${d.inHours} h' : '${d.inMinutes.clamp(1, 59)} min';
+String _left(Duration d) => d.inHours >= 1 ? '${d.inHours}h left' : '${d.inMinutes.clamp(1, 59)}m left';
 
 /// Story circles under the header. Tap to watch, hold your own to post.
 class StoryRow extends StatelessWidget {
@@ -416,7 +416,10 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(mine ? 'You' : who.name, style: T.title(Colors.white)),
-                                      Text('${agoText(it.at, s.now)}, gone in ${_left(gone)}', style: T.body(Colors.white70, size: 12)),
+                                      Text(
+                                        '${agoText(it.at, s.now)} · ${_left(gone)} · ${AppState.isGymInstant(it.personId) ? 'Gym only' : 'Friends & Gym'}',
+                                        style: T.body(Colors.white70, size: 12),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -500,7 +503,14 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                             _clock.forward();
                                           }
                                         case 'report':
-                                          s.report('instant', it.id, it.personId, it.caption);
+                                          final ok = await confirmAction(
+                                            context,
+                                            title: 'Report this photo?',
+                                            message: 'Send this instant to ${s.gym.name} for review?',
+                                            confirm: 'Report photo',
+                                          );
+                                          if (!context.mounted) return;
+                                          if (ok) s.report('instant', it.id, it.personId, it.caption);
                                           _clock.forward();
                                         case 'block':
                                           s.setBlocked(it.personId, true);
@@ -709,12 +719,25 @@ class StoryStack extends StatelessWidget {
         label: 'Show instants',
         excludeSemantics: true,
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(R.full), boxShadow: c.lift),
-            child: Icon(Icons.photo_camera_outlined, size: 20, color: c.ink),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(R.full), boxShadow: c.lift),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.photo_camera_outlined, size: 16, color: c.ink),
+                    const SizedBox(width: 4),
+                    Text('Instants', style: T.label(c.ink, size: 11)),
+                    Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: c.muted),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       );
@@ -731,29 +754,42 @@ class StoryStack extends StatelessWidget {
       label: 'Stories from ${groups.length} ${groups.length == 1 ? 'person' : 'people'}',
       excludeSemantics: true,
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(5),
-          decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(R.full), boxShadow: c.lift),
-          child: SizedBox(
-            width: d + step * (faces.length - 1),
-            height: d,
-            child: Stack(
-              children: [
-                for (var k = faces.length - 1; k >= 0; k--)
-                  Positioned(
-                    left: step * k,
-                    child: Container(
-                      padding: const EdgeInsets.all(1.5),
-                      decoration: BoxDecoration(shape: BoxShape.circle, gradient: fresh ? fresh_ : null, color: fresh ? null : c.outline),
-                      child: Container(
-                        padding: const EdgeInsets.all(1.5),
-                        decoration: BoxDecoration(color: c.control, shape: BoxShape.circle),
-                        child: ClipOval(child: Avatar(s.instantAuthor(faces[k].first.personId), size: d - 6)),
-                      ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(R.full), boxShadow: c.lift),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: d + step * (faces.length - 1),
+                    height: d,
+                    child: Stack(
+                      children: [
+                        for (var k = faces.length - 1; k >= 0; k--)
+                          Positioned(
+                            left: step * k,
+                            child: Container(
+                              padding: const EdgeInsets.all(1.5),
+                              decoration: BoxDecoration(shape: BoxShape.circle, gradient: fresh ? fresh_ : null, color: fresh ? null : c.outline),
+                              child: Container(
+                                padding: const EdgeInsets.all(1.5),
+                                decoration: BoxDecoration(color: c.control, shape: BoxShape.circle),
+                                child: ClipOval(child: Avatar(s.instantAuthor(faces[k].first.personId), size: d - 6)),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-              ],
+                  const SizedBox(width: 4),
+                  Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: c.muted),
+                ],
+              ),
             ),
           ),
         ),
