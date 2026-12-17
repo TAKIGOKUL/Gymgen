@@ -1053,6 +1053,21 @@ class _ArtPainter extends CustomPainter {
     }
     canvas.drawCircle(o, ring(3, 0.3), Paint()..color = _bg[i]);
     canvas.drawCircle(o, ring(4, 0.16), Paint()..color = _fg[i].withValues(alpha: 0.7));
+    // Opening ripples: thin rings spread from the hub and fade, like a drop in water.
+    if (burst == 0) {
+      for (var q = 0; q < 3; q++) {
+        final ph = _span(grow, q * 0.1, 0.42 + q * 0.1);
+        if (ph <= 0 || ph >= 1) continue;
+        canvas.drawCircle(
+          o,
+          r * 1.35 * Curves.easeOutCubic.transform(ph),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = r * 0.02 * (1 - ph) + 1
+            ..color = _fg[i].withValues(alpha: 0.6 * (1 - ph)),
+        );
+      }
+    }
     canvas.drawRect(
       Offset.zero & size,
       Paint()
