@@ -295,4 +295,47 @@ void main() {
     expect(b.role, a.role);
     expect(b.meId, owner.id);
   });
+
+  test('circle invites expire after 7 days and clear when invitee is removed or deleted', () {
+    var clock = now;
+    final s = AppState(demo: true, fixture: demoFixture, clock: () => clock)..enter(Role.member, gym: 'iron');
+    final f1 = s.roster.firstWhere((p) => p.id != s.meId && !p.isTrainer);
+    final f2 = s.roster.firstWhere((p) => p.id != s.meId && p.id != f1.id && !p.isTrainer);
+    final orig = s.meId;
+    for (final f in [f1, f2]) {
+      s.meId = orig;
+      s.askFriend(f);
+      s.meId = f.id;
+      s.answerFriend(s.person(orig!), true);
+    }
+    s.meId = orig;
+
+    final c = s.addCrew('Morning Crew', [f1.id], requireApproval: true)!;
+    expect(c.invited, [f1.id]);
+
+    // Removing f1 clears their pending invite so the seat is freed.
+    s.enter(Role.owner, gym: 'iron');
+    s.removePerson(f1);
+    expect(c.invited, isEmpty);
+
+    // Inviting f2 expires after 7 days and frees the seat.
+    s.enter(Role.member, gym: 'iron');
+    expect(s.inviteToCircle(c, f2.id), isTrue);
+    expect(c.invited, [f2.id]);
+    clock = clock.add(const Duration(days: 8));
+    s.pruneCircleInvites(c);
+    expect(c.invited, isEmpty);
+  });
+
+  test('findGym never overwrites an already signed-in session', () async {
+    final s = make();
+    final g = s.gymByCode('pulse7')!;
+    s.signOut();
+    expect(s.join(g, 'Late User', '98765 11223', 3, entryRef: 'UTR999999'), isNull);
+    expect(s.signedIn, isTrue);
+    final meBefore = s.meId;
+    await s.findGym('UNKNOWN');
+    expect(s.signedIn, isTrue);
+    expect(s.meId, meBefore);
+  });
 }
