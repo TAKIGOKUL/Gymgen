@@ -296,8 +296,14 @@ class _JoinScreenState extends State<JoinScreen> {
         err = 'Wrong trainer code. Ask the owner.';
       } else if (id == 'days' && _trainer && _days.isEmpty) {
         err = 'Pick the days you come in';
-      } else if (id == 'body' && (int.tryParse(_age.text) == null || _gender.isEmpty)) {
-        err = _gender.isEmpty ? 'Pick your gender' : 'Enter your age';
+      } else if (id == 'body' && (int.tryParse(_age.text) == null || int.tryParse(_cm.text) == null || int.tryParse(_kg.text) == null || _gender.isEmpty)) {
+        err = _gender.isEmpty
+            ? 'Pick your gender'
+            : int.tryParse(_age.text) == null
+                ? 'Enter your age'
+                : int.tryParse(_cm.text) == null
+                    ? 'Enter your height'
+                    : 'Enter your weight';
       } else if (id == 'aim' && _aim.isEmpty) {
         err = 'Pick your aim to continue';
       } else if (id == 'photo' && _photo == null) {
@@ -503,7 +509,7 @@ class _JoinScreenState extends State<JoinScreen> {
                               onChanged: (_) => setState(() {}),
                               validator: (v) {
                                 final n = int.tryParse(v ?? '');
-                                if ((v ?? '').isEmpty) return ctl == _age ? 'Required' : null;
+                                if ((v ?? '').isEmpty) return 'Required';
                                 if (n == null || n < lo || n > hi) return '$lo to $hi';
                                 return ctl == _kg && !bodyMakesSense(int.tryParse(_cm.text), n) ? 'Check height and weight' : null;
                               },
@@ -963,7 +969,10 @@ class _SignInScreenState extends State<SignInScreen> {
       _busy = true;
       _error = null;
     });
-    final err = await s.signInCloud(phone);
+    // Let the keyboard finish sliding away before screens change, so the
+    // two animations never run at once (that was the dropped frames).
+    final res = await Future.wait([s.signInCloud(phone), Future<String?>.delayed(const Duration(milliseconds: 350))]);
+    final err = res.first;
     if (!mounted) return;
     setState(() => _busy = false);
     if (err != null) {

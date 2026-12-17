@@ -25,6 +25,7 @@ class _LaunchOverlayState extends State<LaunchOverlay> with SingleTickerProvider
   // Coming from the welcome screen the plate is already there, so it carries on from it.
   final _grown = WelcomeScreen.takeHandoff();
   bool _closed = false;
+  static final _dark = buildTheme(Brightness.dark);
   Timer? _guard;
 
   @override
@@ -33,7 +34,11 @@ class _LaunchOverlayState extends State<LaunchOverlay> with SingleTickerProvider
     _t.addStatusListener((st) {
       if (st == AnimationStatus.completed) _done();
     });
-    _t.forward();
+    // Start after the first frame: home builds underneath in that frame, so
+    // starting then keeps the heavy build out of the animation's frames.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _t.forward();
+    });
     // Whatever happens to the animation, this screen never stays up.
     _guard = Timer(LaunchOverlay.length + const Duration(seconds: 1), _done);
   }
@@ -74,7 +79,7 @@ class _LaunchOverlayState extends State<LaunchOverlay> with SingleTickerProvider
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _skip,
-            child: AnimatedBuilder(
+            child: RepaintBoundary(child: AnimatedBuilder(
               animation: _t,
               builder: (context, _) {
                 final t = _t.value;
@@ -117,7 +122,7 @@ class _LaunchOverlayState extends State<LaunchOverlay> with SingleTickerProvider
                                         fit: BoxFit.scaleDown,
                                         child: Text('GymGen', style: T.number(cream, size: 64)),
                                       ),
-                                      Theme(data: buildTheme(Brightness.dark), child: ScriptName(gym, size: 40)),
+                                      Theme(data: _dark, child: ScriptName(gym, size: 40)),
                                     ],
                                   ),
                                 ),
@@ -131,7 +136,7 @@ class _LaunchOverlayState extends State<LaunchOverlay> with SingleTickerProvider
                   ),
                 );
               },
-            ),
+            )),
           ),
         ),
       ),
