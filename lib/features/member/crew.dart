@@ -596,7 +596,6 @@ class _CrewPageState extends State<CrewPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _toEnd(jump: true);
       if (widget.crew.direct && mounted) context.read<AppState>().markSeen(widget.crew);
     });
   }
@@ -633,8 +632,8 @@ class _CrewPageState extends State<CrewPage> {
 
   void _toEnd({bool jump = false}) {
     if (!_list.hasClients) return;
-    final end = _list.position.maxScrollExtent;
-    jump ? _list.jumpTo(end) : _list.animateTo(end, duration: M.base, curve: Curves.easeOut);
+    // The list is reversed: offset 0 is the newest message.
+    jump ? _list.jumpTo(0) : _list.animateTo(0, duration: M.base, curve: Curves.easeOut);
   }
 
   void _send(AppState s) {
@@ -740,6 +739,8 @@ class _CrewPageState extends State<CrewPage> {
           ),
       ],
       controller: _list,
+      reverse: true,
+      side: 28,
       footer: !s.chatOpen(crew)
           ? Padding(
               padding: const EdgeInsets.only(bottom: 4),
@@ -780,21 +781,35 @@ class _CrewPageState extends State<CrewPage> {
                     ),
                   ),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
                       child: TextField(
                         controller: _text,
+                        minLines: 1,
+                        maxLines: 5,
                         textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(hintText: 'Message, or @ to mention'),
+                        textInputAction: TextInputAction.send,
+                        onTap: () => Future.delayed(const Duration(milliseconds: 300), () => mounted ? _toEnd() : null),
+                        decoration: InputDecoration(
+                          hintText: 'Message',
+                          filled: true,
+                          fillColor: c.surface,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.full), borderSide: BorderSide.none),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.full), borderSide: BorderSide.none),
+                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.full), borderSide: BorderSide(color: c.line)),
+                        ),
                         onChanged: (_) => setState(() {}),
                         onSubmitted: (_) => _send(s),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     IconButton.filled(
                       tooltip: 'Send',
-                      style: IconButton.styleFrom(backgroundColor: accentFill, foregroundColor: Colors.white, fixedSize: const Size(50, 50)),
-                      onPressed: () => _send(s),
+                      style: IconButton.styleFrom(backgroundColor: accentFill, foregroundColor: Colors.white, fixedSize: const Size(48, 48)),
+                      onPressed: _text.text.trim().isEmpty ? null : () => _send(s),
                       icon: const Icon(Icons.arrow_upward_rounded),
                     ),
                   ],

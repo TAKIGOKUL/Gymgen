@@ -33,7 +33,12 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
     final s = context.read<AppState>();
     final nav = Navigator.of(context), msg = ScaffoldMessenger.of(context);
     Gym? g;
-    WelcomeScreen.signIn(() => g = s.createGym(draft.toProfile(DateTime.now()), draft.planMap, perks: draft.perkMap));
+    try {
+      WelcomeScreen.signIn(() => g = s.createGym(draft.toProfile(DateTime.now()), draft.planMap, perks: draft.perkMap));
+    } catch (e) {
+      debugPrint('createGym failed: $e');
+      g = null;
+    }
     if (g == null) {
       WelcomeScreen.takeHandoff();
       msg.showSnackBar(const SnackBar(content: Text('Could not create the gym. Is that phone number already registered?')));
@@ -56,20 +61,23 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
           valid: () => draft.stepValid(st),
         ),
       WalkStep(
-        'GymGen subscription',
-        'Pick your GymGen plan and pay the subscription fee to go live.',
-        (ctx) => _SubscriptionStep(
+        'Choose your GymGen plan',
+        'Starter, Growth or Pro. You can upgrade any time.',
+        (ctx) => _TierStep(
           draft,
-          paid: paid,
-          showError: walkTried(ctx) && !paid,
           onTierChanged: (name) => setState(() {
             if (draft.tier != name) {
               draft.setTier(name);
               paid = false;
             }
           }),
-          onPaid: () => setState(() => paid = true),
         ),
+        valid: () => true,
+      ),
+      WalkStep(
+        'Review',
+        'Check your gym details, then pay to go live. Ownership proof can be added from the dashboard.',
+        (ctx) => _ReviewStep(draft, paid: paid, showError: walkTried(ctx) && !paid, onPaid: () => setState(() => paid = true)),
         valid: () => paid,
         next: 'Create my gym',
       ),
@@ -77,27 +85,19 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
   );
 }
 
-class _SubscriptionStep extends StatelessWidget {
+class _TierStep extends StatelessWidget {
   final GymDraft draft;
-  final bool paid, showError;
   final ValueChanged<String> onTierChanged;
-  final VoidCallback onPaid;
-  const _SubscriptionStep(
-    this.draft, {
-    required this.paid,
-    required this.showError,
-    required this.onTierChanged,
-    required this.onPaid,
-  });
+  const _TierStep(this.draft, {required this.onTierChanged});
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final t = gymgenTiers.firstWhere((t) => t.name == draft.tier);
+    final tiers = [...gymgenTiers]..sort((a, b) => a.pricePerMonth.compareTo(b.pricePerMonth));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final tier in gymgenTiers)
+        for (final tier in tiers)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Panel(
@@ -120,7 +120,63 @@ class _SubscriptionStep extends StatelessWidget {
               ),
             ),
           ),
-        const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+class _ReviewStep extends StatelessWidget {
+  final GymDraft draft;
+  final bool paid, showError;
+  final VoidCallback onPaid;
+  const _ReviewStep(this.draft, {required this.paid, required this.showError, required this.onPaid});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final t = gymgenTiers.firstWhere((t) => t.name == draft.tier);
+    String hours() {
+      final d = draft;
+      var h = d[F.shifts] == '1'
+          ? 'Morning ${d[F.opens]}–${d[F.closes]}, Evening ${d[F.pmOpens]}–${d[F.pmCloses]}'
+          : '${d[F.opens]}–${d[F.closes]}';
+      if (d[F.weekend] == '1') h += '\nWeekend ${d[F.weOpens]}–${d[F.weCloses]}';
+      return h;
+    }
+
+    final rows = <(String, String)>[
+      ('Gym', draft[F.gymName]),
+      ('Area', draft[F.area]),
+      ('Owner', '${draft[F.ownerName]}  ${draft[F.ownerPhone]}'),
+      ('Hours', hours()),
+      ('Open days', draft[F.openDays]),
+      ('Plans', [for (final (n, f, _) in draft.allPlans) '$n ₹$f'].join(', ')),
+      ('Joining fee', draft[F.entryFee].isEmpty || draft[F.entryFee] == '0' ? 'None' : '₹${draft[F.entryFee]}'),
+      if (draft[F.upi].isNotEmpty) ('UPI', draft[F.upi]),
+      ('GymGen plan', '${t.name} · ₹${t.pricePerMonth}/mo'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, (k, v)) in rows.indexed)
+                Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(width: 100, child: Text(k, style: T.body(c.muted, size: 13))),
+                      Expanded(child: Text(v.isEmpty ? '—' : v, style: T.body(c.ink, size: 14))),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
         Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -105,7 +105,7 @@ class _PeopleTabState extends State<PeopleTab> {
     final s = context.read<AppState>();
     final name = TextEditingController(), phone = TextEditingController();
     final form = GlobalKey<FormState>();
-    var plan = s.gym.plans.keys.first;
+    var plan = s.gym.planList.first.key;
     sheet(
       context,
       'Add member',
@@ -142,7 +142,7 @@ class _PeopleTabState extends State<PeopleTab> {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: [for (final e in s.gym.plans.entries) Choice('${e.key} ₹${money(e.value)}', on: plan == e.key, onTap: () => set(() => plan = e.key))],
+                children: [for (final e in s.gym.planList) Choice('${e.key} ₹${money(e.value)}', on: plan == e.key, onTap: () => set(() => plan = e.key))],
               ),
               const SizedBox(height: 18),
               AppButton(
@@ -248,7 +248,7 @@ class PersonPage extends StatelessWidget {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [for (final e in s.gym.plans.entries) Choice('${e.key} ₹${money(e.value)}', on: p.plan == e.key, onTap: () => s.setPlan(p, e.key))],
+            children: [for (final e in s.gym.planList) Choice('${e.key} ₹${money(e.value)}', on: p.plan == e.key, onTap: () => s.setPlan(p, e.key))],
           ),
           const SizedBox(height: 12),
           AppButton('Record payment', kind: Btn.outline, expand: true, onTap: () => recordSheet(context, p)),

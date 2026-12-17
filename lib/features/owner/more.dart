@@ -101,19 +101,21 @@ class MoreTab extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: Column(
                   children: [
-                    for (final (i, f) in [F.opens, F.closes].indexed)
+                    for (final (i, (f, label, h)) in [
+                      (F.opens, g.profile?.text[F.shifts] == '1' ? 'Morning opens' : 'Opens at', 6),
+                      (F.closes, g.profile?.text[F.shifts] == '1' ? 'Morning closes' : 'Closes at', 22),
+                      if (g.profile?.text[F.shifts] == '1') ...[(F.pmOpens, 'Evening opens', 16), (F.pmCloses, 'Evening closes', 22)],
+                      if (g.profile?.text[F.weekend] == '1') ...[(F.weOpens, 'Weekend opens', 6), (F.weCloses, 'Weekend closes', 20)],
+                    ].indexed)
                       Line(
-                        lead: IconTile(i == 0 ? Icons.wb_sunny_outlined : Icons.nightlight_outlined),
-                        title: onboardingSteps.expand((st) => st.fields).firstWhere((x) => x.id == f).label,
+                        lead: IconTile(i.isEven ? Icons.wb_sunny_outlined : Icons.nightlight_outlined),
+                        title: label,
                         sub: g.profile?.text[f]?.isNotEmpty == true ? g.profile!.text[f]! : 'Not set',
                         onTap: () async {
-                          final t = await showTimePicker(
-                            context: context,
-                            initialTime: TimeOfDay(hour: i == 0 ? 6 : 22, minute: 0),
-                          );
+                          final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: h, minute: 0));
                           if (t != null && context.mounted) s.setGymText(f, t.format(context));
                         },
-                        last: i == 1,
+                        last: f == (g.profile?.text[F.weekend] == '1' ? F.weCloses : g.profile?.text[F.shifts] == '1' ? F.pmCloses : F.closes),
                       ),
                   ],
                 ),
@@ -155,7 +157,7 @@ class MoreTab extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: Column(
                   children: [
-                    for (final e in g.plans.entries)
+                    for (final e in g.planList)
                       Line(
                         lead: const IconTile(Icons.receipt_long_outlined),
                         title: e.key,

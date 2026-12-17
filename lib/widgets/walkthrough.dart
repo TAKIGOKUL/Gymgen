@@ -70,8 +70,11 @@ class _WalkthroughState extends State<Walkthrough> {
       return;
     }
     setState(() => busy = true);
-    await widget.onDone();
-    if (mounted) setState(() => busy = false);
+    try {
+      await widget.onDone();
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   void _back() {
@@ -160,7 +163,15 @@ class _WalkthroughState extends State<Walkthrough> {
                       border: Border(top: BorderSide(color: c.line)),
                     ),
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-                    child: AppButton(busy ? 'Please wait…' : step.next, expand: true, onTap: busy ? () {} : _next),
+                    child: Row(
+                      children: [
+                        if (i > 0) ...[
+                          AppButton('Back', icon: Icons.arrow_back_rounded, kind: Btn.outline, onTap: busy ? () {} : _back),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(child: AppButton(busy ? 'Please wait…' : step.next, expand: true, onTap: busy ? () {} : _next)),
+                      ],
+                    ),
                   ),
                 ],
               );

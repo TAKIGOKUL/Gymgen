@@ -692,7 +692,11 @@ class SubPage extends StatelessWidget {
   final String? subtitle;
   final VoidCallback? onTitle;
   final ScrollController? controller;
-  const SubPage({super.key, required this.title, required this.children, this.footer, this.actions = const [], this.subtitle, this.onTitle, this.controller});
+
+  /// Chat-style: newest item at the bottom, list stays pinned there.
+  final bool reverse;
+  final double side;
+  const SubPage({super.key, required this.title, required this.children, this.footer, this.actions = const [], this.subtitle, this.onTitle, this.controller, this.reverse = false, this.side = 20});
   @override
   Widget build(BuildContext context) => Scaffold(
     body: ToastHost(
@@ -730,12 +734,18 @@ class SubPage extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  child: ListView(controller: controller, padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: children),
+                  child: ListView(
+                    controller: controller,
+                    reverse: reverse,
+                    keyboardDismissBehavior: reverse ? ScrollViewKeyboardDismissBehavior.onDrag : ScrollViewKeyboardDismissBehavior.manual,
+                    padding: reverse ? EdgeInsets.fromLTRB(side, 12, side, 8) : EdgeInsets.fromLTRB(side, 8, side, 32),
+                    children: reverse ? children.reversed.toList() : children,
+                  ),
                 ),
                 if (footer != null)
                   Container(
                     decoration: BoxDecoration(color: context.c.bg, boxShadow: softShadow),
-                    padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + MediaQuery.paddingOf(context).bottom),
+                    padding: EdgeInsets.fromLTRB(side, 10, side, 10 + MediaQuery.paddingOf(context).bottom),
                     child: footer,
                   ),
               ],

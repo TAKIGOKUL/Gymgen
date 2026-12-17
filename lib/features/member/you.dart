@@ -864,6 +864,13 @@ class SettingsPage extends StatelessWidget {
             if (p != null) s.setPhoto(p);
           },
         ),
+        if (s.me.photo != null)
+          Line(
+            lead: IconTile(Icons.text_fields_rounded),
+            title: 'Use initials instead',
+            sub: 'Show ${s.me.initials} in place of your photo',
+            onTap: s.useInitials,
+          ),
         Line(
           lead: const IconTile(Icons.person_outline_rounded),
           title: 'Account',

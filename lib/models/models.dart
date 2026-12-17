@@ -9,6 +9,9 @@ class Gym {
   GymStatus status;
   final Map<String, int> plans;
 
+  /// Plans cheapest first, for every list shown to people.
+  List<MapEntry<String, int>> get planList => plans.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
+
   /// What each plan includes, one benefit a line, written by the owner.
   final Map<String, String> perks;
 

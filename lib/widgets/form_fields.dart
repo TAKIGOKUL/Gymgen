@@ -25,6 +25,7 @@ class FieldInput extends StatelessWidget {
         FieldKind.text || FieldKind.phone || FieldKind.email || FieldKind.url || FieldKind.money => _TextInput(spec, draft, label, err),
         FieldKind.photo || FieldKind.file => _PhotoInput(spec, draft, label, err),
         FieldKind.time => _TimeInput(spec, draft, label, err),
+        FieldKind.hours => _HoursInput(draft, label, err),
         FieldKind.days => _DaysInput(spec, draft, label, err),
         FieldKind.multi => spec.categories.isNotEmpty ? _CategorizedChipsInput(spec, draft, label, err) : _ChipsInput(spec, draft, label, err),
         FieldKind.plans => _PlansInput(draft, label, err),
@@ -81,10 +82,10 @@ class _TextInputState extends State<_TextInput> {
   @override
   Widget build(BuildContext context) {
     final k = widget.spec.kind;
-    return TextField(
+    final field = TextField(
       controller: ctl,
       keyboardType: switch (k) {
-        FieldKind.phone => TextInputType.phone,
+        FieldKind.phone => TextInputType.number,
         FieldKind.email => TextInputType.emailAddress,
         FieldKind.url => TextInputType.url,
         FieldKind.money => TextInputType.number,
@@ -96,8 +97,40 @@ class _TextInputState extends State<_TextInput> {
         FieldKind.money => [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
         _ => null,
       },
-      decoration: InputDecoration(labelText: widget.label, hintText: widget.spec.hint.isEmpty ? null : widget.spec.hint, errorText: widget.error),
-      onChanged: (v) => widget.draft.setText(widget.spec.id, v),
+      decoration: InputDecoration(
+        labelText: widget.label,
+        hintText: widget.spec.hint.isEmpty ? null : widget.spec.hint,
+        errorText: widget.error,
+        prefixText: k == FieldKind.money ? '₹ ' : null,
+      ),
+      onChanged: (v) {
+        widget.draft.setText(widget.spec.id, v);
+        if (widget.spec.id == F.entryFee) setState(() {});
+      },
+    );
+    if (widget.spec.id != F.entryFee) return field;
+    final none = ctl.text.isEmpty || ctl.text == '0';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        field,
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Choice('No joining fee', on: none, onTap: () => setState(() {
+              ctl.text = '0';
+              widget.draft.setText(F.entryFee, '0');
+            })),
+            for (final v in const [200, 500, 1000])
+              Choice('₹$v', on: ctl.text == '$v', onTap: () => setState(() {
+                ctl.text = '$v';
+                widget.draft.setText(F.entryFee, '$v');
+              })),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -156,6 +189,114 @@ class _TimeInput extends StatelessWidget {
           if (t != null && context.mounted) draft.setText(spec.id, t.format(context));
         },
       ),
+    );
+  }
+}
+
+/// Opening hours: single/two shifts side by side (opens row, closes row)
+/// and an optional separate weekend schedule.
+class _HoursInput extends StatelessWidget {
+  final GymDraft draft;
+  final String label;
+  final String? error;
+  const _HoursInput(this.draft, this.label, this.error);
+
+  Widget _seg(BuildContext context, String key, List<(String, IconData)> opts) {
+    final c = context.c;
+    final cur = draft[key] == '1' ? 1 : 0;
+    return Row(children: [
+      for (final (i, (t, ic)) in opts.indexed) ...[
+        if (i > 0) const SizedBox(width: 10),
+        Expanded(
+          child: GestureDetector(
+            onTap: () => draft.setText(key, i == 1 ? '1' : ''),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+              decoration: BoxDecoration(
+                color: cur == i ? c.ink : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: cur == i ? c.ink : c.muted.withValues(alpha: .35), width: 1.4),
+              ),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(ic, size: 18, color: cur == i ? Theme.of(context).colorScheme.surface : c.ink),
+                const SizedBox(width: 6),
+                Flexible(child: Text(t, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, color: cur == i ? Theme.of(context).colorScheme.surface : c.ink))),
+              ]),
+            ),
+          ),
+        ),
+      ],
+    ]);
+  }
+
+  Widget _time(BuildContext context, String key, int hour) {
+    final v = draft[key];
+    return AppButton(
+      v.isEmpty ? 'Set' : v,
+      kind: Btn.outline,
+      small: true,
+      expand: true,
+      icon: Icons.schedule_rounded,
+      onTap: () async {
+        final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: hour, minute: 0));
+        if (t != null && context.mounted) draft.setText(key, t.format(context));
+      },
+    );
+  }
+
+  Widget _grid(BuildContext context, List<String> cols, List<(String, List<(String, int)>)> rows) {
+    final c = context.c;
+    const lw = 64.0;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (cols.length > 1)
+        Row(children: [
+          const SizedBox(width: lw),
+          for (final h in cols) Expanded(child: Center(child: Text(h, style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)))),
+        ]),
+      for (final (name, cells) in rows)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(children: [
+            SizedBox(width: lw, child: Text(name, style: TextStyle(color: c.muted))),
+            for (final (i, (k, h)) in cells.indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(child: _time(context, k, h)),
+            ],
+          ]),
+        ),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final two = draft[F.shifts] == '1', we = draft[F.weekend] == '1';
+    return _Labelled(
+      label,
+      error,
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _seg(context, F.shifts, const [('Single shift', Icons.wb_sunny_outlined), ('Two shifts', Icons.wb_twilight_rounded)]),
+        const SizedBox(height: 12),
+        _grid(
+          context,
+          two ? const ['Morning', 'Evening'] : const ['Hours'],
+          [
+            ('Opens', [(F.opens, 5), if (two) (F.pmOpens, 16)]),
+            ('Closes', [(F.closes, two ? 11 : 22), if (two) (F.pmCloses, 22)]),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Text('Weekend', style: TextStyle(fontWeight: FontWeight.w700, color: context.c.ink)),
+        const SizedBox(height: 8),
+        _seg(context, F.weekend, const [('Same as weekdays', Icons.event_repeat_rounded), ('Different hours', Icons.weekend_outlined)]),
+        if (we) ...[
+          const SizedBox(height: 4),
+          _grid(context, const ['Weekend'], const [
+            ('Opens', [(F.weOpens, 6)]),
+            ('Closes', [(F.weCloses, 20)]),
+          ]),
+        ],
+      ]),
     );
   }
 }
@@ -502,6 +643,22 @@ class _PlansInputState extends State<_PlansInput> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Row(
+                  children: [
+                    const IconTile(Icons.card_membership_rounded),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(widget.draft.plans.isEmpty ? 'Create your first plan' : 'New plan', style: T.title(c.ink, size: 15)),
+                          Text('Pick a length, set the fee, list the perks.', style: T.body(c.muted, size: 12)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
                 if (suggestions.isNotEmpty) ...[
                   Wrap(
                     spacing: 8,
@@ -540,9 +697,27 @@ class _PlansInputState extends State<_PlansInput> {
                         onChanged: _sync,
                         keyboardType: TextInputType.number,
                         inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-                        decoration: const InputDecoration(labelText: 'Fee ₹ *', hintText: '1500'),
+                        decoration: const InputDecoration(labelText: 'Fee *', hintText: '1500', prefixText: '₹ '),
                       ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final perk in const ['Full gym access', 'Cardio', 'Locker', 'Personal trainer', 'Diet plan', 'Steam'])
+                      Choice(
+                        perk,
+                        on: perks.text.split('\n').any((l) => l.trim() == perk),
+                        onTap: () => setState(() {
+                          final lines = perks.text.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+                          lines.contains(perk) ? lines.remove(perk) : lines.add(perk);
+                          perks.text = lines.join('\n');
+                          _sync();
+                        }),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 10),

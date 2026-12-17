@@ -2,7 +2,7 @@
 /// order; nothing about a field lives in the UI code.
 library;
 
-enum FieldKind { text, phone, email, url, photo, file, time, days, multi, plans, money }
+enum FieldKind { text, phone, email, url, photo, file, time, hours, days, multi, plans, money }
 
 typedef OptionCategory = ({String title, List<String> items});
 
@@ -37,6 +37,9 @@ abstract final class F {
   static const maps = 'maps', instagram = 'instagram', proofKind = 'proofKind', proof = 'proof', photo = 'photo';
   static const opens = 'opens', closes = 'closes', openDays = 'openDays', machines = 'machines', facilities = 'facilities';
   static const plans = 'plans', entryFee = 'entryFee', upi = 'upi';
+  /// Opening hours: [opens]/[closes] are the morning shift when [shifts] is '1'.
+  static const hours = 'hours', shifts = 'shifts', pmOpens = 'pmOpens', pmCloses = 'pmCloses';
+  static const weekend = 'weekend', weOpens = 'weOpens', weCloses = 'weCloses';
 }
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -120,13 +123,8 @@ const onboardingSteps = <StepSpec>[
     FieldSpec(F.maps, 'Google Maps / Business profile URL', FieldKind.url, hint: 'https://maps.app.goo.gl/…'),
     FieldSpec(F.instagram, 'Instagram URL', FieldKind.url, hint: 'https://instagram.com/…'),
   ]),
-  StepSpec('Proof of ownership', 'A bill in the gym\'s name from the past month. GymGen checks it before listing you.', [
-    FieldSpec(F.proofKind, 'Document', FieldKind.multi, required: true, options: proofKinds),
-    FieldSpec(F.proof, 'Photo of the bill', FieldKind.file, required: true),
-  ]),
   StepSpec('Timings', 'Members see when you are open.', [
-    FieldSpec(F.opens, 'Opens at', FieldKind.time, required: true),
-    FieldSpec(F.closes, 'Closes at', FieldKind.time, required: true),
+    FieldSpec(F.hours, 'Opening hours', FieldKind.hours, required: true),
     FieldSpec(F.openDays, 'Open days', FieldKind.days, required: true, options: weekdays, hint: 'Tap a day to mark it open or closed'),
   ]),
   StepSpec('Machines', 'Pick what your floor has.', [
@@ -137,13 +135,20 @@ const onboardingSteps = <StepSpec>[
   ]),
   StepSpec('Membership plans', 'What members pay you. Add at least one.', [
     FieldSpec(F.plans, 'Plans', FieldKind.plans, required: true),
-    FieldSpec(F.entryFee, 'Join fee', FieldKind.money, hint: '₹ 0 if none (one-time)'),
+    FieldSpec(F.entryFee, 'Joining fee', FieldKind.money, hint: 'One-time, paid when a member joins'),
     FieldSpec(F.upi, 'UPI ID for fees', FieldKind.text, hint: 'gymname@upi'),
   ]),
 ];
 
 /// Single-choice fields: [FieldKind.multi] with these ids take one pick.
 const singlePick = {F.proofKind};
+
+/// Ownership proof: asked from the owner dashboard after the gym is created,
+/// not during sign-up.
+const proofStep = StepSpec('Verify ownership', 'A bill in the gym\'s name from the past month. GymGen checks it before listing you.', [
+  FieldSpec(F.proofKind, 'Document', FieldKind.multi, required: true, options: proofKinds),
+  FieldSpec(F.proof, 'Photo of the bill', FieldKind.file, required: true),
+]);
 
 class GymgenTier {
   final String name, blurb;

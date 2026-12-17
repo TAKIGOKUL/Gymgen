@@ -8,6 +8,8 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../member/instants.dart';
 import 'care.dart';
+import '../../data/onboarding_fields.dart';
+import '../../widgets/photo.dart';
 import '../member/notifications.dart';
 import 'more.dart';
 
@@ -33,8 +35,10 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
       child: TabPage(
         controller: storyList,
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-        title: s.gym.name,
-        onTitle: s.gyms.length > 1 ? () => _switchGym(context) : null,
+        over: s.gym.name,
+        title: 'Hi',
+        script: s.me.first,
+        onTitle: s.myGyms.length > 1 ? () => _switchGym(context) : null,
         actions: [
           if (!stories) StoryStack(onTap: showStories),
           RoundIcon(Icons.qr_code_2_rounded, tip: 'Front desk code', onTap: () => push(context, const DeskCodePage())),
@@ -49,6 +53,28 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if ((s.gym.profile?.text[F.proof] ?? '').isEmpty) ...[
+                  Panel(
+                    onTap: () => push(context, const _VerifyPage()),
+                    child: Row(
+                      children: [
+                        const IconTile(Icons.verified_user_outlined),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Verify your gym', style: T.title(context.c.ink)),
+                              Text('Upload a recent bill in the gym\'s name to get listed.', style: T.body(context.c.muted, size: 13)),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_right_rounded, color: context.c.muted),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 const AttendanceCard(),
                 if (asks.isNotEmpty) ...[
                   Head('Wants to join, ${asks.length}'),
@@ -81,8 +107,6 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
                 const ClaimsPanel(),
                 const ReferralsPanel(),
                 const ReportsPanel(),
-                const Head('Keep them coming'),
-                const AtRiskLine(),
                 Head('Money this month', action: 'Details', onAction: () => s.go(2)),
                 Panel(
                   onTap: () => s.go(2),
@@ -109,7 +133,7 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
       'Your gyms',
       (ctx) => Column(
         children: [
-          for (final g in s.gyms)
+          for (final g in s.myGyms)
             Line(
               lead: IconTile(Icons.fitness_center_rounded),
               title: g.name,
@@ -340,5 +364,60 @@ class _AttendanceCardState extends State<AttendanceCard> {
     if (r.peak == null) return '';
     final d = count - r.usualByNow.round();
     return d == 0 ? ', as usual' : ', ${d.abs()} ${d > 0 ? 'more' : 'fewer'} than usual';
+  }
+}
+
+class _VerifyPage extends StatefulWidget {
+  const _VerifyPage();
+  @override
+  State<_VerifyPage> createState() => _VerifyPageState();
+}
+
+class _VerifyPageState extends State<_VerifyPage> {
+  String kind = proofKinds.first;
+  String? path;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return SubPage(
+      title: 'Verify ownership',
+      children: [
+        Text(proofStep.blurb, style: T.body(c.muted, size: 14)),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final k in proofKinds) ChoiceChip(label: Text(k), selected: kind == k, onSelected: (_) => setState(() => kind = k)),
+          ],
+        ),
+        const SizedBox(height: 16),
+        AppButton(
+          path == null ? 'Photo of the bill' : 'Bill added, change photo',
+          icon: path == null ? Icons.add_a_photo_outlined : Icons.check_rounded,
+          kind: Btn.outline,
+          expand: true,
+          onTap: () async {
+            final p = await pickPhoto(context, 'gym_setup');
+            if (p != null) setState(() => path = p);
+          },
+        ),
+        const SizedBox(height: 12),
+        AppButton(
+          'Submit for verification',
+          kind: Btn.dark,
+          expand: true,
+          onTap: path == null
+              ? () {}
+              : () {
+                  final s = context.read<AppState>();
+                  s.setGymText(F.proofKind, kind);
+                  s.setGymText(F.proof, path!);
+                  Navigator.pop(context);
+                },
+        ),
+      ],
+    );
   }
 }

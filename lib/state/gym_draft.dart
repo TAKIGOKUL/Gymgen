@@ -45,6 +45,7 @@ class GymDraft extends ChangeNotifier {
     } else {
       plans.add((n, fee, perks.trim()));
     }
+    plans.sort((a, b) => a.$2.compareTo(b.$2));
     pending = ('', 0, '');
     _planSync++;
   });
@@ -61,12 +62,16 @@ class GymDraft extends ChangeNotifier {
   }
 
   /// Loads an added plan back into the editor so the owner can change its price or features.
-  void editPlan(int i) => _set(() {
+  void editPlan(int i) {
+    if (i < 0 || i >= plans.length) return;
+    final item = plans[i];
     commitPendingPlan();
-    final item = plans.removeAt(i);
-    pending = item;
-    _planSync++;
-  });
+    _set(() {
+      plans.removeWhere((p) => p.$1 == item.$1);
+      pending = item;
+      _planSync++;
+    });
+  }
 
   /// Added plans plus a fully typed pending one.
   List<(String, int, String)> get allPlans {
@@ -103,6 +108,9 @@ class GymDraft extends ChangeNotifier {
           return 'Plan "$cleanName" is already added';
         }
         return f.required && allPlans.isEmpty ? 'Add at least one plan' : null;
+      case FieldKind.hours:
+        final need = [F.opens, F.closes, if (this[F.shifts] == '1') ...[F.pmOpens, F.pmCloses], if (this[F.weekend] == '1') ...[F.weOpens, F.weCloses]];
+        return need.any((k) => this[k].isEmpty) ? 'Set every opening and closing time' : null;
       default:
         if (v.isEmpty) return f.required ? 'Required' : null;
     }

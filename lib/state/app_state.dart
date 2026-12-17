@@ -176,7 +176,7 @@ class AppState extends ChangeNotifier {
   Gym? createGym(GymProfile p, Map<String, int> plans, {Map<String, String> perks = const {}}) {
     final name = clean(p[F.gymName], 40), owner = clean(p[F.ownerName], 40);
     final cleanPlans = {
-      for (final e in plans.entries)
+      for (final e in plans.entries.toList()..sort((a, b) => a.value.compareTo(b.value)))
         if (clean(e.key, 30).isNotEmpty && e.value > 0) clean(e.key, 30): e.value,
     };
     if (name.isEmpty || owner.isEmpty || !validPhone(p[F.ownerPhone]) || byPhone(p[F.ownerPhone]) != null || cleanPlans.isEmpty) return null;
@@ -219,8 +219,17 @@ class AppState extends ChangeNotifier {
   /// An owner of several gyms moves between them without signing out.
   static const _demoIds = {'me', 't1', 'bt', 'b0'};
 
+  /// Only gyms this owner's own phone number is registered as owner of.
+  List<Gym> get myGyms {
+    if (role != Role.owner || meId == null) return [];
+    final ph = phoneKey(me.phone);
+    if (ph.isEmpty) return [];
+    final ids = {for (final p in people) if (p.isOwner && phoneKey(p.phone) == ph) p.gymId};
+    return [for (final g in gyms) if (ids.contains(g.id)) g];
+  }
+
   void switchGym(String id) {
-    if (gyms.every((g) => g.id != id)) return;
+    if (myGyms.every((g) => g.id != id)) return;
     if (demo && role != null && gyms.length > 1 && meId != null && id != gymId && _demoIds.contains(meId)) return enter(role!, gym: id);
     gymId = id;
     tab = 0;
@@ -1664,6 +1673,14 @@ class AppState extends ChangeNotifier {
     if (_denied(signedIn)) return;
     me.photo = path;
     say('Photo updated');
+    _commit();
+  }
+
+  /// Drop the photo: the avatar shows first and last name initials.
+  void useInitials() {
+    if (_denied(signedIn)) return;
+    me.photo = null;
+    say('Showing your initials');
     _commit();
   }
 

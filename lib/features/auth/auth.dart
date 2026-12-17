@@ -78,7 +78,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
               builder: (context, box) => SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight - 48),
+                  constraints: BoxConstraints(minHeight: (box.maxHeight - 48).clamp(0, double.infinity)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -176,6 +176,7 @@ class _JoinScreenState extends State<JoinScreen> {
   String? _plan;
   String _gender = '', _aim = '', _level = 'Beginner';
   String? _photo;
+  bool _initials = false;
   final Set<String> _health = {};
   final List<String> _customHealth = [];
   bool _faceOk = true, _healthOk = true, _trainer = false, _tried = false;
@@ -259,7 +260,7 @@ class _JoinScreenState extends State<JoinScreen> {
           onTap: () {
             if (!_tried) setState(() => _tried = true);
             final missingTop =
-                _photo == null ||
+                (_photo == null && !_initials) ||
                 clean(_name.text, 40).isEmpty ||
                 !AppState.validPhone(_phone.text) ||
                 s.byPhone(_phone.text) != null ||
@@ -283,7 +284,7 @@ class _JoinScreenState extends State<JoinScreen> {
               _name.text,
               _phone.text,
               _goal,
-              plan: _plan ?? gym.plans.keys.first,
+              plan: _plan ?? gym.planList.first.key,
               age: int.tryParse(_age.text),
               heightCm: int.tryParse(_cm.text),
               weightKg: int.tryParse(_kg.text),
@@ -379,14 +380,34 @@ class _JoinScreenState extends State<JoinScreen> {
           ],
           const SizedBox(height: 18),
           FormField<String>(
-            validator: (_) => _photo == null ? 'A photo of your face is needed to join' : null,
-            builder: (field) => FacePhotoField(
-              photo: _photo,
-              error: field.errorText ?? (_tried && _photo == null ? 'A photo of your face is needed to join' : null),
-              onPhoto: (p) {
-                setState(() => _photo = p);
-                field.didChange(p);
-              },
+            validator: (_) => _photo == null && !_initials ? 'Add a face photo or use your initials' : null,
+            builder: (field) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!_initials)
+                  FacePhotoField(
+                    photo: _photo,
+                    error: field.errorText ?? (_tried && _photo == null ? 'Add a face photo or use your initials' : null),
+                    onPhoto: (p) {
+                      setState(() => _photo = p);
+                      field.didChange(p);
+                    },
+                  ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _initials,
+                  title: const Text('Use my initials instead of a photo'),
+                  subtitle: const Text('Your first and last name initials show as your profile picture'),
+                  onChanged: (v) {
+                    setState(() {
+                      _initials = v ?? false;
+                      if (_initials) _photo = null;
+                    });
+                    field.didChange(_photo);
+                  },
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 18),
@@ -399,7 +420,7 @@ class _JoinScreenState extends State<JoinScreen> {
           const SizedBox(height: 14),
           TextFormField(
             controller: _phone,
-            keyboardType: TextInputType.phone,
+            keyboardType: TextInputType.number, autofillHints: const [AutofillHints.telephoneNumberNational],
             inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
             decoration: const InputDecoration(
               labelText: 'Phone number',
@@ -416,7 +437,7 @@ class _JoinScreenState extends State<JoinScreen> {
           ),
           if (!_trainer) ...[
             const Head('Pick a plan'),
-            PlanPicker(plans: gym.plans, perks: gym.perks, months: gym.months, value: _plan ?? gym.plans.keys.first, onChanged: (p) => setState(() => _plan = p)),
+            PlanPicker(plans: gym.plans, perks: gym.perks, months: gym.months, value: _plan ?? gym.planList.first.key, onChanged: (p) => setState(() => _plan = p)),
           ],
           const SizedBox(height: 6),
           if (_trainer) ...[
@@ -682,7 +703,7 @@ class PlanPicker extends StatelessWidget {
       direction: wide ? Axis.horizontal : Axis.vertical,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, e) in plans.entries.indexed) ...[
+        for (final (i, e) in (plans.entries.toList()..sort((a, b) => a.value.compareTo(b.value))).indexed) ...[
           if (i > 0) const SizedBox(width: 8, height: 8),
           slot(
             Builder(
@@ -838,7 +859,7 @@ class _SignInScreenState extends State<SignInScreen> {
           TextFormField(
             controller: _phone,
             autofocus: true,
-            keyboardType: TextInputType.phone,
+            keyboardType: TextInputType.number, autofillHints: const [AutofillHints.telephoneNumberNational],
             inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
             decoration: const InputDecoration(labelText: 'Phone number', prefixText: '+91 ', floatingLabelBehavior: FloatingLabelBehavior.always),
             validator: (v) => !AppState.validPhone(v ?? '')
