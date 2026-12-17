@@ -55,7 +55,7 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
       final discard = await confirmAction(
         context,
         title: 'Discard unsaved plan?',
-        message: 'You have unsaved edits in the plan editor. Discard them or keep editing to tap Save plan?',
+        message: 'You have unsaved edits in the plan editor. Discard them or keep editing to tap Add plan?',
         confirm: 'Discard edits',
         cancel: 'Keep editing',
       );
@@ -69,7 +69,13 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
     final s = context.read<AppState>();
     final msg = ScaffoldMessenger.of(context);
     Gym? g;
-    WelcomeScreen.signIn(() => g = s.createGym(draft.toProfile(DateTime.now()), draft.planMap, perks: draft.perkMap));
+    try {
+      WelcomeScreen.signIn(() => g = s.createGym(draft.toProfile(DateTime.now()), draft.planMap, perks: draft.perkMap));
+    } catch (e) {
+      WelcomeScreen.takeHandoff();
+      msg.showSnackBar(SnackBar(content: Text('Could not create the gym: $e')));
+      return;
+    }
     if (g == null) {
       WelcomeScreen.takeHandoff();
       msg.showSnackBar(const SnackBar(content: Text('Could not create the gym. Is that phone number already registered?')));
@@ -220,64 +226,62 @@ class _TimingsStep extends StatelessWidget {
     final opens = spec.fields.firstWhere((f) => f.id == F.opens);
     final closes = spec.fields.firstWhere((f) => f.id == F.closes);
     final days = spec.fields.firstWhere((f) => f.id == F.openDays);
+    Widget pair(Widget l, Widget r) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: l),
+          const SizedBox(width: S.gutter),
+          Expanded(child: r),
+        ]);
+    Widget head(String t, IconData i) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(children: [Icon(i, size: 16, color: c.accent), const SizedBox(width: 6), Flexible(child: Text(t, overflow: TextOverflow.ellipsis, style: T.label(c.muted)))]),
+        );
+    final split = draft.splitShift;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FieldInput(opens, draft, showErrors: showErrors),
-        FieldInput(closes, draft, showErrors: showErrors),
-        _overnightBadge(context, draft.isOvernight),
+        _Segmented(
+          options: const ['One shift', 'Two shifts'],
+          selected: split ? 1 : 0,
+          onChanged: (i) => draft.setSplitShift(i == 1),
+        ),
+        const SizedBox(height: S.card),
         Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              InkWell(
-                borderRadius: BorderRadius.circular(R.m),
-                onTap: () => draft.setSplitShift(!draft.splitShift),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      Icon(draft.splitShift ? Icons.remove_circle_outline_rounded : Icons.add_circle_outline_rounded, size: 20, color: c.good),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          draft.splitShift ? 'Remove second slot (split shift)' : '+ Add second slot (split shift)',
-                          style: T.title(c.good, size: 14),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (draft.splitShift) ...[
-                const SizedBox(height: 12),
-                FieldInput(const FieldSpec(F.opens2, 'Second slot opens', FieldKind.time, required: true), draft, showErrors: showErrors),
-                FieldInput(const FieldSpec(F.closes2, 'Second slot closes', FieldKind.time, required: true), draft, showErrors: showErrors),
-                _overnightBadge(context, draft.isOvernight2),
-              ],
+              if (split) pair(head('Morning shift', Icons.wb_sunny_outlined), head('Evening shift', Icons.nights_stay_outlined)),
+              split
+                  ? pair(FieldInput(opens, draft, showErrors: showErrors),
+                      FieldInput(const FieldSpec(F.opens2, 'Opens', FieldKind.time, required: true), draft, showErrors: showErrors))
+                  : FieldInput(opens, draft, showErrors: showErrors),
+              split
+                  ? pair(FieldInput(closes, draft, showErrors: showErrors),
+                      FieldInput(const FieldSpec(F.closes2, 'Closes', FieldKind.time, required: true), draft, showErrors: showErrors))
+                  : FieldInput(closes, draft, showErrors: showErrors),
+              _overnightBadge(context, draft.isOvernight || (split && draft.isOvernight2)),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('Different hours for weekends / holidays', style: T.title(c.ink, size: 14)),
-                value: draft.weekendDiff,
-                onChanged: draft.setWeekendDiff,
-              ),
-              if (draft.weekendDiff) ...[
-                const SizedBox(height: 8),
+        const SizedBox(height: S.card),
+        Text('Weekends & holidays', style: T.label(c.muted)),
+        const SizedBox(height: 8),
+        _Segmented(
+          options: const ['Same every day', 'Different hours'],
+          selected: draft.weekendDiff ? 1 : 0,
+          onChanged: (i) => draft.setWeekendDiff(i == 1),
+        ),
+        if (draft.weekendDiff) ...[
+          const SizedBox(height: S.gutter),
+          Panel(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              pair(
                 FieldInput(const FieldSpec(F.weekendOpens, 'Weekend opens', FieldKind.time, required: true), draft, showErrors: showErrors),
                 FieldInput(const FieldSpec(F.weekendCloses, 'Weekend closes', FieldKind.time, required: true), draft, showErrors: showErrors),
-                _overnightBadge(context, draft.isWeekendOvernight),
-              ],
-            ],
+              ),
+              _overnightBadge(context, draft.isWeekendOvernight),
+            ]),
           ),
-        ),
+        ],
         const SizedBox(height: 16),
         FieldInput(days, draft, showErrors: showErrors),
       ],
@@ -348,13 +352,15 @@ class _PlansStep extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('Charge a one-time join fee?', style: T.title(c.ink, size: 15)),
-                subtitle: Text(draft.chargeJoinFee ? 'Collected once when a member joins' : 'Off — joining is free', style: T.body(c.muted, size: 12)),
-                value: draft.chargeJoinFee,
-                onChanged: draft.setChargeJoinFee,
-              ),
+              Row(children: [
+                Icon(Icons.how_to_reg_outlined, size: 18, color: c.accent),
+                const SizedBox(width: 8),
+                Expanded(child: Text('Joining fee', style: T.title(c.ink, size: 15))),
+              ]),
+              const SizedBox(height: 4),
+              Text(draft.chargeJoinFee ? 'Collected once, when a member joins' : 'Joining is free', style: T.body(c.muted, size: 12)),
+              const SizedBox(height: S.gutter),
+              _Segmented(options: const ['Free', 'Charge a fee'], selected: draft.chargeJoinFee ? 1 : 0, onChanged: (i) => draft.setChargeJoinFee(i == 1)),
               if (draft.chargeJoinFee) ...[
                 const SizedBox(height: 8),
                 FieldInput(entry, draft, showErrors: showErrors),
@@ -672,43 +678,87 @@ class _ReviewSummary extends StatelessWidget {
       ('Membership plans', 'Plans', [('Saved', '${draft.plans.length} plan(s)')]),
       ('Join fee & UPI', 'Fees', [('Join fee', draft.chargeJoinFee ? '₹${or(draft[F.entryFee], '0')}' : 'Free'), ('UPI', _maskUpi(draft[F.upi]))]),
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (step, label, rows) in sections) ...[
-          Panel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text(label, style: T.title(c.ink, size: 15))),
-                    TextButton(
-                      onPressed: _step(step) < 0 ? null : () => walkJump(context, _step(step)),
-                      child: Text('Edit', style: T.label(c.good)),
-                    ),
-                  ],
-                ),
-                for (final (k, v) in rows)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Row(
-                      children: [
-                        SizedBox(width: 96, child: Text(k, style: T.body(c.muted, size: 13))),
-                        Expanded(child: Text(v, style: T.body(c.ink, size: 13), overflow: TextOverflow.ellipsis)),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
+    // Receipt look (tokens: c.surface, c.line, R.l, S.card, T.h2/title/body) — deliberately unlike the plan cards.
+    final rows = sections.where((s) => s.$2 != 'Plans').toList();
+    Widget sectionHead(String step, String label) => Row(children: [
+          Expanded(child: Text(label, style: T.label(c.muted))),
+          GestureDetector(
+            onTap: _step(step) < 0 ? null : () => walkJump(context, _step(step)),
+            child: Padding(padding: const EdgeInsets.all(4), child: Icon(Icons.edit_outlined, size: 16, color: c.accent)),
           ),
-          const SizedBox(height: S.gutter),
+        ]);
+    return Container(
+      padding: const EdgeInsets.all(S.card),
+      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.l), border: Border.all(color: c.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Icon(Icons.receipt_long_outlined, color: c.accent, size: 28),
+        const SizedBox(height: 8),
+        Text(or(draft[F.gymName], 'Your gym'), textAlign: TextAlign.center, style: T.h2(c.ink)),
+        Text(or(draft[F.area], ''), textAlign: TextAlign.center, style: T.body(c.muted, size: 13)),
+        const SizedBox(height: S.card),
+        for (final (step, label, kv) in rows) ...[
+          Divider(color: c.line, height: 24),
+          sectionHead(step, label),
+          for (final (k, v) in kv)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(children: [
+                Text(k, style: T.body(c.muted, size: 13)),
+                const SizedBox(width: 12),
+                Expanded(child: Text(v, textAlign: TextAlign.right, style: T.body(c.ink, size: 13), overflow: TextOverflow.ellipsis)),
+              ]),
+            ),
         ],
-      ],
+        Divider(color: c.line, height: 24),
+        sectionHead('Membership plans', 'Plans'),
+        if (draft.plans.isEmpty)
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text('No plans yet', style: T.body(c.bad, size: 13))),
+        for (final (name, fee, _) in draft.plans)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(children: [
+              Expanded(child: Text(name, style: T.body(c.ink, size: 14))),
+              Text('₹${money(fee)}', style: T.title(c.ink, size: 15)),
+            ]),
+          ),
+      ]),
     );
   }
 }
 
 extension on String {
   String ifEmpty(String other) => isEmpty ? other : this;
+}
+
+/// Two-or-more option pill switch (tokens: R.full, c.accent, c.surface, c.line, M.base).
+class _Segmented extends StatelessWidget {
+  final List<String> options;
+  final int selected;
+  final ValueChanged<int> onChanged;
+  const _Segmented({required this.options, required this.selected, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.full), border: Border.all(color: c.line)),
+      child: Row(children: [
+        for (var i = 0; i < options.length; i++)
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onChanged(i),
+              child: AnimatedContainer(
+                duration: M.base,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(color: i == selected ? c.accent : Colors.transparent, borderRadius: BorderRadius.circular(R.full)),
+                alignment: Alignment.center,
+                child: Text(options[i], style: T.title(i == selected ? Colors.white : c.muted, size: 14)),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
 }

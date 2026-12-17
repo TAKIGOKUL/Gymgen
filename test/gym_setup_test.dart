@@ -184,11 +184,12 @@ void main() {
     expect(find.textContaining('(optional)'), findsNothing);
 
     await t.enterText(find.widgetWithText(TextField, 'Plan name *'), 'Quarterly');
-    await t.enterText(find.widgetWithText(TextField, 'Fee ₹ *'), '3600');
+    await t.enterText(find.widgetWithText(TextField, 'Fee *'), '3600');
     await t.enterText(find.widgetWithText(TextField, "What's included (one per line)"), 'Locker\nSteam');
     await t.pump();
-    await t.ensureVisible(find.text('Save plan'));
-    await t.tap(find.text('Save plan'));
+    await t.ensureVisible(find.text('Add plan'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Add plan'));
     await t.pump();
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();
@@ -204,8 +205,7 @@ void main() {
     await t.tap(find.bySemanticsLabel('Step 6: Membership plans'));
     await t.pumpAndSettle();
     expect(find.text('Quarterly'), findsWidgets);
-    expect(find.text('• Locker'), findsOneWidget);
-    expect(find.text('• Steam'), findsOneWidget);
+    expect(find.text('Locker · Steam'), findsOneWidget);
 
     // Jump back to GymGen subscription and finish.
     await t.tap(find.bySemanticsLabel('Step 8: GymGen subscription'));
@@ -248,8 +248,8 @@ void main() {
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();
     expect(find.text('Step 4 of 8'), findsOneWidget);
-    expect(find.text('+ Add second slot (split shift)'), findsOneWidget);
-    expect(find.text('Different hours for weekends / holidays'), findsOneWidget);
+    expect(find.text('Two shifts'), findsOneWidget);
+    expect(find.text('Different hours'), findsOneWidget);
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();
     expect(find.text('Step 5 of 8'), findsOneWidget);
@@ -263,10 +263,10 @@ void main() {
     // Step 6: Membership plans
     expect(find.text('Step 6 of 8'), findsOneWidget);
     await t.enterText(find.widgetWithText(TextField, 'Plan name *'), 'Monthly');
-    await t.enterText(find.widgetWithText(TextField, 'Fee ₹ *'), '1500');
+    await t.enterText(find.widgetWithText(TextField, 'Fee *'), '1500');
     await t.pump();
-    await t.ensureVisible(find.text('Save plan'));
-    await t.tap(find.text('Save plan'));
+    await t.ensureVisible(find.text('Add plan'));
+    await t.tap(find.text('Add plan'));
     await t.pumpAndSettle();
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();

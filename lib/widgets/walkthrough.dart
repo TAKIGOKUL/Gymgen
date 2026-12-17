@@ -31,6 +31,7 @@ class _WalkthroughState extends State<Walkthrough> {
   int i = 0;
   int maxReached = 0;
   bool tried = false, busy = false;
+  bool _leaving = false; // one navigation at a time: double taps stacked dialogs
   int attempt = 0;
   final _errScroll = _ErrorScroll();
   final _curveScroll = ScrollController();
@@ -63,6 +64,16 @@ class _WalkthroughState extends State<Walkthrough> {
   }
 
   Future<void> _next() async {
+    if (_leaving) return;
+    _leaving = true;
+    try {
+      await _nextInner();
+    } finally {
+      _leaving = false;
+    }
+  }
+
+  Future<void> _nextInner() async {
     if (widget.onBeforeLeave != null && !await widget.onBeforeLeave!(i)) return;
     widget.onLeaveStep?.call(i);
     final step = widget.steps[i];
@@ -83,11 +94,25 @@ class _WalkthroughState extends State<Walkthrough> {
       return;
     }
     setState(() => busy = true);
-    await widget.onDone();
-    if (mounted) setState(() => busy = false);
+    try {
+      await widget.onDone();
+    } finally {
+      // Always release, or one failed launch leaves the button dead (looked frozen).
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   Future<void> _back() async {
+    if (_leaving) return;
+    _leaving = true;
+    try {
+      await _backInner();
+    } finally {
+      _leaving = false;
+    }
+  }
+
+  Future<void> _backInner() async {
     if (i == 0) {
       Navigator.pop(context);
       return;

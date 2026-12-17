@@ -152,15 +152,28 @@ class _TimeInput extends StatelessWidget {
     return _Labelled(
       label,
       error,
-      AppButton(
-        v.isEmpty ? 'Set time' : v,
-        kind: Btn.outline,
-        small: true,
-        icon: Icons.schedule_rounded,
-        onTap: () async {
-          final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 6, minute: 0));
-          if (t != null && context.mounted) draft.setText(spec.id, t.format(context));
-        },
+      Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(R.m),
+          onTap: () async {
+            final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 6, minute: 0));
+            if (t != null && context.mounted) draft.setText(spec.id, t.format(context));
+          },
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: S.gutter),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(R.m),
+              border: Border.all(color: context.c.line),
+            ),
+            child: Row(children: [
+              Icon(Icons.schedule_rounded, size: 18, color: context.c.muted),
+              const SizedBox(width: 8),
+              Expanded(child: Text(v.isEmpty ? 'Set time' : v, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(context.c.ink))),
+            ]),
+          ),
+        ),
       ),
     );
   }
@@ -497,47 +510,44 @@ class _PlansInputState extends State<_PlansInput> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (i, (n, f, p)) in widget.draft.plans.indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Panel(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(child: Text(n, style: T.title(c.ink, size: 15))),
-                              const SizedBox(width: 8),
-                              Tag('₹${money(f)}', bg: c.goodBg, fg: c.good),
-                            ],
-                          ),
-                          if (p.trim().isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            for (final line in p.split('\n').where((l) => l.trim().isNotEmpty))
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 2),
-                                child: Text('• ${line.trim()}', style: T.body(c.muted, size: 13)),
-                              ),
-                          ],
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(R.m),
+                border: Border(left: BorderSide(color: c.accent, width: 3)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(n, style: T.title(c.ink, size: 15)),
+                        if (p.trim().isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(p.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).join(' · '),
+                              maxLines: 2, overflow: TextOverflow.ellipsis, style: T.body(c.muted, size: 12)),
                         ],
-                      ),
+                      ],
                     ),
-                    IconButton(
-                      tooltip: 'Edit $n',
-                      icon: Icon(Icons.edit_outlined, size: 20, color: c.muted),
-                      onPressed: () => widget.draft.editPlan(i),
-                    ),
-                    IconButton(
-                      tooltip: 'Remove $n',
-                      icon: Icon(Icons.close_rounded, size: 20, color: c.muted),
-                      onPressed: () => widget.draft.removePlan(i),
-                    ),
-                  ],
-                ),
+                  ),
+                  Text('₹${money(f)}', style: T.title(c.ink, size: 17)),
+                  IconButton(
+                    tooltip: 'Edit $n',
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(Icons.edit_outlined, size: 18, color: c.muted),
+                    onPressed: () => widget.draft.editPlan(i),
+                  ),
+                  IconButton(
+                    tooltip: 'Remove $n',
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(Icons.close_rounded, size: 18, color: c.muted),
+                    onPressed: () => widget.draft.removePlan(i),
+                  ),
+                ],
               ),
             ),
           Panel(
@@ -545,6 +555,12 @@ class _PlansInputState extends State<_PlansInput> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Row(children: [
+                  Icon(Icons.add_card_outlined, size: 18, color: c.accent),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(widget.draft.plans.isEmpty ? 'Create your first plan' : 'Add another plan', style: T.title(c.ink, size: 15), overflow: TextOverflow.ellipsis)),
+                ]),
+                const SizedBox(height: 12),
                 if (suggestions.isNotEmpty) ...[
                   Wrap(
                     spacing: 8,
@@ -583,7 +599,8 @@ class _PlansInputState extends State<_PlansInput> {
                         onChanged: _sync,
                         keyboardType: TextInputType.number,
                         inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-                        decoration: const InputDecoration(labelText: 'Fee ₹ *', hintText: '1500'),
+                        style: T.title(c.ink, size: 20),
+                        decoration: const InputDecoration(labelText: 'Fee *', prefixText: '₹ ', hintText: '1500'),
                       ),
                     ),
                   ],
@@ -601,17 +618,12 @@ class _PlansInputState extends State<_PlansInput> {
                 ),
                 const SizedBox(height: 12),
                 AppButton(
-                  'Save plan',
+                  'Add plan',
                   small: true,
                   kind: ready ? Btn.primary : Btn.outline,
-                  icon: Icons.check_rounded,
+                  icon: Icons.add_rounded,
                   expand: true,
                   onTap: ready ? _add : null,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Tap Save plan to add this plan before continuing.',
-                  style: T.body(c.muted, size: 12),
                 ),
               ],
             ),
