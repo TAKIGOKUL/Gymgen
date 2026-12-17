@@ -303,125 +303,125 @@ class _StreakHero extends StatelessWidget {
   const _StreakHero({required this.st, required this.me, required this.sub, required this.onPhoto});
   @override
   Widget build(BuildContext context) {
+    final tags = [me.level, if (!me.isTrainer) me.plan].where((t) => t.isNotEmpty).toList();
     return Hero2(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Semantics(
-                button: true,
-                label: 'Change profile photo',
-                excludeSemantics: true,
-                child: GestureDetector(
-                  onTap: onPhoto,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Ringed(me, ring: G.signature, size: 80),
-                      Positioned(
-                        right: -2,
-                        bottom: -2,
-                        child: Container(
-                          width: 26,
-                          height: 26,
-                          decoration: BoxDecoration(color: G.signature, shape: BoxShape.circle, border: Border.all(color: G.base, width: 2)),
-                          child: const Icon(Icons.camera_alt_rounded, size: 13, color: onLime),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(me.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h1(cream, size: 26)),
-                    const SizedBox(height: 2),
-                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(cream.withValues(alpha: 0.8), size: 13)),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Photo left, who you are in the middle, streak right.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Semantics(
+                  button: true,
+                  label: 'Change profile photo',
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    onTap: onPhoto,
+                    child: Stack(
+                      clipBehavior: Clip.none,
                       children: [
-                        for (final t in [me.level, if (!me.isTrainer) me.plan])
-                          if (t.isNotEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(color: cream.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(R.full)),
-                              child: Text(t, style: T.label(cream, size: 12)),
-                            ),
+                        Ringed(me, ring: G.signature, size: 84),
+                        Positioned(
+                          right: -2,
+                          bottom: -2,
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(color: G.signature, shape: BoxShape.circle, border: Border.all(color: G.base, width: 2)),
+                            child: const Icon(Icons.camera_alt_rounded, size: 14, color: onLime),
+                          ),
+                        ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              // Streak sits level with the name, this week's days under it.
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.local_fire_department_rounded, color: ember, size: 26),
-                      const SizedBox(width: 2),
-                      Text('${st.weeks}', style: T.number(cream, size: 36)),
-                      const SizedBox(width: 4),
-                      Text(st.weeks == 1 ? 'wk' : 'wks', style: T.label(cream.withValues(alpha: 0.85), size: 12)),
-                      if (st.freezes > 0) ...[
-                        const SizedBox(width: 8),
-                        Tooltip(
-                          message: '${st.freezes} streak ${st.freezes == 1 ? 'freeze' : 'freezes'} saved',
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.ac_unit_rounded, size: 14, color: cream.withValues(alpha: 0.85)),
-                              Text('${st.freezes}', style: T.title(cream, size: 13)),
-                            ],
-                          ),
+                      Text(me.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h1(cream, size: 26)),
+                      const SizedBox(height: 4),
+                      Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(cream.withValues(alpha: 0.8), size: 13)),
+                      if (tags.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final t in tags)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(color: cream.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(R.full)),
+                                child: Text(t, style: T.label(cream, size: 12)),
+                              ),
+                          ],
                         ),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  Text('This week ${st.done.clamp(0, st.goal)}/${st.goal}', style: T.label(cream.withValues(alpha: 0.82), size: 12)),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < st.goal; i++)
-                        Padding(
-                          padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
-                          child: AnimatedContainer(
-                            duration: M.base,
-                            width: 14,
-                            height: 14,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: i < st.done ? limeGradient : null,
-                              border: i < st.done ? null : Border.all(color: cream.withValues(alpha: 0.5), width: 1.5),
-                            ),
-                          ),
+                ),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.local_fire_department_rounded, color: ember, size: 30),
+                        const SizedBox(width: 2),
+                        Text('${st.weeks}', style: T.number(cream, size: 42)),
+                        const SizedBox(width: 4),
+                        Text(st.weeks == 1 ? 'wk' : 'wks', style: T.label(cream.withValues(alpha: 0.85), size: 13)),
+                      ],
+                    ),
+                    if (st.freezes > 0)
+                      Tooltip(
+                        message: '${st.freezes} streak ${st.freezes == 1 ? 'freeze' : 'freezes'} saved',
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.ac_unit_rounded, size: 14, color: cream.withValues(alpha: 0.85)),
+                            const SizedBox(width: 4),
+                            Text('${st.freezes}', style: T.title(cream, size: 13)),
+                          ],
                         ),
-                    ],
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            // Bottom: this week's progress across the full width.
+            Row(
+              children: [
+                Text('This week ${st.done.clamp(0, st.goal)}/${st.goal}', style: T.label(cream.withValues(alpha: 0.82), size: 13)),
+                const Spacer(),
+                for (var i = 0; i < st.goal; i++)
+                  Padding(
+                    padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
+                    child: AnimatedContainer(
+                      duration: M.base,
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: i < st.done ? limeGradient : null,
+                        border: i < st.done ? null : Border.all(color: cream.withValues(alpha: 0.5), width: 1.5),
+                      ),
+                    ),
                   ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 }
-
 
 /// Attendance as a compact month calendar, or as a twelve-week heat map, inside the carousel card.
 class ActivityCard extends StatelessWidget {
