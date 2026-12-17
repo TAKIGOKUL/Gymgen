@@ -902,13 +902,17 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 1));
 
-    await t.scrollUntilVisible(find.text('Trainer code'), 200, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.text('Trainers'), 200, scrollable: find.byType(Scrollable).first);
+    await tap(t, find.text('Trainers'));
+    await t.pump(const Duration(seconds: 1));
     expect(find.byTooltip('Make trainer code'), findsOneWidget);
     s.resetTrainerCode();
     await t.pump();
     expect(find.byTooltip('Copy trainer code'), findsOneWidget);
     expect(find.byTooltip('Share trainer QR'), findsOneWidget);
     expect(find.byTooltip('Refresh trainer code'), findsOneWidget);
+    await t.pageBack();
+    await t.pump(const Duration(seconds: 1));
 
     await t.scrollUntilVisible(find.text('Payments and fees'), 200, scrollable: find.byType(Scrollable).first);
     await tap(t, find.text('Payments and fees'));

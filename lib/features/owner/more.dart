@@ -83,44 +83,7 @@ class MoreTab extends StatelessWidget {
                       title: 'Trainers',
                       sub: '${s.trainers.length} trainers',
                       onTap: () => push(context, const _Trainers()),
-                    ),
-                    Line(
-                      lead: const IconTile(Icons.badge_outlined),
-                      title: 'Trainer code',
-                      sub: g.trainerCode.isEmpty ? 'Not set. Trainers need it to join' : g.trainerCode,
-                      trail: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (g.trainerCode.isNotEmpty) ...[
-                            IconButton(
-                              tooltip: 'Copy trainer code',
-                              icon: Icon(Icons.copy_rounded, size: 18, color: c.muted),
-                              onPressed: () {
-                                Clipboard.setData(ClipboardData(text: g.trainerCode));
-                                s.say('Trainer code copied');
-                              },
-                            ),
-                            IconButton(
-                              tooltip: 'Share trainer QR',
-                              icon: Icon(Icons.qr_code_2_rounded, size: 19, color: c.muted),
-                              onPressed: () => _trainerCodeSheet(context, s),
-                            ),
-                          ],
-                          IconButton(
-                            tooltip: g.trainerCode.isEmpty ? 'Make trainer code' : 'Refresh trainer code',
-                            icon: Icon(Icons.refresh_rounded, size: 19, color: c.muted),
-                            onPressed: () => _confirmResetTrainerCode(context, s),
-                          ),
-                        ],
-                      ),
                       last: true,
-                      onTap: () {
-                        if (g.trainerCode.isEmpty) {
-                          _confirmResetTrainerCode(context, s);
-                        } else {
-                          _trainerCodeSheet(context, s);
-                        }
-                      },
                     ),
                   ],
                 ),
@@ -232,84 +195,6 @@ class MoreTab extends StatelessWidget {
                   last: true,
                 ),
               ),
-              const Head('GymGen'),
-              Panel(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Column(
-                  children: [
-                    Line(
-                      lead: const IconTile(Icons.storefront_outlined),
-                      title: 'GymGen shop',
-                      sub: 'Run by GymGen for every gym',
-                      trail: Tag('By GymGen', bg: c.goodBg, fg: c.good),
-                      onTap: () => push(context, const Scaffold(body: ToastHost(child: ShopTab()))),
-                    ),
-                    Line(
-                      lead: const IconTile(Icons.verified_outlined),
-                      title: 'Subscription',
-                      sub: switch (g.status) {
-                        GymStatus.active => 'Members have full access',
-                        GymStatus.grace => '7 days left to pay',
-                        GymStatus.readOnly => 'History kept, changes paused',
-                      },
-                      trail: switch (g.status) {
-                        GymStatus.active => Tag('Active', bg: c.goodBg, fg: c.good),
-                        GymStatus.grace => Tag('Grace', bg: c.warmBg, fg: c.warm),
-                        GymStatus.readOnly => Tag('Read-only', bg: c.badBg, fg: c.bad),
-                      },
-                      onTap: () => sheet(
-                        context,
-                        'GymGen subscription',
-                        (ctx) => Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(switch (g.status) {
-                              GymStatus.active => 'Your plan is active. Members, payments and check-ins all work.',
-                              GymStatus.grace => 'Your GymGen payment is late. Everything works for 7 more days.',
-                              GymStatus.readOnly => 'Your owner tools are paused until the plan is renewed. Members can still check in and pay you.',
-                            }, style: T.body(ctx.c.ink)),
-                            const SizedBox(height: 12),
-                            Text('This changes only when GymGen receives your payment. It cannot be edited here.', style: T.body(ctx.c.muted, size: 13)),
-                          ],
-                        ),
-                      ),
-                      last: true,
-                    ),
-                  ],
-                ),
-              ),
-              if (s.watchApp.isNotEmpty || s.musicApp.isNotEmpty) ...[
-                const Head('Linked apps'),
-                Panel(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: Column(
-                    children: [
-                      if (s.watchApp.isNotEmpty)
-                        Line(
-                          lead: const IconTile(Icons.watch_outlined),
-                          title: s.watchLabel,
-                          sub: 'Watch / fitness app',
-                          trail: TextButton(
-                            onPressed: s.clearWatchApp,
-                            child: Text('Reset', style: T.title(c.bad, size: 13)),
-                          ),
-                          last: s.musicApp.isEmpty,
-                        ),
-                      if (s.musicApp.isNotEmpty)
-                        Line(
-                          lead: const IconTile(Icons.music_note_rounded),
-                          title: s.musicLabel,
-                          sub: 'Music app',
-                          trail: TextButton(
-                            onPressed: s.clearMusicApp,
-                            child: Text('Reset', style: T.title(c.bad, size: 13)),
-                          ),
-                          last: true,
-                        ),
-                    ],
-                  ),
-                ),
-              ],
               const SizedBox(height: 24),
               AppButton('Log out', kind: Btn.outline, icon: Icons.logout_rounded, lead: true, expand: true, onTap: s.signOut),
               const SizedBox(height: S.section),
@@ -618,6 +503,8 @@ class _Trainers extends StatelessWidget {
       actions: [RoundIcon(Icons.add_rounded, tip: 'Add a trainer', onTap: () => _add(context))],
       children: [
         const SizedBox(height: 8),
+        const _TrainerCodeLine(),
+        const SizedBox(height: S.gutter),
         if (s.trainers.isEmpty) const Empty('No trainers yet', 'Tap + to pick a member who trains others.'),
         for (final t in s.trainers)
           Line(
@@ -884,6 +771,119 @@ class _FeeCollectionPage extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// GymGen shop + subscription, shown in Settings for owners.
+class GymGenCard extends StatelessWidget {
+  const GymGenCard({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final g = s.gym;
+    final c = context.c;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Head('GymGen'),
+        Panel(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Column(
+            children: [
+              Line(
+                lead: const IconTile(Icons.storefront_outlined),
+                title: 'GymGen shop',
+                sub: 'Run by GymGen for every gym',
+                trail: Tag('By GymGen', bg: c.goodBg, fg: c.good),
+                onTap: () => push(context, const Scaffold(body: ToastHost(child: ShopTab()))),
+              ),
+              Line(
+                lead: const IconTile(Icons.verified_outlined),
+                title: 'Subscription',
+                sub: switch (g.status) {
+                  GymStatus.active => 'Members have full access',
+                  GymStatus.grace => '7 days left to pay',
+                  GymStatus.readOnly => 'History kept, changes paused',
+                },
+                trail: switch (g.status) {
+                  GymStatus.active => Tag('Active', bg: c.goodBg, fg: c.good),
+                  GymStatus.grace => Tag('Grace', bg: c.warmBg, fg: c.warm),
+                  GymStatus.readOnly => Tag('Read-only', bg: c.badBg, fg: c.bad),
+                },
+                onTap: () => sheet(
+                  context,
+                  'GymGen subscription',
+                  (ctx) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(switch (g.status) {
+                        GymStatus.active => 'Your plan is active. Members, payments and check-ins all work.',
+                        GymStatus.grace => 'Your GymGen payment is late. Everything works for 7 more days.',
+                        GymStatus.readOnly => 'Your owner tools are paused until the plan is renewed. Members can still check in and pay you.',
+                      }, style: T.body(ctx.c.ink)),
+                      const SizedBox(height: 12),
+                      Text('This changes only when GymGen receives your payment. It cannot be edited here.', style: T.body(ctx.c.muted, size: 13)),
+                    ],
+                  ),
+                ),
+                last: true,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TrainerCodeLine extends StatelessWidget {
+  const _TrainerCodeLine();
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final g = s.gym;
+    final c = context.c;
+    return Panel(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Line(
+        lead: const IconTile(Icons.badge_outlined),
+        title: 'Trainer code',
+        sub: g.trainerCode.isEmpty ? 'Not set. Trainers need it to join' : g.trainerCode,
+        trail: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (g.trainerCode.isNotEmpty) ...[
+              IconButton(
+                tooltip: 'Copy trainer code',
+                icon: Icon(Icons.copy_rounded, size: 18, color: c.muted),
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: g.trainerCode));
+                  s.say('Trainer code copied');
+                },
+              ),
+              IconButton(
+                tooltip: 'Share trainer QR',
+                icon: Icon(Icons.qr_code_2_rounded, size: 19, color: c.muted),
+                onPressed: () => _trainerCodeSheet(context, s),
+              ),
+            ],
+            IconButton(
+              tooltip: g.trainerCode.isEmpty ? 'Make trainer code' : 'Refresh trainer code',
+              icon: Icon(Icons.refresh_rounded, size: 19, color: c.muted),
+              onPressed: () => _confirmResetTrainerCode(context, s),
+            ),
+          ],
+        ),
+        last: true,
+        onTap: () {
+          if (g.trainerCode.isEmpty) {
+            _confirmResetTrainerCode(context, s);
+          } else {
+            _trainerCodeSheet(context, s);
+          }
+        },
+      ),
     );
   }
 }

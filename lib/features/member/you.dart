@@ -16,6 +16,7 @@ import '../../widgets/common.dart';
 import '../../widgets/deck.dart';
 import '../../widgets/face.dart';
 import '../auth/auth.dart';
+import '../owner/more.dart' show GymGenCard;
 import 'crew.dart';
 import 'pay.dart';
 import 'train.dart' show MusclesCard;
@@ -931,6 +932,7 @@ class SettingsPage extends StatelessWidget {
           onTap: () => push(context, const _PrivacyPage()),
           last: true,
         ),
+        if (s.role == Role.owner) const GymGenCard(),
         if (s.me.isTrainer) ...[const Head('My days'), const WorkDaysCard()],
         const Head('Customization'),
         Padding(
