@@ -7,6 +7,8 @@ import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/circle_add_icon.dart';
+import '../member/crew.dart';
 import '../member/pay.dart';
 import '../member/you.dart';
 
@@ -51,7 +53,11 @@ class _PeopleTabState extends State<PeopleTab> {
     final list = all.where((p) => test(_show, p) && p.name.toLowerCase().contains(q)).toList();
     return TabPage(
       title: 'People',
-      actions: [RoundIcon(Icons.person_add_alt_rounded, tip: 'Add member', onTap: () => _add(context))],
+      actions: [
+        CircleAddButton(tip: 'New gym circle', onTap: () => newCrewSheet(context)),
+        const SizedBox(width: 8),
+        RoundIcon(Icons.person_add_alt_rounded, tip: 'Add member', onTap: () => _add(context)),
+      ],
       below: Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: FilterChips(

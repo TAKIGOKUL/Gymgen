@@ -1209,7 +1209,7 @@ class AppState extends ChangeNotifier {
   List<Person> get friends => roster.where((p) => p.id != meId && isFriend(p)).toList();
 
   /// Who can be put in a circle: accepted gym buddies, plus my trainer or my clients.
-  bool canCircle(Person p) => p.id != meId && (isFriend(p) || (signedIn && isTrainerPair(me, p)));
+  bool canCircle(Person p) => p.id != meId && (role == Role.owner || isFriend(p) || (signedIn && isTrainerPair(me, p)));
   List<Person> get circleMates => roster.where(canCircle).toList();
   List<Person> get askedMe => roster.where((p) => friendAsks.contains('${p.id}|$meId')).toList();
 

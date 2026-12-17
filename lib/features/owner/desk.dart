@@ -10,6 +10,7 @@ import '../auth/gym_setup.dart';
 import '../../widgets/common.dart';
 import '../../widgets/photo.dart';
 import '../member/instants.dart';
+import '../member/people.dart';
 import 'care.dart';
 import '../member/notifications.dart';
 import 'more.dart';
@@ -150,6 +151,7 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
                 const ClaimsPanel(),
                 const ReferralsPanel(),
                 const ReportsPanel(),
+                const GymCirclesSection(),
                 const SizedBox(height: S.section),
               ],
             ),
