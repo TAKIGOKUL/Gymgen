@@ -12,6 +12,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/common.dart';
+import '../../widgets/photo.dart';
 import 'notifications.dart';
 import 'people.dart';
 import 'you.dart';
@@ -53,6 +54,7 @@ void newCrewSheet(BuildContext context) {
   final name = TextEditingController();
   final picked = <String>{};
   var requireApproval = true;
+  String? photo;
   sheet(
     context,
     'New gym circle',
@@ -62,11 +64,31 @@ void newCrewSheet(BuildContext context) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TextField(
-              controller: name,
-              maxLength: 24,
-              onChanged: (_) => set(() {}),
-              decoration: const InputDecoration(labelText: 'Circle name', hintText: 'Evening lifters'),
+            Row(
+              children: [
+                GestureDetector(
+                  onTap: () async {
+                    final p = await pickPhoto(context, 'circles');
+                    if (p != null) set(() => photo = p);
+                  },
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(color: ctx.c.surface, shape: BoxShape.circle),
+                    child: photo == null ? Icon(Icons.add_a_photo_outlined, color: ctx.c.muted) : LocalPhoto(photo!),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: name,
+                    maxLength: 24,
+                    onChanged: (_) => set(() {}),
+                    decoration: const InputDecoration(labelText: 'Circle name', hintText: 'Evening lifters'),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 4),
             SwitchListTile.adaptive(
@@ -125,7 +147,7 @@ void newCrewSheet(BuildContext context) {
               onTap: name.text.trim().isEmpty || (eligible.isEmpty && picked.isEmpty)
                   ? null
                   : () {
-                      s.addCrew(name.text, picked.toList(), requireApproval: requireApproval);
+                      s.addCrew(name.text, picked.toList(), requireApproval: requireApproval, photo: photo);
                       Navigator.pop(ctx);
                     },
             ),
@@ -254,6 +276,8 @@ class _Buddies extends StatelessWidget {
                 children: [
                   Row(
                     children: [
+                      CrewIcon(crew, size: 36),
+                      const SizedBox(width: 10),
                       Expanded(child: Text(crew.name, style: T.h2(c.ink, size: 20))),
                       Text('${s.crewPercent(crew)}%', style: T.h2(s.crewPercent(crew) >= HabitRules.crewTarget ? c.good : c.warm, size: 20)),
                     ],
@@ -599,8 +623,7 @@ class _CrewPageState extends State<CrewPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _toEnd(jump: true);
-      if (widget.crew.direct && mounted) context.read<AppState>().markSeen(widget.crew);
+      if (mounted) context.read<AppState>().markSeen(widget.crew);
     });
   }
 
@@ -636,8 +659,8 @@ class _CrewPageState extends State<CrewPage> {
 
   void _toEnd({bool jump = false}) {
     if (!_list.hasClients) return;
-    final end = _list.position.maxScrollExtent;
-    jump ? _list.jumpTo(end) : _list.animateTo(end, duration: M.base, curve: Curves.easeOut);
+    // The list is reversed: offset 0 is the newest message.
+    jump ? _list.jumpTo(0) : _list.animateTo(0, duration: M.base, curve: Curves.easeOut);
   }
 
   void _send(AppState s) {
@@ -708,14 +731,47 @@ class _CrewPageState extends State<CrewPage> {
     final percent = s.crewPercent(crew);
     final other = crew.direct ? s.otherIn(crew) : null;
     final trainerPair = other != null && AppState.isTrainerPair(s.me, other);
-    if (crew.direct && s.unseen(crew)) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? s.markSeen(crew) : null);
+    if (s.unseen(crew)) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? s.markSeen(crew) : null);
     return SubPage(
       title: other?.name ?? crew.name,
       subtitle: other != null
           ? (trainerPair ? (other.isTrainer ? 'Your trainer' : 'Your client') : 'Gym buddy')
           : '${crew.members.length} members${crew.invited.isEmpty ? '' : ' · ${crew.invited.length} pending'} · $percent% this week',
       onTitle: other != null ? null : () => _members(context),
+      onTitleLong: other != null && !trainerPair ? () => _buddyMenu(context, s, other) : null,
+      pinned: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: sq(color: c.surface, borderRadius: BorderRadius.circular(R.m)),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.timer_outlined, size: 14, color: c.muted),
+                const SizedBox(width: 6),
+                Text(
+                  other != null
+                      ? 'Messages disappear after ${AppState.keepText(crew.keepDays)}'
+                      : 'Messages disappear in 24h',
+                  style: T.body(c.muted, size: 12),
+                ),
+              ],
+            ),
+          ),
+          if (crew.chat.any((m) => m.pinned)) ...[
+            const SizedBox(height: 8),
+            _PinnedStrip(crew),
+          ],
+          if (other == null) ...[
+            const SizedBox(height: 8),
+            _StickyCircleRsvp(crew: crew),
+          ],
+        ],
+      ),
       actions: [
+        if (other == null && context.watch<AppState>().madeCrew(crew))
+          RoundIcon(Icons.add_a_photo_outlined, tip: 'Circle picture & name', onTap: () => editCrewSheet(context, crew)),
         if (other == null && crew.members.length + crew.invited.length < 6)
           RoundIcon(Icons.person_add_outlined, tip: 'Invite to circle', onTap: () => inviteCircleSheet(context, crew)),
         if (other != null)
@@ -743,6 +799,8 @@ class _CrewPageState extends State<CrewPage> {
           ),
       ],
       controller: _list,
+      reverse: true,
+      side: 28,
       footer: !s.chatOpen(crew)
           ? Padding(
               padding: const EdgeInsets.only(bottom: 4),
@@ -788,7 +846,20 @@ class _CrewPageState extends State<CrewPage> {
                       child: TextField(
                         controller: _text,
                         textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(hintText: 'Message, or @ to mention'),
+                        minLines: 1,
+                        maxLines: 5,
+                        textInputAction: TextInputAction.send,
+                        onTap: () => Future.delayed(const Duration(milliseconds: 300), () => mounted ? _toEnd() : null),
+                        decoration: InputDecoration(
+                          hintText: 'Message',
+                          filled: true,
+                          fillColor: c.surface,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.full), borderSide: BorderSide.none),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.full), borderSide: BorderSide.none),
+                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.full), borderSide: BorderSide(color: c.line)),
+                        ),
                         onChanged: (_) => setState(() {}),
                         onSubmitted: (_) => _send(s),
                       ),
@@ -805,36 +876,60 @@ class _CrewPageState extends State<CrewPage> {
               ],
             ),
       children: [
-        if (other != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 4),
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: sq(color: c.surface, borderRadius: BorderRadius.circular(R.m)),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.timer_outlined, size: 14, color: c.muted),
-                    const SizedBox(width: 6),
-                    Text('Messages disappear after ${AppState.keepText(crew.keepDays)}', style: T.body(c.muted, size: 12)),
-                  ],
-                ),
-              ),
-            ),
-          ),
         if (crew.chat.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 40),
             child: Center(child: Text('No messages yet', style: T.body(c.muted))),
           ),
         for (final (i, m) in crew.chat.indexed)
-          if (!s.blocked.contains(m.from))
+          if (!s.blocked.contains(m.from)) ...[
+            if (i == 0 || !_sameDay(crew.chat[i - 1].at, m.at)) _DayChip(m.at),
             GestureDetector(
-              onLongPress: m.from == s.meId ? null : () => _flag(context, s, crew, m),
-              child: _Bubble(m, crew: crew, first: i == 0 || crew.chat[i - 1].from != m.from),
+              onLongPress: () => _flag(context, s, crew, m),
+              child: _Bubble(
+                m,
+                crew: crew,
+                first: i == 0 || crew.chat[i - 1].from != m.from || !_sameDay(crew.chat[i - 1].at, m.at),
+                names: other == null,
+              ),
             ),
+          ],
       ],
+    );
+  }
+}
+
+/// Compact sticky RSVP pill card pinned at the top of Gym Circle chat.
+class _StickyCircleRsvp extends StatelessWidget {
+  final Crew crew;
+  const _StickyCircleRsvp({required this.crew});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final members = crew.members.map(s.person).toList();
+    final goingCount = members.where((p) => s.visitedOn(p, s.today) || s.intentOf(p, s.today).$1 == Going.coming).length;
+    final (myGoing, _) = s.intentOf(s.me, s.today);
+    return Panel(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                Choice('Going', on: myGoing == Going.coming, onTap: () => pickTime(context, s.today)),
+                Choice('Maybe', on: myGoing == Going.none, onTap: () => s.setIntent(s.today, Going.none)),
+                Choice("Can't make it", on: myGoing == Going.rest, onTap: () => s.setIntent(s.today, Going.rest)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Tag('$goingCount going', bg: c.goodBg, fg: c.good),
+        ],
+      ),
     );
   }
 }
@@ -889,8 +984,8 @@ class _Milestone extends StatelessWidget {
 class _Bubble extends StatelessWidget {
   final Message m;
   final Crew crew;
-  final bool first;
-  const _Bubble(this.m, {required this.crew, this.first = true});
+  final bool first, names;
+  const _Bubble(this.m, {required this.crew, this.first = true, this.names = false});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
@@ -901,14 +996,28 @@ class _Bubble extends StatelessWidget {
     final r = const Radius.circular(R.xl - 6), tail = const Radius.circular(6);
     final bubble = Container(
       constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.72),
-      padding: const EdgeInsets.fromLTRB(14, 9, 12, 7),
+      padding: const EdgeInsets.fromLTRB(13, 8, 11, 6),
       decoration: BoxDecoration(
         gradient: mine ? limeGradient : null,
         color: mine ? null : c.card,
-        borderRadius: BorderRadius.only(topLeft: r, topRight: r, bottomLeft: mine ? r : tail, bottomRight: mine ? tail : r),
-        boxShadow: mine ? null : softShadow,
+        border: mine ? null : Border.all(color: c.line),
+        borderRadius: BorderRadius.only(
+          topLeft: r,
+          topRight: r,
+          bottomLeft: mine || !first ? r : tail,
+          bottomRight: mine && first ? tail : r,
+        ),
       ),
-      child: Wrap(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (names && first && !mine)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Text(s.person(m.from).first, style: T.title(c.good, size: 12)),
+            ),
+          Wrap(
         alignment: WrapAlignment.end,
         crossAxisAlignment: WrapCrossAlignment.end,
         spacing: 8,
@@ -921,12 +1030,20 @@ class _Bubble extends StatelessWidget {
               ],
             ),
           ),
-          Text(clockText(m.at), style: T.body(fg.withValues(alpha: 0.6), size: 11)),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (m.pinned) ...[Icon(Icons.push_pin_rounded, size: 11, color: fg.withValues(alpha: 0.6)), const SizedBox(width: 3)],
+              Text(clockText(m.at), style: T.body(fg.withValues(alpha: 0.6), size: 11)),
+            ],
+          ),
+        ],
+      ),
         ],
       ),
     );
     return Padding(
-      padding: EdgeInsets.only(top: first ? 10 : 3),
+      padding: EdgeInsets.only(top: first ? 8 : 2),
       child: Row(
         mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -1160,30 +1277,225 @@ void openChat(BuildContext context, Person other) {
   if (c != null) push(context, CrewPage(c));
 }
 
-/// Long-press on someone else's message: report it or block them.
+/// Long-press on a message: pin it; on someone else's, report or block too.
 Future<void> _flag(BuildContext context, AppState s, Crew crew, Message m) async {
   final who = s.person(m.from);
+  final mine = m.from == s.meId;
   final pick = await sheet<String>(
     context,
-    'Message from ${who.first}',
+    mine ? 'Your message' : 'Message from ${who.first}',
     (ctx) => Column(
       children: [
         Line(
-          lead: const IconTile(Icons.flag_outlined),
-          title: 'Report to ${s.gym.name}',
-          sub: 'The owner will look at it',
-          onTap: () => Navigator.pop(ctx, 'report'),
+          lead: IconTile(m.pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded),
+          title: m.pinned ? 'Unpin' : 'Pin & save',
+          sub: m.pinned ? null : 'Kept up to 1 year',
+          onTap: () => Navigator.pop(ctx, 'pin'),
+          last: mine,
         ),
+        if (!mine) ...[
+          Line(
+            lead: const IconTile(Icons.flag_outlined),
+            title: 'Report to ${s.gym.name}',
+            onTap: () => Navigator.pop(ctx, 'report'),
+          ),
+          Line(
+            lead: const IconTile(Icons.block_rounded),
+            title: 'Block ${who.first}',
+            onTap: () => Navigator.pop(ctx, 'block'),
+            last: true,
+          ),
+        ],
+      ],
+    ),
+  );
+  if (pick == 'pin') s.togglePin(crew, m);
+  if (pick == 'report') s.report('message', AppState.messageKey(crew, m), m.from, m.text);
+  if (pick == 'block') s.setBlocked(m.from, true);
+}
+
+
+bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// Long-press on a buddy's name in their chat: profile or remove.
+void _buddyMenu(BuildContext context, AppState s, Person p) => sheet(
+  context,
+  p.name,
+  (ctx) => Column(
+    children: [
+      Line(
+        lead: const IconTile(Icons.person_outline_rounded),
+        title: 'Profile',
+        onTap: () {
+          Navigator.pop(ctx);
+          personSheet(context, p);
+        },
+      ),
+      if (s.isFriend(p))
         Line(
-          lead: const IconTile(Icons.block_rounded),
-          title: 'Block ${who.first}',
-          sub: 'You will not see their photos or messages',
-          onTap: () => Navigator.pop(ctx, 'block'),
+          lead: const IconTile(Icons.person_remove_outlined),
+          title: 'Remove friend',
           last: true,
+          onTap: () {
+            s.unfriend(p);
+            Navigator.pop(ctx);
+            Navigator.pop(context);
+          },
+        ),
+    ],
+  ),
+);
+
+/// "Today" / "Yesterday" / a date, between days in a chat.
+class _DayChip extends StatelessWidget {
+  final DateTime at;
+  const _DayChip(this.at);
+  @override
+  Widget build(BuildContext context) {
+    final s = context.read<AppState>();
+    final c = context.c;
+    final w = CircleChatRow.when(at, s.now);
+    final label = w.contains(':') ? 'Today' : w;
+    return Padding(
+      padding: const EdgeInsets.only(top: 16, bottom: 4),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.full)),
+          child: Text(label, style: T.label(c.muted, size: 11)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pinned messages, newest first; tap to see them all.
+class _PinnedStrip extends StatelessWidget {
+  final Crew crew;
+  const _PinnedStrip(this.crew);
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final pins = crew.chat.where((m) => m.pinned).toList().reversed.toList();
+    return Panel(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      onTap: () => sheet(
+        context,
+        'Pinned · ${pins.length}',
+        (ctx) => Column(
+          children: [
+            for (final (i, m) in pins.indexed)
+              Line(
+                lead: Avatar(s.person(m.from), size: 32),
+                title: m.text,
+                sub: '${m.from == s.meId ? 'You' : s.person(m.from).first} · ${CircleChatRow.when(m.at, s.now)}',
+                last: i == pins.length - 1,
+                trail: IconButton(
+                  tooltip: 'Unpin',
+                  onPressed: () {
+                    s.togglePin(crew, m);
+                    Navigator.pop(ctx);
+                  },
+                  icon: Icon(Icons.close_rounded, color: ctx.c.muted),
+                ),
+              ),
+          ],
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.push_pin_rounded, size: 16, color: c.good),
+          const SizedBox(width: 8),
+          Expanded(child: Text(pins.first.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.ink, size: 13))),
+          if (pins.length > 1) Tag('${pins.length}', bg: c.goodBg, fg: c.good),
+        ],
+      ),
+    );
+  }
+}
+
+/// A circle's picture, or its first letter. The person who made the circle
+/// long-presses it to change the picture or rename the circle.
+class CrewIcon extends StatelessWidget {
+  final Crew crew;
+  final double size;
+  const CrewIcon(this.crew, {super.key, this.size = 40});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final mine = s.madeCrew(crew);
+    final face = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: c.goodBg, shape: BoxShape.circle),
+      child: crew.photo != null
+          ? SizedBox.expand(child: LocalPhoto(crew.photo!))
+          : Text(crew.name.isEmpty ? '?' : crew.name[0].toUpperCase(), style: T.title(c.good, size: size * 0.42)),
+    );
+    if (!mine) return face;
+    return Tooltip(
+      message: 'Hold to edit circle',
+      child: GestureDetector(onLongPress: () => editCrewSheet(context, crew), child: face),
+    );
+  }
+}
+
+/// Change a circle's picture or name. Only for the person who made it.
+void editCrewSheet(BuildContext context, Crew crew) {
+  final s = context.read<AppState>();
+  if (!s.madeCrew(crew)) return;
+  sheet(
+    context,
+    crew.name,
+    (ctx) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Line(
+          lead: const IconTile(Icons.add_a_photo_outlined),
+          title: 'Change picture',
+          onTap: () async {
+            Navigator.pop(ctx);
+            final p = await pickPhoto(context, 'circles');
+            if (p != null) s.setCrewPhoto(crew, p);
+          },
+        ),
+        if (crew.photo != null)
+          Line(
+            lead: const IconTile(Icons.hide_image_outlined),
+            title: 'Remove picture',
+            onTap: () {
+              Navigator.pop(ctx);
+              s.setCrewPhoto(crew, null);
+            },
+          ),
+        Line(
+          lead: const IconTile(Icons.edit_outlined),
+          title: 'Rename',
+          last: true,
+          onTap: () async {
+            Navigator.pop(ctx);
+            final ctl = TextEditingController(text: crew.name);
+            final n = await showDialog<String>(
+              context: context,
+              builder: (d) => AlertDialog(
+                title: const Text('Rename circle'),
+                content: TextField(controller: ctl, autofocus: true, maxLength: 24, textCapitalization: TextCapitalization.words),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+                  FilledButton(onPressed: () => Navigator.pop(d, ctl.text.trim()), child: const Text('Save')),
+                ],
+              ),
+            );
+            ctl.dispose();
+            if (n != null && n.isNotEmpty) s.renameCrew(crew, n);
+          },
         ),
       ],
     ),
   );
-  if (pick == 'report') s.report('message', AppState.messageKey(crew, m), m.from, m.text);
-  if (pick == 'block') s.setBlocked(m.from, true);
 }

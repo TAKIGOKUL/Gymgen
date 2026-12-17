@@ -45,7 +45,7 @@ class _MoneyTabState extends State<MoneyTab> {
         child: FilterChips(
           options: [
             (_View.overview, 'Overview'),
-            (_View.overdue, 'Overdue ${late.length}'),
+            if (late.isNotEmpty) (_View.overdue, 'Overdue ${late.length}'),
             (_View.soon, 'Due soon ${soon.length}'),
             (_View.received, 'Received'),
           ],
@@ -56,11 +56,7 @@ class _MoneyTabState extends State<MoneyTab> {
       children: [
         if (_view == _View.overview) ...[
           const SizedBox(height: 8),
-          Deck(
-            controller: _deck,
-            onPage: (i) => setState(() => _page = i),
-            children: [_collectedCard(s, soon), _plansCard(s)],
-          ),
+          Deck(controller: _deck, onPage: (i) => setState(() => _page = i), children: [_collectedCard(s, soon), _plansCard(s)]),
           const SizedBox(height: 12),
           Dots(count: 2, at: _page),
         ],
@@ -109,18 +105,17 @@ class _MoneyTabState extends State<MoneyTab> {
   Widget _collectedCard(AppState s, List<Person> soon) {
     final upcoming = soon.where((p) => s.dueIn(p) <= 7).fold(0, (a, p) => a + s.amountDue(p));
     final expected = s.collected + s.pending + upcoming;
-    final months = [
-      for (var i = 5; i >= 0; i--) DateTime(s.now.year, s.now.month - i),
-    ];
-    final totals = [
-      for (final m in months)
-        s.gymPayments.where((p) => p.at.year == m.year && p.at.month == m.month).fold(0, (a, p) => a + p.amount),
-    ];
+    final months = [for (var i = 5; i >= 0; i--) DateTime(s.now.year, s.now.month - i)];
+    final totals = [for (final m in months) s.gymPayments.where((p) => p.at.year == m.year && p.at.month == m.month).fold(0, (a, p) => a + p.amount)];
     final top = totals.fold(1, (a, b) => b > a ? b : a);
     Widget legend(Color color, String label, int amount) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+        ),
         const SizedBox(width: 6),
         Text('$label ₹${money(amount)}', style: T.body(cream.withValues(alpha: 0.9), size: 13)),
       ],
@@ -146,18 +141,22 @@ class _MoneyTabState extends State<MoneyTab> {
               child: Row(
                 children: [
                   for (final (n, col) in [(s.collected, lime), (s.pending, coral), (upcoming, cream.withValues(alpha: 0.35))])
-                    if (n > 0) Expanded(flex: n, child: Container(margin: const EdgeInsets.only(right: 2), color: col)),
+                    if (n > 0)
+                      Expanded(
+                        flex: n,
+                        child: Container(margin: const EdgeInsets.only(right: 2), color: col),
+                      ),
                   if (expected == 0) Expanded(child: Container(color: cream.withValues(alpha: 0.2))),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 10),
-          Wrap(spacing: 14, runSpacing: 6, children: [
-            legend(lime, 'Paid', s.collected),
-            legend(coral, 'Due', s.pending),
-            legend(cream.withValues(alpha: 0.35), 'Next 7 days', upcoming),
-          ]),
+          Wrap(
+            spacing: 14,
+            runSpacing: 6,
+            children: [legend(lime, 'Paid', s.collected), legend(coral, 'Due', s.pending), legend(cream.withValues(alpha: 0.35), 'Next 7 days', upcoming)],
+          ),
           const SizedBox(height: 16),
           SizedBox(
             height: 72,
@@ -174,10 +173,7 @@ class _MoneyTabState extends State<MoneyTab> {
                           AnimatedContainer(
                             duration: M.base,
                             height: 4 + 40 * totals[i] / top,
-                            decoration: BoxDecoration(
-                              color: i == 5 ? lime : cream.withValues(alpha: 0.35),
-                              borderRadius: BorderRadius.circular(R.m),
-                            ),
+                            decoration: BoxDecoration(color: i == 5 ? lime : cream.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(R.m)),
                           ),
                           const SizedBox(height: 6),
                           Text(monthNames[m.month - 1].substring(0, 3), style: T.label(cream.withValues(alpha: 0.8))),
@@ -239,8 +235,7 @@ class _MoneyTabState extends State<MoneyTab> {
   List<Widget> _overview(BuildContext context, AppState s, List<Person> late, List<Person> soon, List<Payment> paid) {
     final c = context.c;
     return [
-      Head('Overdue', action: late.isEmpty ? null : 'See all', onAction: () => setState(() => _view = _View.overdue)),
-      if (late.isEmpty) Text('Everyone has paid', style: T.body(c.muted)),
+      if (late.isNotEmpty) Head('Overdue', action: 'See all', onAction: () => setState(() => _view = _View.overdue)),
       for (final p in late.take(4)) _due(context, s, p, '${-s.dueIn(p)} days late', c.bad),
       Head('Received', action: paid.isEmpty ? null : 'See all', onAction: () => setState(() => _view = _View.received)),
       if (paid.isEmpty) Text('No payments yet', style: T.body(c.muted)),
@@ -290,17 +285,33 @@ class BroadcastTab extends StatefulWidget {
 }
 
 class _BroadcastTabState extends State<BroadcastTab> {
-  final _title = TextEditingController(), _body = TextEditingController();
-  String _to = 'Everyone';
-  bool _pin = false;
+  final _body = TextEditingController();
   String? _image;
   bool _railOpen = true;
   String _rail = 'Everyone';
   String _query = '';
 
-  /// Pick who a new circle reaches, from the gym's live roster groups.
-  void _newCircle(AppState s, List<String> circles, void Function(String) pick) {
+  /// Make a real new circle: name, optional picture, and the people in it.
+  void _newCircle(AppState s, void Function(String) pick) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.c.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(R.xxl))),
+      builder: (ctx) => _CircleEditor(
+        people: s.roster.where((p) => !p.isOwner).toList(),
+        onSave: (name, ids, photo) {
+          final key = s.createCircle(name, ids, photo: photo);
+          if (key != null) pick(key);
+        },
+      ),
+    );
+  }
+
+  /// Long press on a channel: change its picture or name, or delete a circle.
+  void _editChannel(AppState s, String key) {
     final c = context.c;
+    final custom = key.startsWith('c:');
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: c.card,
@@ -312,19 +323,47 @@ class _BroadcastTabState extends State<BroadcastTab> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('New circle', style: T.title(c.ink, size: 20)),
-              const SizedBox(height: 4),
-              Text('Choose who this circle reaches.', style: T.body(c.muted, size: 14)),
+              Text(audienceName(s, key), style: T.title(c.ink, size: 20)),
               const SizedBox(height: S.gutter),
-              for (final a in circles)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.add_a_photo_outlined, color: c.ink),
+                title: const Text('Change picture'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final path = await pickPhoto(context, 'channels');
+                  if (path != null) s.setChannelPhoto(key, path);
+                },
+              ),
+              if (s.gym.channelPhotos.containsKey(key))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.group_add_outlined, color: c.good),
-                  title: Text(audienceName(s, a), style: T.title(c.ink, size: 15)),
-                  trailing: Text('${s.reachOf(a)}', style: T.body(c.muted, size: 13)),
+                  leading: Icon(Icons.hide_image_outlined, color: c.ink),
+                  title: const Text('Remove picture'),
                   onTap: () {
                     Navigator.pop(ctx);
-                    pick(a);
+                    s.setChannelPhoto(key, null);
+                  },
+                ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.edit_outlined, color: c.ink),
+                title: const Text('Rename'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final name = await _askName(audienceName(s, key));
+                  if (name != null) s.renameChannel(key, name);
+                },
+              ),
+              if (custom)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.delete_outline_rounded, color: c.bad),
+                  title: Text('Delete circle', style: TextStyle(color: c.bad)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    if (_rail == key) setState(() => _rail = 'Everyone');
+                    s.deleteCircle(key);
                   },
                 ),
             ],
@@ -334,7 +373,24 @@ class _BroadcastTabState extends State<BroadcastTab> {
     );
   }
 
-  static String audienceName(AppState s, String a) => a.startsWith('tr:')
+  Future<String?> _askName(String current) {
+    final ctl = TextEditingController(text: current);
+    return showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Rename'),
+        content: TextField(controller: ctl, autofocus: true, maxLength: 30, textCapitalization: TextCapitalization.words),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(d, ctl.text.trim().isEmpty ? null : ctl.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    ).whenComplete(ctl.dispose);
+  }
+
+  static String audienceName(AppState s, String a) => (s.gym.circleNames[a] ?? '').isNotEmpty
+      ? s.gym.circleNames[a]!
+      : a.startsWith('tr:')
       ? '${s.person(a.substring(3)).first}\u2019s clients'
       : s.trainers.any((t) => t.name == a)
       ? '${a.split(' ').first}\u2019s clients'
@@ -342,30 +398,37 @@ class _BroadcastTabState extends State<BroadcastTab> {
 
   @override
   void dispose() {
-    _title.dispose();
     _body.dispose();
     super.dispose();
   }
 
-  void _send(AppState s, String target) {
-    s.broadcast(_title.text, _body.text, target, _pin, image: _image);
-    _title.clear();
+  Future<void> _confirm(AppState s) async {
+    final text = _body.text.trim();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Send post?'),
+        content: Text('To ${audienceName(s, _rail)} \u00b7 ${s.reachOf(_rail)} people'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Send')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final first = text.split('\n').first.trim();
+    final title = first.length > 60 ? '${first.substring(0, 57)}...' : first;
+    s.broadcast(title, text, _rail, false, image: _image);
     _body.clear();
     FocusScope.of(context).unfocus();
-    setState(() {
-      _to = target;
-      _pin = false;
-      _image = null;
-    });
+    setState(() => _image = null);
   }
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final ready = _title.text.trim().isNotEmpty && _body.text.trim().isNotEmpty && !s.locked;
-    final audiences = ['Everyone', 'Fee overdue', 'Trainers', ...s.trainers.map((t) => 'tr:${t.id}')];
-    final target = audiences.contains(_to) ? _to : 'Everyone';
+    final ready = _body.text.trim().isNotEmpty && !s.locked;
     final sent = s.gymNews.where((n) => !n.audience.startsWith('to:') && !s.trainers.any((t) => n.title.startsWith('${t.first},'))).toList();
     InputDecoration bare(String hint) => InputDecoration(
       hintText: hint,
@@ -377,254 +440,73 @@ class _BroadcastTabState extends State<BroadcastTab> {
       contentPadding: EdgeInsets.zero,
       isDense: true,
     );
-    final circles = ['Fee overdue', ...s.trainers.map((t) => 'tr:${t.id}')];
+    final circles = ['Fee overdue', ...s.trainers.map((t) => 'tr:${t.id}'), ...s.gym.circleNames.keys.where((k) => k.startsWith('c:'))];
     final q = _query.trim().toLowerCase();
     final shown = sent
         .where((n) => _rail == 'Everyone' || n.audience == _rail)
         .where((n) => q.isEmpty || n.title.toLowerCase().contains(q) || n.body.toLowerCase().contains(q))
         .toList();
-    void pick(String a) => setState(() {
-      _rail = a;
-      if (audiences.contains(a)) _to = a;
-    });
-    return TabPage(
-      title: 'Broadcast',
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(S.edge, 0, S.edge, S.gutter),
-          child: Row(
-            children: [
-              IconButton(
-                tooltip: _railOpen ? 'Hide circles' : 'Show circles',
-                onPressed: () => setState(() => _railOpen = !_railOpen),
-                icon: Icon(_railOpen ? Icons.menu_open_rounded : Icons.menu_rounded, color: c.ink),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text('${s.gym.name} · ${s.reachOf('Everyone')} followers', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.muted, size: 13)),
-              ),
-              Icon(Icons.campaign_rounded, color: c.good),
-            ],
-          ),
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AnimatedSize(
-              duration: M.base,
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topLeft,
-              child: !_railOpen
-                  ? const SizedBox(width: S.gutter)
-                  : Container(
-                      width: 84,
-                      margin: const EdgeInsets.only(left: S.gutter, right: S.gutter),
-                      padding: const EdgeInsets.symmetric(vertical: S.gutter),
-                      decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.xl), boxShadow: softShadow),
-                      child: Column(
-                        children: [
-                          _RailItem(icon: Icons.add_rounded, label: 'New circle', on: false, accent: true, onTap: () => _newCircle(s, circles, pick)),
-                          Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), child: Divider(color: c.line, height: 1)),
-                          _RailItem(icon: Icons.all_inbox_rounded, label: 'All', on: _rail == 'Everyone', onTap: () => pick('Everyone')),
-                          _RailItem(icon: Icons.sports_rounded, label: 'Trainers', on: _rail == 'Trainers', onTap: () => pick('Trainers')),
-                          for (final a in circles)
-                            _RailItem(
-                              icon: a == 'Fee overdue' ? Icons.schedule_rounded : null,
-                              letter: audienceName(s, a)[0].toUpperCase(),
-                              label: audienceName(s, a),
-                              on: _rail == a,
-                              onTap: () => pick(a),
-                            ),
-                        ],
-                      ),
-                    ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(right: S.edge),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      height: 48,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: sq(color: c.surface, borderRadius: BorderRadius.circular(R.full)),
-                      child: Row(
-                        children: [
-                          Icon(Icons.search_rounded, size: 20, color: c.muted),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextField(
-                              onChanged: (v) => setState(() => _query = v),
-                              style: T.body(c.ink, size: 15),
-                              decoration: bare('Search posts'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (sent.any((n) => n.pinned))
-                      Padding(
-                        padding: const EdgeInsets.only(top: S.gutter),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.m)),
-                          child: Row(
-                            children: [
-                              Icon(Icons.push_pin_rounded, size: 16, color: c.good),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(sent.firstWhere((n) => n.pinned).title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 14)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: S.gutter),
-                    Text('${_rail == 'Everyone' ? 'All broadcasts' : audienceName(s, _rail)} · ${shown.length}', style: T.label(c.muted)),
-                    const SizedBox(height: 10),
-                    if (shown.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: S.card),
-                        child: Text(q.isEmpty ? 'Nothing sent here yet. Your first post shows here.' : 'No posts match.', style: T.body(c.muted)),
-                      ),
-                    for (final n in shown.reversed) Padding(padding: const EdgeInsets.only(bottom: 10), child: _Sent(n, audienceName(s, n.audience))),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-        Padding(
-          padding: pad,
-          child: Container(
-            decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.xl), boxShadow: softShadow),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    void pick(String a) => setState(() => _rail = a);
+    Widget item(String key, {IconData? icon}) => _RailItem(
+      icon: icon,
+      photo: s.gym.channelPhotos[key],
+      letter: audienceName(s, key)[0].toUpperCase(),
+      label: audienceName(s, key),
+      on: _rail == key,
+      onTap: () => pick(key),
+      onLongPress: () => _editChannel(s, key),
+    );
+    // Keyboard up: sit right on it. Down: sit just above the bottom tabs.
+    final keyboard = View.of(context).viewInsets.bottom > 0;
+    // Above the floating tab bar (about 100 px) when the keyboard is down.
+    final pb = MediaQuery.paddingOf(context).bottom;
+    final bottom = keyboard ? 8.0 : (pb < 100 ? 100.0 : pb) + 34;
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(S.gutter, MediaQuery.paddingOf(context).top + 8, S.edge, 8),
+            child: Row(
               children: [
-                if (_image != null)
-                  Stack(
-                    children: [
-                      AspectRatio(aspectRatio: 16 / 9, child: LocalPhoto(_image!)),
-                      Positioned(
-                        right: 10,
-                        top: 10,
-                        child: IconButton.filled(
-                          tooltip: 'Remove photo',
-                          style: IconButton.styleFrom(backgroundColor: G.abyss.withValues(alpha: 0.54)),
-                          onPressed: () => setState(() => _image = null),
-                          icon: const Icon(Icons.close_rounded, color: Colors.white),
+                // Same size and spot as the rail below it, so the two line up.
+                SizedBox(
+                  width: 56,
+                  child: Center(
+                    child: Material(
+                      color: _railOpen ? c.goodBg : c.card,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => setState(() => _railOpen = !_railOpen),
+                        child: Tooltip(
+                          message: _railOpen ? 'Hide circles' : 'Show circles',
+                          child: SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: AnimatedRotation(
+                              turns: _railOpen ? 0 : 0.5,
+                              duration: M.base,
+                              child: Icon(Icons.keyboard_double_arrow_left_rounded, color: _railOpen ? c.good : c.ink),
+                            ),
+                          ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('New post', style: T.label(c.muted)),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _title,
-                        maxLength: 60,
-                        onChanged: (_) => setState(() {}),
-                        textCapitalization: TextCapitalization.sentences,
-                        style: T.title(c.ink, size: 20),
-                        decoration: bare('Title'),
-                      ),
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: _body,
-                        maxLength: 400,
-                        minLines: 3,
-                        maxLines: 8,
-                        onChanged: (_) => setState(() {}),
-                        textCapitalization: TextCapitalization.sentences,
-                        style: T.body(c.ink, size: 15),
-                        decoration: bare('What do members need to know?'),
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          _ToolChip(
-                            icon: _image == null ? Icons.add_photo_alternate_outlined : Icons.photo_outlined,
-                            label: _image == null ? 'Photo' : 'Change photo',
-                            on: _image != null,
-                            onTap: () async {
-                              final path = await pickPhoto(context, 'posts');
-                              if (path != null && mounted) setState(() => _image = path);
-                            },
-                          ),
-                          _ToolChip(
-                            icon: _pin ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                            label: _pin ? 'Pinned' : 'Pin to top',
-                            on: _pin,
-                            onTap: () => setState(() => _pin = !_pin),
-                          ),
-                          if (_body.text.length > 340)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 10),
-                              child: Text('${400 - _body.text.length} left', style: T.body(c.warm, size: 12)),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Divider(color: c.line, height: 1),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-                  child: Row(
-                    children: [
-                      Icon(Icons.groups_outlined, size: 20, color: c.muted),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: target,
-                            isExpanded: true,
-                            borderRadius: BorderRadius.circular(R.l),
-                            style: T.title(c.ink, size: 14),
-                            items: [
-                              for (final a in audiences)
-                                DropdownMenuItem(
-                                  value: a,
-                                  child: Text('${audienceName(s, a)} · ${s.reachOf(a)}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                                ),
-                            ],
-                            onChanged: (v) => setState(() => _to = v ?? _to),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Semantics(
-                        button: true,
-                        label: 'Send to ${s.reachOf(target)} people',
-                        excludeSemantics: true,
-                        child: GestureDetector(
-                          onTap: ready ? () => _send(s, target) : null,
-                          child: AnimatedOpacity(
-                            duration: M.quick,
-                            opacity: ready ? 1 : 0.4,
-                            child: Container(
-                              height: 44,
-                              padding: const EdgeInsets.symmetric(horizontal: 18),
-                              decoration: BoxDecoration(gradient: limeGradient, borderRadius: BorderRadius.circular(R.full)),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Fixed(child: Text('Send', style: T.title(onLime, size: 15))),
-                                  const SizedBox(width: 6),
-                                  const Icon(Icons.send_rounded, size: 18, color: onLime),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
+                      Text('Broadcast', style: T.h1(c.ink, size: 26)),
+                      Text(
+                        '${s.gym.name} · ${s.reachOf('Everyone')} followers',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: T.body(c.muted, size: 12),
                       ),
                     ],
                   ),
@@ -632,20 +514,224 @@ class _BroadcastTabState extends State<BroadcastTab> {
               ],
             ),
           ),
-        ),
-        const SizedBox(height: S.section),
-      ],
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: bottom),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Fixed-height column: opening or closing it never moves the feed's scroll.
+                  AnimatedContainer(
+                    duration: M.base,
+                    curve: Curves.easeOutCubic,
+                    width: _railOpen ? 56 : 0,
+                    margin: EdgeInsets.only(left: _railOpen ? S.gutter : 0, right: S.gutter),
+                    decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.xl), boxShadow: _railOpen ? softShadow : null),
+                    clipBehavior: Clip.antiAlias,
+                    child: OverflowBox(
+                      alignment: Alignment.topLeft,
+                      minWidth: 56,
+                      maxWidth: 56,
+                      child: ListView(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        children: [
+                          _RailItem(icon: Icons.add_rounded, label: 'New circle', on: false, accent: true, onTap: () => _newCircle(s, pick)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            child: Divider(color: c.line, height: 1),
+                          ),
+                          item('Everyone', icon: Icons.all_inbox_rounded),
+                          item('Trainers', icon: Icons.sports_rounded),
+                          for (final a in circles) item(a, icon: a == 'Fee overdue' ? Icons.schedule_rounded : null),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: S.gutter),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: ListView(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                              children: [
+                                Container(
+                                  height: 44,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                                  decoration: sq(color: c.surface, borderRadius: BorderRadius.circular(R.full)),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.search_rounded, size: 20, color: c.muted),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: TextField(
+                                          onChanged: (v) => setState(() => _query = v),
+                                          style: T.body(c.ink, size: 15),
+                                          decoration: bare('Search posts'),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (sent.any((n) => n.pinned))
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: S.gutter),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                      decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.m)),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.push_pin_rounded, size: 16, color: c.good),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              sent.firstWhere((n) => n.pinned).title,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: T.title(c.ink, size: 14),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                const SizedBox(height: S.gutter),
+                                Text('${_rail == 'Everyone' ? 'All broadcasts' : audienceName(s, _rail)} · ${shown.length}', style: T.label(c.muted)),
+                                const SizedBox(height: 10),
+                                if (shown.isEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: S.card),
+                                    child: Text(q.isEmpty ? 'Nothing sent here yet. Your first post shows here.' : 'No posts match.', style: T.body(c.muted)),
+                                  ),
+                                for (final n in shown.reversed)
+                                  Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: Center(child: _Sent(n, audienceName(s, n.audience))),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_image != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Stack(
+                                      children: [
+                                        ClipRRect(
+                                          borderRadius: BorderRadius.circular(R.l),
+                                          child: SizedBox(width: 120, height: 90, child: LocalPhoto(_image!)),
+                                        ),
+                                        Positioned(
+                                          right: 4,
+                                          top: 4,
+                                          child: GestureDetector(
+                                            onTap: () => setState(() => _image = null),
+                                            child: CircleAvatar(
+                                              radius: 12,
+                                              backgroundColor: G.abyss.withValues(alpha: 0.6),
+                                              child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Expanded(
+                                      child: Container(
+                                        padding: const EdgeInsets.fromLTRB(4, 4, 6, 6),
+                                        decoration: BoxDecoration(
+                                          color: c.card,
+                                          borderRadius: BorderRadius.circular(R.xl),
+                                          border: Border.all(color: c.outline),
+                                        ),
+                                        child: Row(
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          children: [
+                                            IconButton(
+                                              tooltip: 'Attach photo',
+                                              visualDensity: VisualDensity.compact,
+                                              onPressed: () async {
+                                                final path = await pickPhoto(context, 'posts');
+                                                if (path != null && mounted) setState(() => _image = path);
+                                              },
+                                              icon: Icon(Icons.add_circle_outline_rounded, color: c.muted, size: 24),
+                                            ),
+                                            Expanded(
+                                              child: Padding(
+                                                padding: const EdgeInsets.only(bottom: 10),
+                                                child: TextField(
+                                                  controller: _body,
+                                                  maxLength: 400,
+                                                  minLines: 1,
+                                                  maxLines: 5,
+                                                  onChanged: (_) => setState(() {}),
+                                                  textCapitalization: TextCapitalization.sentences,
+                                                  style: T.body(c.ink, size: 15),
+                                                  decoration: bare('Message ${audienceName(s, _rail)}'),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Semantics(
+                                              button: true,
+                                              label: 'Send',
+                                              excludeSemantics: true,
+                                              child: GestureDetector(
+                                                onTap: ready ? () => _confirm(s) : null,
+                                                child: AnimatedOpacity(
+                                                  duration: M.quick,
+                                                  opacity: ready ? 1 : 0.35,
+                                                  child: Container(
+                                                    width: 32,
+                                                    height: 32,
+                                                    decoration: BoxDecoration(color: c.good, shape: BoxShape.circle),
+                                                    child: const Icon(Icons.arrow_upward_rounded, size: 20, color: Colors.white),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _RailItem extends StatelessWidget {
   final IconData? icon;
-  final String? letter;
+  final String? letter, photo;
   final String label;
   final bool on, accent;
   final VoidCallback onTap;
-  const _RailItem({this.icon, this.letter, required this.label, required this.on, required this.onTap, this.accent = false});
+  final VoidCallback? onLongPress;
+  const _RailItem({this.icon, this.letter, this.photo, required this.label, required this.on, required this.onTap, this.onLongPress, this.accent = false});
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -654,31 +740,38 @@ class _RailItem extends StatelessWidget {
       selected: on,
       label: label,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(R.l),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-          child: Column(
-            children: [
-              AnimatedContainer(
-                duration: M.quick,
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  gradient: accent ? limeGradient : null,
-                  color: accent ? null : (on ? c.goodBg : c.surface),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: on ? c.good : Colors.transparent, width: 2),
+      child: Tooltip(
+        message: onLongPress == null ? label : '$label · hold to edit',
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          borderRadius: BorderRadius.circular(R.l),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+            child: Column(
+              children: [
+                AnimatedContainer(
+                  duration: M.quick,
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    gradient: accent ? limeGradient : null,
+                    color: accent ? null : (on ? c.goodBg : c.surface),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: on ? c.good : Colors.transparent, width: 2),
+                  ),
+                  child: photo != null
+                      ? SizedBox.expand(child: LocalPhoto(photo!))
+                      : icon != null
+                      ? Icon(icon, size: 20, color: accent ? onLime : (on ? c.good : c.ink))
+                      : Text(letter ?? '?', style: T.title(on ? c.good : c.ink, size: 16)),
                 ),
-                child: icon != null
-                    ? Icon(icon, size: 22, color: accent ? onLime : (on ? c.good : c.ink))
-                    : Text(letter ?? '?', style: T.title(on ? c.good : c.ink, size: 18)),
-              ),
-              const SizedBox(height: 4),
-              Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.body(on ? c.ink : c.muted, size: 11)),
-            ],
+                const SizedBox(height: 3),
+                Text(label, maxLines: 1, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.body(on ? c.ink : c.muted, size: 9)),
+              ],
+            ),
           ),
         ),
       ),
@@ -686,34 +779,101 @@ class _RailItem extends StatelessWidget {
   }
 }
 
-class _ToolChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool on;
-  final VoidCallback onTap;
-  const _ToolChip({required this.icon, required this.label, required this.on, required this.onTap});
+/// New circle: a name, an optional picture, and who is in it.
+class _CircleEditor extends StatefulWidget {
+  final List<Person> people;
+  final void Function(String name, Set<String> ids, String? photo) onSave;
+  const _CircleEditor({required this.people, required this.onSave});
+  @override
+  State<_CircleEditor> createState() => _CircleEditorState();
+}
+
+class _CircleEditorState extends State<_CircleEditor> {
+  final _name = TextEditingController();
+  final _ids = <String>{};
+  String? _photo;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Semantics(
-      button: true,
-      toggled: on,
-      child: Material(
-        color: on ? c.goodBg : c.control,
-        elevation: !on && c.isLight ? 1.5 : 0,
-        shadowColor: shade(0.4),
-        borderRadius: BorderRadius.circular(R.full),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(R.full),
-          onTap: onTap,
+    final ok = _name.text.trim().isNotEmpty && _ids.isNotEmpty;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(S.edge, S.edge, S.edge, S.gutter),
+            child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(icon, size: 18, color: on ? c.good : c.ink),
-                const SizedBox(width: 6),
-                Text(label, style: T.title(on ? c.good : c.ink, size: 13)),
+                Text('New circle', style: T.title(c.ink, size: 20)),
+                const SizedBox(height: S.gutter),
+                Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () async {
+                        final p = await pickPhoto(context, 'channels');
+                        if (p != null && mounted) setState(() => _photo = p);
+                      },
+                      child: Container(
+                        width: 56,
+                        height: 56,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(color: c.surface, shape: BoxShape.circle),
+                        child: _photo == null ? Icon(Icons.add_a_photo_outlined, color: c.muted) : LocalPhoto(_photo!),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextField(
+                        controller: _name,
+                        maxLength: 30,
+                        autofocus: true,
+                        textCapitalization: TextCapitalization.words,
+                        onChanged: (_) => setState(() {}),
+                        decoration: const InputDecoration(labelText: 'Circle name', hintText: 'Morning batch', counterText: ''),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: S.gutter),
+                Text('Who is in it · ${_ids.length}', style: T.label(c.muted)),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final p in widget.people)
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: _ids.contains(p.id),
+                          secondary: Avatar(p, size: 36),
+                          title: Text(p.name),
+                          subtitle: p.isTrainer ? const Text('Trainer') : null,
+                          onChanged: (v) => setState(() => v == true ? _ids.add(p.id) : _ids.remove(p.id)),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: S.gutter),
+                AppButton(
+                  'Create circle',
+                  kind: ok ? Btn.dark : Btn.outline,
+                  expand: true,
+                  onTap: ok
+                      ? () {
+                          Navigator.pop(context);
+                          widget.onSave(_name.text, _ids, _photo);
+                        }
+                      : null,
+                ),
               ],
             ),
           ),
@@ -735,9 +895,9 @@ class _Sent extends StatelessWidget {
     final read = n.readBy.where((id) => s.roster.any((p) => p.id == id && s.gets(n, p))).length;
     final all = reach > 0 && read >= reach;
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: Alignment.center,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.86),
+        constraints: BoxConstraints(maxWidth: 560),
         child: Container(
           decoration: sq(
             color: c.card,
@@ -753,11 +913,7 @@ class _Sent extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (n.image != null)
-                GestureDetector(
-                  onTap: () => openPhoto(context, n.image!),
-                  child: AspectRatio(aspectRatio: 16 / 9, child: LocalPhoto(n.image!)),
-                ),
+              if (n.image != null) FeedPhoto(n.image!, title: n.title),
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
                 child: Column(

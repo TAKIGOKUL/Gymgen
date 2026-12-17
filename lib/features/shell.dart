@@ -120,83 +120,87 @@ class Shell extends StatelessWidget {
           ),
         ),
         extendBody: true,
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [c.bg.withValues(alpha: 0), c.bg],
-              stops: const [0, 0.35],
-            ),
-          ),
-          child: Container(
-            margin: EdgeInsets.fromLTRB(S.edge, 24, S.edge, MediaQuery.paddingOf(context).bottom + 12),
-            padding: const EdgeInsets.all(6),
-            decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.xxl), boxShadow: softShadow),
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final w = box.maxWidth / tabs.length;
-                return ValueListenableBuilder<double>(
-                  valueListenable: TabPager.pos,
-                  builder: (context, pos, _) {
-                    final p = pos.clamp(0.0, tabs.length - 1.0);
-                    final at = p.round();
-                    return Stack(
-                      children: [
-                        // The highlight slides with your finger instead of jumping.
-                        Positioned(
-                          left: p * w,
-                          top: 0,
-                          bottom: 0,
-                          width: w,
-                          child: DecoratedBox(
-                            decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.xl)),
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            for (final (i, (label, icon, _)) in tabs.indexed)
-                              Expanded(
-                                child: Semantics(
-                                  selected: i == at,
-                                  button: true,
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(R.xl),
-                                    onTap: () => s.go(i),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(vertical: 8),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Badge(
-                                            isLabelVisible: (label == 'Crew' || label == 'Clients') && s.unread > 0 || label == 'People' && s.requests.isNotEmpty,
-                                            backgroundColor: c.warm,
-                                            smallSize: 8,
-                                            child: Icon(icon, size: 23, color: i == at ? c.good : c.muted),
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Fixed(
-                                            child: FittedBox(
-                                              fit: BoxFit.scaleDown,
-                                              child: Text(label, maxLines: 1, style: T.label(i == at ? c.good : c.muted, size: 11.5)),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
+        // Out of the way while typing, so text boxes at the bottom stay visible.
+        bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+            ? null
+            : DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [c.bg.withValues(alpha: 0), c.bg],
+                    stops: const [0, 0.35],
+                  ),
+                ),
+                child: Container(
+                  margin: EdgeInsets.fromLTRB(S.edge, 24, S.edge, MediaQuery.paddingOf(context).bottom + 12),
+                  padding: const EdgeInsets.all(6),
+                  decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.xxl), boxShadow: softShadow),
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final w = box.maxWidth / tabs.length;
+                      return ValueListenableBuilder<double>(
+                        valueListenable: TabPager.pos,
+                        builder: (context, pos, _) {
+                          final p = pos.clamp(0.0, tabs.length - 1.0);
+                          final at = p.round();
+                          return Stack(
+                            children: [
+                              // The highlight slides with your finger instead of jumping.
+                              Positioned(
+                                left: p * w,
+                                top: 0,
+                                bottom: 0,
+                                width: w,
+                                child: DecoratedBox(
+                                  decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.xl)),
                                 ),
                               ),
-                          ],
-                        ),
-                      ],
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-        ),
+                              Row(
+                                children: [
+                                  for (final (i, (label, icon, _)) in tabs.indexed)
+                                    Expanded(
+                                      child: Semantics(
+                                        selected: i == at,
+                                        button: true,
+                                        child: InkWell(
+                                          borderRadius: BorderRadius.circular(R.xl),
+                                          onTap: () => s.go(i),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(vertical: 8),
+                                            child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Badge(
+                                                  isLabelVisible:
+                                                      (label == 'Crew' || label == 'Clients') && s.unread > 0 || label == 'People' && s.requests.isNotEmpty,
+                                                  backgroundColor: c.warm,
+                                                  smallSize: 8,
+                                                  child: Icon(icon, size: 23, color: i == at ? c.good : c.muted),
+                                                ),
+                                                const SizedBox(height: 3),
+                                                Fixed(
+                                                  child: FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    child: Text(label, maxLines: 1, style: T.label(i == at ? c.good : c.muted, size: 11.5)),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ),
       ),
     );
   }

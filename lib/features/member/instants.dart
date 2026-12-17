@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -675,9 +676,21 @@ Future<void> postInstantFlow(BuildContext context, {bool replace = false}) async
     (ctx) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // The whole photo, never cropped: as wide as fits, up to about half the screen tall.
         ClipRSuperellipse(
           borderRadius: BorderRadius.circular(R.l),
-          child: Image.file(File(path), height: 220, width: double.infinity, fit: BoxFit.cover),
+          child: ColoredBox(
+            color: G.abyss,
+            child: Center(
+              child: SizedBox(
+                height: MediaQuery.sizeOf(ctx).height * 0.45,
+                child: AspectRatio(
+                  aspectRatio: 3 / 4,
+                  child: ClipRect(child: Image.file(File(path), fit: BoxFit.fitHeight, height: double.infinity)),
+                ),
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -721,7 +734,7 @@ class StoryStack extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label: groups.isEmpty ? 'Show instants' : 'Instants from ${groups.length} ${groups.length == 1 ? 'person' : 'people'}',
+      label: fresh ? 'Instants, new to watch' : 'Instants',
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -730,17 +743,13 @@ class StoryStack extends StatelessWidget {
           width: 48,
           height: 48,
           child: Center(
-            child: Container(
-              width: d,
-              height: d,
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(shape: BoxShape.circle, gradient: fresh ? ring : null, color: fresh ? null : c.outline),
-              child: Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
-                child: groups.isEmpty
-                    ? DecoratedBox(decoration: BoxDecoration(color: c.ink, shape: BoxShape.circle))
-                    : ClipOval(child: Avatar(s.instantAuthor(groups.first.first.personId), size: d - 8)),
+            child: CustomPaint(
+              size: const Size(d, d),
+              painter: _CookiePainter(
+                fill: c.isLight ? G.primary : G.signature,
+                ring: fresh ? ring : null,
+                quiet: c.line,
+                glow: fresh ? (c.isLight ? G.primary : G.signature) : null,
               ),
             ),
           ),
@@ -748,6 +757,48 @@ class StoryStack extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The scalloped "cookie" frame from Android's widget shapes: a plain fill
+/// inside a matching outline. The outline glows while instants are unseen.
+class _CookiePainter extends CustomPainter {
+  final Color fill, quiet;
+  final Gradient? ring;
+  final Color? glow;
+  const _CookiePainter({required this.fill, required this.quiet, this.ring, this.glow});
+
+  static Path cookie(Offset o, double r, {int waves = 12, double depth = 0.07}) {
+    final path = Path();
+    for (var i = 0; i <= 240; i++) {
+      final t = i / 240 * 2 * math.pi;
+      final rr = r * (1 - depth + depth * math.cos(waves * t));
+      final p = o + Offset(rr * math.cos(t), rr * math.sin(t));
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    }
+    return path..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final o = size.center(Offset.zero), r = size.shortestSide / 2;
+    final outer = cookie(o, r - 1);
+    final rect = Rect.fromCircle(center: o, radius: r);
+    if (glow != null) {
+      canvas.drawPath(outer, Paint()..color = glow!.withValues(alpha: 0.6)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+    }
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..color = quiet
+        ..shader = ring?.createShader(rect),
+    );
+    canvas.drawPath(cookie(o, r - 5), Paint()..color = fill);
+  }
+
+  @override
+  bool shouldRepaint(_CookiePainter o) => o.fill != fill || o.ring != ring || o.glow != glow || o.quiet != quiet;
 }
 
 /// Shared pull-to-reveal and swipe-up-to-tuck behaviour for the [StoryRow] shelf.

@@ -142,7 +142,20 @@ class MoreTab extends StatelessWidget {
                     ),
                 ],
               ),
-              const Head('Fee plans'),
+              Padding(
+                padding: const EdgeInsets.only(top: S.section, bottom: S.gutter),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('Fee plans', style: T.h2(c.ink, size: 20))),
+                    IconButton(
+                      tooltip: 'Add a plan',
+                      onPressed: () => _price(context, null, 0),
+                      style: IconButton.styleFrom(backgroundColor: c.accent, foregroundColor: onLime),
+                      icon: const Icon(Icons.add_rounded),
+                    ),
+                  ],
+                ),
+              ),
               Panel(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: Column(
@@ -166,20 +179,8 @@ class MoreTab extends StatelessWidget {
                           ],
                         ),
                         onTap: () => _price(context, e.key, e.value),
-                        last: false,
+                        last: e.key == (g.plans.entries.toList()..sort((a, b) => a.value.compareTo(b.value))).last.key,
                       ),
-                    Line(
-                      lead: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(gradient: limeGradient, borderRadius: BorderRadius.circular(R.m)),
-                        child: const Icon(Icons.add_rounded, color: onLime),
-                      ),
-                      title: 'Add a plan',
-                      sub: 'Name, price and how many months it covers',
-                      onTap: () => _price(context, null, 0),
-                      last: true,
-                    ),
                   ],
                 ),
               ),

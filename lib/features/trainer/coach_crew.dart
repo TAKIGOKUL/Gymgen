@@ -25,14 +25,11 @@ typedef ClientWeek = ({Person p, int done, int goal, int daysLeft, bool paused, 
 
 ClientWeek weekOf(AppState s, Person p) {
   final st = s.streak(p);
-  final left = (st.goal - st.done).clamp(0, 99);
   final chat = s.crews.where((x) => x.id == 'dm:${s.meId}:${p.id}').firstOrNull;
   final (Need?, String) need = switch (true) {
     _ when chat != null && s.unseen(chat) => (Need.unread, 'Sent you a message'),
-    _ when !st.paused && s.isSlipping(p) => (Need.away, 'Away ${s.daysAway(p)} days'),
-    // More visits to go than days left: the week is slipping away.
-    _ when !st.paused && left > 0 && left > st.daysLeft => (Need.atRisk, '$left to go, ${st.daysLeft} ${st.daysLeft == 1 ? 'day' : 'days'} left'),
-    _ when !st.paused && left > 0 && st.done == 0 && st.daysLeft <= 4 => (Need.behind, 'No visit yet this week'),
+    // Only a whole week away counts; a slow week is not an alarm.
+    _ when !st.paused && s.daysAway(p) >= 7 => (Need.away, 'Away ${s.daysAway(p)} days'),
     _ => (null, ''),
   };
   return (p: p, done: st.done, goal: st.goal, daysLeft: st.daysLeft, paused: st.paused, need: need.$1, why: need.$2);
@@ -71,14 +68,20 @@ class _TrainerClientsTabState extends State<TrainerClientsTab> {
       _ClientFilter.inToday => inToday,
       _ClientFilter.onTrack => onTrack,
     };
-    final visible = q.isEmpty
+    final shown = q.isEmpty
         ? baseList
         : baseList.where((w) => '${w.p.name} ${w.p.aim} ${w.p.level}'.toLowerCase().contains(q)).toList();
 
-    final chats = [
-      for (final w in weeks)
-        if (s.crews.where((x) => x.id == 'dm:${s.meId}:${w.p.id}' && x.chat.isNotEmpty).firstOrNull case final Crew ch) (p: w.p, chat: ch),
-    ]..sort((a, b) => b.chat.chat.last.at.compareTo(a.chat.chat.last.at));
+    // Unread chats first, then the latest conversation.
+    Crew? dm(Person p) => s.crews.where((x) => x.id == 'dm:${s.meId}:${p.id}').firstOrNull;
+    final visible = [...shown]..sort((a, b) {
+        final ca = dm(a.p), cb = dm(b.p);
+        final ua = ca == null ? 0 : s.unreadCount(ca), ub = cb == null ? 0 : s.unreadCount(cb);
+        if ((ua > 0) != (ub > 0)) return ua > 0 ? -1 : 1;
+        final ta = ca?.chat.lastOrNull?.at, tb = cb?.chat.lastOrNull?.at;
+        if (ta == null || tb == null) return ta == null ? (tb == null ? 0 : 1) : -1;
+        return tb.compareTo(ta);
+      });
 
     return TabPage(
       title: 'Clients',
@@ -121,8 +124,10 @@ class _TrainerClientsTabState extends State<TrainerClientsTab> {
                   SearchBox(hint: 'Search clients', controller: _q, onChanged: (_) => setState(() {})),
                 ],
                 if (_filter == _ClientFilter.all) ...[
-                  Head(needs.isEmpty ? 'Attention' : 'Needs attention · ${needs.length}'),
-                  if (needs.isEmpty) const _AllGood() else for (final w in needs) _NeedCard(w),
+                  if (needs.isNotEmpty) ...[
+                    Head('Needs attention · ${needs.length}'),
+                    for (final w in needs) _NeedCard(w),
+                  ],
                 ],
                 Head(_sectionTitle(_filter, visible.length)),
                 if (visible.isEmpty)
@@ -133,20 +138,24 @@ class _TrainerClientsTabState extends State<TrainerClientsTab> {
                     ),
                   )
                 else
-                  for (final w in visible) _ClientRosterCard(w),
-                if (chats.isNotEmpty) ...[
-                  const Head('Recent messages'),
                   Panel(
-                    padding: const EdgeInsets.symmetric(horizontal: S.card, vertical: 4),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Column(
                       children: [
-                        for (final (i, x) in chats.indexed) ...[if (i > 0) Divider(height: 1, color: c.line), _ChatRow(x.p, x.chat)],
+                        for (final (i, w) in visible.indexed) ...[
+                          if (i > 0) Divider(height: 1, indent: 76, color: c.line),
+                          ClientRow(
+                            w.p,
+                            sub: [
+                              clientBadge(s, w.p, c).text,
+                              w.paused ? 'Paused' : '${w.done}/${w.goal} this week',
+                            ].join(' · '),
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                ],
               ],
-              if (s.myCrews.isNotEmpty) ...[const Head('Your buddies'), for (final crew in s.myCrews) _CrewRow(crew)],
               const SizedBox(height: S.section),
             ],
           ),
@@ -379,205 +388,6 @@ class _NeedCard extends StatelessWidget {
     );
   }
 }
-
-/// Full roster card on the dedicated Clients page: presence ring, semantic today pill,
-/// weekly progress bar, health flag (if permitted), and quick chat button.
-class _ClientRosterCard extends StatelessWidget {
-  final ClientWeek w;
-  const _ClientRosterCard(this.w);
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
-    final c = context.c;
-    final p = w.p;
-    final badge = clientBadge(s, p, c);
-    final notes = s.canSeeHealth(p) && p.health.isNotEmpty;
-    final ratio = w.goal == 0 ? 0.0 : (w.done / w.goal).clamp(0.0, 1.0);
-    final barColor = w.paused
-        ? ice
-        : w.done >= w.goal
-        ? c.good
-        : w.need == Need.away || w.need == Need.atRisk
-        ? c.warm
-        : G.primary;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: S.gutter),
-      child: Panel(
-        onTap: () => push(context, ClientPage(p)),
-        padding: const EdgeInsets.fromLTRB(S.card, S.gutter, S.gutter, S.gutter),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Ringed(p, ring: ringFor(s, p, c), size: 46),
-                const SizedBox(width: S.gutter),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink)),
-                      const SizedBox(height: 2),
-                      Text(
-                        [if (p.aim.isNotEmpty) p.aim, p.level].join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: T.body(c.muted, size: 12),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: sq(color: badge.bg, borderRadius: BorderRadius.circular(R.full)),
-                  child: Text(badge.text, style: T.label(badge.fg, size: 12)),
-                ),
-                ChatButton(p),
-              ],
-            ),
-            const SizedBox(height: S.gutter),
-            Row(
-              children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(R.full),
-                    child: LinearProgressIndicator(
-                      value: ratio,
-                      minHeight: 6,
-                      color: barColor,
-                      backgroundColor: c.surface,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: S.gutter),
-                Flexible(
-                  child: Text(
-                    w.paused
-                        ? 'Paused · ${w.done}/${w.goal}'
-                        : w.done >= w.goal
-                        ? 'Goal hit · ${w.done}/${w.goal}'
-                        : '${w.done} of ${w.goal} · ${w.daysLeft}d left',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: T.body(w.paused ? (c.isLight ? c.ink : ice) : (w.done >= w.goal ? c.good : c.muted), size: 12),
-                  ),
-                ),
-                if (notes) ...[
-                  const SizedBox(width: 8),
-                  Tag.raw('${p.health.length} health', c.warmBg, c.warm),
-                ],
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AllGood extends StatelessWidget {
-  const _AllGood();
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Panel(
-      child: Row(
-        children: [
-          Icon(Icons.verified_rounded, color: c.good),
-          const SizedBox(width: S.gutter),
-          Expanded(child: Text('Everyone is on track this week', style: T.title(c.ink))),
-        ],
-      ),
-    );
-  }
-}
-
-class _ChatRow extends StatelessWidget {
-  final Person p;
-  final Crew chat;
-  const _ChatRow(this.p, this.chat);
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
-    final c = context.c;
-    final last = chat.chat.last;
-    final fresh = s.unseen(chat);
-    return InkWell(
-      onTap: () => openChat(context, p),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          children: [
-            Ringed(p, ring: ringFor(s, p, c), size: 38),
-            const SizedBox(width: S.gutter),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(p.first, style: T.title(c.ink)),
-                  Text(
-                    '${last.from == s.meId ? 'You: ' : ''}${last.text}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: T.body(fresh ? c.ink : c.muted, size: 13),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(agoText(last.at, s.now), style: T.body(c.muted, size: 11)),
-                const SizedBox(height: 4),
-                if (fresh)
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(color: c.good, shape: BoxShape.circle),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CrewRow extends StatelessWidget {
-  final Crew crew;
-  const _CrewRow(this.crew);
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
-    final c = context.c;
-    final pct = s.crewPercent(crew);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: S.gutter),
-      child: Panel(
-        onTap: () => push(context, CrewPage(crew)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(crew.name, style: T.title(c.ink))),
-                Text('${crew.members.length} · $pct%', style: T.title(pct >= HabitRules.crewTarget ? c.good : c.warm, size: 13)),
-              ],
-            ),
-            const SizedBox(height: 10),
-            CrewBar(pct),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 
 /// Sheet listing gym members; ones without a trainer can be taken on.
 void addClientSheet(BuildContext context) => sheet<void>(context, 'Add from members', (ctx) {

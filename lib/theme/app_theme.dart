@@ -67,18 +67,23 @@ class Palette extends ThemeExtension<Palette> {
     required this.warmBg,
   });
 
+  // Tailwind's green scale (50-950): one tested family, so every tint agrees.
   static const light = Palette(
-    bg: Color(0xFFEDF5E8),
+    // green-50 page: near white with a fresh green cast; white cards lift off it.
+    bg: Color(0xFFF0FDF4),
     card: Colors.white,
-    surface: Color(0xFFDCEBD3),
-    ink: Color(0xFF12251A),
-    accent: G.leaf,
-    good: G.leaf,
-    goodBg: Color(0xFFD6F2CB),
-    badBg: Color(0xFFFFE3DD),
-    bad: Color(0xFFA8200D),
-    warm: Color(0xFF85500A),
-    warmBg: Color(0xFFFFEED2),
+    // green-100 for inputs, chips and wells.
+    surface: Color(0xFFDCFCE7),
+    // green-950: deep green-black text, softer than pure black.
+    ink: Color(0xFF052E16),
+    // green-700: 5:1 on white, AA for text and icons.
+    accent: Color(0xFF15803D),
+    good: Color(0xFF15803D),
+    goodBg: Color(0xFFDCFCE7),
+    badBg: Color(0xFFFEE2E2),
+    bad: Color(0xFFB91C1C),
+    warm: Color(0xFFB45309),
+    warmBg: Color(0xFFFEF3C7),
   );
   static const dark = Palette(
     bg: G.night,
@@ -95,13 +100,13 @@ class Palette extends ThemeExtension<Palette> {
   );
 
   Color get muted => ink.withValues(alpha: 0.66);
-  Color get line => ink.withValues(alpha: 0.14);
+  Color get line => ink.withValues(alpha: isLight ? 0.22 : 0.14);
 
   /// Borders that must be seen (inputs, outlined buttons): about 3:1.
-  Color get outline => ink.withValues(alpha: 0.38);
+  Color get outline => ink.withValues(alpha: isLight ? 0.46 : 0.38);
 
   /// The soft light in the page corner: the hub's green in dark, a lime haze in light.
-  Color get glow => bg == G.night ? G.base : Color.alphaBlend(G.signature.withValues(alpha: 0.34), bg);
+  Color get glow => bg == G.night ? G.base : const Color(0xFFBBF7D0);
 
   bool get isLight => bg != G.night;
 
@@ -113,13 +118,13 @@ class Palette extends ThemeExtension<Palette> {
   /// The lift that goes with [control]: a green-tinted shadow in light only.
   List<BoxShadow>? get lift => isLight
       ? const [
-          BoxShadow(color: Color(0x3322601F), blurRadius: 10, offset: Offset(0, 3)),
-          BoxShadow(color: Color(0x1A22601F), blurRadius: 1, offset: Offset(0, 0.5)),
+          BoxShadow(color: Color(0x1F14532D), blurRadius: 16, offset: Offset(0, 6)),
+          BoxShadow(color: Color(0x1A14532D), blurRadius: 2, offset: Offset(0, 1)),
         ]
       : null;
 
   /// Light only: cards catch the light at the top left and sink into mint.
-  Gradient get cardGradient => const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFF1FAEC)]);
+  Gradient get cardGradient => const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFF0FDF4)]);
 
   @override
   Palette copyWith() => this;

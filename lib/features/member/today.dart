@@ -8,6 +8,7 @@ import '../../logic/streak.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/notify_banner.dart';
 import '../../widgets/common.dart';
 import 'checkin.dart';
 import 'train.dart';
@@ -113,6 +114,7 @@ class _TodayTabState extends State<TodayTab> with StoryShelfMixin {
               children: [
                 PullHint(pull: pull, stories: stories, armed: pull >= (stories ? StoryShelfMixin.openAt : StoryShelfMixin.revealAt)),
                 buildStoryShelf(),
+                const Padding(padding: pad, child: NotifyBanner()),
                 Listener(
                   onPointerDown: (_) => _auto?.cancel(),
                   onPointerUp: (_) => _restartAuto(),

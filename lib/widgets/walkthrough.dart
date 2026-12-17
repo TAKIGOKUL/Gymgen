@@ -198,25 +198,43 @@ class _WalkthroughState extends State<Walkthrough> {
                       border: Border(top: BorderSide(color: c.line)),
                     ),
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-                    child: AppButton(busy ? 'Please wait…' : step.next, expand: true, onTap: busy ? () {} : _next),
+                    child: Row(
+                      children: [
+                        if (i > 0) ...[
+                          AppButton('Back', icon: Icons.arrow_back_rounded, kind: Btn.outline, onTap: busy ? () {} : _back),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(child: AppButton(busy ? 'Please wait…' : step.next, expand: true, onTap: busy ? () {} : _next)),
+                      ],
+                    ),
                   );
                   return Column(
                     children: [
                       if (!compact) nav,
                       Expanded(
-                        child: ListView(
-                          key: ValueKey(i),
-                          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: EdgeInsets.fromLTRB(20, compact ? 0 : 14, 20, 20),
-                          children: [
-                            if (compact) Padding(padding: const EdgeInsets.only(bottom: 10), child: nav),
-                            Text(step.title, style: T.h1(c.ink)),
-                            const SizedBox(height: 6),
-                            Text(step.blurb, style: T.body(c.muted)),
-                            const SizedBox(height: 20),
-                            _Tried(tried, attempt, _errScroll, _jumpTo, child: Builder(builder: step.body)),
-                            if (tiny) Padding(padding: const EdgeInsets.only(top: 16), child: button),
-                          ],
+                        // The step sits in the middle of the space left; it re-centres as the keyboard opens.
+                        child: LayoutBuilder(
+                          builder: (context, area) => SingleChildScrollView(
+                            key: ValueKey(i),
+                            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                            padding: EdgeInsets.fromLTRB(20, compact ? 0 : 14, 20, 20),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(minHeight: (area.maxHeight - (compact ? 0 : 14) - 20).clamp(0, double.infinity)),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (compact) Padding(padding: const EdgeInsets.only(bottom: 10), child: nav),
+                                  Text(step.title, style: T.h1(c.ink)),
+                                  const SizedBox(height: 6),
+                                  Text(step.blurb, style: T.body(c.muted)),
+                                  const SizedBox(height: 20),
+                                  _Tried(tried, attempt, _errScroll, _jumpTo, child: Builder(builder: step.body)),
+                                  if (tiny) Padding(padding: const EdgeInsets.only(top: 16), child: button),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                       if (!tiny) button,
@@ -233,6 +251,46 @@ class _WalkthroughState extends State<Walkthrough> {
 }
 
 /// Horizontal scrollable dotted-curve step bar. Cleared steps and all prior levels are tappable.
+/// The same winding step map, for forms that are not a [Walkthrough].
+/// Steps before [reached] count as done.
+class StepCurve extends StatefulWidget {
+  final List<String> labels;
+  final int current, reached;
+  final ValueChanged<int> onTap;
+  const StepCurve({super.key, required this.labels, required this.current, required this.reached, required this.onTap});
+  @override
+  State<StepCurve> createState() => _StepCurveState();
+}
+
+class _StepCurveState extends State<StepCurve> {
+  final _scroll = ScrollController();
+
+  @override
+  void didUpdateWidget(StepCurve old) {
+    super.didUpdateWidget(old);
+    if (old.current != widget.current && _scroll.hasClients) {
+      final w = _DottedCurveNav.stepWidth;
+      final to = (_DottedCurveNav.sidePad + widget.current * w - (_scroll.position.viewportDimension - w) / 2).clamp(0.0, _scroll.position.maxScrollExtent);
+      _scroll.animateTo(to, duration: M.base, curve: Curves.easeOutCubic);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _DottedCurveNav(
+    steps: [for (final (k, l) in widget.labels.indexed) WalkStep(l, '', (_) => const SizedBox(), valid: () => k < widget.reached || k < widget.current)],
+    current: widget.current,
+    unlocked: widget.reached,
+    controller: _scroll,
+    onTap: widget.onTap,
+  );
+}
+
 class _DottedCurveNav extends StatelessWidget {
   final List<WalkStep> steps;
   final int current, unlocked;
@@ -411,14 +469,26 @@ class _CurvePainter extends CustomPainter {
         ..moveTo(x0, y0)
         ..cubicTo((x0 + x1) / 2, y0, (x0 + x1) / 2, y1, x1, y1);
       final active = k < unlocked && cleared[k];
-      final paint = Paint()
-        ..color = active ? activeColor : idleColor
+      // Done: one solid line. Still to do: a dotted trail.
+      if (active) {
+        final line = Paint()
+          ..color = activeColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round;
+        for (final metric in path.computeMetrics()) {
+          canvas.drawPath(metric.extractPath(14, metric.length - 14), line);
+        }
+        continue;
+      }
+      final dot = Paint()
+        ..color = idleColor
         ..style = PaintingStyle.fill;
       for (final metric in path.computeMetrics()) {
         const step = 7.0;
         for (var d = 14.0; d < metric.length - 14.0; d += step) {
           final pos = metric.getTangentForOffset(d)?.position;
-          if (pos != null) canvas.drawCircle(pos, active ? 1.8 : 1.4, paint);
+          if (pos != null) canvas.drawCircle(pos, 1.4, dot);
         }
       }
     }

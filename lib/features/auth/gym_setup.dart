@@ -22,6 +22,10 @@ class GymSetupScreen extends StatefulWidget {
   State<GymSetupScreen> createState() => _GymSetupScreenState();
 }
 
+/// The steps this setup shows. An owner adding another gym is already known,
+/// so their name, number and email are not asked again.
+List<StepSpec> setupSteps = onboardingSteps;
+
 class _GymSetupScreenState extends State<GymSetupScreen> {
   static const _draftKey = 'gym_setup_draft_v1';
   final draft = GymDraft();
@@ -32,7 +36,17 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
   void initState() {
     super.initState();
     final saved = context.read<AppState>().prefs?.getString(_draftKey);
-    if (saved != null && saved.isNotEmpty) draft.loadJson(saved);
+    final s = context.read<AppState>();
+    final adding = s.signedIn && s.role == Role.owner;
+    setupSteps = [for (final st in onboardingSteps) if (!(adding && st.title == 'Owner contact')) st];
+    if (adding) {
+      // Adding another gym: same owner, same number.
+      draft.setText(F.ownerName, s.me.name);
+      draft.setText(F.ownerPhone, s.me.phone);
+      draft.setText(F.email, s.gym.profile?.text[F.email] ?? '');
+    } else if (saved != null && saved.isNotEmpty) {
+      draft.loadJson(saved);
+    }
   }
 
   @override
@@ -49,9 +63,7 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
   }
 
   Future<bool> _onBeforeLeave(int stepIndex) async {
-    if (stepIndex < onboardingSteps.length &&
-        onboardingSteps[stepIndex].title == 'Membership plans' &&
-        draft.hasUnsavedPlan) {
+    if (stepIndex < setupSteps.length && setupSteps[stepIndex].title == 'Membership plans' && draft.hasUnsavedPlan) {
       final discard = await confirmAction(
         context,
         title: 'Discard unsaved plan?',
@@ -99,46 +111,38 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
       onSaveExit: _saveExit,
       onDone: _finish,
       steps: [
-        for (final st in onboardingSteps)
-          WalkStep(
-            st.title,
-            st.blurb,
-            (ctx) {
-              if (st.title == 'Gym identity & contact') {
-                final req = st.fields.where((f) => f.required).toList();
-                final opt = st.fields.where((f) => !f.required).toList();
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final f in req) FieldInput(f, draft, showErrors: walkTried(ctx)),
-                    _OptionalAccordion(fields: opt, draft: draft, showErrors: walkTried(ctx)),
-                  ],
-                );
-              }
-              if (st.title == 'Schedule & profile') {
-                final profileFields = st.fields.where((f) => f.id == F.machines || f.id == F.facilities).toList();
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _TimingsStep(st, draft, showErrors: walkTried(ctx)),
-                    const SizedBox(height: 16),
-                    _GymProfileStep(
-                      StepSpec('Gym profile', '', profileFields),
-                      draft,
-                    ),
-                  ],
-                );
-              }
-              if (st.title == 'Timings') return _TimingsStep(st, draft, showErrors: walkTried(ctx));
-              if (st.title == 'Gym profile') return _GymProfileStep(st, draft);
-              if (st.title == 'Membership plans' || st.title == 'Join fee & UPI') return _PlansStep(st, draft, showErrors: walkTried(ctx));
-              return Column(children: [for (final f in st.fields) FieldInput(f, draft, showErrors: walkTried(ctx))]);
-            },
-            valid: () => draft.stepValid(st),
-          ),
+        for (final st in setupSteps)
+          WalkStep(st.title, st.blurb, (ctx) {
+            if (st.title == 'Gym identity & contact') {
+              final req = st.fields.where((f) => f.required).toList();
+              final opt = st.fields.where((f) => !f.required).toList();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final f in req) FieldInput(f, draft, showErrors: walkTried(ctx)),
+                  _OptionalAccordion(fields: opt, draft: draft, showErrors: walkTried(ctx)),
+                ],
+              );
+            }
+            if (st.title == 'Schedule & profile') {
+              final profileFields = st.fields.where((f) => f.id == F.machines || f.id == F.facilities).toList();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _TimingsStep(st, draft, showErrors: walkTried(ctx)),
+                  const SizedBox(height: 16),
+                  _GymProfileStep(StepSpec('Gym profile', '', profileFields), draft),
+                ],
+              );
+            }
+            if (st.title == 'Timings') return _TimingsStep(st, draft, showErrors: walkTried(ctx));
+            if (st.title == 'Gym profile') return _GymProfileStep(st, draft);
+            if (st.title == 'Membership plans' || st.title == 'Join fee & UPI') return _PlansStep(st, draft, showErrors: walkTried(ctx));
+            return Column(children: [for (final f in st.fields) FieldInput(f, draft, showErrors: walkTried(ctx))]);
+          }, valid: () => draft.stepValid(st)),
         WalkStep(
-          'Review, verify & launch',
-          'Upload ownership proof now or verify later in sandbox mode, then launch.',
+          'Review & verify',
+          'Check details. Proof is optional for now.',
           (ctx) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -178,21 +182,39 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              _SubscriptionStep(
-                draft,
-                paid: paid,
-                allowSimPay: kDebugMode || s.demo,
-                showError: walkTried(ctx) && requiresPaid && !paid,
-                onTierChanged: (name) => setState(() {
-                  if (draft.tier != name) {
-                    draft.setTier(name);
-                    paid = false;
-                  }
-                }),
-                onPaid: () => setState(() => paid = true),
-              ),
             ],
+          ),
+          valid: () => true,
+        ),
+        WalkStep(
+          'GymGen plan',
+          'Starter, Growth or Pro.',
+          (ctx) => _SubscriptionStep(
+            draft,
+            tiersOnly: true,
+            paid: paid,
+            allowSimPay: kDebugMode || s.demo,
+            showError: false,
+            onTierChanged: (name) => setState(() {
+              if (draft.tier != name) {
+                draft.setTier(name);
+                paid = false;
+              }
+            }),
+            onPaid: () {},
+          ),
+          valid: () => true,
+        ),
+        WalkStep(
+          'Payment',
+          'Pay for your GymGen plan.',
+          (ctx) => _SubscriptionStep(
+            draft,
+            paid: paid,
+            allowSimPay: kDebugMode || s.demo,
+            showError: walkTried(ctx) && requiresPaid && !paid,
+            onTierChanged: (_) {},
+            onPaid: () => setState(() => paid = true),
           ),
           valid: () => !requiresPaid || paid,
           next: 'Create my gym',
@@ -226,24 +248,31 @@ class _TimingsStep extends StatelessWidget {
     final opens = spec.fields.firstWhere((f) => f.id == F.opens);
     final closes = spec.fields.firstWhere((f) => f.id == F.closes);
     final days = spec.fields.firstWhere((f) => f.id == F.openDays);
-    Widget pair(Widget l, Widget r) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: l),
-          const SizedBox(width: S.gutter),
-          Expanded(child: r),
-        ]);
+    Widget pair(Widget l, Widget r) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: l),
+        const SizedBox(width: S.gutter),
+        Expanded(child: r),
+      ],
+    );
     Widget head(String t, IconData i) => Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Row(children: [Icon(i, size: 16, color: c.accent), const SizedBox(width: 6), Flexible(child: Text(t, overflow: TextOverflow.ellipsis, style: T.label(c.muted)))]),
-        );
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Icon(i, size: 16, color: c.accent),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(t, overflow: TextOverflow.ellipsis, style: T.label(c.muted)),
+          ),
+        ],
+      ),
+    );
     final split = draft.splitShift;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Segmented(
-          options: const ['One shift', 'Two shifts'],
-          selected: split ? 1 : 0,
-          onChanged: (i) => draft.setSplitShift(i == 1),
-        ),
+        _Segmented(options: const ['One shift', 'Two shifts'], selected: split ? 1 : 0, onChanged: (i) => draft.setSplitShift(i == 1)),
         const SizedBox(height: S.card),
         Panel(
           child: Column(
@@ -251,12 +280,16 @@ class _TimingsStep extends StatelessWidget {
             children: [
               if (split) pair(head('Morning shift', Icons.wb_sunny_outlined), head('Evening shift', Icons.nights_stay_outlined)),
               split
-                  ? pair(FieldInput(opens, draft, showErrors: showErrors),
-                      FieldInput(const FieldSpec(F.opens2, 'Opens', FieldKind.time, required: true), draft, showErrors: showErrors))
+                  ? pair(
+                      FieldInput(opens, draft, showErrors: showErrors),
+                      FieldInput(const FieldSpec(F.opens2, 'Opens', FieldKind.time, required: true), draft, showErrors: showErrors),
+                    )
                   : FieldInput(opens, draft, showErrors: showErrors),
               split
-                  ? pair(FieldInput(closes, draft, showErrors: showErrors),
-                      FieldInput(const FieldSpec(F.closes2, 'Closes', FieldKind.time, required: true), draft, showErrors: showErrors))
+                  ? pair(
+                      FieldInput(closes, draft, showErrors: showErrors),
+                      FieldInput(const FieldSpec(F.closes2, 'Closes', FieldKind.time, required: true), draft, showErrors: showErrors),
+                    )
                   : FieldInput(closes, draft, showErrors: showErrors),
               _overnightBadge(context, draft.isOvernight || (split && draft.isOvernight2)),
             ],
@@ -265,21 +298,20 @@ class _TimingsStep extends StatelessWidget {
         const SizedBox(height: S.card),
         Text('Weekends & holidays', style: T.label(c.muted)),
         const SizedBox(height: 8),
-        _Segmented(
-          options: const ['Same every day', 'Different hours'],
-          selected: draft.weekendDiff ? 1 : 0,
-          onChanged: (i) => draft.setWeekendDiff(i == 1),
-        ),
+        _Segmented(options: const ['Same every day', 'Different hours'], selected: draft.weekendDiff ? 1 : 0, onChanged: (i) => draft.setWeekendDiff(i == 1)),
         if (draft.weekendDiff) ...[
           const SizedBox(height: S.gutter),
           Panel(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              pair(
-                FieldInput(const FieldSpec(F.weekendOpens, 'Weekend opens', FieldKind.time, required: true), draft, showErrors: showErrors),
-                FieldInput(const FieldSpec(F.weekendCloses, 'Weekend closes', FieldKind.time, required: true), draft, showErrors: showErrors),
-              ),
-              _overnightBadge(context, draft.isWeekendOvernight),
-            ]),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                pair(
+                  FieldInput(const FieldSpec(F.weekendOpens, 'Weekend opens', FieldKind.time, required: true), draft, showErrors: showErrors),
+                  FieldInput(const FieldSpec(F.weekendCloses, 'Weekend closes', FieldKind.time, required: true), draft, showErrors: showErrors),
+                ),
+                _overnightBadge(context, draft.isWeekendOvernight),
+              ],
+            ),
           ),
         ],
         const SizedBox(height: 16),
@@ -312,11 +344,7 @@ class _GymProfileStep extends StatelessWidget {
                 runSpacing: 8,
                 children: [
                   for (final b in gymBundles)
-                    Choice(
-                      b.name,
-                      on: b.machines.every((m) => draft.picked(F.machines).contains(m)),
-                      onTap: () => draft.applyBundle(b),
-                    ),
+                    Choice(b.name, on: b.machines.every((m) => draft.picked(F.machines).contains(m)), onTap: () => draft.applyBundle(b)),
                 ],
               ),
             ],
@@ -348,30 +376,27 @@ class _PlansStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (plans != null) FieldInput(plans, draft, showErrors: showErrors),
-        if (entry != null) Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(children: [
-                Icon(Icons.how_to_reg_outlined, size: 18, color: c.accent),
-                const SizedBox(width: 8),
-                Expanded(child: Text('Joining fee', style: T.title(c.ink, size: 15))),
-              ]),
-              const SizedBox(height: 4),
-              Text(draft.chargeJoinFee ? 'Collected once, when a member joins' : 'Joining is free', style: T.body(c.muted, size: 12)),
-              const SizedBox(height: S.gutter),
-              _Segmented(options: const ['Free', 'Charge a fee'], selected: draft.chargeJoinFee ? 1 : 0, onChanged: (i) => draft.setChargeJoinFee(i == 1)),
-              if (draft.chargeJoinFee) ...[
-                const SizedBox(height: 8),
-                FieldInput(entry, draft, showErrors: showErrors),
+        if (entry != null)
+          Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.how_to_reg_outlined, size: 18, color: c.accent),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text('Joining fee', style: T.title(c.ink, size: 15))),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(draft.chargeJoinFee ? 'Collected once, when a member joins' : 'Joining is free', style: T.body(c.muted, size: 12)),
+                const SizedBox(height: S.gutter),
+                _Segmented(options: const ['Free', 'Charge a fee'], selected: draft.chargeJoinFee ? 1 : 0, onChanged: (i) => draft.setChargeJoinFee(i == 1)),
+                if (draft.chargeJoinFee) ...[const SizedBox(height: 8), FieldInput(entry, draft, showErrors: showErrors)],
               ],
-            ],
+            ),
           ),
-        ),
-        if (upi != null) ...[
-          const SizedBox(height: 16),
-          FieldInput(upi, draft, showErrors: showErrors),
-        ],
+        if (upi != null) ...[const SizedBox(height: 16), FieldInput(upi, draft, showErrors: showErrors)],
         if (upiValid)
           Align(
             alignment: Alignment.centerLeft,
@@ -395,10 +420,14 @@ class _PlansStep extends StatelessWidget {
 class _SubscriptionStep extends StatelessWidget {
   final GymDraft draft;
   final bool paid, showError, allowSimPay;
+
+  /// True: only the tier list. False: only the payment for the picked tier.
+  final bool tiersOnly;
   final ValueChanged<String> onTierChanged;
   final VoidCallback onPaid;
   const _SubscriptionStep(
     this.draft, {
+    this.tiersOnly = false,
     required this.paid,
     required this.allowSimPay,
     required this.showError,
@@ -413,66 +442,65 @@ class _SubscriptionStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final tier in gymgenTiers)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Panel(
-              onTap: () => onTierChanged(tier.name),
-              child: Row(
-                children: [
-                  Icon(draft.tier == tier.name ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: c.ink),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(tier.name, style: T.title(c.ink)),
-                        Text(tier.blurb, style: T.body(c.muted, size: 13)),
-                      ],
+        if (tiersOnly)
+          for (final tier in gymgenTiers)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Panel(
+                onTap: () => onTierChanged(tier.name),
+                child: Row(
+                  children: [
+                    Icon(draft.tier == tier.name ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: c.ink),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(tier.name, style: T.title(c.ink)),
+                          Text(tier.blurb, style: T.body(c.muted, size: 13)),
+                        ],
+                      ),
                     ),
-                  ),
-                  Text(tier.pricePerMonth == 0 ? 'Free' : '₹${tier.pricePerMonth}/mo', style: T.title(tier.pricePerMonth == 0 ? c.good : c.ink)),
-                ],
+                    Text(tier.pricePerMonth == 0 ? 'Free' : '₹${tier.pricePerMonth}/mo', style: T.title(tier.pricePerMonth == 0 ? c.good : c.ink)),
+                  ],
+                ),
               ),
             ),
-          ),
-        const SizedBox(height: 8),
-        Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('GymGen ${t.name}', style: T.title(c.ink, size: 16)),
-              const SizedBox(height: 4),
-              Text(
-                t.pricePerMonth == 0
-                    ? 'Free Starter Trial · upgrade only when you hit member or trainer caps.'
-                    : '₹${t.pricePerMonth} / month',
-                style: T.body(c.muted, size: 13),
-              ),
-              if (t.pricePerMonth > 0 && allowSimPay) ...[
-                const SizedBox(height: 14),
-                paid
-                    ? Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.m)),
-                        child: Row(
-                          children: [
-                            Icon(Icons.check_circle_rounded, color: c.good, size: 20),
-                            const SizedBox(width: 8),
-                            Text('Subscription paid ✓', style: T.title(c.good)),
-                          ],
-                        ),
-                      )
-                    : AppButton('Pay ₹${t.pricePerMonth} via UPI', icon: Icons.lock_rounded, kind: Btn.dark, expand: true, onTap: onPaid),
-                if (showError)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text('Complete the GymGen subscription payment above first.', style: T.body(c.bad, size: 12)),
-                  ),
+        if (!tiersOnly)
+          Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('GymGen ${t.name}', style: T.title(c.ink, size: 16)),
+                const SizedBox(height: 4),
+                Text(
+                  t.pricePerMonth == 0 ? 'Free Starter Trial · upgrade only when you hit member or trainer caps.' : '₹${t.pricePerMonth} / month',
+                  style: T.body(c.muted, size: 13),
+                ),
+                if (t.pricePerMonth > 0 && allowSimPay) ...[
+                  const SizedBox(height: 14),
+                  paid
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.m)),
+                          child: Row(
+                            children: [
+                              Icon(Icons.check_circle_rounded, color: c.good, size: 20),
+                              const SizedBox(width: 8),
+                              Text('Subscription paid ✓', style: T.title(c.good)),
+                            ],
+                          ),
+                        )
+                      : AppButton('Pay ₹${t.pricePerMonth} via UPI', icon: Icons.lock_rounded, kind: Btn.dark, expand: true, onTap: onPaid),
+                  if (showError)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text('Complete the GymGen subscription payment above first.', style: T.body(c.bad, size: 12)),
+                    ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
       ],
     );
   }
@@ -509,9 +537,7 @@ class _LiveGymScreen extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                gym.verified
-                    ? 'Share these QR codes so members and trainers can join right away.'
-                    : 'Plans, schedules & invite QRs are ready now. Upload ownership proof from Desk anytime to unlock public discovery & live member payments.',
+                gym.verified ? 'Share these QR codes so members and trainers can join right away.' : 'Plans, schedules & invite QRs are ready now. Upload ownership proof from Desk anytime to unlock public discovery & live member payments.',
                 style: T.body(c.ink, size: 14),
               ),
             ],
@@ -631,10 +657,7 @@ class _OptionalAccordionState extends State<_OptionalAccordion> {
               ),
             ),
           ),
-          if (expanded) ...[
-            const SizedBox(height: 12),
-            for (final f in widget.fields) FieldInput(f, widget.draft, showErrors: widget.showErrors),
-          ],
+          if (expanded) ...[const SizedBox(height: 12), for (final f in widget.fields) FieldInput(f, widget.draft, showErrors: widget.showErrors)],
         ],
       ),
     );
@@ -659,7 +682,7 @@ class _ReviewSummary extends StatelessWidget {
   final GymDraft draft;
   const _ReviewSummary(this.draft);
 
-  int _step(String title) => onboardingSteps.indexWhere((s) => s.title == title);
+  int _step(String title) => setupSteps.indexWhere((s) => s.title == title);
 
   @override
   Widget build(BuildContext context) {
@@ -668,60 +691,89 @@ class _ReviewSummary extends StatelessWidget {
     final sections = <(String, String, List<(String, String)>)>[
       ('Gym name & area', 'Gym', [('Name', or(draft[F.gymName])), ('Area', or(draft[F.area])), ('Photo', draft[F.photo].isEmpty ? 'None' : 'Added')]),
       ('Owner contact', 'Owner', [('Name', or(draft[F.ownerName])), ('Phone', _maskPhone(draft[F.ownerPhone])), ('Email', or(draft[F.email]))]),
-      ('Partner & links', 'Partner & links', [
-        ('Partner', or(draft[F.partnerName], 'None')),
-        ('Desk phone', draft[F.deskPhone].isEmpty ? 'None' : _maskPhone(draft[F.deskPhone])),
-        ('Links', [if (draft[F.maps].isNotEmpty) 'Maps', if (draft[F.instagram].isNotEmpty) 'Instagram'].join(' · ').ifEmpty('None')),
-      ]),
+      (
+        'Partner & links',
+        'Partner & links',
+        [
+          ('Partner', or(draft[F.partnerName], 'None')),
+          ('Desk phone', draft[F.deskPhone].isEmpty ? 'None' : _maskPhone(draft[F.deskPhone])),
+          ('Links', [if (draft[F.maps].isNotEmpty) 'Maps', if (draft[F.instagram].isNotEmpty) 'Instagram'].join(' · ').ifEmpty('None')),
+        ],
+      ),
       ('Timings', 'Timings', [('Hours', '${or(draft[F.opens])} – ${or(draft[F.closes])}')]),
-      ('Gym profile', 'Equipment & amenities', [('Machines', '${draft.picks[F.machines]?.length ?? 0}'), ('Facilities', '${draft.picks[F.facilities]?.length ?? 0}')]),
+      (
+        'Gym profile',
+        'Equipment & amenities',
+        [('Machines', '${draft.picks[F.machines]?.length ?? 0}'), ('Facilities', '${draft.picks[F.facilities]?.length ?? 0}')],
+      ),
       ('Membership plans', 'Plans', [('Saved', '${draft.plans.length} plan(s)')]),
       ('Join fee & UPI', 'Fees', [('Join fee', draft.chargeJoinFee ? '₹${or(draft[F.entryFee], '0')}' : 'Free'), ('UPI', _maskUpi(draft[F.upi]))]),
     ];
     // Receipt look (tokens: c.surface, c.line, R.l, S.card, T.h2/title/body) — deliberately unlike the plan cards.
     final rows = sections.where((s) => s.$2 != 'Plans').toList();
-    Widget sectionHead(String step, String label) => Row(children: [
-          Expanded(child: Text(label, style: T.label(c.muted))),
-          GestureDetector(
-            onTap: _step(step) < 0 ? null : () => walkJump(context, _step(step)),
-            child: Padding(padding: const EdgeInsets.all(4), child: Icon(Icons.edit_outlined, size: 16, color: c.accent)),
+    Widget sectionHead(String step, String label) => Row(
+      children: [
+        Expanded(child: Text(label, style: T.label(c.muted))),
+        GestureDetector(
+          onTap: _step(step) < 0 ? null : () => walkJump(context, _step(step)),
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Icon(Icons.edit_outlined, size: 16, color: c.accent),
           ),
-        ]);
+        ),
+      ],
+    );
     return Container(
       padding: const EdgeInsets.all(S.card),
-      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.l), border: Border.all(color: c.line)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Icon(Icons.receipt_long_outlined, color: c.accent, size: 28),
-        const SizedBox(height: 8),
-        Text(or(draft[F.gymName], 'Your gym'), textAlign: TextAlign.center, style: T.h2(c.ink)),
-        Text(or(draft[F.area], ''), textAlign: TextAlign.center, style: T.body(c.muted, size: 13)),
-        const SizedBox(height: S.card),
-        for (final (step, label, kv) in rows) ...[
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(R.l),
+        border: Border.all(color: c.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Icon(Icons.receipt_long_outlined, color: c.accent, size: 28),
+          const SizedBox(height: 8),
+          Text(or(draft[F.gymName], 'Your gym'), textAlign: TextAlign.center, style: T.h2(c.ink)),
+          Text(or(draft[F.area], ''), textAlign: TextAlign.center, style: T.body(c.muted, size: 13)),
+          const SizedBox(height: S.card),
+          for (final (step, label, kv) in rows) ...[
+            Divider(color: c.line, height: 24),
+            sectionHead(step, label),
+            for (final (k, v) in kv)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  children: [
+                    Text(k, style: T.body(c.muted, size: 13)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(v, textAlign: TextAlign.right, style: T.body(c.ink, size: 13), overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ),
+              ),
+          ],
           Divider(color: c.line, height: 24),
-          sectionHead(step, label),
-          for (final (k, v) in kv)
+          sectionHead('Membership plans', 'Plans'),
+          if (draft.plans.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Row(children: [
-                Text(k, style: T.body(c.muted, size: 13)),
-                const SizedBox(width: 12),
-                Expanded(child: Text(v, textAlign: TextAlign.right, style: T.body(c.ink, size: 13), overflow: TextOverflow.ellipsis)),
-              ]),
+              child: Text('No plans yet', style: T.body(c.bad, size: 13)),
+            ),
+          for (final (name, fee, _) in draft.plans)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                children: [
+                  Expanded(child: Text(name, style: T.body(c.ink, size: 14))),
+                  Text('₹${money(fee)}', style: T.title(c.ink, size: 15)),
+                ],
+              ),
             ),
         ],
-        Divider(color: c.line, height: 24),
-        sectionHead('Membership plans', 'Plans'),
-        if (draft.plans.isEmpty)
-          Padding(padding: const EdgeInsets.only(top: 6), child: Text('No plans yet', style: T.body(c.bad, size: 13))),
-        for (final (name, fee, _) in draft.plans)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(children: [
-              Expanded(child: Text(name, style: T.body(c.ink, size: 14))),
-              Text('₹${money(fee)}', style: T.title(c.ink, size: 15)),
-            ]),
-          ),
-      ]),
+      ),
     );
   }
 }
@@ -742,23 +794,29 @@ class _Segmented extends StatelessWidget {
     final c = context.c;
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.full), border: Border.all(color: c.line)),
-      child: Row(children: [
-        for (var i = 0; i < options.length; i++)
-          Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onChanged(i),
-              child: AnimatedContainer(
-                duration: M.base,
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(color: i == selected ? c.accent : Colors.transparent, borderRadius: BorderRadius.circular(R.full)),
-                alignment: Alignment.center,
-                child: Text(options[i], style: T.title(i == selected ? Colors.white : c.muted, size: 14)),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(R.full),
+        border: Border.all(color: c.line),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < options.length; i++)
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onChanged(i),
+                child: AnimatedContainer(
+                  duration: M.base,
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(color: i == selected ? c.accent : Colors.transparent, borderRadius: BorderRadius.circular(R.full)),
+                  alignment: Alignment.center,
+                  child: Text(options[i], style: T.title(i == selected ? Colors.white : c.muted, size: 14)),
+                ),
               ),
             ),
-          ),
-      ]),
+        ],
+      ),
     );
   }
 }

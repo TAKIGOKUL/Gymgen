@@ -14,7 +14,9 @@ class Deck extends StatefulWidget {
   final PageController controller;
   final List<Widget> children;
   final ValueChanged<int>? onPage;
-  const Deck({super.key, required this.controller, required this.children, this.onPage});
+  /// Side margin of each card; zero when the deck already sits inside page padding.
+  final double inset;
+  const Deck({super.key, required this.controller, required this.children, this.onPage, this.inset = gap});
 
   /// Each card keeps the page's 20 dp margins and fills the width, so no
   /// neighbour peeks in from the sides.
@@ -32,7 +34,7 @@ class _DeckState extends State<Deck> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final w = box.maxWidth * widget.controller.viewportFraction - Deck.gap * 2;
+      final w = box.maxWidth * widget.controller.viewportFraction - widget.inset * 2;
       if (w <= 0) return const SizedBox.shrink();
       // An invisible copy of every card sets the height in the same layout
       // pass, so the deck is always as tall as its tallest card, with no
@@ -56,7 +58,7 @@ class _DeckState extends State<Deck> {
               controller: widget.controller,
               onPageChanged: (i) => widget.onPage?.call(i % widget.children.length),
               itemBuilder: (_, i) => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Deck.gap),
+                padding: EdgeInsets.symmetric(horizontal: widget.inset),
                 child: widget.children[i % widget.children.length],
               ),
             ),

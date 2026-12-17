@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import '../platform/system.dart';
 
 import '../theme/app_theme.dart' show G;
 
@@ -51,6 +52,29 @@ class Push {
     }
     _flush(s);
     _schedule(s);
+  }
+
+  /// Whether Android lets GymGen show notifications right now.
+  static Future<bool> enabled() async {
+    if (!_ready) return true;
+    try {
+      return await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.areNotificationsEnabled() ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Ask Android for permission; if it was refused before, open the app's
+  /// notification settings instead, since Android stops showing the box.
+  static Future<bool> ask() async {
+    if (!_ready) return true;
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    try {
+      final ok = await android?.requestNotificationsPermission() ?? true;
+      if (ok) return true;
+      await System.notifySettings();
+    } catch (_) {}
+    return false;
   }
 
   /// A tap on a reminder counts as "opened" for its template.

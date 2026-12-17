@@ -50,8 +50,21 @@ class Gym {
     this.trainerCode = '',
     this.verified = true,
     this.profile,
+    Map<String, String>? circleNames,
+    Map<String, List<String>>? circleIds,
+    Map<String, String>? channelPhotos,
   }) : perks = perks ?? {},
-       months = months ?? {};
+       months = months ?? {},
+       circleNames = circleNames ?? {},
+       circleIds = circleIds ?? {},
+       channelPhotos = channelPhotos ?? {};
+
+  /// Owner-made broadcast circles: audience key ('c:<id>') to name and members.
+  final Map<String, String> circleNames;
+  final Map<String, List<String>> circleIds;
+
+  /// A picture for any broadcast channel, keyed by its audience.
+  final Map<String, String> channelPhotos;
 
   /// Everything the owner filled in while creating the gym.
   GymProfile? profile;
@@ -73,6 +86,11 @@ class Gym {
     'tc': trainerCode,
     'verified': verified,
     if (profile != null) 'profile': profile!.toJson(),
+    if (circleNames.isNotEmpty)
+      'circles': {
+        for (final k in circleNames.keys) k: {'name': circleNames[k], 'ids': circleIds[k] ?? const []},
+      },
+    if (channelPhotos.isNotEmpty) 'chPhotos': channelPhotos,
   };
 
   factory Gym.fromJson(Map<String, dynamic> j) => Gym(
@@ -92,7 +110,13 @@ class Gym {
     trainerCode: j['tc'] as String? ?? '',
     verified: j['verified'] as bool? ?? true,
     profile: j['profile'] == null ? null : GymProfile.fromJson(Map<String, dynamic>.from(j['profile'])),
+    circleNames: {for (final e in Map<String, dynamic>.from(j['circles'] ?? const {}).entries) e.key: (e.value as Map)['name'] as String? ?? ''},
+    circleIds: {for (final e in Map<String, dynamic>.from(j['circles'] ?? const {}).entries) e.key: List<String>.from((e.value as Map)['ids'] ?? const [])},
+    channelPhotos: Map<String, String>.from(j['chPhotos'] ?? const {}),
   );
+
+  /// Plans cheapest first, for pickers and lists.
+  List<MapEntry<String, int>> get planList => plans.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
 
   List<String> perksOf(String plan) => (perks[plan] ?? '').split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
 }
@@ -144,6 +168,9 @@ class Person {
 
   /// A checked face photo on this phone.
   String? photo;
+
+  /// Shows initials instead of the photo everywhere (the photo stays on file).
+  bool initialsOnly = false;
 
   /// The day the gym accepted them. Null for people from before this was kept.
   DateTime? joined;
@@ -243,6 +270,7 @@ class Person {
     'lv': level,
     'hc': health.toList(),
     'ph': photo,
+    if (initialsOnly) 'ini': true,
     'jn': joined == null ? null : _d(joined!),
     'cs': consent.toList(),
     'fz': frozenUntil == null ? null : _d(frozenUntil!),
@@ -259,44 +287,46 @@ class Person {
     'p': pausedWeeks.map(_d).toList(),
     'i': intents.map((k, v) => MapEntry(_d(k), [v.$1.name, v.$2])),
   };
-  factory Person.fromJson(Map<String, dynamic> j) =>
-      Person(
-          id: j['id'],
-          gymId: j['gym'],
-          name: j['name'],
-          phone: j['phone'],
-          plan: j['plan'],
-          fee: j['fee'],
-          due: _p(j['due']),
-          isTrainer: j['tr'],
-          isOwner: j['ow'] ?? false,
-          approved: j['ok'],
-          trainerId: j['tid'],
-          note: j['note'],
-          age: j['age'] as int?,
-          heightCm: j['cm'] as int?,
-          weightKg: j['kg'] as int?,
-          gender: j['sex'] as String? ?? '',
-          aim: j['aim'] as String? ?? '',
-          level: j['lv'] as String? ?? 'Beginner',
-          health: Set<String>.from(j['hc'] ?? const []),
-          photo: j['ph'] as String?,
-          joined: j['jn'] == null ? null : _p(j['jn']),
-          consent: Set<String>.from(j['cs'] ?? const []),
-          frozenUntil: j['fz'] == null ? null : _p(j['fz']),
-          why: Set<String>.from(j['why'] ?? const []),
-          committed: j['cmt'] == null ? null : _p(j['cmt']),
-          pauseWhy: {for (final e in ((j['pw'] ?? {}) as Map).entries) _p(e.key as String): e.value as String},
-          easyWeeks: {for (final d in (j['ew'] ?? const []) as List) _p(d as String)},
-          visits: [for (final v in j['v']) _p(v)],
-          goals: {for (final e in (j['g'] as Map).entries) _p(e.key): e.value as int},
-          pausedWeeks: {for (final v in j['p']) _p(v)},
-          intents: {for (final e in (j['i'] as Map).entries) _p(e.key): (Going.values.byName(e.value[0]), e.value[1] as String)},
-          bodyLogs: [for (final b in (j['bl'] ?? const []) as List) BodyLog.fromJson(Map<String, dynamic>.from(b))],
-        )
-        ..dueDay = j['dd'] as int?
-        ..instantBanUntil = j['ibu'] == null ? null : _p(j['ibu'])
-        ..workDays = {for (final d in (j['wd'] ?? const []) as List) d as int};
+  factory Person.fromJson(Map<String, dynamic> j) => _withIni(
+    j,
+    Person(
+        id: j['id'],
+        gymId: j['gym'],
+        name: j['name'],
+        phone: j['phone'],
+        plan: j['plan'],
+        fee: j['fee'],
+        due: _p(j['due']),
+        isTrainer: j['tr'],
+        isOwner: j['ow'] ?? false,
+        approved: j['ok'],
+        trainerId: j['tid'],
+        note: j['note'],
+        age: j['age'] as int?,
+        heightCm: j['cm'] as int?,
+        weightKg: j['kg'] as int?,
+        gender: j['sex'] as String? ?? '',
+        aim: j['aim'] as String? ?? '',
+        level: j['lv'] as String? ?? 'Beginner',
+        health: Set<String>.from(j['hc'] ?? const []),
+        photo: j['ph'] as String?,
+        joined: j['jn'] == null ? null : _p(j['jn']),
+        consent: Set<String>.from(j['cs'] ?? const []),
+        frozenUntil: j['fz'] == null ? null : _p(j['fz']),
+        why: Set<String>.from(j['why'] ?? const []),
+        committed: j['cmt'] == null ? null : _p(j['cmt']),
+        pauseWhy: {for (final e in ((j['pw'] ?? {}) as Map).entries) _p(e.key as String): e.value as String},
+        easyWeeks: {for (final d in (j['ew'] ?? const []) as List) _p(d as String)},
+        visits: [for (final v in j['v']) _p(v)],
+        goals: {for (final e in (j['g'] as Map).entries) _p(e.key): e.value as int},
+        pausedWeeks: {for (final v in j['p']) _p(v)},
+        intents: {for (final e in (j['i'] as Map).entries) _p(e.key): (Going.values.byName(e.value[0]), e.value[1] as String)},
+        bodyLogs: [for (final b in (j['bl'] ?? const []) as List) BodyLog.fromJson(Map<String, dynamic>.from(b))],
+      )
+      ..dueDay = j['dd'] as int?
+      ..instantBanUntil = j['ibu'] == null ? null : _p(j['ibu'])
+      ..workDays = {for (final d in (j['wd'] ?? const []) as List) d as int},
+  );
 }
 
 class BodyLog {
@@ -326,14 +356,31 @@ class Message {
 
   /// Crewmates who cheered a milestone.
   final Set<String> cheers;
-  Message(this.from, this.text, this.at, {this.badge = '', Set<String>? cheers}) : cheers = cheers ?? {};
-  Map<String, dynamic> toJson() => {'f': from, 't': text, 'a': _d(at), if (badge.isNotEmpty) 'b': badge, if (cheers.isNotEmpty) 'ch': cheers.toList()};
+
+  /// Pinned and saved: kept for up to a year whatever the chat's timer.
+  bool pinned;
+  Message(this.from, this.text, this.at, {this.badge = '', Set<String>? cheers, this.pinned = false}) : cheers = cheers ?? {};
+  Map<String, dynamic> toJson() => {
+    'f': from,
+    't': text,
+    'a': _d(at),
+    if (badge.isNotEmpty) 'b': badge,
+    if (cheers.isNotEmpty) 'ch': cheers.toList(),
+    if (pinned) 'pn': true,
+  };
   factory Message.fromJson(Map<String, dynamic> j) =>
-      Message(j['f'], j['t'], _p(j['a']), badge: j['b'] as String? ?? '', cheers: Set<String>.from(j['ch'] ?? const []));
+      Message(j['f'], j['t'], _p(j['a']), badge: j['b'] as String? ?? '', cheers: Set<String>.from(j['ch'] ?? const []), pinned: j['pn'] == true);
 }
 
 class Crew {
-  final String id, gymId, name;
+  final String id, gymId;
+  String name;
+
+  /// Who made the circle; only they can rename it or change its picture.
+  final String by;
+
+  /// The circle's picture, or null for its first letter.
+  String? photo;
   final List<String> members;
 
   /// Members who have been sent a circle join request and must accept first.
@@ -347,8 +394,19 @@ class Crew {
   /// Days a message is kept before it disappears from every phone.
   /// Zero keeps them. Trainer and client chats start at a year.
   int keepDays;
-  Crew(this.id, this.gymId, this.name, this.members, this.chat, {this.keepDays = 0, List<String>? invited, this.requireApproval = true})
-    : invited = invited ?? [];
+  Crew(
+    this.id,
+    this.gymId,
+    this.name,
+    this.members,
+    this.chat, {
+    this.keepDays = 30,
+    List<String>? invited,
+    this.requireApproval = true,
+    String? by,
+    this.photo,
+  }) : invited = invited ?? [],
+       by = by ?? (members.isEmpty ? '' : members.first);
 
   /// A private chat between a trainer and one client.
   bool get direct => id.startsWith('dm:');
@@ -361,6 +419,8 @@ class Crew {
     'req': requireApproval,
     'c': [for (final m in chat) m.toJson()],
     'k': keepDays,
+    'by': by,
+    if (photo != null) 'ph': photo,
   };
   factory Crew.fromJson(Map<String, dynamic> j) => Crew(
     j['id'],
@@ -368,9 +428,11 @@ class Crew {
     j['n'],
     List<String>.from(j['m']),
     [for (final m in j['c']) Message.fromJson(m)],
-    keepDays: j['k'] as int? ?? 0,
+    keepDays: j['k'] as int? ?? 30,
     invited: List<String>.from(j['inv'] ?? const []),
     requireApproval: j['req'] as bool? ?? true,
+    by: j['by'] as String?,
+    photo: j['ph'] as String?,
   );
 }
 
@@ -490,7 +552,10 @@ class Payment {
   /// UPI reference (UTR), plan, and the period this payment covers.
   final String ref, plan;
   final DateTime? from, until;
-  const Payment(this.id, this.gymId, this.personId, this.amount, this.method, this.at, {this.ref = '', this.plan = '', this.from, this.until});
+
+  /// Screenshot of the payment, when one was given instead of or with [ref].
+  final String? shot;
+  const Payment(this.id, this.gymId, this.personId, this.amount, this.method, this.at, {this.ref = '', this.plan = '', this.from, this.until, this.shot});
   Map<String, dynamic> toJson() => {
     'id': id,
     'g': gymId,
@@ -502,6 +567,7 @@ class Payment {
     'pl': plan,
     'fr': from == null ? null : _d(from!),
     'un': until == null ? null : _d(until!),
+    if (shot != null) 'sh': shot,
   };
   factory Payment.fromJson(Map<String, dynamic> j) => Payment(
     j['id'],
@@ -514,6 +580,7 @@ class Payment {
     plan: j['pl'] as String? ?? '',
     from: j['fr'] == null ? null : _p(j['fr']),
     until: j['un'] == null ? null : _p(j['un']),
+    shot: j['sh'] as String?,
   );
 }
 
@@ -672,3 +739,5 @@ class Product {
   final int price;
   const Product(this.id, this.name, this.brand, this.category, this.price, this.why, this.suits, this.avoid);
 }
+
+Person _withIni(Map<String, dynamic> j, Person p) => p..initialsOnly = j['ini'] == true;

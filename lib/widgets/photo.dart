@@ -109,6 +109,41 @@ class PhotoPreview extends StatelessWidget {
   );
 }
 
+/// A feed photo shown whole, like Instagram: full width at its own shape,
+/// only trimmed past 4:5 portrait. Tap for full size.
+class FeedPhoto extends StatelessWidget {
+  final String path;
+  final String? title;
+  const FeedPhoto(this.path, {super.key, this.title});
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Photo. Open full size',
+    child: GestureDetector(
+      onTap: () => openPhoto(context, path, title: title),
+      // Fixed 3:4 frame; the photo fills its height and is centred, never stretched to width.
+      child: AspectRatio(
+        aspectRatio: 3 / 4,
+        child: ColoredBox(
+          color: G.abyss,
+          child: ClipRect(
+            child: Hero(
+              tag: path,
+              child: Image.file(
+                File(path),
+                fit: BoxFit.fitHeight,
+                height: double.infinity,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => Center(child: Icon(Icons.image_not_supported_outlined, color: context.c.muted)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 void openPhoto(BuildContext context, String path, {String? title}) => Navigator.of(context).push(
   PageRouteBuilder(
     opaque: false,
@@ -136,12 +171,19 @@ class _FullPhoto extends StatefulWidget {
   State<_FullPhoto> createState() => _FullPhotoState();
 }
 
-class _FullPhotoState extends State<_FullPhoto> with SingleTickerProviderStateMixin {
+class _FullPhotoState extends State<_FullPhoto> with TickerProviderStateMixin {
   final _zoom = TransformationController();
   late final AnimationController _back = AnimationController(vsync: this, duration: const Duration(milliseconds: 220))
     ..addListener(() => setState(() => _dy = _from * (1 - Curves.easeOut.transform(_back.value))));
   double _dy = 0, _from = 0;
   Offset _tap = Offset.zero;
+
+  /// The viewer closes itself after a minute; the ring round the close button drains with it.
+  late final AnimationController _life = AnimationController(vsync: this, duration: const Duration(minutes: 1))
+    ..addStatusListener((st) {
+      if (st == AnimationStatus.completed && mounted) Navigator.maybePop(context);
+    })
+    ..forward();
 
   bool get _zoomed => _zoom.value.getMaxScaleOnAxis() > 1.01;
 
@@ -149,6 +191,7 @@ class _FullPhotoState extends State<_FullPhoto> with SingleTickerProviderStateMi
   void dispose() {
     _zoom.dispose();
     _back.dispose();
+    _life.dispose();
     super.dispose();
   }
 
@@ -218,10 +261,32 @@ class _FullPhotoState extends State<_FullPhoto> with SingleTickerProviderStateMi
                     padding: const EdgeInsets.fromLTRB(8, 4, 16, 16),
                     child: Row(
                       children: [
-                        IconButton(
-                          tooltip: 'Close',
-                          onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.close_rounded, color: Colors.white, size: 26),
+                        SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              AnimatedBuilder(
+                                animation: _life,
+                                builder: (_, _) => SizedBox(
+                                  width: 38,
+                                  height: 38,
+                                  child: CircularProgressIndicator(
+                                    value: 1 - _life.value,
+                                    strokeWidth: 2.5,
+                                    color: Colors.white,
+                                    backgroundColor: Colors.white24,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Close',
+                                onPressed: () => Navigator.pop(context),
+                                icon: const Icon(Icons.close_rounded, color: Colors.white, size: 22),
+                              ),
+                            ],
+                          ),
                         ),
                         if (widget.title != null) ...[
                           const SizedBox(width: 4),

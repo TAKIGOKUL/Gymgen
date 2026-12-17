@@ -8,10 +8,12 @@ import '../../logic/achievements.dart';
 import '../../logic/insights.dart';
 import '../../logic/streak.dart';
 import '../../data/onboarding_fields.dart' show weekdays;
+import '../../data/catalog.dart' show muscles;
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../services/share.dart';
+import '../../widgets/notify_banner.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
 import '../../widgets/deck.dart';
@@ -20,7 +22,6 @@ import '../auth/auth.dart';
 import '../owner/more.dart' show GymGenCard;
 import 'crew.dart';
 import 'pay.dart';
-import 'train.dart' show MusclesCard;
 import 'watch.dart';
 
 class YouTab extends StatefulWidget {
@@ -30,7 +31,16 @@ class YouTab extends StatefulWidget {
 }
 
 class _YouTabState extends State<YouTab> {
-  int _view = 0;
+  int _card = 0;
+  PageController? _deckOrNull;
+  PageController get _deck => _deckOrNull ??= PageController(viewportFraction: Deck.fraction(MediaQuery.sizeOf(context).width), initialPage: Deck.start);
+
+  @override
+  void dispose() {
+    _deckOrNull?.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
@@ -43,9 +53,18 @@ class _YouTabState extends State<YouTab> {
     }
 
     final phone = me.phone.length >= 4 ? '•••• ${me.phone.substring(me.phone.length - 4)}' : '';
+    final badges = s.badgeCount(me);
     return TabPage(
       title: '',
-      leading: const WatchButton(),
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const WatchButton(),
+          const SizedBox(width: 8),
+          // Podium: 1st in the tall middle bar, 2nd and 3rd either side.
+          RoundIcon(Icons.leaderboard_rounded, tip: 'League', onTap: () => push(context, const LeaguePage())),
+        ],
+      ),
       actions: [
         RoundIcon(Icons.settings_outlined, tip: 'Settings', onTap: () => push(context, const SettingsPage())),
         const SizedBox(width: 8),
@@ -54,19 +73,11 @@ class _YouTabState extends State<YouTab> {
       children: [
         Padding(
           padding: pad,
-          child: _ProfileHeader(
-            me: me,
-            sub: [me.isTrainer ? 'Trainer at ${s.gym.name}' : s.gym.name, if (phone.isNotEmpty) phone].join('  ·  '),
-            onPhoto: photo,
-            onSettings: () => push(context, const SettingsPage()),
-          ),
-        ),
-        Padding(
-          padding: pad,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: S.card),
+              // 1. Who you are.
+              const SizedBox(height: S.gutter),
               if (s.myComeback case final back?) ...[
                 Panel(
                   color: c.goodBg,
@@ -94,209 +105,189 @@ class _YouTabState extends State<YouTab> {
                 ),
                 const SizedBox(height: S.gutter),
               ],
-            ],
-          ),
-        ),
-        Padding(
-          padding: pad,
-          child: Center(
-            child: _Pills(
-              labels: const ['Progress', 'League'],
-              index: _view,
-              onChanged: (i) => setState(() => _view = i),
-            ),
-          ),
-        ),
-        const SizedBox(height: S.card),
-        AnimatedSwitcher(
-          duration: M.base,
-          child: _view == 0
-              ? Column(
-                  key: const ValueKey('progress'),
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: pad,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _StreakHero(st: st, stats: [(visits, 'Check-ins'), (s.buddies.length, 'Buddies')]),
-                          const SizedBox(height: S.gutter),
-                          ActivityCard(me),
-                          const Head('Muscles you trained'),
-                          const MusclesCard(),
-                          if (s.newBadge case final fresh?) MilestoneCard(fresh),
-                        ],
-                      ),
-                    ),
-                  ],
-                )
-              : Padding(
-                  key: const ValueKey('league'),
-                  padding: pad,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [Head('${me.level} league'), const LeagueBlock()],
-                  ),
-                ),
-        ),
-        const SizedBox(height: S.section),
-        Padding(
-          padding: pad,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: S.card),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Pill toggle: the picked option sits in a raised pill; the rest are plain text.
-class _Pills extends StatelessWidget {
-  final List<String> labels;
-  final int index;
-  final ValueChanged<int> onChanged;
-  const _Pills({required this.labels, required this.index, required this.onChanged});
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < labels.length; i++)
-          Semantics(
-            button: true,
-            selected: i == index,
-            child: GestureDetector(
-              onTap: () => onChanged(i),
-              child: AnimatedContainer(
-                duration: M.quick,
-                constraints: const BoxConstraints(minHeight: 48),
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 22),
-                decoration: BoxDecoration(
-                  color: i == index ? c.card : Colors.transparent,
-                  borderRadius: BorderRadius.circular(R.full),
-                  border: Border.all(color: i == index ? c.line : Colors.transparent),
-                ),
-                child: Text(labels[i], style: T.title(i == index ? c.ink : c.muted, size: 15)),
+              // 2. You and your streak in one highlighted card, numbers under it.
+              _StreakHero(
+                st: st,
+                me: me,
+                sub: [me.isTrainer ? 'Trainer at ${s.gym.name}' : s.gym.name, if (phone.isNotEmpty) phone].join('  ·  '),
+                onPhoto: photo,
               ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// A plain icon row with no card around it, like a list of suggestions.
-/// Name left, avatar right, settings and logout sit in the top bar.
-class _ProfileHeader extends StatelessWidget {
-  final Person me;
-  final String sub;
-  final VoidCallback onPhoto, onSettings;
-  const _ProfileHeader({required this.me, required this.sub, required this.onPhoto, required this.onSettings});
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final avatar = Semantics(
-      button: true,
-      label: 'Change profile photo',
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onPhoto,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Ringed(me, ring: c.good, size: 84),
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle, border: Border.all(color: c.bg, width: 3)),
-                child: Icon(Icons.camera_alt_rounded, size: 14, color: onLime),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: S.gutter),
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: S.gutter),
+              Row(
                 children: [
-                  const KitLabel('Profile'),
-                  const SizedBox(height: 8),
-                  Text(me.name, style: T.h1(c.ink, size: 30), maxLines: 2, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 4),
-                  Text(sub, style: T.body(c.muted, size: 14)),
+                  Expanded(child: _StatTile(Icons.login_rounded, '$visits', 'Check-ins')),
+                  const SizedBox(width: 8),
+                  Expanded(child: _StatTile(Icons.emoji_events_outlined, '${st.best}', 'Best streak')),
+                  const SizedBox(width: 8),
+                  Expanded(child: _StatTile(Icons.military_tech_outlined, '$badges', 'Badges', onTap: () => BadgeShelf.showAll(context, badgesOf(s, me)))),
+                  const SizedBox(width: 8),
+                  Expanded(child: _StatTile(Icons.people_outline_rounded, '${s.buddies.length}', 'Buddies')),
                 ],
               ),
-            ),
-            const SizedBox(width: S.card),
-            avatar,
-          ],
+              if (s.newBadge case final fresh?) ...[const SizedBox(height: S.gutter), MilestoneCard(fresh)],
+              const SizedBox(height: S.section),
+              Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // 3. Attendance with muscles swiped in behind it, then exercises.
+                          // The deck adds its own side margins, so it cancels the page padding.
+                          Deck(
+                            controller: _deck,
+                            inset: 0,
+                            onPage: (i) => setState(() => _card = i),
+                            children: [
+                              ActivityCard(me),
+                              const _MusclesDeckCard(),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Dots(count: 2, at: _card),
+                          const Head('Exercises'),
+                          const _ExercisesCard(),
+                        ],
+                      ),
+              const SizedBox(height: S.section),
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-class _Tile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  const _Tile(this.icon, this.label, this.onTap);
+/// Muscles card for the deck: as tall as the calendar card next to it, with
+/// the body map stretched to fill whatever height is left.
+class _MusclesDeckCard extends StatelessWidget {
+  const _MusclesDeckCard();
   @override
   Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
     final c = context.c;
-    return Material(
-      color: c.card,
-      borderRadius: BorderRadius.circular(R.l),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(R.l),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Column(
-            children: [
-              Icon(icon, color: c.ink, size: 24),
-              const SizedBox(height: 6),
-              Text(label, style: T.label(c.ink, size: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
-            ],
-          ),
+    if (s.meId == null) return const SizedBox.shrink();
+    final age = {for (final m in muscles) m: s.muscleAge(s.meId!, m)};
+    return LayoutBuilder(
+      builder: (context, box) => Panel(
+        padding: const EdgeInsets.all(S.card),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Muscles', style: T.h2(c.ink, size: 20)),
+            const SizedBox(height: 8),
+            // While the deck measures, the calendar sets the height; then the map fills it.
+            if (box.hasBoundedHeight) Expanded(child: BodyMap(age, height: double.infinity)) else const SizedBox(height: 120),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                for (final (d, label) in [(0, 'Today'), (3, '2–3 d'), (5, '4–6 d'), (null, 'Older')])
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(width: 12, height: 12, decoration: BoxDecoration(color: BodyMap.tone(c, d), borderRadius: BorderRadius.circular(4))),
+                      const SizedBox(width: 4),
+                      Text(label, style: T.label(c.muted, size: 12)),
+                    ],
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// One rounded card holding settings-style rows, divided by hairlines.
-class _Group extends StatelessWidget {
-  final List<Widget> rows;
-  const _Group(this.rows);
+/// One headline number: icon and count on a line, label under it.
+class _StatTile extends StatelessWidget {
+  final IconData icon;
+  final String n, label;
+  final VoidCallback? onTap;
+  const _StatTile(this.icon, this.n, this.label, {this.onTap});
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Container(
-      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(R.xl), boxShadow: softShadow),
-      clipBehavior: Clip.antiAlias,
+    return Semantics(
+      label: '$n $label',
+      excludeSemantics: true,
+      button: onTap != null,
+      child: Panel(
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 16, color: c.good),
+                const SizedBox(width: 5),
+                Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(n, style: T.title(c.ink, size: 18)))),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.muted, size: 11)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What you logged: this week against last, and your most-done exercises.
+class _ExercisesCard extends StatelessWidget {
+  const _ExercisesCard();
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final mine = s.logs.where((l) => l.person == s.meId).toList();
+    final wk = weekOf(s.now);
+    final thisWeek = mine.where((l) => !dayOf(l.at).isBefore(wk)).toList();
+    final lastWeek = mine.where((l) => dayOf(l.at).isBefore(wk) && !dayOf(l.at).isBefore(addDays(wk, -7))).length;
+    final month = mine.where((l) => s.now.difference(l.at).inDays < 30);
+    final by = <String, List<SetLog>>{};
+    for (final l in month) {
+      (by[l.exercise] ??= []).add(l);
+    }
+    final top = by.entries.toList()..sort((a, b) => b.value.length.compareTo(a.value.length));
+    final reps = thisWeek.fold(0, (a, l) => a + l.reps);
+    final diff = thisWeek.length - lastWeek;
+    Widget box(String n, String label, [Color? tint]) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.m)),
+        child: Column(
+          children: [
+            Text(n, style: T.title(tint ?? c.ink, size: 20)),
+            Text(label, style: T.label(c.muted, size: 11)),
+          ],
+        ),
+      ),
+    );
+    return Panel(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, indent: 68, color: c.line),
-            rows[i],
+          Row(
+            children: [
+              box('${thisWeek.length}', 'Sets'),
+              const SizedBox(width: 8),
+              box('$reps', 'Reps'),
+              const SizedBox(width: 8),
+              box('${diff > 0 ? '+' : ''}$diff', 'vs last wk', diff > 0 ? c.good : (diff < 0 ? c.warm : null)),
+            ],
+          ),
+          for (final e in top.take(5)) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(child: Text(e.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 14))),
+                Tag(e.value.first.muscle, bg: c.goodBg, fg: c.good),
+                const SizedBox(width: 8),
+                SizedBox(width: 52, child: Text('${e.value.length} sets', textAlign: TextAlign.right, style: T.label(c.muted, size: 12))),
+              ],
+            ),
           ],
         ],
       ),
@@ -304,131 +295,128 @@ class _Group extends StatelessWidget {
   }
 }
 
-class _Row extends StatelessWidget {
-  final IconData icon;
-  final Color tint;
-  final String title, sub;
-  final VoidCallback onTap;
-  final bool danger;
-  const _Row(this.icon, this.tint, this.title, this.sub, this.onTap, {this.danger = false});
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: S.card, vertical: 12),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(R.m)),
-              child: Icon(icon, size: 20, color: tint == c.accent ? onLime : Colors.white),
-            ),
-            const SizedBox(width: S.card),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: T.body(danger ? c.bad : c.ink, size: 16)),
-                  const SizedBox(height: 2),
-                  Text(sub, style: T.label(c.muted, size: 13)),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: c.muted),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Streak, weekly goal and this week at a glance.
 class _StreakHero extends StatelessWidget {
   final StreakState st;
-  final List<(int, String)> stats;
-  const _StreakHero({required this.st, required this.stats});
+  final Person me;
+  final String sub;
+  final VoidCallback onPhoto;
+  const _StreakHero({required this.st, required this.me, required this.sub, required this.onPhoto});
   @override
   Widget build(BuildContext context) {
     return Hero2(
-      child: Column(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+          Row(
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.local_fire_department_rounded, color: ember, size: 24),
-                          const SizedBox(width: 4),
-                          Text('${st.weeks}', style: T.number(cream, size: 40)),
-                          const SizedBox(width: 8),
-                          Text(st.weeks == 1 ? 'week\nstreak' : 'weeks\nstreak', style: T.label(cream.withValues(alpha: 0.85), size: 12)),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  for (final (n, label) in stats)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 16),
-                      child: Semantics(
-                        label: '$n $label',
-                        excludeSemantics: true,
-                        child: Column(
-                          children: [
-                            Text('$n', style: T.number(cream, size: 22)),
-                            Text(label, style: T.label(cream.withValues(alpha: 0.82), size: 12)),
-                          ],
+              Semantics(
+                button: true,
+                label: 'Change profile photo',
+                excludeSemantics: true,
+                child: GestureDetector(
+                  onTap: onPhoto,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Ringed(me, ring: G.signature, size: 80),
+                      Positioned(
+                        right: -2,
+                        bottom: -2,
+                        child: Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(color: G.signature, shape: BoxShape.circle, border: Border.all(color: G.base, width: 2)),
+                          child: const Icon(Icons.camera_alt_rounded, size: 13, color: onLime),
                         ),
                       ),
-                    ),
-                ],
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Text('This week', style: T.label(cream.withValues(alpha: 0.82), size: 12)),
-                  const SizedBox(width: S.gutter),
-                  Expanded(
-                    child: Wrap(
-                      runSpacing: 8,
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(me.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h1(cream, size: 26)),
+                    const SizedBox(height: 2),
+                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(cream.withValues(alpha: 0.8), size: 13)),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
                       children: [
-                        for (var i = 0; i < st.goal; i++)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: AnimatedContainer(
-                              duration: M.base,
-                              width: 14,
-                              height: 14,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: i < st.done ? limeGradient : null,
-                                border: i < st.done ? null : Border.all(color: cream.withValues(alpha: 0.5), width: 1.5),
-                              ),
+                        for (final t in [me.level, if (!me.isTrainer) me.plan])
+                          if (t.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(color: cream.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(R.full)),
+                              child: Text(t, style: T.label(cream, size: 12)),
                             ),
-                          ),
                       ],
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Streak sits level with the name, this week's days under it.
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.local_fire_department_rounded, color: ember, size: 26),
+                      const SizedBox(width: 2),
+                      Text('${st.weeks}', style: T.number(cream, size: 36)),
+                      const SizedBox(width: 4),
+                      Text(st.weeks == 1 ? 'wk' : 'wks', style: T.label(cream.withValues(alpha: 0.85), size: 12)),
+                      if (st.freezes > 0) ...[
+                        const SizedBox(width: 8),
+                        Tooltip(
+                          message: '${st.freezes} streak ${st.freezes == 1 ? 'freeze' : 'freezes'} saved',
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.ac_unit_rounded, size: 14, color: cream.withValues(alpha: 0.85)),
+                              Text('${st.freezes}', style: T.title(cream, size: 13)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                  Text('${st.done.clamp(0, st.goal)} of ${st.goal}', style: T.title(cream, size: 14)),
+                  const SizedBox(height: 6),
+                  Text('This week ${st.done.clamp(0, st.goal)}/${st.goal}', style: T.label(cream.withValues(alpha: 0.82), size: 12)),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < st.goal; i++)
+                        Padding(
+                          padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
+                          child: AnimatedContainer(
+                            duration: M.base,
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: i < st.done ? limeGradient : null,
+                              border: i < st.done ? null : Border.all(color: cream.withValues(alpha: 0.5), width: 1.5),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ],
           ),
         ],
+      ),
       ),
     );
   }
@@ -572,8 +560,8 @@ class _HeatmapState extends State<Heatmap> {
                             final hit = days.contains(d);
                             final streak = st.streakWeeks.contains(w);
                             return Container(
-                              width: 28,
-                              height: 20,
+                              width: 32,
+                              height: 28,
                               decoration: sq(
                                 gradient: hit ? limeGradient : null,
                                 color: hit ? null : (future ? Colors.transparent : (streak ? c.goodBg : c.surface)),
@@ -1053,7 +1041,7 @@ class _ReferFormState extends State<ReferForm> {
         const SizedBox(height: 10),
         TextField(
           controller: _phone,
-          keyboardType: TextInputType.phone,
+          keyboardType: TextInputType.number,
           decoration: InputDecoration(labelText: 'Their phone number', prefixText: '+91 ', errorText: _error, errorMaxLines: 2),
         ),
         const SizedBox(height: 14),
@@ -1083,72 +1071,105 @@ class SettingsPage extends StatelessWidget {
     final s = context.watch<AppState>();
     final c = context.c;
     final linked = [if (s.watchApp.isNotEmpty) s.watchLabel, if (s.musicApp.isNotEmpty) s.musicLabel];
-    Widget more(String v) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(v, style: T.label(c.muted, size: 12)),
-        Icon(Icons.chevron_right_rounded, color: c.muted),
-      ],
+    Widget sw(bool on, ValueChanged<bool> f) => Switch.adaptive(value: on, onChanged: f, activeThumbColor: Colors.white, activeTrackColor: accentFill);
+    Widget group(List<Widget> rows) => Panel(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Column(children: rows),
     );
     return SubPage(
       title: 'Settings',
       children: [
-        const SizedBox(height: 8),
-        _TgGroup(rows: [
-          _TgRow(
-            lead: Avatar(s.me, size: 44),
-            title: s.me.name,
-            sub: s.me.phone.isEmpty ? s.gym.name : '+91 ${s.me.phone}',
-            trail: more('Account'),
-            onTap: () => push(context, const _AccountPage()),
+        const SizedBox(height: 14),
+        Panel(
+          onTap: () => push(context, const _AccountPage()),
+          child: Row(
+            children: [
+              Avatar(s.me, size: 56),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s.me.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h2(c.ink, size: 20)),
+                    Text(s.me.phone.isEmpty ? s.gym.name : '+91 ${s.me.phone}', style: T.body(c.muted)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: c.muted),
+            ],
           ),
-        ]),
+        ),
         if (s.role == Role.member) ...[
-          const _TgLabel('Your plan'),
-          _TgGroup(rows: [
-            _TgRow(
-              lead: const _TgTile(Icons.card_membership_rounded, Color(0xFF34C759)),
+          const Head('Plan'),
+          group([
+            Line(
+              lead: const IconTile(Icons.card_membership_rounded),
               title: 'Membership',
               sub: '${s.me.plan} · ₹${money(s.billOf(s.me).amount)}',
-              trail: more(''),
               onTap: () => push(context, const _MembershipPage()),
+              last: true,
             ),
           ]),
         ],
-        const _TgLabel('App'),
-        _TgGroup(rows: [
-          _TgRow(
-            lead: const _TgTile(Icons.notifications_rounded, Color(0xFFFF3B30)),
+        if (s.me.isTrainer) ...[const Head('My days'), const WorkDaysCard()],
+        const Head('App'),
+        group([
+          Line(
+            lead: const IconTile(Icons.notifications_outlined),
             title: 'Notifications',
-            trail: more(''),
+            sub: 'Reminders and alerts',
             onTap: () => push(context, const _NotifyPage()),
           ),
-          const _TgRow(lead: _TgTile(Icons.contrast_rounded, Color(0xFF0A84FF)), title: 'Theme', trail: ThemePicker()),
-          _TgRow(
-            lead: const _TgTile(Icons.apps_rounded, Color(0xFFFF9500)),
+          Line(
+            lead: const IconTile(Icons.watch_outlined),
             title: 'Linked apps',
-            sub: linked.isEmpty ? 'Not linked' : linked.join(' · '),
-            trail: more(''),
+            sub: linked.isEmpty ? 'None' : linked.join(' · '),
             onTap: () => push(context, const _LinkedAppsPage()),
           ),
-          _TgRow(
-            lead: const _TgTile(Icons.lock_rounded, Color(0xFFAF52DE)),
+          Line(
+            lead: const IconTile(Icons.lock_outline_rounded),
             title: 'Privacy',
-            trail: more(''),
+            sub: 'Photo, health, blocked',
             onTap: () => push(context, const _PrivacyPage()),
+            last: true,
           ),
         ]),
-        const _TgNote('Choose what your gym and friends can see.'),
-        if (s.role == Role.owner) const GymGenCard(),
-        if (s.me.isTrainer) ...[const Head('My days'), const WorkDaysCard()],
-        const Head('Customization'),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text('App size', style: T.title(c.ink, size: 14)),
-        ),
-        Segments<double>(options: [for (final e in AppState.zooms.entries) (e.value, e.key)], value: s.zoom, onChanged: s.setZoom),
-        const SizedBox(height: 12),
-        _Switch('Matte background', 'A fine grain behind each page, for depth', s.grain, s.setGrain),
+        const Head('Display'),
+        group([
+          const Line(lead: IconTile(Icons.contrast_rounded), title: 'Theme', trail: ThemePicker()),
+          Line(lead: const IconTile(Icons.grain_rounded), title: 'Matte background', trail: sw(s.grain, s.setGrain)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const IconTile(Icons.format_size_rounded),
+                    const SizedBox(width: 14),
+                    Text('App size', style: T.title(c.ink, size: 16)),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Segments<double>(options: [for (final e in AppState.zooms.entries) (e.value, e.key)], value: s.zoom, onChanged: s.setZoom),
+              ],
+            ),
+          ),
+        ]),
+        if (s.role == Role.owner) ...[const Head('GymGen plan'), const GymGenCard()],
+        const SizedBox(height: S.gutter),
+        group([
+          Line(
+            lead: const IconTile(Icons.logout_rounded),
+            title: 'Log out',
+            last: true,
+            onTap: () {
+              Navigator.pop(context);
+              s.signOut();
+            },
+          ),
+        ]),
+        const SizedBox(height: S.section),
       ],
     );
   }
@@ -1176,6 +1197,12 @@ class _AccountPage extends StatelessWidget {
             final p = await takeFacePhoto(context);
             if (p != null) s.setPhoto(p);
           },
+        ),
+        Line(
+          lead: const IconTile(Icons.abc_rounded),
+          title: 'Show initials instead of photo',
+          trail: Switch.adaptive(value: s.me.initialsOnly, onChanged: s.setInitialsOnly, activeThumbColor: Colors.white, activeTrackColor: accentFill),
+          onTap: () => s.setInitialsOnly(!s.me.initialsOnly),
         ),
         Line(
           lead: const IconTile(Icons.delete_outline_rounded),
@@ -1256,6 +1283,8 @@ class _NotifyPage extends StatelessWidget {
     return SubPage(
       title: 'Notifications',
       children: [
+        const SizedBox(height: 8),
+        const NotifyBanner(),
         _Switch('Workout reminder', 'Around ${s.usualTime}', s.streakAlerts, (v) => s.setAlerts(streak: v)),
         _Switch('Friends', 'Plans and requests', s.buddyAlerts, (v) => s.setAlerts(buddy: v)),
         _Switch('Gym', 'Closures and changes', s.gymAlerts, (v) => s.setAlerts(gym: v)),
@@ -1804,6 +1833,16 @@ class _VisitCalendarState extends State<VisitCalendar> {
 
 /// League ranking board: your standing up top, then one plain ranked list.
 /// Top 3 move up a level, bottom 3 move down (only when 8+ are in the league).
+/// The leaderboard, opened from the podium button on the You page.
+class LeaguePage extends StatelessWidget {
+  const LeaguePage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    return SubPage(title: '${s.me.level} league', children: const [SizedBox(height: 8), LeagueBlock()]);
+  }
+}
+
 class LeagueBlock extends StatelessWidget {
   const LeagueBlock({super.key});
   @override
@@ -1887,88 +1926,4 @@ class LeagueBlock extends StatelessWidget {
       ]),
     ]);
   }
-}
-
-/// Telegram-style settings group: one rounded card, rows split by inset hairlines.
-class _TgGroup extends StatelessWidget {
-  final List<Widget> rows;
-  const _TgGroup({required this.rows});
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(R.l)),
-      child: Column(children: [
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) Divider(height: 1, thickness: 1, indent: 64, color: c.line),
-          rows[i],
-        ],
-      ]),
-    );
-  }
-}
-
-class _TgRow extends StatelessWidget {
-  final Widget lead;
-  final String title;
-  final String? sub;
-  final Widget? trail;
-  final VoidCallback? onTap;
-  const _TgRow({required this.lead, required this.title, this.sub, this.trail, this.onTap});
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(children: [
-          lead,
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: T.body(c.ink, size: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
-              if (sub != null) Text(sub!, style: T.label(c.muted, size: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
-            ]),
-          ),
-          if (trail != null) trail!,
-        ]),
-      ),
-    );
-  }
-}
-
-/// Coloured rounded-square icon, like Telegram's settings glyphs.
-class _TgTile extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  const _TgTile(this.icon, this.color);
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 34,
-    height: 34,
-    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(R.s + 2)),
-    child: Icon(icon, size: 20, color: Colors.white),
-  );
-}
-
-class _TgLabel extends StatelessWidget {
-  final String text;
-  const _TgLabel(this.text);
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(14, 20, 14, 8),
-    child: Text(text, style: T.title(context.c.accent, size: 14)),
-  );
-}
-
-class _TgNote extends StatelessWidget {
-  final String text;
-  const _TgNote(this.text);
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-    child: Text(text, style: T.label(context.c.muted, size: 12)),
-  );
 }

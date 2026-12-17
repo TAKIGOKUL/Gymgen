@@ -47,6 +47,14 @@ class MainActivity : FlutterActivity() {
                         result.success(false)
                     }
                 }
+                // Android's own notification settings for this app, after a "Don't allow".
+                "notifySettings" -> {
+                    val i = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(i)
+                    result.success(true)
+                }
                 "dial" -> {
                     val number = (call.arguments as? String).orEmpty().filter { it.isDigit() || it == '+' }
                     if (number.isEmpty()) {

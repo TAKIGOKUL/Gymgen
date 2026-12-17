@@ -14,6 +14,8 @@ import '../../data/catalog.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/walkthrough.dart';
+import '../../widgets/photo.dart';
 import '../../widgets/scan_frame.dart';
 import '../../widgets/face.dart';
 import 'gym_setup.dart';
@@ -45,8 +47,9 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProviderStateMixin {
-  // The plate's rings grow in when the app opens.
-  late final _grow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+  // The plate's rings grow in slowly and softly over five seconds.
+  late final _grow = AnimationController(vsync: this, duration: const Duration(seconds: 5));
+  late final _soft = CurvedAnimation(parent: _grow, curve: Curves.easeInOutCubic);
   bool _creating = false;
 
   @override
@@ -61,96 +64,87 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
 
   @override
   void dispose() {
+    _soft.dispose();
     _grow.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final content = SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('GymGen', style: T.h2(cream, size: 22)),
+            const Spacer(),
+            Text('Turn up.\nKeep going.', style: T.display(cream, size: 52)),
+            const SizedBox(height: 28),
+            AppButton('Sign in with your phone', icon: Icons.arrow_forward_rounded, expand: true, onTap: () => push(context, const SignInScreen())),
+            const SizedBox(height: 10),
+            AnimatedSwitcher(
+              duration: M.base,
+              transitionBuilder: (w, a) => FadeTransition(opacity: a, child: w),
+              child: !_creating
+                  ? AppButton(
+                      'Create a new account',
+                      key: const ValueKey('create_one'),
+                      kind: Btn.light,
+                      small: true,
+                      expand: true,
+                      onTap: () => setState(() => _creating = true),
+                    )
+                  : Row(
+                      key: const ValueKey('create_split'),
+                      children: [
+                        Expanded(
+                          child: AppButton(
+                            'Gym member',
+                            kind: Btn.light,
+                            small: true,
+                            expand: true,
+                            icon: Icons.person_outline_rounded,
+                            lead: true,
+                            onTap: () => push(context, const JoinScreen()),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: AppButton(
+                            'Gym owner',
+                            kind: Btn.light,
+                            small: true,
+                            expand: true,
+                            icon: Icons.storefront_rounded,
+                            lead: true,
+                            onTap: () => push(context, const GymSetupScreen()),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: night,
-        body: AnimatedBuilder(
-          animation: _grow,
-          builder: (context, child) => Art(0, radius: 0, height: double.infinity, grow: _grow.value, child: child),
-          child: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight - 48),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('GymGen', style: T.h2(cream, size: 22)),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 160),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Turn up.\nKeep going.', style: T.display(cream, size: 54)),
-                            const SizedBox(height: 14),
-                            Text('Your gym, your buddies and your streak in one place.', style: T.body(cream.withValues(alpha: 0.8), size: 16)),
-                            const SizedBox(height: 26),
-                            AppButton(
-                              'Sign in with your phone',
-                              icon: Icons.arrow_forward_rounded,
-                              expand: true,
-                              onTap: () => push(context, const SignInScreen()),
-                            ),
-                            const SizedBox(height: 10),
-                            AnimatedSwitcher(
-                              duration: M.base,
-                              transitionBuilder: (w, a) => FadeTransition(opacity: a, child: w),
-                              child: !_creating
-                                  ? AppButton(
-                                      'Create a new account',
-                                      key: const ValueKey('create_one'),
-                                      kind: Btn.light,
-                                      small: true,
-                                      expand: true,
-                                      onTap: () => setState(() => _creating = true),
-                                    )
-                                  : Row(
-                                      key: const ValueKey('create_split'),
-                                      children: [
-                                        Expanded(
-                                          child: AppButton(
-                                            'Gym member',
-                                            kind: Btn.light,
-                                            small: true,
-                                            expand: true,
-                                            icon: Icons.person_outline_rounded,
-                                            lead: true,
-                                            onTap: () => push(context, const JoinScreen()),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: AppButton(
-                                            'Gym owner',
-                                            kind: Btn.light,
-                                            small: true,
-                                            expand: true,
-                                            icon: Icons.storefront_rounded,
-                                            lead: true,
-                                            onTap: () => push(context, const GymSetupScreen()),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+        resizeToAvoidBottomInset: false,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Only the painting redraws each frame; the buttons above never rebuild.
+            RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _soft,
+                builder: (context, _) => Art(0, radius: 0, height: double.infinity, grow: _soft.value),
               ),
             ),
-          ),
+            RepaintBoundary(child: content),
+          ],
         ),
       ),
     );
@@ -178,6 +172,7 @@ class _JoinScreenState extends State<JoinScreen> {
   String? _plan;
   String _gender = '', _aim = '', _level = 'Beginner';
   String? _photo;
+  String? _shot;
   final Set<String> _health = {};
   final List<String> _customHealth = [];
   bool _faceOk = true, _healthOk = true;
@@ -186,6 +181,9 @@ class _JoinScreenState extends State<JoinScreen> {
   final Set<int> _triedSteps = {};
 
   void _goStep(int step) {
+    // Drop the old field's keyboard so the next field opens its own
+    // (the number pad for the phone step, not the leftover letters).
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _step = step;
       if (step > _maxStep) _maxStep = step;
@@ -298,12 +296,14 @@ class _JoinScreenState extends State<JoinScreen> {
         err = 'Wrong trainer code. Ask the owner.';
       } else if (id == 'days' && _trainer && _days.isEmpty) {
         err = 'Pick the days you come in';
+      } else if (id == 'body' && (int.tryParse(_age.text) == null || _gender.isEmpty)) {
+        err = _gender.isEmpty ? 'Pick your gender' : 'Enter your age';
       } else if (id == 'aim' && _aim.isEmpty) {
         err = 'Pick your aim to continue';
       } else if (id == 'photo' && _photo == null) {
         err = 'A photo of your face is needed to join';
-      } else if (id == 'fee' && _utr.text.trim().length < 6) {
-        err = 'Pay the entry fee and enter its reference';
+      } else if (id == 'fee' && _utr.text.trim().length < 6 && _shot == null) {
+        err = 'Add the reference or a screenshot';
       }
       if (err != null) {
         s.say(err);
@@ -318,7 +318,7 @@ class _JoinScreenState extends State<JoinScreen> {
         _name.text,
         _phone.text,
         _goal,
-        plan: _plan ?? gym.plans.keys.first,
+        plan: _plan ?? gym.planList.first.key,
         age: int.tryParse(_age.text),
         heightCm: int.tryParse(_cm.text),
         weightKg: int.tryParse(_kg.text),
@@ -329,6 +329,7 @@ class _JoinScreenState extends State<JoinScreen> {
         photo: _photo,
         consent: {if (_faceOk) 'face', if (_healthOk && _health.isNotEmpty) 'health'},
         entryRef: _utr.text,
+        entryShot: _shot,
         asTrainer: _trainer,
         workDays: _days,
         trainerCode: _tcode.text,
@@ -360,267 +361,314 @@ class _JoinScreenState extends State<JoinScreen> {
           controller: _scroll,
           title: 'Join your gym',
           subtitle: 'Step ${_step + 1} of ${screens.length} · ${screens[_step].$2}',
-          footer: AppButton(footerLabel, icon: Icons.arrow_forward_rounded, expand: true, onTap: nextOrSubmit),
+          footer: Row(
+            children: [
+              if (_step > 0) ...[
+                AppButton('Back', icon: Icons.arrow_back_rounded, kind: Btn.outline, onTap: () => _goStep(_step - 1)),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: AppButton(footerLabel, icon: Icons.arrow_forward_rounded, expand: true, onTap: nextOrSubmit),
+              ),
+            ],
+          ),
           children: [
             const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(R.m),
-              child: TweenAnimationBuilder<double>(
-                duration: M.base,
-                curve: Curves.easeOutCubic,
-                tween: Tween(end: (_step + 1) / screens.length),
-                builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 6, color: c.good, backgroundColor: c.line),
+            // Map of every step: done ones are ticked and can be jumped back to.
+            StepCurve(labels: [for (final x in screens) x.$2], current: _step, reached: _maxStep, onTap: (i) => i <= _maxStep ? _goStep(i) : null),
+            const SizedBox(height: 8),
+            // The step sits mid-screen and re-centres when the keyboard opens.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: (MediaQuery.sizeOf(context).height - MediaQuery.viewInsetsOf(context).bottom - MediaQuery.paddingOf(context).top - 300).clamp(
+                  0,
+                  double.infinity,
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
-            Text(screens[_step].$2, style: T.title(c.ink, size: 22)),
-            const SizedBox(height: 14),
-            if (id == 'role') ...[
-              Panel(
-                child: Row(
-                  children: [
-                    Icon(Icons.check_circle_rounded, color: c.good, size: 24),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(screens[_step].$2, style: T.title(c.ink, size: 22)),
+                  const SizedBox(height: 14),
+                  if (id == 'role') ...[
+                    Panel(
+                      child: Row(
                         children: [
-                          Text(gym.name, style: T.title(c.ink, size: 16)),
-                          Text(gym.area, style: T.body(c.muted, size: 13)),
+                          Icon(Icons.check_circle_rounded, color: c.good, size: 24),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(gym.name, style: T.title(c.ink, size: 16)),
+                                Text(gym.area, style: T.body(c.muted, size: 13)),
+                              ],
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => setState(_code.clear),
+                            child: Text('Change', style: T.title(c.good, size: 14)),
+                          ),
                         ],
                       ),
                     ),
-                    TextButton(
-                      onPressed: () => setState(_code.clear),
-                      child: Text('Change', style: T.title(c.good, size: 14)),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Panel(
-                child: SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('Joining as a trainer?', style: T.title(c.ink, size: 16)),
-                  subtitle: Text(
-                    _trainer ? 'No plan or fee. The owner must confirm you are on staff.' : 'Turn on only if you coach at this gym',
-                    style: T.body(c.muted, size: 13),
-                  ),
-                  value: _trainer,
-                  onChanged: (v) => setState(() => _trainer = v),
-                ),
-              ),
-              if (_trainer) ...[
-                const SizedBox(height: 12),
-                Panel(
-                  child: TextFormField(
-                    controller: _tcode,
-                    textCapitalization: TextCapitalization.characters,
-                    inputFormatters: [_UpperCaseFormatter()],
-                    decoration: const InputDecoration(labelText: 'Trainer code', hintText: 'Ask the owner for this gym’s trainer code'),
-                    validator: (v) => s.trainerCodeOk(gym, v ?? '') ? null : 'Wrong trainer code. Ask the owner.',
-                  ),
-                ),
-              ],
-            ] else if (id == 'name') ...[
-              TextFormField(
-                controller: _name,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Your name'),
-                validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your name' : null,
-              ),
-            ] else if (id == 'phone') ...[
-              TextFormField(
-                controller: _phone,
-                autofocus: true,
-                keyboardType: TextInputType.phone,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
-                decoration: const InputDecoration(
-                  labelText: 'Phone number',
-                  prefixText: '+91 ',
-                  floatingLabelBehavior: FloatingLabelBehavior.always,
-                  helperText: 'Your sign-in',
-                ),
-                onChanged: (_) => setState(() {}),
-                validator: (_) => !AppState.validPhone(_phone.text)
-                    ? 'Enter a 10-digit mobile number'
-                    : s.byPhone(_phone.text) != null
-                    ? 'This number already has an account. Sign in instead.'
-                    : null,
-              ),
-            ] else if (id == 'plan') ...[
-              PlanPicker(
-                plans: gym.plans,
-                perks: gym.perks,
-                months: gym.months,
-                value: _plan ?? gym.plans.keys.first,
-                onChanged: (p) => setState(() => _plan = p),
-              ),
-            ] else if (id == 'days') ...[
-              if (_trainer) ...[
-                WeekdayPicker(value: _days, closed: s.offDaysOf(gym.id), onChanged: (d) => setState(() => _days = d)),
-              ] else ...[
-                Text('Your gym is open ${s.openDays(gym.id)} days a week', style: T.body(c.muted, size: 13)),
-                const SizedBox(height: 12),
-                GoalPicker(value: _goal.clamp(1, s.openDays(gym.id)), max: s.openDays(gym.id), onChanged: (g) => setState(() => _goal = g)),
-              ],
-            ] else if (id == 'body') ...[
-              Text('Only your trainer sees this', style: T.body(c.muted, size: 13)),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  for (final (i, (ctl, label, unit, lo, hi)) in [
-                    (_age, 'Age', 'years', minAge, maxAge),
-                    (_cm, 'Height', 'cm', minCm, maxCm),
-                    (_kg, 'Weight', 'kg', minKg, maxKg),
-                  ].indexed) ...[
-                    if (i > 0) const SizedBox(width: 10),
-                    Expanded(
-                      child: TextFormField(
-                        controller: ctl,
-                        keyboardType: TextInputType.number,
-                        autovalidateMode: AutovalidateMode.onUserInteraction,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
-                        decoration: InputDecoration(labelText: label, suffixText: unit, errorMaxLines: 2),
-                        onChanged: (_) => setState(() {}),
-                        validator: (v) {
-                          final n = int.tryParse(v ?? '');
-                          if ((v ?? '').isEmpty) return null;
-                          if (n == null || n < lo || n > hi) return '$lo to $hi';
-                          return ctl == _kg && !bodyMakesSense(int.tryParse(_cm.text), n) ? 'Check height and weight' : null;
-                        },
+                    const SizedBox(height: 12),
+                    Panel(
+                      child: SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('Joining as a trainer?', style: T.title(c.ink, size: 16)),
+                        subtitle: Text(
+                          _trainer ? 'No plan or fee. The owner must confirm you are on staff.' : 'Turn on only if you coach at this gym',
+                          style: T.body(c.muted, size: 13),
+                        ),
+                        value: _trainer,
+                        onChanged: (v) => setState(() => _trainer = v),
                       ),
                     ),
-                  ],
-                ],
-              ),
-              if (_bmiSummary() case final bmiText?) ...[
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.m)),
-                  child: Text(bmiText, style: T.label(c.good, size: 12)),
-                ),
-              ],
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final g in genders)
-                    Choice(
-                      g,
-                      on: _gender == g,
-                      onTap: () => setState(() {
-                        _gender = _gender == g ? '' : g;
-                        if (_gender == 'Male') _health.removeAll(femaleConditions);
-                      }),
+                    if (_trainer) ...[
+                      const SizedBox(height: 12),
+                      Panel(
+                        child: TextFormField(
+                          controller: _tcode,
+                          textCapitalization: TextCapitalization.characters,
+                          inputFormatters: [_UpperCaseFormatter()],
+                          decoration: const InputDecoration(labelText: 'Trainer code', hintText: 'Ask the owner for this gym’s trainer code'),
+                          validator: (v) => s.trainerCodeOk(gym, v ?? '') ? null : 'Wrong trainer code. Ask the owner.',
+                        ),
+                      ),
+                    ],
+                  ] else if (id == 'name') ...[
+                    TextFormField(
+                      controller: _name,
+                      autofocus: true,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(labelText: 'Your name'),
+                      validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your name' : null,
                     ),
-                ],
-              ),
-            ] else if (id == 'aim') ...[
-              FormField<String>(
-                validator: (_) => _aim.isEmpty ? 'Pick your aim to continue' : null,
-                builder: (field) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                  ] else if (id == 'phone') ...[
+                    TextFormField(
+                      key: const ValueKey('join_phone'),
+                      controller: _phone,
+                      autofocus: true,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+                      decoration: const InputDecoration(
+                        labelText: 'Phone number',
+                        prefixText: '+91 ',
+                        floatingLabelBehavior: FloatingLabelBehavior.always,
+                        helperText: 'Your sign-in',
+                      ),
+                      onChanged: (_) => setState(() {}),
+                      validator: (_) => !AppState.validPhone(_phone.text)
+                          ? 'Enter a 10-digit mobile number'
+                          : s.byPhone(_phone.text) != null
+                          ? 'This number already has an account. Sign in instead.'
+                          : null,
+                    ),
+                  ] else if (id == 'plan') ...[
+                    PlanPicker(
+                      plans: gym.plans,
+                      perks: gym.perks,
+                      months: gym.months,
+                      value: _plan ?? gym.planList.first.key,
+                      onChanged: (p) => setState(() => _plan = p),
+                    ),
+                  ] else if (id == 'days') ...[
+                    if (_trainer) ...[
+                      WeekdayPicker(value: _days, closed: s.offDaysOf(gym.id), onChanged: (d) => setState(() => _days = d)),
+                    ] else ...[
+                      Text('Your gym is open ${s.openDays(gym.id)} days a week', style: T.body(c.muted, size: 13)),
+                      const SizedBox(height: 12),
+                      GoalPicker(value: _goal.clamp(1, s.openDays(gym.id)), max: s.openDays(gym.id), onChanged: (g) => setState(() => _goal = g)),
+                    ],
+                  ] else if (id == 'body') ...[
+                    Text('Only your trainer sees this', style: T.body(c.muted, size: 13)),
+                    const SizedBox(height: 12),
                     Row(
                       children: [
-                        for (final (i, a) in aims.indexed) ...[
-                          if (i > 0) const SizedBox(width: 8),
+                        for (final (i, (ctl, label, unit, lo, hi)) in [
+                          (_age, 'Age', 'years', minAge, maxAge),
+                          (_cm, 'Height', 'cm', minCm, maxCm),
+                          (_kg, 'Weight', 'kg', minKg, maxKg),
+                        ].indexed) ...[
+                          if (i > 0) const SizedBox(width: 10),
                           Expanded(
-                            child: OptionCard(
-                              a,
-                              aimWords[a]!,
-                              on: _aim == a,
-                              onTap: () {
-                                final next = _aim == a ? '' : a;
-                                setState(() => _aim = next);
-                                field.didChange(next);
+                            child: TextFormField(
+                              controller: ctl,
+                              keyboardType: TextInputType.number,
+                              autovalidateMode: AutovalidateMode.onUserInteraction,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+                              decoration: InputDecoration(labelText: label, suffixText: unit, errorMaxLines: 2),
+                              onChanged: (_) => setState(() {}),
+                              validator: (v) {
+                                final n = int.tryParse(v ?? '');
+                                if ((v ?? '').isEmpty) return ctl == _age ? 'Required' : null;
+                                if (n == null || n < lo || n > hi) return '$lo to $hi';
+                                return ctl == _kg && !bodyMakesSense(int.tryParse(_cm.text), n) ? 'Check height and weight' : null;
                               },
                             ),
                           ),
                         ],
                       ],
                     ),
-                    if (field.hasError || (tried && _aim.isEmpty))
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(field.errorText ?? 'Pick your aim to continue', style: T.body(c.bad, size: 12)),
-                      ),
-                  ],
-                ),
-              ),
-            ] else if (id == 'level') ...[
-              Segments(options: [for (final l in levels) (l, l)], value: _level, onChanged: (l) => setState(() => _level = l)),
-            ] else if (id == 'health') ...[
-              Text('Anything your trainer should plan around', style: T.body(c.muted, size: 13)),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  Choice('None', on: _health.isEmpty, onTap: () => setState(_health.clear)),
-                  for (final h in [...conditionsFor(_gender), ..._customHealth])
-                    Choice(h, on: _health.contains(h), onTap: () => setState(() => _health.contains(h) ? _health.remove(h) : _health.add(h))),
-                  Choice('+ Add custom', on: false, onTap: _addCustomCondition),
-                ],
-              ),
-            ] else if (id == 'photo') ...[
-              Text('Used to identify you at the front desk. You can turn off desk display anytime in Privacy.', style: T.body(c.muted, size: 13)),
-              const SizedBox(height: 12),
-              FormField<String>(
-                validator: (_) => _photo == null ? 'A photo of your face is needed to join' : null,
-                builder: (field) => FacePhotoField(
-                  photo: _photo,
-                  error: field.errorText ?? (tried && _photo == null ? 'A photo of your face is needed to join' : null),
-                  onPhoto: (p) {
-                    setState(() => _photo = p);
-                    field.didChange(p);
-                  },
-                ),
-              ),
-              const Head('Your consent'),
-              _Consent(
-                on: _faceOk,
-                title: 'Show my photo at the front desk',
-                sub: '${gym.name} can display your face photo at check-in. You can turn this off any time in Privacy.',
-                onChanged: (v) => setState(() => _faceOk = v),
-              ),
-              if (_health.isNotEmpty)
-                _Consent(
-                  on: _healthOk,
-                  title: 'Share my health details with my trainer',
-                  sub: 'Only your own trainer sees them, to plan around them. Nobody else.',
-                  onChanged: (v) => setState(() => _healthOk = v),
-                ),
-            ] else if (id == 'fee') ...[
-              ...[
-                Panel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Entry fee  ₹${gym.entryFee}', style: T.title(c.ink, size: 16)),
-                      const SizedBox(height: 4),
-                      Text(
-                        gym.upi.isEmpty
-                            ? 'Pay the one-time entry fee at the desk, then enter the receipt number.'
-                            : 'Pay once to ${gym.upi} by UPI. The owner sees your request after this.',
-                        style: T.body(c.muted, size: 13),
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: _utr,
-                        decoration: const InputDecoration(labelText: 'Payment reference (UTR)', hintText: 'From your UPI app’s receipt'),
-                        validator: (v) => (v ?? '').trim().length < 6 ? 'Pay the entry fee and enter its reference' : null,
+                    if (_bmiSummary() case final bmiText?) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.m)),
+                        child: Text(bmiText, style: T.label(c.good, size: 12)),
                       ),
                     ],
-                  ),
-                ),
-              ],
-            ],
-            const SizedBox(height: 12),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final g in genders)
+                          Choice(
+                            g,
+                            on: _gender == g,
+                            onTap: () => setState(() {
+                              _gender = _gender == g ? '' : g;
+                              if (_gender == 'Male') _health.removeAll(femaleConditions);
+                            }),
+                          ),
+                      ],
+                    ),
+                  ] else if (id == 'aim') ...[
+                    FormField<String>(
+                      validator: (_) => _aim.isEmpty ? 'Pick your aim to continue' : null,
+                      builder: (field) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              for (final (i, a) in aims.indexed) ...[
+                                if (i > 0) const SizedBox(width: 8),
+                                Expanded(
+                                  child: OptionCard(
+                                    a,
+                                    aimWords[a]!,
+                                    on: _aim == a,
+                                    onTap: () {
+                                      final next = _aim == a ? '' : a;
+                                      setState(() => _aim = next);
+                                      field.didChange(next);
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          if (field.hasError || (tried && _aim.isEmpty))
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(field.errorText ?? 'Pick your aim to continue', style: T.body(c.bad, size: 12)),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ] else if (id == 'level') ...[
+                    Segments(options: [for (final l in levels) (l, l)], value: _level, onChanged: (l) => setState(() => _level = l)),
+                  ] else if (id == 'health') ...[
+                    Text('Anything your trainer should plan around', style: T.body(c.muted, size: 13)),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        Choice('None', on: _health.isEmpty, onTap: () => setState(_health.clear)),
+                        for (final h in [...conditionsFor(_gender), ..._customHealth])
+                          Choice(h, on: _health.contains(h), onTap: () => setState(() => _health.contains(h) ? _health.remove(h) : _health.add(h))),
+                        Choice('+ Add custom', on: false, onTap: _addCustomCondition),
+                      ],
+                    ),
+                  ] else if (id == 'photo') ...[
+                    Text('Used to identify you at the front desk. You can turn off desk display anytime in Privacy.', style: T.body(c.muted, size: 13)),
+                    const SizedBox(height: 12),
+                    FormField<String>(
+                      validator: (_) => _photo == null ? 'A photo of your face is needed to join' : null,
+                      builder: (field) => FacePhotoField(
+                        photo: _photo,
+                        error: field.errorText ?? (tried && _photo == null ? 'A photo of your face is needed to join' : null),
+                        onPhoto: (p) {
+                          setState(() => _photo = p);
+                          field.didChange(p);
+                        },
+                      ),
+                    ),
+                    const Head('Your consent'),
+                    _Consent(
+                      on: _faceOk,
+                      title: 'Show my photo at the front desk',
+                      sub: '${gym.name} can display your face photo at check-in. You can turn this off any time in Privacy.',
+                      onChanged: (v) => setState(() => _faceOk = v),
+                    ),
+                    if (_health.isNotEmpty)
+                      _Consent(
+                        on: _healthOk,
+                        title: 'Share my health details with my trainer',
+                        sub: 'Only your own trainer sees them, to plan around them. Nobody else.',
+                        onChanged: (v) => setState(() => _healthOk = v),
+                      ),
+                  ] else if (id == 'fee') ...[
+                    ...[
+                      Panel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Entry fee  ₹${gym.entryFee}', style: T.title(c.ink, size: 16)),
+                            const SizedBox(height: 4),
+                            Text(
+                              gym.upi.isEmpty
+                                  ? 'Pay the one-time entry fee at the desk, then enter the receipt number.'
+                                  : 'Pay once to ${gym.upi} by UPI. The owner sees your request after this.',
+                              style: T.body(c.muted, size: 13),
+                            ),
+                            const SizedBox(height: 10),
+                            TextFormField(
+                              controller: _utr,
+                              decoration: const InputDecoration(labelText: 'Payment reference (UTR)', hintText: 'Or add a screenshot below'),
+                              validator: (v) => (v ?? '').trim().length < 6 && _shot == null ? 'Add the reference or a screenshot' : null,
+                            ),
+                            const SizedBox(height: 10),
+                            if (_shot == null)
+                              AppButton(
+                                'Upload payment screenshot',
+                                icon: Icons.add_photo_alternate_outlined,
+                                kind: Btn.outline,
+                                expand: true,
+                                onTap: () async {
+                                  final p = await pickPhoto(context, 'payments');
+                                  if (p != null && mounted) setState(() => _shot = p);
+                                },
+                              )
+                            else
+                              Row(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(R.s),
+                                    child: SizedBox(width: 54, height: 72, child: LocalPhoto(_shot!)),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: Text('Screenshot added', style: T.title(c.good, size: 14))),
+                                  IconButton(
+                                    tooltip: 'Remove screenshot',
+                                    onPressed: () => setState(() => _shot = null),
+                                    icon: Icon(Icons.close_rounded, color: c.muted),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -758,25 +806,23 @@ class PlanPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     final base = plans['Monthly'];
-    // Side by side normally; stacked when large text would squeeze them.
-    final wide = MediaQuery.textScalerOf(context).scale(10) <= 11.5;
-    Widget slot(Widget w) => wide ? Expanded(child: w) : w;
-    final flex = Flex(
-      direction: wide ? Axis.horizontal : Axis.vertical,
+    final sorted = plans.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, e) in plans.entries.indexed) ...[
-          if (i > 0) const SizedBox(width: 8, height: 8),
-          slot(
-            Builder(
-              builder: (context) {
-                final on = e.key == value;
-                final dur = durationOf(e.key);
-                final per = (e.value / dur).round();
-                final save = base == null || e.key == 'Monthly' || dur <= 1 ? 0 : (100 - per * 100 / base).round();
-                return Semantics(
+        for (final e in sorted)
+          Builder(
+            builder: (context) {
+              final on = e.key == value;
+              final dur = durationOf(e.key);
+              final per = (e.value / dur).round();
+              final save = base == null || e.key == 'Monthly' || dur <= 1 ? 0 : (100 - per * 100 / base).round();
+              final lines = (perks[e.key] ?? '').split('\n').where((l) => l.trim().isNotEmpty).toList();
+              final dim = cream.withValues(alpha: 0.72);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Semantics(
                   selected: on,
                   button: true,
                   label: '${e.key}, ₹${money(e.value)}${save > 0 ? ', save $save percent' : ''}',
@@ -784,88 +830,101 @@ class PlanPicker extends StatelessWidget {
                   child: GestureDetector(
                     onTap: () => onChanged(e.key),
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+                      duration: M.base,
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
                       decoration: sq(
-                        color: on ? c.goodBg : c.control,
-                        boxShadow: on ? null : c.lift,
-                        borderRadius: BorderRadius.circular(R.l),
-                        border: Border.all(color: on ? c.good : Colors.transparent, width: 2),
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: on
+                              ? const [Color(0xFF2E8B3A), Color(0xFF14532D), Color(0xFF052E16)]
+                              : const [Color(0xFF1B4D25), Color(0xFF0E2E15), Color(0xFF07170B)],
+                          stops: const [0, 0.55, 1],
+                        ),
+                        borderRadius: BorderRadius.circular(R.xl),
+                        border: Border.all(color: on ? G.signature : cream.withValues(alpha: 0.08), width: on ? 2 : 1),
+                        boxShadow: on
+                            ? [BoxShadow(color: G.signature.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8))]
+                            : const [BoxShadow(color: Color(0x2205200A), blurRadius: 12, offset: Offset(0, 4))],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              AnimatedSwitcher(
+                                duration: M.quick,
+                                child: Icon(
+                                  on ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                                  key: ValueKey(on),
+                                  color: on ? G.signature : dim,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
                               Expanded(
-                                child: Text(e.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(on ? c.good : c.ink, size: 13)),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(e.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h2(cream, size: 21)),
+                                    if (e.key == current) Text('Current', style: T.label(dim, size: 11)),
+                                    if (save > 0)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 4),
+                                        child: Tag.raw('Save $save%', G.signature.withValues(alpha: 0.2), G.signature),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text('₹${money(e.value)}', style: T.number(on ? G.signature : cream, size: 30)),
+                                  Text(dur == 1 ? 'per month' : '₹${money(per)}/month', style: T.body(dim, size: 11.5)),
+                                ],
                               ),
                             ],
                           ),
-                          if (e.key == current) Fixed(child: Text('Current', style: T.label(c.muted, size: 10.5))),
-                          const SizedBox(height: 4),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text('₹${money(e.value)}', style: T.h2(c.ink, size: 20)),
-                          ),
-                          Text(dur == 1 ? 'per month' : '₹${money(per)}/month', style: T.body(c.muted, size: 11.5)),
-                          if (save > 0) ...[
-                            const SizedBox(height: 4),
-                            Fixed(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Tag.raw('Save $save%', ember.withValues(alpha: 0.25), c.warm),
-                              ),
+                          if (lines.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final l in lines)
+                                  Container(
+                                    padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
+                                    decoration: BoxDecoration(
+                                      color: cream.withValues(alpha: on ? 0.12 : 0.07),
+                                      borderRadius: BorderRadius.circular(R.full),
+                                      border: Border.all(color: cream.withValues(alpha: 0.1)),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 18,
+                                          height: 18,
+                                          decoration: BoxDecoration(color: G.signature.withValues(alpha: on ? 1 : 0.25), shape: BoxShape.circle),
+                                          child: Icon(Icons.check_rounded, size: 12, color: on ? onLime : G.signature),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(l.trim(), style: T.title(cream, size: 13)),
+                                      ],
+                                    ),
+                                  ),
+                              ],
                             ),
                           ],
                         ],
                       ),
                     ),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
-        ],
-      ],
-    );
-    final cards = wide ? IntrinsicHeight(child: flex) : flex;
-    final list = (perks[value] ?? '').split('\n').where((l) => l.trim().isNotEmpty).toList();
-    if (list.isEmpty) return cards;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        cards,
-        const SizedBox(height: 12),
-        AnimatedSwitcher(
-          duration: M.base,
-          child: Container(
-            key: ValueKey(value),
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.l)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('$value includes', style: T.label(c.good)),
-                const SizedBox(height: 6),
-                for (final l in list)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.check_rounded, size: 18, color: c.good),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(l.trim(), style: T.body(c.ink, size: 14))),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -880,9 +939,9 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  final _form = GlobalKey<FormState>();
   final _phone = TextEditingController();
   bool _busy = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -890,52 +949,98 @@ class _SignInScreenState extends State<SignInScreen> {
     super.dispose();
   }
 
+  Future<void> _go() async {
+    final s = context.read<AppState>();
+    if (_busy) return;
+    if (!AppState.validPhone(_phone.text)) {
+      setState(() => _error = 'Enter a 10-digit number');
+      return;
+    }
+    final phone = _phone.text;
+    final nav = Navigator.of(context);
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final err = await s.signInCloud(phone);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (err != null) {
+      setState(() => _error = err);
+      return;
+    }
+    nav.popUntil((r) => r.isFirst);
+    WelcomeScreen.signIn(() => s.signInDemo(phone));
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
     final c = context.c;
-    return Form(
-      key: _form,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
-      child: SubPage(
-        title: 'Sign in',
-        footer: AppButton(
-          _busy ? 'Signing in…' : 'Sign in',
-          icon: _busy ? Icons.hourglass_top_rounded : Icons.arrow_forward_rounded,
-          expand: true,
-          onTap: _busy
-              ? null
-              : () async {
-                  if (!_form.currentState!.validate()) return;
-                  final phone = _phone.text;
-                  final nav = Navigator.of(context);
-                  FocusScope.of(context).unfocus();
-                  setState(() => _busy = true);
-                  final err = await s.signInCloud(phone);
-                  if (mounted) setState(() => _busy = false);
-                  if (err != null) {
-                    s.say(err);
-                    return;
-                  }
-                  nav.popUntil((r) => r.isFirst);
-                  WelcomeScreen.signIn(() => s.signInDemo(phone));
-                },
-        ),
-        children: [
-          const SizedBox(height: 12),
-          Text('The number you joined with', style: T.body(c.muted)),
-          const SizedBox(height: 18),
-          TextFormField(
-            controller: _phone,
-            autofocus: true,
-            keyboardType: TextInputType.phone,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
-            decoration: const InputDecoration(labelText: 'Phone number', prefixText: '+91 ', floatingLabelBehavior: FloatingLabelBehavior.always),
-            validator: (v) => !AppState.validPhone(v ?? '') ? 'Enter a 10-digit mobile number' : null,
-          ),
-          if (s.demo) ...[const SizedBox(height: 12), Text('Demo: 90000 10000 (member), 90000 10037 (trainer)', style: T.body(c.muted, size: 13))],
-        ],
+    final ready = _phone.text.length == 10;
+    return SubPage(
+      title: '',
+      footer: AppButton(
+        _busy ? 'Signing in…' : 'Continue',
+        icon: _busy ? Icons.hourglass_top_rounded : Icons.arrow_forward_rounded,
+        expand: true,
+        onTap: ready && !_busy ? _go : null,
       ),
+      children: [
+        const SizedBox(height: 8),
+        Text('Welcome back', style: T.h1(c.ink, size: 30)),
+        const SizedBox(height: 28),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+          decoration: sq(
+            color: c.card,
+            borderRadius: BorderRadius.circular(R.l),
+            border: Border.all(color: _error != null ? c.bad : (ready ? c.good : c.line), width: 1.5),
+          ),
+          child: Row(
+            children: [
+              Text('+91', style: T.title(c.muted, size: 22)),
+              const SizedBox(width: 12),
+              Container(width: 1, height: 28, color: c.line),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _phone,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.go,
+                  style: T.title(c.ink, size: 24).copyWith(letterSpacing: 2),
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+                  decoration: const InputDecoration(
+                    hintText: '98765 43210',
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  onChanged: (v) {
+                    setState(() => _error = null);
+                    // All ten digits in: go straight on.
+                    if (v.length == 10) _go();
+                  },
+                  onSubmitted: (_) => _go(),
+                ),
+              ),
+              if (ready && !_busy) Icon(Icons.check_circle_rounded, color: c.good),
+              if (_busy) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+            ],
+          ),
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10, left: 4),
+            child: Text(_error!, style: T.body(c.bad, size: 13)),
+          ),
+        if (s.demo) ...[const SizedBox(height: 16), Text('Demo: 9000010000 · 9000010037', style: T.body(c.muted, size: 12))],
+      ],
     );
   }
 }

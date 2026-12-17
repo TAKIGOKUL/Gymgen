@@ -90,7 +90,7 @@ class _TextInputState extends State<_TextInput> {
     return TextField(
       controller: ctl,
       keyboardType: switch (k) {
-        FieldKind.phone => TextInputType.phone,
+        FieldKind.phone => TextInputType.number,
         FieldKind.email => TextInputType.emailAddress,
         FieldKind.url => TextInputType.url,
         FieldKind.money => TextInputType.number,
