@@ -458,9 +458,10 @@ class _BroadcastTabState extends State<BroadcastTab> {
     );
     // Keyboard up: sit right on it. Down: sit just above the bottom tabs.
     final keyboard = View.of(context).viewInsets.bottom > 0;
-    // Above the floating tab bar (about 100 px) when the keyboard is down.
+    // Keyboard down: end 8 above the floating tab bar (65 tall over the
+    // system inset), the same gap the rail keeps below the collapse button.
     final pb = MediaQuery.paddingOf(context).bottom;
-    final bottom = keyboard ? 8.0 : (pb < 100 ? 100.0 : pb) + 34;
+    final bottom = keyboard ? 8.0 : pb + 65 + 8;
     return Material(
       type: MaterialType.transparency,
       child: Column(
