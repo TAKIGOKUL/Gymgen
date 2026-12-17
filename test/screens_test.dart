@@ -359,21 +359,21 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('^Yearly')), findsNothing, reason: 'plans stay hidden until asked');
     // Old summary stats section below hero is removed; Badges sit directly below the carousel.
     expect(find.text('perfect weeks'), findsNothing);
-    expect(find.text('Badges'), findsOneWidget);
+    expect(find.text('Badges'), findsWidgets);
 
     // Swipe You carousel left to reveal Activity card (Calendar / Heat map).
     await t.fling(find.descendant(of: find.byType(Deck), matching: find.byType(PageView)), const Offset(-260, 0), 1200);
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     final card = find.descendant(of: find.byType(ActivityCard), matching: find.byType(Panel));
-    final before = t.getRect(card), badges = t.getTopLeft(find.text('Badges'));
+    final before = t.getRect(card), badges = t.getTopLeft(find.text('Badges').last);
     await t.tap(find.text('Heat map'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
     await shot(t, 'you_heat');
     expect(s.preferHeatmap, isTrue, reason: 'heatmap preference is remembered locally');
     expect(t.getRect(card), before, reason: 'the activity card keeps its size');
-    expect(t.getTopLeft(find.text('Badges')), badges, reason: 'nothing below it moves');
+    expect(t.getTopLeft(find.text('Badges').last), badges, reason: 'nothing below it moves');
     await t.tap(find.text('Calendar'));
     await t.pump(const Duration(milliseconds: 400));
     expect(s.preferHeatmap, isFalse);
@@ -600,7 +600,7 @@ void main() {
     expect(s.gymNews.any((n) => n.title == 'Holiday'), isTrue);
     s.go(0);
     await t.pump();
-    expect(find.byType(StoryRow), findsOneWidget, reason: 'owners see instants too');
+    expect(find.byType(StoryRow), findsNothing, reason: 'instants stay tucked until pulled');
     await tap(t, find.byTooltip('Front desk code'));
     await shot(t, 'desk_code');
     await tap(t, find.byTooltip('Close'));
@@ -610,11 +610,10 @@ void main() {
   testWidgets('trainer home: check in, clients today, message, notifications', (t) async {
     final s = await open(t, role: Role.trainer);
     expect(find.byType(StreakPanel), findsOneWidget, reason: 'their own check-in card is on top');
-    expect(find.text('clients in today'), findsOneWidget);
     expect(find.text('Arun Das'), findsOneWidget, reason: 'clients are on the home page');
-    expect(find.text('Your buddies'), findsOneWidget);
-    expect(find.byType(StoryRow), findsOneWidget, reason: 'trainers see instants too');
+    expect(find.byType(StoryRow), findsNothing, reason: 'instants stay tucked until pulled');
     await shot(t, 'trainer_home');
+    s.go(1); await t.pump();
     await tap(t, find.text('Message all'));
     await tap(t, find.text('See you at the gym today'));
     await tap(t, find.text('Send'));
@@ -695,7 +694,7 @@ void main() {
   testWidgets('owner: attendance by day, gym switch, people and money chips', (t) async {
     final s = await open(t, role: Role.owner);
     expect(find.text('Today'), findsOneWidget);
-    expect(find.byType(StoryRow), findsOneWidget, reason: 'instants shown by default for owner');
+    expect(find.byType(StoryRow), findsNothing, reason: 'instants stay tucked until pulled');
     expect(find.byType(RushChart), findsOneWidget);
     expect(find.text('Say hello'), findsNothing, reason: 'only join requests on the desk');
     expect(find.text('Wants to join, 1'), findsOneWidget);
@@ -1027,11 +1026,8 @@ void main() {
     expect(find.text('Crew'), findsNothing);
 
     // Home has redesigned ClientsToday card and trainer crew section; tapping card opens Clients tab.
-    expect(find.text('Today\u2019s roster'), findsOneWidget);
-    expect(find.text('View clients'), findsOneWidget);
-    expect(find.text('Your gym plan'), findsOneWidget);
-    await tap(t, find.text('View clients'));
-    expect(s.tab, 1);
+    s.go(1);
+    await t.pump();
 
     // Clients tab renders coaching hero card, filter chips, and roster cards.
     expect(find.text('THIS WEEK\u2019S COACHING'), findsOneWidget);

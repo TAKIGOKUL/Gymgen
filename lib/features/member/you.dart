@@ -108,6 +108,8 @@ class _YouTabState extends State<YouTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: S.card),
+              _StatRow([(visits, 'Visits'), (st.weeks, 'Week streak'), (s.badgeCount(me), 'Badges')]),
+              const SizedBox(height: S.card),
               if (s.myComeback case final back?) ...[
                 Panel(
                   color: c.goodBg,
@@ -146,30 +148,30 @@ class _YouTabState extends State<YouTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Head('Badges', action: 'All badges', onAction: () => BadgeShelf.showAll(context, badgesOf(s, me))),
+              if (s.badgeCount(me) > 0)
+                Head('Badges', action: 'All', onAction: () => BadgeShelf.showAll(context, badgesOf(s, me))),
               if (s.newBadge case final fresh?) MilestoneCard(fresh),
             ],
           ),
         ),
-        RepaintBoundary(child: BadgeShelf(badgesOf(s, me))),
+        if (s.badgeCount(me) > 0) RepaintBoundary(child: BadgeShelf(badgesOf(s, me))),
         Padding(
           padding: pad,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Head('Gym league'),
+              Head('${me.level} league'),
               const LeagueBlock(),
-              if (me.isTrainer) ...[const Head('My days'), const WorkDaysCard()],
               const SizedBox(height: S.section),
-              AppButton(
-                'Log out',
-                kind: Btn.outline,
-                icon: Icons.logout_rounded,
-                lead: true,
-                expand: true,
-                onTap: s.signOut,
+              Center(
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: c.muted),
+                  onPressed: s.signOut,
+                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  label: Text('Log out', style: T.label(c.muted, size: 12)),
+                ),
               ),
-              const SizedBox(height: S.section),
+              const SizedBox(height: S.card),
             ],
           ),
         ),
@@ -682,7 +684,7 @@ class _HeatmapState extends State<Heatmap> {
                             final streak = st.streakWeeks.contains(w);
                             return Container(
                               width: 28,
-                              height: 28,
+                              height: 20,
                               decoration: sq(
                                 gradient: hit ? limeGradient : null,
                                 color: hit ? null : (future ? Colors.transparent : (streak ? c.goodBg : c.surface)),
@@ -1221,6 +1223,7 @@ class SettingsPage extends StatelessWidget {
           onTap: () => push(context, const _PrivacyPage()),
           last: true,
         ),
+        if (s.me.isTrainer) ...[const Head('My days'), const WorkDaysCard()],
         const Head('Customization'),
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -1859,8 +1862,108 @@ class _VisitCalendarState extends State<VisitCalendar> {
 }
 
 /// The gym league: unified card for joining or viewing the level leaderboard.
+/// Instagram-style counts: number over label, three across.
+class _StatRow extends StatelessWidget {
+  final List<(int, String)> stats;
+  const _StatRow(this.stats);
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Row(
+      children: [
+        for (final (n, label) in stats)
+          Expanded(
+            child: Semantics(
+              label: '$n $label',
+              excludeSemantics: true,
+              child: Column(
+                children: [
+                  Text('$n', style: T.h2(c.ink, size: 20)),
+                  Text(label, style: T.label(c.muted, size: 12)),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Contest-style leaderboard: podium for the top three, ranked rows below,
+/// your own row always shown and highlighted.
 class LeagueBlock extends StatelessWidget {
   const LeagueBlock({super.key});
+  static const shown = 5;
   @override
-  Widget build(BuildContext context) => const LeagueCard();
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    if (!s.inLeague) return const LeagueCard();
+    final c = context.c;
+    final rows = s.leagueRows(s.me);
+    int rank(int score) => 1 + rows.where((r) => r.$2 > score).length;
+    final podium = rows.take(3).toList();
+    final rest = rows.skip(3).take(shown - 3).toList();
+    final mine = rows.firstWhere((r) => r.$1.id == s.meId);
+    if (!podium.contains(mine) && !rest.contains(mine)) rest.add(mine);
+
+    Widget step((Person, int) r, double h) {
+      final n = rank(r.$2), me = r.$1.id == s.meId;
+      final medal = [const Color(0xFFE8B931), const Color(0xFFB8BEC6), const Color(0xFFCD8A55)][(n - 1).clamp(0, 2)];
+      return Expanded(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Ringed(r.$1, ring: medal, size: n == 1 ? 56 : 44),
+            const SizedBox(height: 4),
+            Text(me ? 'You' : r.$1.first, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 14)),
+            Text('${r.$2}', style: T.label(c.muted, size: 12)),
+            const SizedBox(height: 4),
+            Container(
+              height: h,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: me ? c.goodBg : c.surface,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(R.m)),
+              ),
+              child: Text('$n', style: T.h2(me ? c.good : c.ink, size: 20)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget line((Person, int) r) {
+      final me = r.$1.id == s.meId;
+      return Container(
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: S.gutter),
+        decoration: BoxDecoration(color: me ? c.goodBg : null, borderRadius: BorderRadius.circular(R.m)),
+        child: Row(
+          children: [
+            SizedBox(width: 28, child: Text('${rank(r.$2)}', style: T.title(c.muted, size: 16))),
+            Avatar(r.$1, size: 36),
+            const SizedBox(width: S.gutter),
+            Expanded(child: Text(me ? 'You' : r.$1.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 14))),
+            Text('${r.$2}', style: T.title(me ? c.good : c.ink, size: 14)),
+          ],
+        ),
+      );
+    }
+
+    const heights = [88.0, 64.0, 48.0];
+    final order = [if (podium.length > 1) 1, 0, if (podium.length > 2) 2];
+    return Panel(
+      padding: const EdgeInsets.all(S.card),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 200,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [for (final i in order) step(podium[i], heights[i])]),
+          ),
+          if (rest.isNotEmpty) ...[const SizedBox(height: S.gutter), for (final r in rest) line(r)],
+        ],
+      ),
+    );
+  }
 }
