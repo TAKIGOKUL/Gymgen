@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -15,7 +16,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deck.dart';
 
-String _left(Duration d) => d.inHours >= 1 ? '${d.inHours} h' : '${d.inMinutes.clamp(1, 59)} min';
+String _left(Duration d) => d.inHours >= 1 ? '${d.inHours}h left' : '${d.inMinutes.clamp(1, 59)}m left';
 
 /// Story circles under the header. Tap to watch, hold your own to post.
 class StoryRow extends StatelessWidget {
@@ -416,17 +417,31 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(mine ? 'You' : who.name, style: T.title(Colors.white)),
-                                      Text('${agoText(it.at, s.now)}, gone in ${_left(gone)}', style: T.body(Colors.white70, size: 12)),
+                                      Text(
+                                        '${agoText(it.at, s.now)} · ${_left(gone)} · ${AppState.isGymInstant(it.personId) ? 'Gym only' : 'Friends & Gym'}',
+                                        style: T.body(Colors.white70, size: 12),
+                                      ),
                                     ],
                                   ),
                                 ),
                                 if (mine)
                                   IconButton(
                                     tooltip: 'Delete this photo',
-                                    onPressed: () {
+                                    onPressed: () async {
                                       _clock.stop();
-                                      s.removeInstant(it);
-                                      Navigator.maybePop(context);
+                                      final ok = await confirmAction(
+                                        context,
+                                        title: 'Delete this photo?',
+                                        message: 'This removes your instant photo from ${s.gym.name}.',
+                                        confirm: 'Delete photo',
+                                      );
+                                      if (!context.mounted) return;
+                                      if (ok) {
+                                        s.removeInstant(it);
+                                        Navigator.maybePop(context);
+                                      } else {
+                                        _clock.forward();
+                                      }
                                     },
                                     icon: const Icon(Icons.delete_outline_rounded, color: Colors.white),
                                   )
@@ -489,7 +504,14 @@ class _InstantsScreenState extends State<InstantsScreen> with TickerProviderStat
                                             _clock.forward();
                                           }
                                         case 'report':
-                                          s.report('instant', it.id, it.personId, it.caption);
+                                          final ok = await confirmAction(
+                                            context,
+                                            title: 'Report this photo?',
+                                            message: 'Send this instant to ${s.gym.name} for review?',
+                                            confirm: 'Report photo',
+                                          );
+                                          if (!context.mounted) return;
+                                          if (ok) s.report('instant', it.id, it.personId, it.caption);
                                           _clock.forward();
                                         case 'block':
                                           s.setBlocked(it.personId, true);
@@ -654,9 +676,21 @@ Future<void> postInstantFlow(BuildContext context, {bool replace = false}) async
     (ctx) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // The whole photo, never cropped: as wide as fits, up to about half the screen tall.
         ClipRSuperellipse(
           borderRadius: BorderRadius.circular(R.l),
-          child: Image.file(File(path), height: 220, width: double.infinity, fit: BoxFit.cover),
+          child: ColoredBox(
+            color: G.abyss,
+            child: Center(
+              child: SizedBox(
+                height: MediaQuery.sizeOf(ctx).height * 0.45,
+                child: AspectRatio(
+                  aspectRatio: 3 / 4,
+                  child: ClipRect(child: Image.file(File(path), fit: BoxFit.fitHeight, height: double.infinity)),
+                ),
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -691,64 +725,80 @@ class StoryStack extends StatelessWidget {
     final c = context.c;
     final others = s.instantGroups.where((g) => g.first.personId != s.instantId).toList();
     final groups = others.isNotEmpty ? others : (s.role == Role.owner ? s.instantGroups : const <List<Instant>>[]);
-    if (groups.isEmpty) {
-      if (s.role != Role.owner) return const SizedBox.shrink();
-      return Semantics(
-        button: true,
-        label: 'Show instants',
-        excludeSemantics: true,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(R.full), boxShadow: c.lift),
-            child: Icon(Icons.photo_camera_outlined, size: 20, color: c.ink),
-          ),
-        ),
-      );
-    }
     final fresh = groups.any((g) => g.any((i) => !i.seenBy.contains(s.instantId)));
-    final faces = groups.take(3).toList();
-    const d = 32.0, step = 22.0;
-    // Unseen: the brand's colours chasing round the ring. Seen: a quiet grey that still reads.
-    final fresh_ = SweepGradient(
+    if (groups.isEmpty && s.role != Role.owner) return const SizedBox.shrink();
+    const d = 34.0;
+    // A circle inside a ring: brand colours when something is unseen, quiet line otherwise.
+    final ring = SweepGradient(
       colors: c.isLight ? const [G.fill, G.primary, ember, G.fill] : const [G.signature, G.bright, ember, G.signature],
     );
     return Semantics(
       button: true,
-      label: 'Stories from ${groups.length} ${groups.length == 1 ? 'person' : 'people'}',
+      label: fresh ? 'Instants, new to watch' : 'Instants',
       excludeSemantics: true,
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(5),
-          decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(R.full), boxShadow: c.lift),
-          child: SizedBox(
-            width: d + step * (faces.length - 1),
-            height: d,
-            child: Stack(
-              children: [
-                for (var k = faces.length - 1; k >= 0; k--)
-                  Positioned(
-                    left: step * k,
-                    child: Container(
-                      padding: const EdgeInsets.all(1.5),
-                      decoration: BoxDecoration(shape: BoxShape.circle, gradient: fresh ? fresh_ : null, color: fresh ? null : c.outline),
-                      child: Container(
-                        padding: const EdgeInsets.all(1.5),
-                        decoration: BoxDecoration(color: c.control, shape: BoxShape.circle),
-                        child: ClipOval(child: Avatar(s.instantAuthor(faces[k].first.personId), size: d - 6)),
-                      ),
-                    ),
-                  ),
-              ],
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: CustomPaint(
+              size: const Size(d, d),
+              painter: _CookiePainter(
+                fill: c.isLight ? G.primary : G.signature,
+                ring: fresh ? ring : null,
+                quiet: c.line,
+                glow: fresh ? (c.isLight ? G.primary : G.signature) : null,
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// The scalloped "cookie" frame from Android's widget shapes: a plain fill
+/// inside a matching outline. The outline glows while instants are unseen.
+class _CookiePainter extends CustomPainter {
+  final Color fill, quiet;
+  final Gradient? ring;
+  final Color? glow;
+  const _CookiePainter({required this.fill, required this.quiet, this.ring, this.glow});
+
+  static Path cookie(Offset o, double r, {int waves = 12, double depth = 0.07}) {
+    final path = Path();
+    for (var i = 0; i <= 240; i++) {
+      final t = i / 240 * 2 * math.pi;
+      final rr = r * (1 - depth + depth * math.cos(waves * t));
+      final p = o + Offset(rr * math.cos(t), rr * math.sin(t));
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    }
+    return path..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final o = size.center(Offset.zero), r = size.shortestSide / 2;
+    final outer = cookie(o, r - 1);
+    final rect = Rect.fromCircle(center: o, radius: r);
+    if (glow != null) {
+      canvas.drawPath(outer, Paint()..color = glow!.withValues(alpha: 0.6)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+    }
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..color = quiet
+        ..shader = ring?.createShader(rect),
+    );
+    canvas.drawPath(cookie(o, r - 5), Paint()..color = fill);
+  }
+
+  @override
+  bool shouldRepaint(_CookiePainter o) => o.fill != fill || o.ring != ring || o.glow != glow || o.quiet != quiet;
 }
 
 /// Shared pull-to-reveal and swipe-up-to-tuck behaviour for the [StoryRow] shelf.

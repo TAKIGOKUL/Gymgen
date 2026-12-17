@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../state/gym_draft.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
+import 'walkthrough.dart';
 import 'photo.dart';
 
 /// Renders any [FieldSpec] against a [GymDraft]. Screens never build fields by hand.
@@ -25,7 +26,6 @@ class FieldInput extends StatelessWidget {
         FieldKind.text || FieldKind.phone || FieldKind.email || FieldKind.url || FieldKind.money => _TextInput(spec, draft, label, err),
         FieldKind.photo || FieldKind.file => _PhotoInput(spec, draft, label, err),
         FieldKind.time => _TimeInput(spec, draft, label, err),
-        FieldKind.hours => _HoursInput(draft, label, err),
         FieldKind.days => _DaysInput(spec, draft, label, err),
         FieldKind.multi => spec.categories.isNotEmpty ? _CategorizedChipsInput(spec, draft, label, err) : _ChipsInput(spec, draft, label, err),
         FieldKind.plans => _PlansInput(draft, label, err),
@@ -53,9 +53,14 @@ class _Labelled extends StatelessWidget {
       const SizedBox(height: 8),
       child,
       if (error != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(error!, style: T.body(context.c.bad, size: 12)),
+        Builder(
+          builder: (ctx) {
+            walkRevealError(ctx);
+            return Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(error!, style: T.body(context.c.bad, size: 12)),
+            );
+          },
         ),
     ],
   );
@@ -82,7 +87,7 @@ class _TextInputState extends State<_TextInput> {
   @override
   Widget build(BuildContext context) {
     final k = widget.spec.kind;
-    final field = TextField(
+    return TextField(
       controller: ctl,
       keyboardType: switch (k) {
         FieldKind.phone => TextInputType.number,
@@ -97,40 +102,8 @@ class _TextInputState extends State<_TextInput> {
         FieldKind.money => [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
         _ => null,
       },
-      decoration: InputDecoration(
-        labelText: widget.label,
-        hintText: widget.spec.hint.isEmpty ? null : widget.spec.hint,
-        errorText: widget.error,
-        prefixText: k == FieldKind.money ? '₹ ' : null,
-      ),
-      onChanged: (v) {
-        widget.draft.setText(widget.spec.id, v);
-        if (widget.spec.id == F.entryFee) setState(() {});
-      },
-    );
-    if (widget.spec.id != F.entryFee) return field;
-    final none = ctl.text.isEmpty || ctl.text == '0';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        field,
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            Choice('No joining fee', on: none, onTap: () => setState(() {
-              ctl.text = '0';
-              widget.draft.setText(F.entryFee, '0');
-            })),
-            for (final v in const [200, 500, 1000])
-              Choice('₹$v', on: ctl.text == '$v', onTap: () => setState(() {
-                ctl.text = '$v';
-                widget.draft.setText(F.entryFee, '$v');
-              })),
-          ],
-        ),
-      ],
+      decoration: InputDecoration(labelText: widget.label, hintText: widget.spec.hint.isEmpty ? null : widget.spec.hint, errorText: widget.error),
+      onChanged: (v) => widget.draft.setText(widget.spec.id, v),
     );
   }
 }
@@ -179,124 +152,29 @@ class _TimeInput extends StatelessWidget {
     return _Labelled(
       label,
       error,
-      AppButton(
-        v.isEmpty ? 'Set time' : v,
-        kind: Btn.outline,
-        small: true,
-        icon: Icons.schedule_rounded,
-        onTap: () async {
-          final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 6, minute: 0));
-          if (t != null && context.mounted) draft.setText(spec.id, t.format(context));
-        },
-      ),
-    );
-  }
-}
-
-/// Opening hours: single/two shifts side by side (opens row, closes row)
-/// and an optional separate weekend schedule.
-class _HoursInput extends StatelessWidget {
-  final GymDraft draft;
-  final String label;
-  final String? error;
-  const _HoursInput(this.draft, this.label, this.error);
-
-  Widget _seg(BuildContext context, String key, List<(String, IconData)> opts) {
-    final c = context.c;
-    final cur = draft[key] == '1' ? 1 : 0;
-    return Row(children: [
-      for (final (i, (t, ic)) in opts.indexed) ...[
-        if (i > 0) const SizedBox(width: 10),
-        Expanded(
-          child: GestureDetector(
-            onTap: () => draft.setText(key, i == 1 ? '1' : ''),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-              decoration: BoxDecoration(
-                color: cur == i ? c.ink : Colors.transparent,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: cur == i ? c.ink : c.muted.withValues(alpha: .35), width: 1.4),
-              ),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(ic, size: 18, color: cur == i ? Theme.of(context).colorScheme.surface : c.ink),
-                const SizedBox(width: 6),
-                Flexible(child: Text(t, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, color: cur == i ? Theme.of(context).colorScheme.surface : c.ink))),
-              ]),
+      Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(R.m),
+          onTap: () async {
+            final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 6, minute: 0));
+            if (t != null && context.mounted) draft.setText(spec.id, t.format(context));
+          },
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: S.gutter),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(R.m),
+              border: Border.all(color: context.c.line),
             ),
+            child: Row(children: [
+              Icon(Icons.schedule_rounded, size: 18, color: context.c.muted),
+              const SizedBox(width: 8),
+              Expanded(child: Text(v.isEmpty ? 'Set time' : v, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(context.c.ink))),
+            ]),
           ),
         ),
-      ],
-    ]);
-  }
-
-  Widget _time(BuildContext context, String key, int hour) {
-    final v = draft[key];
-    return AppButton(
-      v.isEmpty ? 'Set' : v,
-      kind: Btn.outline,
-      small: true,
-      expand: true,
-      icon: Icons.schedule_rounded,
-      onTap: () async {
-        final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: hour, minute: 0));
-        if (t != null && context.mounted) draft.setText(key, t.format(context));
-      },
-    );
-  }
-
-  Widget _grid(BuildContext context, List<String> cols, List<(String, List<(String, int)>)> rows) {
-    final c = context.c;
-    const lw = 64.0;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (cols.length > 1)
-        Row(children: [
-          const SizedBox(width: lw),
-          for (final h in cols) Expanded(child: Center(child: Text(h, style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)))),
-        ]),
-      for (final (name, cells) in rows)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Row(children: [
-            SizedBox(width: lw, child: Text(name, style: TextStyle(color: c.muted))),
-            for (final (i, (k, h)) in cells.indexed) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(child: _time(context, k, h)),
-            ],
-          ]),
-        ),
-    ]);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final two = draft[F.shifts] == '1', we = draft[F.weekend] == '1';
-    return _Labelled(
-      label,
-      error,
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _seg(context, F.shifts, const [('Single shift', Icons.wb_sunny_outlined), ('Two shifts', Icons.wb_twilight_rounded)]),
-        const SizedBox(height: 12),
-        _grid(
-          context,
-          two ? const ['Morning', 'Evening'] : const ['Hours'],
-          [
-            ('Opens', [(F.opens, 5), if (two) (F.pmOpens, 16)]),
-            ('Closes', [(F.closes, two ? 11 : 22), if (two) (F.pmCloses, 22)]),
-          ],
-        ),
-        const SizedBox(height: 18),
-        Text('Weekend', style: TextStyle(fontWeight: FontWeight.w700, color: context.c.ink)),
-        const SizedBox(height: 8),
-        _seg(context, F.weekend, const [('Same as weekdays', Icons.event_repeat_rounded), ('Different hours', Icons.weekend_outlined)]),
-        if (we) ...[
-          const SizedBox(height: 4),
-          _grid(context, const ['Weekend'], const [
-            ('Opens', [(F.weOpens, 6)]),
-            ('Closes', [(F.weCloses, 20)]),
-          ]),
-        ],
-      ]),
+      ),
     );
   }
 }
@@ -439,12 +317,26 @@ class _ChipsInput extends StatelessWidget {
   }
 }
 
-class _CategorizedChipsInput extends StatelessWidget {
+class _CategorizedChipsInput extends StatefulWidget {
   final FieldSpec spec;
   final GymDraft draft;
   final String label;
   final String? error;
   const _CategorizedChipsInput(this.spec, this.draft, this.label, this.error);
+
+  @override
+  State<_CategorizedChipsInput> createState() => _CategorizedChipsInputState();
+}
+
+class _CategorizedChipsInputState extends State<_CategorizedChipsInput> {
+  final _q = TextEditingController();
+  final Set<String> _open = {};
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
 
   void _toggleCategory(List<String> current, List<String> items, bool selectAll) {
     final next = [...current];
@@ -455,16 +347,17 @@ class _CategorizedChipsInput extends StatelessWidget {
     } else {
       next.removeWhere(items.contains);
     }
-    draft.setPicks(spec.id, next);
+    widget.draft.setPicks(widget.spec.id, next);
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final picked = draft.picked(spec.id);
+    final picked = widget.draft.picked(widget.spec.id);
+    final q = _q.text.trim().toLowerCase();
     return _Labelled(
-      label,
-      error,
+      widget.label,
+      widget.error,
       trail: picked.isEmpty
           ? null
           : Row(
@@ -473,7 +366,7 @@ class _CategorizedChipsInput extends StatelessWidget {
                 Tag('${picked.length} selected', bg: c.goodBg, fg: c.good),
                 const SizedBox(width: 8),
                 GestureDetector(
-                  onTap: () => draft.setPicks(spec.id, const []),
+                  onTap: () => widget.draft.setPicks(widget.spec.id, const []),
                   child: Text('Clear', style: T.label(c.muted, size: 12)),
                 ),
               ],
@@ -481,47 +374,69 @@ class _CategorizedChipsInput extends StatelessWidget {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (i, cat) in spec.categories.indexed) ...[
-            if (i > 0) const SizedBox(height: 12),
+          SearchBox(hint: 'Search ${widget.label.toLowerCase()}', controller: _q, onChanged: (_) => setState(() {})),
+          const SizedBox(height: 10),
+          for (final (i, cat) in widget.spec.categories.indexed)
             Builder(
               builder: (context) {
+                final filtered = q.isEmpty ? cat.items : cat.items.where((x) => x.toLowerCase().contains(q)).toList();
+                if (q.isNotEmpty && filtered.isEmpty) return const SizedBox.shrink();
                 final count = cat.items.where(picked.contains).length;
                 final all = count == cat.items.length;
-                return Panel(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text(cat.title, style: T.title(c.ink, size: 15))),
-                          Text('$count/${cat.items.length}', style: T.label(count > 0 ? c.good : c.muted, size: 12)),
-                          const SizedBox(width: 10),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(R.s),
-                            onTap: () => _toggleCategory(picked, cat.items, !all),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                              child: Text(all ? 'None' : 'All', style: T.title(c.accent, size: 12)),
+                final expanded = q.isNotEmpty || _open.contains(cat.title);
+                return Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+                  child: Panel(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InkWell(
+                          borderRadius: BorderRadius.circular(R.s),
+                          onTap: () => setState(() => expanded ? _open.remove(cat.title) : _open.add(cat.title)),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  count > 0 ? '${cat.title} ($count)' : cat.title,
+                                  style: T.title(count > 0 ? c.good : c.ink, size: 15),
+                                ),
+                              ),
+                              Text('$count/${cat.items.length}', style: T.label(count > 0 ? c.good : c.muted, size: 12)),
+                              const SizedBox(width: 6),
+                              Icon(expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 20, color: c.muted),
+                            ],
+                          ),
+                        ),
+                        if (expanded) ...[
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(R.s),
+                              onTap: () => _toggleCategory(picked, cat.items, !all),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                child: Text(all ? 'Clear group' : 'Select all', style: T.title(c.accent, size: 12)),
+                              ),
                             ),
                           ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final item in filtered)
+                                Choice(item, on: picked.contains(item), checkmark: true, onTap: () => widget.draft.toggle(widget.spec.id, item)),
+                            ],
+                          ),
                         ],
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final item in cat.items)
-                            Choice(item, on: picked.contains(item), checkmark: true, onTap: () => draft.toggle(spec.id, item)),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 );
               },
             ),
-          ],
         ],
       ),
     );
@@ -538,7 +453,7 @@ class _PlansInput extends StatefulWidget {
 }
 
 class _PlansInputState extends State<_PlansInput> {
-  static const _commonNames = ['Monthly', 'Quarterly', 'Half-yearly', 'Yearly'];
+  static const _commonNames = ['Monthly', 'Quarterly', 'Half-yearly', 'Annual'];
   late final TextEditingController name, fee, perks;
   late int _seenSync;
 
@@ -595,47 +510,44 @@ class _PlansInputState extends State<_PlansInput> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (i, (n, f, p)) in widget.draft.plans.indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Panel(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(child: Text(n, style: T.title(c.ink, size: 15))),
-                              const SizedBox(width: 8),
-                              Tag('₹${money(f)}', bg: c.goodBg, fg: c.good),
-                            ],
-                          ),
-                          if (p.trim().isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            for (final line in p.split('\n').where((l) => l.trim().isNotEmpty))
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 2),
-                                child: Text('• ${line.trim()}', style: T.body(c.muted, size: 13)),
-                              ),
-                          ],
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(R.m),
+                border: Border(left: BorderSide(color: c.accent, width: 3)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(n, style: T.title(c.ink, size: 15)),
+                        if (p.trim().isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(p.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).join(' · '),
+                              maxLines: 2, overflow: TextOverflow.ellipsis, style: T.body(c.muted, size: 12)),
                         ],
-                      ),
+                      ],
                     ),
-                    IconButton(
-                      tooltip: 'Edit $n',
-                      icon: Icon(Icons.edit_outlined, size: 20, color: c.muted),
-                      onPressed: () => widget.draft.editPlan(i),
-                    ),
-                    IconButton(
-                      tooltip: 'Remove $n',
-                      icon: Icon(Icons.close_rounded, size: 20, color: c.muted),
-                      onPressed: () => widget.draft.removePlan(i),
-                    ),
-                  ],
-                ),
+                  ),
+                  Text('₹${money(f)}', style: T.title(c.ink, size: 17)),
+                  IconButton(
+                    tooltip: 'Edit $n',
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(Icons.edit_outlined, size: 18, color: c.muted),
+                    onPressed: () => widget.draft.editPlan(i),
+                  ),
+                  IconButton(
+                    tooltip: 'Remove $n',
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(Icons.close_rounded, size: 18, color: c.muted),
+                    onPressed: () => widget.draft.removePlan(i),
+                  ),
+                ],
               ),
             ),
           Panel(
@@ -643,22 +555,12 @@ class _PlansInputState extends State<_PlansInput> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    const IconTile(Icons.card_membership_rounded),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(widget.draft.plans.isEmpty ? 'Create your first plan' : 'New plan', style: T.title(c.ink, size: 15)),
-                          Text('Pick a length, set the fee, list the perks.', style: T.body(c.muted, size: 12)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
+                Row(children: [
+                  Icon(Icons.add_card_outlined, size: 18, color: c.accent),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(widget.draft.plans.isEmpty ? 'Create your first plan' : 'Add another plan', style: T.title(c.ink, size: 15), overflow: TextOverflow.ellipsis)),
+                ]),
+                const SizedBox(height: 12),
                 if (suggestions.isNotEmpty) ...[
                   Wrap(
                     spacing: 8,
@@ -697,27 +599,10 @@ class _PlansInputState extends State<_PlansInput> {
                         onChanged: _sync,
                         keyboardType: TextInputType.number,
                         inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-                        decoration: const InputDecoration(labelText: 'Fee *', hintText: '1500', prefixText: '₹ '),
+                        style: T.title(c.ink, size: 20),
+                        decoration: const InputDecoration(labelText: 'Fee *', prefixText: '₹ ', hintText: '1500'),
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final perk in const ['Full gym access', 'Cardio', 'Locker', 'Personal trainer', 'Diet plan', 'Steam'])
-                      Choice(
-                        perk,
-                        on: perks.text.split('\n').any((l) => l.trim() == perk),
-                        onTap: () => setState(() {
-                          final lines = perks.text.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
-                          lines.contains(perk) ? lines.remove(perk) : lines.add(perk);
-                          perks.text = lines.join('\n');
-                          _sync();
-                        }),
-                      ),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -733,17 +618,12 @@ class _PlansInputState extends State<_PlansInput> {
                 ),
                 const SizedBox(height: 12),
                 AppButton(
-                  widget.draft.plans.isEmpty ? 'Save plan' : 'Add another plan',
+                  'Add plan',
                   small: true,
                   kind: ready ? Btn.primary : Btn.outline,
                   icon: Icons.add_rounded,
                   expand: true,
                   onTap: ready ? _add : null,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Features entered above are saved with this plan automatically when you continue.',
-                  style: T.body(c.muted, size: 12),
                 ),
               ],
             ),

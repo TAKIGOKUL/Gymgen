@@ -6,6 +6,7 @@ import '../../logic/fit.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/notify_banner.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deck.dart';
 import '../member/crew.dart';
@@ -42,9 +43,15 @@ class TrainerToday extends StatefulWidget {
 }
 
 class _TrainerTodayState extends State<TrainerToday> with StoryShelfMixin {
-  /// Instants show by default for trainers; swipe up or tap Hide to tuck them into the header.
+  PageController? _deckOrNull;
+  PageController get _deck => _deckOrNull ??= PageController(viewportFraction: Deck.fraction(MediaQuery.sizeOf(context).width), initialPage: Deck.start);
+  int _page = 0;
+
   @override
-  bool get storiesStartOpen => true;
+  void dispose() {
+    _deckOrNull?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,16 +71,19 @@ class _TrainerTodayState extends State<TrainerToday> with StoryShelfMixin {
         children: [
           PullHint(pull: pull, stories: stories, armed: pull >= (stories ? StoryShelfMixin.openAt : StoryShelfMixin.revealAt)),
           buildStoryShelf(topPad: 6, bottomPad: 8, collapsedHeight: 6),
-          Padding(padding: pad, child: StreakPanel(s.me)),
-          const SizedBox(height: S.gutter),
-          Padding(padding: pad, child: ClientsToday(mine)),
+          Deck(controller: _deck, onPage: (i) => setState(() => _page = i), children: [StreakPanel(s.me), ClientsToday(mine)]),
+          const SizedBox(height: 12),
+          Dots(count: 2, at: _page),
           Padding(
             padding: pad,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _TrainerClientsSection(mine),
-                const _TrainerBuddiesSection(),
+                const SizedBox(height: 12),
+                const NotifyBanner(),
+                if (mine.isNotEmpty) _TrainerClientsSection(mine),
+                const PeopleToday(),
+                const GymCirclesSection(),
                 const SizedBox(height: S.section),
               ],
             ),
@@ -103,125 +113,115 @@ class ClientsToday extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final inToday = clients.where((p) => s.visitedOn(p, s.today) || s.inNow(p)).length;
-    final coming = clients.where((p) => !s.visitedOn(p, s.today) && !s.inNow(p) && s.intentOf(p, s.today).$1 == Going.coming).length;
-    final rest = clients.where((p) => !s.visitedOn(p, s.today) && !s.inNow(p) && s.intentOf(p, s.today).$1 == Going.rest).length;
-    final slipping = clients.where((p) => !s.visitedOn(p, s.today) && !s.inNow(p) && s.intentOf(p, s.today).$1 == Going.none && s.isSlipping(p)).length;
-    final none = clients.length - inToday - coming - rest - slipping;
-    final parts = [
-      (inToday, limeGradient, null),
-      (coming, null, G.primary),
-      (rest, null, ice),
-      (slipping, null, c.warm),
-      (none, null, c.surface),
-    ];
-    final word = clients.length == 1 ? 'client in today' : 'clients in today';
+    bool here(Person p) => s.visitedOn(p, s.today) || s.inNow(p);
+    Going say(Person p) => s.intentOf(p, s.today).$1;
+    final inGym = clients.where(here).toList();
+    final coming = clients.where((p) => !here(p) && say(p) == Going.coming).toList()
+      ..sort((a, b) => s.intentOf(a, s.today).$2.compareTo(s.intentOf(b, s.today).$2));
+    final rest = clients.where((p) => !here(p) && say(p) == Going.rest).toList();
+    final silent = clients.where((p) => !here(p) && say(p) == Going.none).toList();
+    final slipping = silent.where(s.isSlipping).length;
 
-    Widget statChip(String label, Color dot, Color bg, Color fg) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: sq(color: bg, borderRadius: BorderRadius.circular(R.full)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
-          Text(label, style: T.label(fg, size: 12)),
-        ],
-      ),
-    );
-
-    return Semantics(
-      label: '$inToday of ${clients.length} $word. $coming coming, $rest resting, $none with no plan',
-      excludeSemantics: true,
-      child: Panel(
-        onTap: () => s.go(1),
+    final soft = cream.withValues(alpha: 0.72);
+    Widget box(IconData icon, int n, String label, Color fg, {bool alert = false}) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          color: alert ? c.warm.withValues(alpha: 0.22) : cream.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(R.m),
+          border: Border.all(color: cream.withValues(alpha: 0.12)),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text('Today\u2019s roster', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label(c.muted)),
-                ),
-                const SizedBox(width: 8),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('View clients', style: T.label(c.good, size: 12)),
-                    const SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_rounded, size: 14, color: c.good),
-                  ],
-                ),
+                Icon(icon, size: 15, color: fg),
+                const SizedBox(width: 5),
+                Text('$n', style: T.title(fg, size: 18)),
               ],
             ),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text('$inToday', style: T.number(c.ink, size: 46)),
-                      Text(' of ${clients.length}', style: T.h2(c.muted, size: 22)),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(word, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink)),
-                      ),
-                    ],
-                  ),
-                ),
-                if (clients.isNotEmpty)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final (i, p) in clients.take(3).indexed)
-                        Transform.translate(
-                          offset: Offset(-6.0 * i, 0),
-                          child: Ringed(p, ring: ringFor(s, p, c), size: 30),
-                        ),
-                    ],
-                  ),
-              ],
-            ),
-            const SizedBox(height: S.gutter),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(R.full),
-              child: SizedBox(
-                height: S.gutter,
-                child: Row(
-                  children: [
-                    if (clients.isEmpty) Expanded(child: ColoredBox(color: c.surface)),
-                    for (final (n, g, col) in parts)
-                      if (n > 0)
-                        Expanded(
-                          flex: n,
-                          child: Container(
-                            margin: const EdgeInsets.only(right: 2),
-                            decoration: BoxDecoration(gradient: g, color: col),
-                          ),
-                        ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: S.gutter),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                statChip('$coming coming', c.good, c.goodBg, c.good),
-                statChip('$rest rest', ice, ice.withValues(alpha: c.isLight ? 0.24 : 0.16), c.isLight ? c.ink : ice),
-                if (slipping > 0) statChip('$slipping slipping', c.warm, c.warmBg, c.warm),
-                statChip('$none no plan', c.outline, c.surface, c.muted),
-              ],
-            ),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(soft, size: 11)),
           ],
+        ),
+      ),
+    );
+
+    // One face per client who answered, in the order the day will go.
+    Widget face(Person p, String tag, Color tint) => Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: GestureDetector(
+        onTap: () => push(context, ClientPage(p)),
+        child: SizedBox(
+          width: 54,
+          child: Column(
+            children: [
+              Ringed(p, ring: tint, size: 46),
+              const SizedBox(height: 5),
+              Text(p.first, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label(cream, size: 11)),
+              Text(tag, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label(tint, size: 10)),
+            ],
+          ),
+        ),
+      ),
+    );
+    final faces = [
+      for (final p in inGym) face(p, s.inNow(p) ? 'In now' : 'Done', G.signature),
+      for (final p in coming) face(p, s.intentOf(p, s.today).$2.isEmpty ? 'Coming' : s.intentOf(p, s.today).$2, cream),
+      for (final p in rest) face(p, 'Rest', soft),
+    ];
+
+    return Semantics(
+      label: '${inGym.length} in, ${coming.length} coming, ${rest.length} resting, ${silent.length} no reply',
+      child: GestureDetector(
+        onTap: () => s.go(1),
+        child: Hero2(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Today', style: T.h1(cream, size: 24)),
+                          Text('${clients.length} clients', style: T.body(soft, size: 13)),
+                        ],
+                      ),
+                    ),
+                    Text('${inGym.length + coming.length}', style: T.number(G.signature, size: 36)),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 6),
+                      child: Text('/ ${clients.length}', style: T.title(soft, size: 14)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    box(Icons.fitness_center_rounded, inGym.length, 'In', G.signature),
+                    const SizedBox(width: 6),
+                    box(Icons.schedule_rounded, coming.length, 'Coming', cream),
+                    const SizedBox(width: 6),
+                    box(Icons.bedtime_outlined, rest.length, 'Rest', soft),
+                    const SizedBox(width: 6),
+                    box(Icons.help_outline_rounded, silent.length, slipping > 0 ? 'No reply · $slipping!' : 'No reply', slipping > 0 ? c.warm : soft, alert: slipping > 0),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  height: 82,
+                  child: faces.isEmpty
+                      ? Center(child: Text('No RSVPs yet', style: T.label(soft, size: 12)))
+                      : ListView(scrollDirection: Axis.horizontal, children: faces),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -231,67 +231,71 @@ class ClientsToday extends StatelessWidget {
 class _TrainerClientsSection extends StatelessWidget {
   final List<Person> clients;
   const _TrainerClientsSection(this.clients);
-  static const _preview = 5;
+  static const _preview = 4;
 
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
     final c = context.c;
     final shown = clients.take(_preview).toList();
+    final extra = clients.skip(_preview).take(3).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Head('Clients', action: clients.isEmpty ? null : 'Message all', onAction: () => messageSheet(context)),
-        if (clients.isEmpty)
+        const SizedBox(height: S.section),
+        Row(
+          children: [
+            Text('Clients', style: T.h2(c.ink, size: 20)),
+            const Spacer(),
+            RoundIcon(Icons.campaign_outlined, tip: 'Message all', onTap: () => messageSheet(context)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text('No clients yet', style: T.body(c.muted, size: 14)),
+          ),
+        if (shown.isNotEmpty)
           Panel(
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: sq(color: c.surface, borderRadius: BorderRadius.circular(R.m)),
-                  child: Icon(Icons.people_outline_rounded, color: c.muted),
-                ),
-                const SizedBox(width: S.gutter),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('No clients assigned yet', style: T.title(c.ink)),
-                      Text('Your gym owner assigns members to you', style: T.body(c.muted, size: 12)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          )
-        else
-          Panel(
-            padding: const EdgeInsets.symmetric(horizontal: S.card, vertical: 6),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
                 for (final (i, p) in shown.indexed) ...[
-                  if (i > 0) Divider(height: 1, color: c.line),
+                  if (i > 0) Divider(height: 1, indent: 76, color: c.line),
                   ClientRow(p),
                 ],
-                if (clients.length > _preview) ...[
-                  Divider(height: 1, color: c.line),
+                if (extra.isNotEmpty) Divider(height: 1, indent: 76, color: c.line),
+                if (extra.isNotEmpty)
                   InkWell(
-                    borderRadius: BorderRadius.circular(R.m),
                     onTap: () => s.go(1),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: S.gutter),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text('Open all ${clients.length} clients', style: T.title(c.good)),
-                          const SizedBox(width: 6),
-                          Icon(Icons.arrow_forward_rounded, size: 16, color: c.good),
+                          SizedBox(
+                            width: (16 * extra.length + 12).toDouble(),
+                            height: 28,
+                            child: Stack(
+                              children: [
+                                for (final (i, p) in extra.indexed)
+                                  Positioned(
+                                    left: i * 16.0,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(2),
+                                      decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
+                                      child: Avatar(p, size: 24),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text('+${clients.length - shown.length} more', style: T.body(c.muted, size: 14)),
                         ],
                       ),
                     ),
                   ),
-                ],
               ],
             ),
           ),
@@ -300,164 +304,63 @@ class _TrainerClientsSection extends StatelessWidget {
   }
 }
 
-/// Redesigned buddies card on the trainer's home page (trainer-only; member's PeopleToday stays separate).
-class _TrainerBuddiesSection extends StatelessWidget {
-  const _TrainerBuddiesSection();
-  static const _shown = 4;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
-    final c = context.c;
-    final groups = s.myCrews;
-    final groupMembers = {for (final cr in groups) ...cr.members};
-    final people = s.buddies;
-    final top = [...people.where((p) => groupMembers.contains(p.id)), ...people.where((p) => !groupMembers.contains(p.id))].take(_shown).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Head(
-          'Your buddies',
-          action: people.isEmpty ? 'Find buddies' : (people.length > top.length ? 'See all ${people.length}' : 'See all'),
-          onAction: () => push(context, const FindMatesPage()),
-        ),
-        Panel(
-          padding: const EdgeInsets.all(S.card),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Your gym plan', style: T.label(c.muted)),
-                        const SizedBox(height: 2),
-                        Text(
-                          s.visitedOn(s.me, s.today) ? 'Checked in today' : 'Let your buddies know',
-                          style: T.body(c.ink, size: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [RsvpToggle(), MyPlanLine()]),
-                ],
-              ),
-              if (groups.isNotEmpty) ...[
-                const SizedBox(height: S.gutter),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final g in groups)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(R.full),
-                        onTap: () => push(context, CrewPage(g)),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.full)),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.forum_outlined, size: 14, color: c.good),
-                              const SizedBox(width: 6),
-                              Text('${g.name} · ${s.crewPercent(g)}%', style: T.label(c.good, size: 12)),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: S.gutter),
-              Divider(height: 1, color: c.line),
-              if (top.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: S.gutter),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(R.m),
-                    onTap: () => push(context, const FindMatesPage()),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        children: [
-                          const IconTile(Icons.group_add_outlined),
-                          const SizedBox(width: S.gutter),
-                          Expanded(child: Text('Add buddies from your gym', style: T.title(c.ink))),
-                          Icon(Icons.chevron_right_rounded, color: c.muted),
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-              else ...[
-                const SizedBox(height: 4),
-                for (final p in top) BuddyRow(p),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// One client: face, name, aim and level, weekly progress, health flag, today's answer pill, and chat button.
+/// One client: face, name, today's answer pill, and chat button. Health and goals live on ClientPage.
 class ClientRow extends StatelessWidget {
   final Person p;
-  const ClientRow(this.p, {super.key});
+
+  /// Second line; defaults to today's status.
+  final String? sub;
+  const ClientRow(this.p, {super.key, this.sub});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
-    final st = s.streak(p);
     final badge = clientBadge(s, p, c);
-    final notes = s.canSeeHealth(p) && p.health.isNotEmpty;
-    final about = [
-      if (p.aim.isNotEmpty) p.aim,
-      p.level,
-      '${st.done}/${st.goal} wk',
-    ].join(' · ');
+    final chat = s.crews.where((x) => x.id == 'dm:${s.meId}:${p.id}').firstOrNull;
+    final last = chat?.chat.lastOrNull;
+    final unread = chat == null ? 0 : s.unreadCount(chat);
+    final line = last == null ? (sub ?? badge.text) : '${last.from == s.meId ? 'You: ' : ''}${last.text}';
     return InkWell(
-      borderRadius: BorderRadius.circular(R.l),
-      onTap: () => push(context, ClientPage(p)),
+      onTap: () => openChat(context, p),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
         child: Row(
           children: [
-            Ringed(p, ring: ringFor(s, p, c), size: 44),
-            const SizedBox(width: S.gutter),
+            GestureDetector(
+              onTap: () => push(context, ClientPage(p)),
+              child: Tooltip(message: '${p.first}\'s profile', child: Ringed(p, ring: ringFor(s, p, c), size: 40)),
+            ),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink)),
-                      ),
-                      if (notes) ...[
-                        const SizedBox(width: 6),
-                        Tooltip(
-                          message: '${p.health.length} health ${p.health.length == 1 ? 'note' : 'notes'}',
-                          child: Icon(Icons.medical_information_outlined, size: 15, color: c.warm),
-                        ),
-                      ],
-                    ],
+                  Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 15)),
+                  Text(
+                    line,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: unread > 0 ? T.title(c.ink, size: 13) : T.body(last == null ? badge.fg : c.muted, size: 13),
                   ),
-                  const SizedBox(height: 2),
-                  Text(about, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.muted, size: 12)),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: sq(color: badge.bg, borderRadius: BorderRadius.circular(R.full)),
-              child: Text(badge.text, style: T.label(badge.fg, size: 12)),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (last != null) Text(CircleChatRow.when(last.at, s.now), style: T.body(unread > 0 ? c.good : c.muted, size: 11)),
+                if (unread > 0)
+                  Container(
+                    margin: const EdgeInsets.only(top: 3),
+                    constraints: const BoxConstraints(minWidth: 18),
+                    height: 18,
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: c.good, borderRadius: BorderRadius.circular(9)),
+                    child: Text(unread > 99 ? '99+' : '$unread', style: T.title(Colors.white, size: 11)),
+                  ),
+              ],
             ),
-            ChatButton(p),
           ],
         ),
       ),
@@ -466,6 +369,9 @@ class ClientRow extends StatelessWidget {
 }
 
 /// A short message to one client, or the same one to all of them.
+/// Clients nudged today from this device; hides them from Needs until tomorrow.
+final nudgedToday = <String>{};
+
 void messageSheet(BuildContext context, {Person? to}) {
   final s = context.read<AppState>();
   final text = TextEditingController();
@@ -506,6 +412,7 @@ void messageSheet(BuildContext context, {Person? to}) {
                 ? null
                 : () {
                     s.messageClients(text.text, to: to);
+                    if (to != null) nudgedToday.add('${s.today}|${to.id}');
                     Navigator.pop(ctx);
                   },
           ),
@@ -691,6 +598,11 @@ class ChatButton extends StatelessWidget {
       ],
     );
     if (round) return RoundIcon(Icons.chat_bubble_outline_rounded, tip: 'Chat with ${p.first}', badge: dot ? 1 : 0, onTap: () => openChat(context, p));
-    return IconButton(tooltip: 'Chat with ${p.first}${dot ? ', new message' : ''}', onPressed: () => openChat(context, p), icon: icon);
+    return IconButton(
+      tooltip: 'Chat with ${p.first}${dot ? ', new message' : ''}',
+      style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+      onPressed: () => openChat(context, p),
+      icon: icon,
+    );
   }
 }

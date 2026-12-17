@@ -29,6 +29,7 @@ Future<void> main() async {
   runApp(GymGenApp(state));
   Taps.record = state.used;
   Push.start(state);
+  state.refreshCloud();
 }
 
 class GymGenApp extends StatelessWidget {

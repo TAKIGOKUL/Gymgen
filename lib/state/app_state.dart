@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -12,6 +13,7 @@ import '../data/onboarding_fields.dart';
 import '../logic/achievements.dart';
 import '../logic/comeback.dart';
 import '../logic/desk_code.dart';
+import '../logic/fit.dart';
 import '../logic/insights.dart';
 import '../logic/reminders.dart';
 import '../logic/streak.dart';
@@ -23,6 +25,7 @@ typedef NeedItem = ({Person person, Need kind, String why, int rank});
 
 class AppState extends ChangeNotifier {
   static const _key = 'gymgen.v2';
+  static const _heatmapKey = 'gymgen.heatmap.v1';
   final SharedPreferences? prefs;
   final DateTime Function() clock;
 
@@ -50,6 +53,10 @@ class AppState extends ChangeNotifier {
       claims = [];
       reports = [];
       referrals = [];
+      // Real builds keep the signed-in session across restarts.
+      _load();
+      final saved = prefs?.getString(_key);
+      if (saved != null) CloudSync.instance.push(prefs!, saved);
     }
     _prune();
   }
@@ -176,10 +183,14 @@ class AppState extends ChangeNotifier {
   Gym? createGym(GymProfile p, Map<String, int> plans, {Map<String, String> perks = const {}}) {
     final name = clean(p[F.gymName], 40), owner = clean(p[F.ownerName], 40);
     final cleanPlans = {
-      for (final e in plans.entries.toList()..sort((a, b) => a.value.compareTo(b.value)))
+      for (final e in plans.entries)
         if (clean(e.key, 30).isNotEmpty && e.value > 0) clean(e.key, 30): e.value,
     };
-    if (name.isEmpty || owner.isEmpty || !validPhone(p[F.ownerPhone]) || byPhone(p[F.ownerPhone]) != null || cleanPlans.isEmpty) return null;
+    // A number already in use may only open another gym when its owner is
+    // the one signed in: the same owner adding a branch.
+    final taken = byPhone(p[F.ownerPhone]);
+    final sameOwner = taken != null && signedIn && role == Role.owner && phoneKey(me.phone) == phoneKey(p[F.ownerPhone]);
+    if (name.isEmpty || owner.isEmpty || !validPhone(p[F.ownerPhone]) || (taken != null && !sameOwner) || cleanPlans.isEmpty) return null;
     final letters = name.toUpperCase().replaceAll(RegExp('[^A-Z]'), '').padRight(3, 'G').substring(0, 3);
     var n = 10 + now.millisecondsSinceEpoch % 90, code = '$letters$n';
     while (gymByCode(code) != null) {
@@ -193,6 +204,7 @@ class AppState extends ChangeNotifier {
       cleanPlans,
       upi: clean(p[F.upi], 60),
       entryFee: int.tryParse(p[F.entryFee].trim()) ?? 0,
+      verified: p[F.proof].trim().isNotEmpty,
       profile: p,
     );
     for (final e in perks.entries) {
@@ -216,20 +228,35 @@ class AppState extends ChangeNotifier {
     return g;
   }
 
+  /// Owner submits ownership proof after skipping verification during setup.
+  void submitVerification(String proofKind, String proofPath) {
+    final g = gym;
+    final p = g.profile;
+    if (p != null) {
+      p.text[F.proof] = proofPath;
+      p.picks[F.proofKind] = [proofKind];
+    }
+    g.verified = true;
+    say('Ownership proof submitted · ${g.name} is now verified');
+    _commit();
+  }
+
   /// An owner of several gyms moves between them without signing out.
   static const _demoIds = {'me', 't1', 'bt', 'b0'};
 
-  /// Only gyms this owner's own phone number is registered as owner of.
+  /// Gyms whose owner has the signed-in owner's phone number. Never anyone
+  /// else's gym, even when it is stored on this phone.
   List<Gym> get myGyms {
-    if (role != Role.owner || meId == null) return [];
-    final ph = phoneKey(me.phone);
-    if (ph.isEmpty) return [];
-    final ids = {for (final p in people) if (p.isOwner && phoneKey(p.phone) == ph) p.gymId};
-    return [for (final g in gyms) if (ids.contains(g.id)) g];
+    if (!signedIn || role != Role.owner) return const [];
+    final mine = phoneKey(me.phone);
+    return gyms.where((g) => people.any((p) => p.isOwner && p.gymId == g.id && phoneKey(p.phone) == mine)).toList();
   }
 
   void switchGym(String id) {
     if (myGyms.every((g) => g.id != id)) return;
+    final owner = people.where((p) => p.isOwner && p.gymId == id && phoneKey(p.phone) == phoneKey(me.phone)).firstOrNull;
+    if (owner == null) return;
+    meId = owner.id;
     if (demo && role != null && gyms.length > 1 && meId != null && id != gymId && _demoIds.contains(meId)) return enter(role!, gym: id);
     gymId = id;
     tab = 0;
@@ -281,14 +308,33 @@ class AppState extends ChangeNotifier {
   /// TODO: confirm a free one-time code before trusting the number.
   Future<String?> signInCloud(String phone) async {
     final api = ApiClient();
-    // This phone's own data first: a gym just registered here may not have
-    // reached the cloud yet, and restoring would replace it.
-    if (byPhone(phone) != null) return null;
-    if (!api.configured) return 'No account with this number. Join a gym first.';
+    // Always pull the shared cloud world so every account made on any phone
+    // can sign in here; local-only items are kept by [_restore].
+    if (!validPhone(phone)) return 'Enter a valid 10-digit mobile number.';
+    final local = byPhone(phone) != null;
+    if (!api.configured) return local ? null : 'No account with this number. Join a gym first.';
     final err = await _restore(api, '/v1/sync/restore', {'phone': phoneKey(phone)});
-    if (err == 404) return 'No account with this number. Join a gym first.';
-    if (err != null) return 'Could not reach GymGen. Check your internet.';
+    if (err != null && local) return null;
+    if (err != null) return restoreError(err);
     return byPhone(phone) == null ? 'No account with this number. Join a gym first.' : null;
+  }
+
+  /// True while [refreshCloud] pulls the newest cloud state.
+  bool syncing = false;
+
+  /// Pulls the newest cloud state for the signed-in person into this phone,
+  /// keeping the session and any items the cloud has not received yet.
+  Future<void> refreshCloud() async {
+    final api = ApiClient();
+    if (prefs == null || !signedIn || syncing || !api.configured) return;
+    syncing = true;
+    notifyListeners();
+    try {
+      await _restore(api, '/v1/sync/restore', {'phone': phoneKey(me.phone)}, keep: true);
+    } finally {
+      syncing = false;
+      notifyListeners();
+    }
   }
 
   /// Looks a gym code up in the cloud when this phone does not hold it yet
@@ -303,14 +349,39 @@ class AppState extends ChangeNotifier {
     return gymByCode(code);
   }
 
-  /// Loads a synced state from [path]; returns null, an HTTP status, or 0 when offline.
-  Future<int?> _restore(ApiClient api, String path, Map<String, dynamic> body) async {
+  /// What to tell the person for a [_restore] result: 0 offline, -2 slow,
+  /// -1 an unreadable reply, else the HTTP status.
+  static String restoreError(int err) => switch (err) {
+        0 => 'No internet connection. Check your network and try again.',
+        -2 => 'GymGen is taking too long to answer. Try again.',
+        400 => 'Enter a valid 10-digit mobile number.',
+        404 => 'No account with this number. Join a gym first.',
+        _ => 'GymGen had a problem signing you in. Try again in a moment.',
+      };
+
+  /// Loads a synced state from [path]; returns null, an HTTP status, 0 when
+  /// offline, -2 on a timeout or -1 for any other failure.
+  /// With [keep], this phone's signed-in session stays as it is.
+  Future<int?> _restore(ApiClient api, String path, Map<String, dynamic> body, {bool keep = false}) async {
     try {
       final r = await api.post(path, body);
       final st = Map<String, dynamic>.from(r['state'] as Map)
         ..remove('me')
         ..remove('gym')
         ..remove('role');
+      // Keep items this phone has that the cloud has not received yet.
+      final mine = prefs?.getString(_key);
+      if (mine != null) {
+        final m = jsonDecode(mine) as Map<String, dynamic>;
+        if (keep) for (final k in const ['me', 'gym', 'role']) st[k] = m[k];
+        m.forEach((k, v) {
+          final c = st[k];
+          if (v is! List || c is! List) return;
+          String id(dynamic x) => x is Map && x.containsKey('id') ? 'id:${x['id']}' : 'v:${jsonEncode(x)}';
+          final have = c.map(id).toSet();
+          st[k] = [...c, ...v.where((x) => !have.contains(id(x)))];
+        });
+      }
       st['secrets'] = secrets;
       await prefs?.setString(_key, jsonEncode(st));
       _load();
@@ -318,8 +389,15 @@ class AppState extends ChangeNotifier {
       return null;
     } on ApiError catch (e) {
       return e.status;
-    } catch (_) {
+    } on TimeoutException {
+      return -2;
+    } on SocketException {
       return 0;
+    } on HttpException {
+      return 0;
+    } catch (e) {
+      // http's ClientException wraps a dropped connection.
+      return e.runtimeType.toString() == 'ClientException' ? 0 : -1;
     }
   }
 
@@ -353,6 +431,7 @@ class AppState extends ChangeNotifier {
     String? photo,
     Set<String> consent = const {},
     String entryRef = '',
+    String? entryShot,
     bool asTrainer = false,
     String trainerCode = '',
     Set<int> workDays = const {},
@@ -364,7 +443,7 @@ class AppState extends ChangeNotifier {
     if (asTrainer && days.isEmpty) return 'Pick at least one day the gym is open.';
     if (asTrainer) goal = days.length;
     // A trainer pays no entry fee and picks no plan; the owner is warned on the request.
-    if (!asTrainer && g.entryFee > 0 && clean(entryRef, 40).length < 6) return 'Enter the UPI reference of the entry fee.';
+    if (!asTrainer && g.entryFee > 0 && clean(entryRef, 40).length < 6 && entryShot == null) return 'Add the payment reference or a screenshot.';
     if (clean(name, 40).isEmpty) return 'Enter your name.';
     if (!validPhone(phone)) return 'Enter a valid phone number.';
     if (byPhone(phone) != null) return 'This number already has an account. Sign in instead.';
@@ -386,6 +465,10 @@ class AppState extends ChangeNotifier {
         age: within(age, 10, 90),
         heightCm: within(heightCm, 100, 250),
         weightKg: within(weightKg, 25, 300),
+        bodyLogs: [
+          if (within(heightCm, 100, 250) case final h?)
+            if (within(weightKg, 25, 300) case final w?) BodyLog(now, h, w),
+        ],
         gender: genders.contains(gender) ? gender : '',
         aim: asTrainer ? '' : (aims.contains(aim) ? aim : ''),
         level: asTrainer ? '' : (levels.contains(level) ? level : 'Beginner'),
@@ -398,7 +481,7 @@ class AppState extends ChangeNotifier {
       ),
     );
     if (asTrainer) people.last.workDays = days;
-    if (!asTrainer && g.entryFee > 0) payments.add(Payment(_id('p'), g.id, id, g.entryFee, 'upi', now, ref: clean(entryRef, 40), plan: 'Entry fee'));
+    if (!asTrainer && g.entryFee > 0) payments.add(Payment(_id('p'), g.id, id, g.entryFee, 'upi', now, ref: clean(entryRef, 40), plan: 'Entry fee', shot: entryShot));
     // Joined on a friend's invite: the owner now sees the offer to approve.
     final invite = referrals.where((r) => r.gymId == g.id && r.phone == phoneKey(phone) && r.state == ReferState.invited).firstOrNull;
     if (invite != null) {
@@ -412,6 +495,35 @@ class AppState extends ChangeNotifier {
     tab = 0;
     _commit();
     return null;
+  }
+
+  /// Updates the pending member's entry-fee UPI reference while waiting for approval.
+  void updateEntryRef(String ref) {
+    if (!signedIn || me.approved || me.isTrainer) return;
+    final cleanRef = clean(ref, 40);
+    if (cleanRef.length < 6) return;
+    final existing = payments.where((p) => p.personId == me.id && p.plan == 'Entry fee').firstOrNull;
+    if (existing != null) {
+      final i = payments.indexOf(existing);
+      payments[i] = Payment(existing.id, existing.gymId, existing.personId, existing.amount, existing.method, now, ref: cleanRef, plan: existing.plan);
+    } else if (gym.entryFee > 0) {
+      payments.add(Payment(_id('p'), gym.id, me.id, gym.entryFee, 'upi', now, ref: cleanRef, plan: 'Entry fee'));
+    }
+    _commit();
+    say('UTR receipt updated');
+  }
+
+  /// Cancels an unapproved join request, removes temporary records, and signs out.
+  void cancelPending() {
+    if (!signedIn || me.isOwner || me.approved) return;
+    final id = me.id;
+    final gId = me.gymId;
+    _dropPhoto(me);
+    payments.removeWhere((x) => x.personId == id && x.plan == 'Entry fee');
+    referrals.removeWhere((r) => r.joinedId == id && r.gymId == gId);
+    people.removeWhere((p) => p.id == id);
+    signOut();
+    say('Join request cancelled');
   }
 
   // ---- views limited to the current gym
@@ -446,6 +558,7 @@ class AppState extends ChangeNotifier {
     // A trainer's clients, by the trainer's id, so a rename or two trainers
     // with one name never send a message to the wrong people.
     _ when audience.startsWith('tr:') => p.trainerId == audience.substring(3),
+    _ when audience.startsWith('c:') => gym.circleIds[audience]?.contains(p.id) ?? false,
     'Fee overdue' => overdue(p),
     'Trainers' => p.isTrainer,
     _ => p.trainerId != null && person(p.trainerId!).name == audience,
@@ -862,7 +975,7 @@ class AppState extends ChangeNotifier {
     final members = pair != null ? [pair.$1.id, pair.$2.id] : _pair(meId!, other.id).split('|');
     final found = crews.where((c) => c.id == id).firstOrNull;
     if (found != null) return found;
-    final c = Crew(id, gymId, '', members, [], keepDays: 365);
+    final c = Crew(id, gymId, '', members, [], keepDays: 30);
     crews.add(c);
     _commit();
     return c;
@@ -901,14 +1014,44 @@ class AppState extends ChangeNotifier {
   /// A message from the other side that this phone has not opened yet.
   bool unseen(Crew c) => c.chat.any((m) => m.from != meId && m.at.isAfter(dmSeen[c.id] ?? DateTime(2000)));
 
+  /// How many messages from others arrived since this phone last opened [c].
+  int unreadCount(Crew c) => c.chat.where((m) => m.from != meId && m.at.isAfter(dmSeen[c.id] ?? DateTime(2000))).length;
+
   /// Drops messages older than each chat's limit, on every phone that loads it.
   void _purgeChats() {
     for (final c in crews.where((c) => c.keepDays > 0)) {
-      c.chat.removeWhere((m) => now.difference(m.at).inDays >= c.keepDays);
+      c.chat.removeWhere((m) => now.difference(m.at).inDays >= (m.pinned ? 365 : c.keepDays));
     }
   }
 
-  Crew? addCrew(String name, List<String> ids, {bool requireApproval = true}) {
+  /// Pins a message so it stays (up to a year) and shows at the top.
+  void togglePin(Crew c, Message m) {
+    if (meId == null || !c.members.contains(meId)) return;
+    m.pinned = !m.pinned;
+    _commit();
+  }
+
+  /// The entry-fee payment someone sent with their join request.
+  Payment? entryFeeOf(Person p) => payments.where((x) => x.personId == p.id && x.plan == 'Entry fee').firstOrNull;
+
+  /// Whether [c] is a circle the signed-in person made.
+  /// The maker, or the gym's owner (admin), may rename it and change its picture.
+  bool madeCrew(Crew c) => meId != null && !c.direct && (c.by == meId || (role == Role.owner && c.gymId == gymId));
+
+  void renameCrew(Crew c, String name) {
+    final n = clean(name, 24);
+    if (_denied(madeCrew(c) && n.isNotEmpty)) return;
+    c.name = n;
+    _commit();
+  }
+
+  void setCrewPhoto(Crew c, String? path) {
+    if (_denied(madeCrew(c))) return;
+    c.photo = path;
+    _commit();
+  }
+
+  Crew? addCrew(String name, List<String> ids, {bool requireApproval = true, String? photo}) {
     final cleanIds = [for (final id in ids.toSet()) if (id != meId) id];
     final ok = cleanIds.length <= 5 && cleanIds.every((id) => roster.any((p) => p.id == id && isFriend(p))) && clean(name, 24).isNotEmpty;
     if (_denied(me.approved && ok)) return null;
@@ -921,6 +1064,8 @@ class AppState extends ChangeNotifier {
       [],
       invited: requireApproval ? cleanIds : [],
       requireApproval: requireApproval,
+      by: meId,
+      photo: photo,
     );
     crews.add(c);
     if (cleanIds.isEmpty) {
@@ -1047,6 +1192,12 @@ class AppState extends ChangeNotifier {
     if (_denied(friendAsks.contains('${p.id}|$meId'))) return;
     friendAsks.remove('${p.id}|$meId');
     if (yes) friendships.add(_pair(p.id, meId!));
+    _commit();
+  }
+
+  void cancelFriendRequest(Person p) {
+    if (!friendAsks.remove('$meId|${p.id}')) return;
+    say('Request cancelled');
     _commit();
   }
 
@@ -1630,6 +1781,14 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  /// A trainer takes on a gym member who has no trainer yet.
+  void takeClient(Person p) {
+    if (_denied(role == Role.trainer && p.gymId == gymId && !p.isTrainer && !p.isOwner && p.trainerId == null)) return;
+    p.trainerId = meId;
+    _commit();
+    say('${p.first} is now your client');
+  }
+
   void setNote(Person p, String note) {
     if (_denied(role == Role.trainer && p.gymId == gymId && p.trainerId == meId)) return;
     p.note = clean(note, 160);
@@ -1637,7 +1796,7 @@ class AppState extends ChangeNotifier {
   }
 
   void broadcast(String title, String body, String audience, bool pin, {String? image}) {
-    final known = const ['Everyone', 'Fee overdue', 'Trainers'].contains(audience) || trainers.any((t) => audience == 'tr:${t.id}');
+    final known = const ['Everyone', 'Fee overdue', 'Trainers'].contains(audience) || trainers.any((t) => audience == 'tr:${t.id}') || gym.circleNames.containsKey(audience);
     if (_denied(role == Role.owner && known && clean(title, 60).isNotEmpty && clean(body, 400).isNotEmpty)) return;
     if (pin) {
       for (final n in gymNews) {
@@ -1647,6 +1806,44 @@ class AppState extends ChangeNotifier {
     final snapshot = audience == 'Fee overdue' ? {for (final p in roster.where((p) => reaches(audience, p))) p.id} : null;
     news.add(Announcement(_id('n'), gymId, clean(title, 60), clean(body, 400), audience, now, pinned: pin, image: image, to: snapshot));
     say('Posted to ${reachOf(audience)} people');
+    _commit();
+  }
+
+  /// A broadcast circle the owner names and fills with people from the roster.
+  /// Returns its audience key, or null if not allowed.
+  String? createCircle(String name, Set<String> ids, {String? photo}) {
+    final n = clean(name, 30);
+    final keep = [for (final id in ids) if (roster.any((p) => p.id == id)) id];
+    if (_denied(role == Role.owner && n.isNotEmpty && keep.isNotEmpty)) return null;
+    final key = 'c:${_id('c')}';
+    gym.circleNames[key] = n;
+    gym.circleIds[key] = keep;
+    if (photo != null) gym.channelPhotos[key] = photo;
+    say('Circle "$n" created');
+    _commit();
+    return key;
+  }
+
+  /// Rename a circle the owner made, or give a built-in channel a new label.
+  void renameChannel(String key, String name) {
+    final n = clean(name, 30);
+    if (_denied(role == Role.owner && n.isNotEmpty)) return;
+    gym.circleNames[key] = n;
+    _commit();
+  }
+
+  void deleteCircle(String key) {
+    if (_denied(role == Role.owner && gym.circleNames.containsKey(key))) return;
+    gym.circleNames.remove(key);
+    gym.circleIds.remove(key);
+    gym.channelPhotos.remove(key);
+    _commit();
+  }
+
+  /// A picture for a broadcast channel; null clears it.
+  void setChannelPhoto(String audience, String? path) {
+    if (_denied(role == Role.owner)) return;
+    path == null ? gym.channelPhotos.remove(audience) : gym.channelPhotos[audience] = path;
     _commit();
   }
 
@@ -1669,18 +1866,16 @@ class AppState extends ChangeNotifier {
   }
 
   /// A new face photo, after it passed the face check.
+  void setInitialsOnly(bool on) {
+    if (_denied(signedIn)) return;
+    me.initialsOnly = on;
+    _commit();
+  }
+
   void setPhoto(String path) {
     if (_denied(signedIn)) return;
     me.photo = path;
     say('Photo updated');
-    _commit();
-  }
-
-  /// Drop the photo: the avatar shows first and last name initials.
-  void useInitials() {
-    if (_denied(signedIn)) return;
-    me.photo = null;
-    say('Showing your initials');
     _commit();
   }
 
@@ -1822,6 +2017,33 @@ class AppState extends ChangeNotifier {
   void setGrain(bool on) {
     grain = on;
     _commit();
+  }
+
+  /// Last chosen Activity view on the You carousel, kept locally on this phone.
+  bool preferHeatmap = false;
+  void setPreferHeatmap(bool on) {
+    if (preferHeatmap == on) return;
+    preferHeatmap = on;
+    prefs?.setBool(_heatmapKey, on);
+    notifyListeners();
+  }
+
+  /// Logs a member's height/weight update so BMI and its trend graph update.
+  bool logBody({int? heightCm, required int weightKg}) {
+    final h = heightCm ?? me.heightCm;
+    if (_denied(signedIn && me.approved && h != null && h >= 100 && h <= 250 && weightKg >= 25 && weightKg <= 300)) return false;
+    me.heightCm = h;
+    me.weightKg = weightKg;
+    final d = today;
+    me.bodyLogs.removeWhere((b) => dayOf(b.at) == d);
+    me.bodyLogs.add(BodyLog(now, h!, weightKg));
+    if (me.bodyLogs.length > 24) {
+      me.bodyLogs.removeRange(0, me.bodyLogs.length - 24);
+    }
+    final bmi = bmiOf(me);
+    say(bmi == null ? 'Body stats updated' : 'Updated · BMI ${bmi.toStringAsFixed(1)}');
+    _commit();
+    return true;
   }
 
   void setAlerts({bool? buddy, bool? gym, bool? streak}) {
@@ -2500,6 +2722,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _load() {
+    preferHeatmap = prefs?.getBool(_heatmapKey) ?? preferHeatmap;
     final raw = prefs?.getString(_key);
     if (raw == null) return;
     try {

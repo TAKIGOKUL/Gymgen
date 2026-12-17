@@ -67,18 +67,23 @@ class Palette extends ThemeExtension<Palette> {
     required this.warmBg,
   });
 
+  // Tailwind's green scale (50-950): one tested family, so every tint agrees.
   static const light = Palette(
-    bg: Color(0xFFEDF5E8),
+    // green-50 page: near white with a fresh green cast; white cards lift off it.
+    bg: Color(0xFFF0FDF4),
     card: Colors.white,
-    surface: Color(0xFFDCEBD3),
-    ink: Color(0xFF12251A),
-    accent: G.leaf,
-    good: G.leaf,
-    goodBg: Color(0xFFD6F2CB),
-    badBg: Color(0xFFFFE3DD),
-    bad: Color(0xFFA8200D),
-    warm: Color(0xFF85500A),
-    warmBg: Color(0xFFFFEED2),
+    // green-100 for inputs, chips and wells.
+    surface: Color(0xFFDCFCE7),
+    // green-950: deep green-black text, softer than pure black.
+    ink: Color(0xFF052E16),
+    // green-700: 5:1 on white, AA for text and icons.
+    accent: Color(0xFF15803D),
+    good: Color(0xFF15803D),
+    goodBg: Color(0xFFDCFCE7),
+    badBg: Color(0xFFFEE2E2),
+    bad: Color(0xFFB91C1C),
+    warm: Color(0xFFB45309),
+    warmBg: Color(0xFFFEF3C7),
   );
   static const dark = Palette(
     bg: G.night,
@@ -95,13 +100,13 @@ class Palette extends ThemeExtension<Palette> {
   );
 
   Color get muted => ink.withValues(alpha: 0.66);
-  Color get line => ink.withValues(alpha: 0.14);
+  Color get line => ink.withValues(alpha: isLight ? 0.22 : 0.14);
 
   /// Borders that must be seen (inputs, outlined buttons): about 3:1.
-  Color get outline => ink.withValues(alpha: 0.38);
+  Color get outline => ink.withValues(alpha: isLight ? 0.46 : 0.38);
 
   /// The soft light in the page corner: the hub's green in dark, a lime haze in light.
-  Color get glow => bg == G.night ? G.base : Color.alphaBlend(G.signature.withValues(alpha: 0.34), bg);
+  Color get glow => bg == G.night ? G.base : const Color(0xFFBBF7D0);
 
   bool get isLight => bg != G.night;
 
@@ -113,13 +118,13 @@ class Palette extends ThemeExtension<Palette> {
   /// The lift that goes with [control]: a green-tinted shadow in light only.
   List<BoxShadow>? get lift => isLight
       ? const [
-          BoxShadow(color: Color(0x3322601F), blurRadius: 10, offset: Offset(0, 3)),
-          BoxShadow(color: Color(0x1A22601F), blurRadius: 1, offset: Offset(0, 0.5)),
+          BoxShadow(color: Color(0x1F14532D), blurRadius: 16, offset: Offset(0, 6)),
+          BoxShadow(color: Color(0x1A14532D), blurRadius: 2, offset: Offset(0, 1)),
         ]
       : null;
 
   /// Light only: cards catch the light at the top left and sink into mint.
-  Gradient get cardGradient => const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFF1FAEC)]);
+  Gradient get cardGradient => const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFF0FDF4)]);
 
   @override
   Palette copyWith() => this;
@@ -213,6 +218,18 @@ ThemeData buildTheme(Brightness b) {
     scaffoldBackgroundColor: p.bg,
     colorScheme: ColorScheme.fromSeed(seedColor: p.accent, brightness: b, primary: p.accent, surface: p.bg, onSurface: p.ink),
     extensions: [p],
+    // Avoid Material 3's ZoomPageTransitionsBuilder: dual full-screen zoom+fade
+    // allocates offscreen saveLayers and stalls Android swap-chain frames on pop.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: _FastSlideTransitionsBuilder(),
+        TargetPlatform.iOS: _FastSlideTransitionsBuilder(),
+        TargetPlatform.linux: _FastSlideTransitionsBuilder(),
+        TargetPlatform.macOS: _FastSlideTransitionsBuilder(),
+        TargetPlatform.windows: _FastSlideTransitionsBuilder(),
+        TargetPlatform.fuchsia: _FastSlideTransitionsBuilder(),
+      },
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: p.card,
@@ -287,14 +304,18 @@ class SqDecoration extends Decoration {
   @override
   SqDecoration? lerpTo(Decoration? b, double t) => b is SqDecoration ? _lerp(this, b, t) : null;
 
-  static SqDecoration _lerp(SqDecoration a, SqDecoration b, double t) => SqDecoration(
-    color: Color.lerp(a.color, b.color, t),
-    gradient: Gradient.lerp(a.gradient, b.gradient, t),
-    shadows: BoxShadow.lerpList(a.shadows, b.shadows, t),
-    side: BorderSide.lerp(a.side, b.side, t),
-    radius: BorderRadius.lerp(a.radius, b.radius, t)!,
-    image: t < 0.5 ? a.image : b.image,
-  );
+  static SqDecoration _lerp(SqDecoration a, SqDecoration b, double t) {
+    final g = Gradient.lerp(a.gradient, b.gradient, t);
+    return SqDecoration(
+      // ShapeDecoration forbids non-null color and gradient together during lerp.
+      color: g == null ? Color.lerp(a.color, b.color, t) : null,
+      gradient: g,
+      shadows: BoxShadow.lerpList(a.shadows, b.shadows, t),
+      side: BorderSide.lerp(a.side, b.side, t),
+      radius: BorderRadius.lerp(a.radius, b.radius, t)!,
+      image: t < 0.5 ? a.image : b.image,
+    );
+  }
 
   @override
   BoxPainter createBoxPainter([VoidCallback? onChanged]) => _SqPainter(this, onChanged);
@@ -339,3 +360,83 @@ class _SqPainter extends BoxPainter {
 /// Continuous-corner shape for buttons, sheets and ink.
 RoundedSuperellipseBorder squircle(double r, {BorderSide side = BorderSide.none}) =>
     RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(r), side: side);
+
+class _FastSlideTransitionsBuilder extends PageTransitionsBuilder {
+  const _FastSlideTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<V>(
+    PageRoute<V> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return RepaintBoundary(child: child);
+    }
+    return _FastSlideTransition(
+      animation: animation,
+      secondaryAnimation: secondaryAnimation,
+      child: child,
+    );
+  }
+}
+
+class _FastSlideTransition extends StatefulWidget {
+  final Animation<double> animation;
+  final Animation<double> secondaryAnimation;
+  final Widget child;
+  const _FastSlideTransition({
+    required this.animation,
+    required this.secondaryAnimation,
+    required this.child,
+  });
+  @override
+  State<_FastSlideTransition> createState() => _FastSlideTransitionState();
+}
+
+class _FastSlideTransitionState extends State<_FastSlideTransition> {
+  static final _enterTween = Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero);
+  static final _exitTween = Tween<Offset>(begin: Offset.zero, end: const Offset(-0.22, 0));
+
+  late CurvedAnimation _primary = _curve(widget.animation);
+  late CurvedAnimation _secondary = _curve(widget.secondaryAnimation);
+
+  CurvedAnimation _curve(Animation<double> parent) =>
+      CurvedAnimation(parent: parent, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+
+  @override
+  void didUpdateWidget(covariant _FastSlideTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation) {
+      _primary.dispose();
+      _primary = _curve(widget.animation);
+    }
+    if (oldWidget.secondaryAnimation != widget.secondaryAnimation) {
+      _secondary.dispose();
+      _secondary = _curve(widget.secondaryAnimation);
+    }
+  }
+
+  @override
+  void dispose() {
+    _primary.dispose();
+    _secondary.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dir = Directionality.maybeOf(context);
+    return SlideTransition(
+      position: _exitTween.animate(_secondary),
+      textDirection: dir,
+      child: SlideTransition(
+        position: _enterTween.animate(_primary),
+        textDirection: dir,
+        child: RepaintBoundary(child: widget.child),
+      ),
+    );
+  }
+}

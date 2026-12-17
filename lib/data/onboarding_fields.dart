@@ -2,7 +2,7 @@
 /// order; nothing about a field lives in the UI code.
 library;
 
-enum FieldKind { text, phone, email, url, photo, file, time, hours, days, multi, plans, money }
+enum FieldKind { text, phone, email, url, photo, file, time, days, multi, plans, money }
 
 typedef OptionCategory = ({String title, List<String> items});
 
@@ -35,11 +35,10 @@ abstract final class F {
   static const gymName = 'gymName', area = 'area', ownerName = 'ownerName', ownerPhone = 'ownerPhone';
   static const partnerName = 'partnerName', partnerPhone = 'partnerPhone', deskPhone = 'deskPhone', email = 'email';
   static const maps = 'maps', instagram = 'instagram', proofKind = 'proofKind', proof = 'proof', photo = 'photo';
-  static const opens = 'opens', closes = 'closes', openDays = 'openDays', machines = 'machines', facilities = 'facilities';
+  static const opens = 'opens', closes = 'closes', opens2 = 'opens2', closes2 = 'closes2';
+  static const weekendOpens = 'weekendOpens', weekendCloses = 'weekendCloses';
+  static const openDays = 'openDays', machines = 'machines', facilities = 'facilities';
   static const plans = 'plans', entryFee = 'entryFee', upi = 'upi';
-  /// Opening hours: [opens]/[closes] are the morning shift when [shifts] is '1'.
-  static const hours = 'hours', shifts = 'shifts', pmOpens = 'pmOpens', pmCloses = 'pmCloses';
-  static const weekend = 'weekend', weOpens = 'weOpens', weCloses = 'weCloses';
 }
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -103,52 +102,86 @@ const List<OptionCategory> facilityCategories = [
 
 final List<String> facilityOptions = [for (final c in facilityCategories) ...c.items];
 
-const proofKinds = ['Property tax bill', 'Electricity bill (last month)'];
+const proofKinds = ['GST / Shop license', 'Rent agreement', 'Utility bill', 'Gym storefront photo'];
 
 const onboardingSteps = <StepSpec>[
-  StepSpec('Your gym', 'What members will see on the gym card.', [
+  StepSpec('Gym name & area', 'How members will find you on GymGen.', [
     FieldSpec(F.gymName, 'Gym name', FieldKind.text, required: true, hint: 'e.g. Iron Temple'),
     FieldSpec(F.area, 'Area / town', FieldKind.text, required: true, hint: 'e.g. Kakkanad, Kochi'),
     FieldSpec(F.photo, 'Profile photo', FieldKind.photo),
   ]),
-  StepSpec('Owner & partners', 'Who runs the gym.', [
+  StepSpec('Owner contact', 'Only GymGen sees this — used to verify and reach you.', [
     FieldSpec(F.ownerName, 'Owner name', FieldKind.text, required: true),
     FieldSpec(F.ownerPhone, 'Owner phone', FieldKind.phone, required: true),
+    FieldSpec(F.email, 'Email', FieldKind.email, required: true),
+  ]),
+  StepSpec('Partner & links', 'All optional — skip if you run it solo.', [
     FieldSpec(F.partnerName, 'Partner name', FieldKind.text),
     FieldSpec(F.partnerPhone, 'Partner phone', FieldKind.phone),
-  ]),
-  StepSpec('Contact', 'How members and GymGen reach the gym.', [
     FieldSpec(F.deskPhone, 'Front desk phone', FieldKind.phone),
-    FieldSpec(F.email, 'Email', FieldKind.email, required: true),
     FieldSpec(F.maps, 'Google Maps / Business profile URL', FieldKind.url, hint: 'https://maps.app.goo.gl/…'),
     FieldSpec(F.instagram, 'Instagram URL', FieldKind.url, hint: 'https://instagram.com/…'),
   ]),
-  StepSpec('Timings', 'Members see when you are open.', [
-    FieldSpec(F.hours, 'Opening hours', FieldKind.hours, required: true),
+  StepSpec('Timings', 'When members can walk in.', [
+    FieldSpec(F.opens, 'Opens at', FieldKind.time, required: true),
+    FieldSpec(F.closes, 'Closes at', FieldKind.time, required: true),
     FieldSpec(F.openDays, 'Open days', FieldKind.days, required: true, options: weekdays, hint: 'Tap a day to mark it open or closed'),
   ]),
-  StepSpec('Machines', 'Pick what your floor has.', [
+  StepSpec('Gym profile', 'Equipment & amenities — optional, but members filter by them.', [
     FieldSpec(F.machines, 'Workout machines', FieldKind.multi, categories: machineCategories),
+    FieldSpec(F.facilities, 'Facilities', FieldKind.multi, categories: facilityCategories),
   ]),
-  StepSpec('Facilities', 'Anything else you offer.', [
-    FieldSpec(F.facilities, 'Features', FieldKind.multi, categories: facilityCategories),
-  ]),
-  StepSpec('Membership plans', 'What members pay you. Add at least one.', [
+  StepSpec('Membership plans', 'What members pay you. Save at least one plan.', [
     FieldSpec(F.plans, 'Plans', FieldKind.plans, required: true),
-    FieldSpec(F.entryFee, 'Joining fee', FieldKind.money, hint: 'One-time, paid when a member joins'),
+  ]),
+  StepSpec('Join fee & UPI', 'Optional one-time fee, and where fees land.', [
+    FieldSpec(F.entryFee, 'Join fee', FieldKind.money, hint: '₹ 0 if none (one-time)'),
     FieldSpec(F.upi, 'UPI ID for fees', FieldKind.text, hint: 'gymname@upi'),
   ]),
 ];
 
+class GymBundle {
+  final String name;
+  final List<String> machines, facilities;
+  const GymBundle(this.name, this.machines, this.facilities);
+}
+
+const gymBundles = [
+  GymBundle(
+    'Basic Strength',
+    ['Dumbbells', 'Barbells & weight plates', 'Adjustable benches', 'Squat rack', 'Power rack', 'Lat pulldown', 'Pull-up bar'],
+    ['Lockers', 'RO drinking water', 'Personal training'],
+  ),
+  GymBundle(
+    'Full Commercial',
+    [
+      'Treadmill',
+      'Cross trainer / Elliptical',
+      'Spin / Stationary bike',
+      'Dumbbells',
+      'Barbells & weight plates',
+      'Squat rack',
+      'Smith machine',
+      'Leg press',
+      'Cable crossover',
+      'Lat pulldown',
+      'Seated cable row',
+      'Chest press machine',
+      'Pec deck / Fly',
+      'Leg extension',
+      'Leg curl',
+    ],
+    ['Personal training', 'Group classes', 'Lockers', 'Showers', 'Changing rooms', 'Air conditioning', 'Parking', 'Wi-Fi', 'RO drinking water'],
+  ),
+  GymBundle(
+    'Functional & Cardio',
+    ['Treadmill', 'Rowing machine', 'Air / Assault bike', 'Kettlebells', 'Battle ropes', 'Plyo boxes', 'Resistance bands', 'Medicine balls', 'Yoga & stretch mats'],
+    ['Group classes', 'CrossFit / HIIT', 'Functional zone', 'Showers', 'RO drinking water'],
+  ),
+];
+
 /// Single-choice fields: [FieldKind.multi] with these ids take one pick.
 const singlePick = {F.proofKind};
-
-/// Ownership proof: asked from the owner dashboard after the gym is created,
-/// not during sign-up.
-const proofStep = StepSpec('Verify ownership', 'A bill in the gym\'s name from the past month. GymGen checks it before listing you.', [
-  FieldSpec(F.proofKind, 'Document', FieldKind.multi, required: true, options: proofKinds),
-  FieldSpec(F.proof, 'Photo of the bill', FieldKind.file, required: true),
-]);
 
 class GymgenTier {
   final String name, blurb;
@@ -157,7 +190,7 @@ class GymgenTier {
 }
 
 const gymgenTiers = [
-  GymgenTier('Starter', 499, 'Up to 100 members, desk check-in, fee reminders'),
-  GymgenTier('Growth', 999, 'Up to 400 members, trainers, leagues, broadcasts'),
-  GymgenTier('Pro', 1999, 'Unlimited members, multiple desks, shop listing'),
+  GymgenTier('Starter Trial', 0, 'Free trial · up to 100 members, desk check-in & reminders'),
+  GymgenTier('Growth', 999, 'Up to 400 members, trainers, leagues & broadcasts'),
+  GymgenTier('Pro', 1999, 'Unlimited members, multiple desks & shop listing'),
 ];

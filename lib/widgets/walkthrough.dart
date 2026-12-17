@@ -20,7 +20,9 @@ class Walkthrough extends StatefulWidget {
   final Listenable listen;
   final Future<void> Function() onDone;
   final ValueChanged<int>? onLeaveStep;
-  const Walkthrough({super.key, required this.steps, required this.listen, required this.onDone, this.onLeaveStep});
+  final Future<bool> Function(int step)? onBeforeLeave;
+  final VoidCallback? onSaveExit;
+  const Walkthrough({super.key, required this.steps, required this.listen, required this.onDone, this.onLeaveStep, this.onBeforeLeave, this.onSaveExit});
   @override
   State<Walkthrough> createState() => _WalkthroughState();
 }
@@ -29,6 +31,9 @@ class _WalkthroughState extends State<Walkthrough> {
   int i = 0;
   int maxReached = 0;
   bool tried = false, busy = false;
+  bool _leaving = false; // one navigation at a time: double taps stacked dialogs
+  int attempt = 0;
+  final _errScroll = _ErrorScroll();
   final _curveScroll = ScrollController();
 
   @override
@@ -50,16 +55,35 @@ class _WalkthroughState extends State<Walkthrough> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_curveScroll.hasClients) return;
       final view = _curveScroll.position.viewportDimension;
-      final target = (_DottedCurveNav.sidePad + index * _DottedCurveNav.stepWidth + _DottedCurveNav.stepWidth / 2 - view / 2)
-          .clamp(0.0, _curveScroll.position.maxScrollExtent);
+      final target = (_DottedCurveNav.sidePad + index * _DottedCurveNav.stepWidth + _DottedCurveNav.stepWidth / 2 - view / 2).clamp(
+        0.0,
+        _curveScroll.position.maxScrollExtent,
+      );
       _curveScroll.animateTo(target, duration: M.base, curve: Curves.easeOutCubic);
     });
   }
 
   Future<void> _next() async {
+    if (_leaving) return;
+    _leaving = true;
+    try {
+      await _nextInner();
+    } finally {
+      _leaving = false;
+    }
+  }
+
+  Future<void> _nextInner() async {
+    if (widget.onBeforeLeave != null && !await widget.onBeforeLeave!(i)) return;
     widget.onLeaveStep?.call(i);
     final step = widget.steps[i];
-    if (!step.valid()) return setState(() => tried = true);
+    if (!step.valid()) {
+      HapticFeedback.mediumImpact();
+      return setState(() {
+        tried = true;
+        attempt++;
+      });
+    }
     if (i < widget.steps.length - 1) {
       setState(() {
         i++;
@@ -73,15 +97,27 @@ class _WalkthroughState extends State<Walkthrough> {
     try {
       await widget.onDone();
     } finally {
+      // Always release, or one failed launch leaves the button dead (looked frozen).
       if (mounted) setState(() => busy = false);
     }
   }
 
-  void _back() {
+  Future<void> _back() async {
+    if (_leaving) return;
+    _leaving = true;
+    try {
+      await _backInner();
+    } finally {
+      _leaving = false;
+    }
+  }
+
+  Future<void> _backInner() async {
     if (i == 0) {
       Navigator.pop(context);
       return;
     }
+    if (widget.onBeforeLeave != null && !await widget.onBeforeLeave!(i)) return;
     widget.onLeaveStep?.call(i);
     setState(() {
       i--;
@@ -90,8 +126,9 @@ class _WalkthroughState extends State<Walkthrough> {
     _scrollCurveTo(i);
   }
 
-  void _jumpTo(int target) {
+  Future<void> _jumpTo(int target) async {
     if (target == i) return;
+    if (widget.onBeforeLeave != null && !await widget.onBeforeLeave!(i)) return;
     widget.onLeaveStep?.call(i);
     if (target > i) {
       // Ensure every step before target is currently valid before jumping ahead.
@@ -100,6 +137,7 @@ class _WalkthroughState extends State<Walkthrough> {
           setState(() {
             i = k;
             tried = true;
+            attempt++;
           });
           _scrollCurveTo(i);
           return;
@@ -127,6 +165,19 @@ class _WalkthroughState extends State<Walkthrough> {
         appBar: AppBar(
           leading: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: _back),
           title: Text('Step ${i + 1} of ${widget.steps.length}', style: T.label(c.muted, size: 12)),
+          actions: [
+            if (widget.onSaveExit != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: TextButton(
+                  onPressed: () {
+                    widget.onLeaveStep?.call(i);
+                    widget.onSaveExit!();
+                  },
+                  child: Text('Save draft & exit', style: T.title(c.good, size: 13)),
+                ),
+              ),
+          ],
         ),
         body: SafeArea(
           top: false,
@@ -134,30 +185,14 @@ class _WalkthroughState extends State<Walkthrough> {
             listenable: widget.listen,
             builder: (context, _) {
               final unlocked = _unlocked;
-              return Column(
-                children: [
-                  _DottedCurveNav(
-                    steps: widget.steps,
-                    current: i,
-                    unlocked: unlocked,
-                    controller: _curveScroll,
-                    onTap: _jumpTo,
-                  ),
-                  Expanded(
-                    child: ListView(
-                      key: ValueKey(i),
-                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-                      children: [
-                        Text(step.title, style: T.h1(c.ink)),
-                        const SizedBox(height: 6),
-                        Text(step.blurb, style: T.body(c.muted)),
-                        const SizedBox(height: 20),
-                        _Tried(tried, child: Builder(builder: step.body)),
-                      ],
-                    ),
-                  ),
-                  Container(
+              return LayoutBuilder(
+                builder: (context, box) {
+                  // Short screens (landscape, keyboard up): the step curve scrolls with the content.
+                  final compact = box.maxHeight < 420;
+                  // Very short (landscape + keyboard): the Next button scrolls too, so nothing overflows.
+                  final tiny = box.maxHeight < 200;
+                  final nav = _DottedCurveNav(steps: widget.steps, current: i, unlocked: unlocked, controller: _curveScroll, onTap: _jumpTo);
+                  final button = Container(
                     decoration: BoxDecoration(
                       color: c.bg,
                       border: Border(top: BorderSide(color: c.line)),
@@ -172,8 +207,40 @@ class _WalkthroughState extends State<Walkthrough> {
                         Expanded(child: AppButton(busy ? 'Please wait…' : step.next, expand: true, onTap: busy ? () {} : _next)),
                       ],
                     ),
-                  ),
-                ],
+                  );
+                  return Column(
+                    children: [
+                      if (!compact) nav,
+                      Expanded(
+                        // The step sits in the middle of the space left; it re-centres as the keyboard opens.
+                        child: LayoutBuilder(
+                          builder: (context, area) => SingleChildScrollView(
+                            key: ValueKey(i),
+                            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                            padding: EdgeInsets.fromLTRB(20, compact ? 0 : 14, 20, 20),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(minHeight: (area.maxHeight - (compact ? 0 : 14) - 20).clamp(0, double.infinity)),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (compact) Padding(padding: const EdgeInsets.only(bottom: 10), child: nav),
+                                  Text(step.title, style: T.h1(c.ink)),
+                                  const SizedBox(height: 6),
+                                  Text(step.blurb, style: T.body(c.muted)),
+                                  const SizedBox(height: 20),
+                                  _Tried(tried, attempt, _errScroll, _jumpTo, child: Builder(builder: step.body)),
+                                  if (tiny) Padding(padding: const EdgeInsets.only(top: 16), child: button),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (!tiny) button,
+                    ],
+                  );
+                },
               );
             },
           ),
@@ -184,18 +251,52 @@ class _WalkthroughState extends State<Walkthrough> {
 }
 
 /// Horizontal scrollable dotted-curve step bar. Cleared steps and all prior levels are tappable.
+/// The same winding step map, for forms that are not a [Walkthrough].
+/// Steps before [reached] count as done.
+class StepCurve extends StatefulWidget {
+  final List<String> labels;
+  final int current, reached;
+  final ValueChanged<int> onTap;
+  const StepCurve({super.key, required this.labels, required this.current, required this.reached, required this.onTap});
+  @override
+  State<StepCurve> createState() => _StepCurveState();
+}
+
+class _StepCurveState extends State<StepCurve> {
+  final _scroll = ScrollController();
+
+  @override
+  void didUpdateWidget(StepCurve old) {
+    super.didUpdateWidget(old);
+    if (old.current != widget.current && _scroll.hasClients) {
+      final w = _DottedCurveNav.stepWidth;
+      final to = (_DottedCurveNav.sidePad + widget.current * w - (_scroll.position.viewportDimension - w) / 2).clamp(0.0, _scroll.position.maxScrollExtent);
+      _scroll.animateTo(to, duration: M.base, curve: Curves.easeOutCubic);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _DottedCurveNav(
+    steps: [for (final (k, l) in widget.labels.indexed) WalkStep(l, '', (_) => const SizedBox(), valid: () => k < widget.reached || k < widget.current)],
+    current: widget.current,
+    unlocked: widget.reached,
+    controller: _scroll,
+    onTap: widget.onTap,
+  );
+}
+
 class _DottedCurveNav extends StatelessWidget {
   final List<WalkStep> steps;
   final int current, unlocked;
   final ScrollController controller;
   final ValueChanged<int> onTap;
-  const _DottedCurveNav({
-    required this.steps,
-    required this.current,
-    required this.unlocked,
-    required this.controller,
-    required this.onTap,
-  });
+  const _DottedCurveNav({required this.steps, required this.current, required this.unlocked, required this.controller, required this.onTap});
 
   static const double stepWidth = 84;
   static const double sidePad = 14;
@@ -222,13 +323,7 @@ class _DottedCurveNav extends StatelessWidget {
             children: [
               Positioned.fill(
                 child: CustomPaint(
-                  painter: _CurvePainter(
-                    count: steps.length,
-                    unlocked: unlocked,
-                    cleared: cleared,
-                    activeColor: c.good,
-                    idleColor: c.outline,
-                  ),
+                  painter: _CurvePainter(count: steps.length, unlocked: unlocked, cleared: cleared, activeColor: c.good, idleColor: c.outline),
                 ),
               ),
               for (var k = 0; k < steps.length; k++)
@@ -361,13 +456,7 @@ class _CurvePainter extends CustomPainter {
   final int count, unlocked;
   final List<bool> cleared;
   final Color activeColor, idleColor;
-  const _CurvePainter({
-    required this.count,
-    required this.unlocked,
-    required this.cleared,
-    required this.activeColor,
-    required this.idleColor,
-  });
+  const _CurvePainter({required this.count, required this.unlocked, required this.cleared, required this.activeColor, required this.idleColor});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -380,14 +469,26 @@ class _CurvePainter extends CustomPainter {
         ..moveTo(x0, y0)
         ..cubicTo((x0 + x1) / 2, y0, (x0 + x1) / 2, y1, x1, y1);
       final active = k < unlocked && cleared[k];
-      final paint = Paint()
-        ..color = active ? activeColor : idleColor
+      // Done: one solid line. Still to do: a dotted trail.
+      if (active) {
+        final line = Paint()
+          ..color = activeColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round;
+        for (final metric in path.computeMetrics()) {
+          canvas.drawPath(metric.extractPath(14, metric.length - 14), line);
+        }
+        continue;
+      }
+      final dot = Paint()
+        ..color = idleColor
         ..style = PaintingStyle.fill;
       for (final metric in path.computeMetrics()) {
         const step = 7.0;
         for (var d = 14.0; d < metric.length - 14.0; d += step) {
           final pos = metric.getTangentForOffset(d)?.position;
-          if (pos != null) canvas.drawCircle(pos, active ? 1.8 : 1.4, paint);
+          if (pos != null) canvas.drawCircle(pos, 1.4, dot);
         }
       }
     }
@@ -395,19 +496,35 @@ class _CurvePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CurvePainter old) =>
-      old.count != count ||
-      old.unlocked != unlocked ||
-      old.activeColor != activeColor ||
-      old.idleColor != idleColor ||
-      !listEquals(old.cleared, cleared);
+      old.count != count || old.unlocked != unlocked || old.activeColor != activeColor || old.idleColor != idleColor || !listEquals(old.cleared, cleared);
 }
 
 /// Lets step bodies know whether to show errors (after a blocked Next).
 class _Tried extends InheritedWidget {
   final bool tried;
-  const _Tried(this.tried, {required super.child});
+  final int attempt;
+  final _ErrorScroll scroll;
+  final Future<void> Function(int) jump;
+  const _Tried(this.tried, this.attempt, this.scroll, this.jump, {required super.child});
   @override
-  bool updateShouldNotify(_Tried old) => old.tried != tried;
+  bool updateShouldNotify(_Tried old) => old.tried != tried || old.attempt != attempt;
+}
+
+class _ErrorScroll {
+  int claimed = -1;
 }
 
 bool walkTried(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_Tried>()?.tried ?? false;
+
+/// Jumps the enclosing walkthrough to step [index] (e.g. review-page "Edit" links).
+void walkJump(BuildContext context, int index) => context.getInheritedWidgetOfExactType<_Tried>()?.jump(index);
+
+/// Call from an error widget: the first one shown after a blocked Next scrolls into view.
+void walkRevealError(BuildContext context) {
+  final t = context.dependOnInheritedWidgetOfExactType<_Tried>();
+  if (t == null || !t.tried || t.scroll.claimed == t.attempt) return;
+  t.scroll.claimed = t.attempt;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (context.mounted) Scrollable.ensureVisible(context, duration: M.base, curve: Curves.easeOutCubic, alignment: 0.2);
+  });
+}

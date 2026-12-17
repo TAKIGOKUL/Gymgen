@@ -95,12 +95,12 @@ Taken from `Palette`. Hard-coded hex in feature code is not allowed.
 
 | Role | Light | Dark | Meaning |
 |---|---|---|---|
-| `bg` | F4F6F1 | 08130B | Screen ground |
+| `bg` | DCEAD3 | 08130B | Screen ground |
 | `card` | FFFFFF | 12251A | Cards, sheets, nav |
-| `surface` | E6ECE1 | 1C3526 | Tiles, chips, secondary buttons |
-| `ink` | 12251A | EEF6EA | Primary text and icons |
+| `surface` | C9DFBD | 1C3526 | Tiles, chips, secondary buttons |
+| `ink` | 0E1F14 | EEF6EA | Primary text and icons |
 | `muted` | ink 66% | ink 66% | Secondary text (5.0:1 on bg, passes AA) |
-| `accent/good` | 1C7012 | A8F29A | Primary action, success, in-gym |
+| `accent/good` | 268A1E | A8F29A | Primary action, success, in-gym |
 | `warm` | 85500A | FFC15A | Streak, due soon, coming later |
 | `bad` | A8200D | FFA996 | Errors and overdue only |
 | `info` (add) | 3F6E91 | 9CC6E6 | Rest day, neutral info, "perfect week" |

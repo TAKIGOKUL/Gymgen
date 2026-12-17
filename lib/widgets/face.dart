@@ -197,24 +197,30 @@ class _FacePageState extends State<_FacePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Spacer(),
-              Center(
-                child: AnimatedContainer(
-                  duration: M.base,
-                  width: 240,
-                  height: 240,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: c.surface,
-                    border: Border.all(color: _sawClosed || _busy ? c.good : (_face ? c.accent : c.line), width: 5),
+              const SizedBox(height: 8),
+              // Large 3:4 squircle preview, as big as the screen allows.
+              Flexible(
+                child: Center(
+                  child: AspectRatio(
+                    aspectRatio: 3 / 4,
+                    child: AnimatedContainer(
+                      duration: M.base,
+                      decoration: ShapeDecoration(
+                        color: c.surface,
+                        shape: RoundedSuperellipseBorder(
+                          borderRadius: BorderRadius.circular(48),
+                          side: BorderSide(color: _sawClosed || _busy ? c.good : (_face ? c.accent : c.line), width: 5),
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ready
+                          ? FittedBox(
+                              fit: BoxFit.cover,
+                              child: SizedBox(width: cam.value.previewSize!.height, height: cam.value.previewSize!.width, child: CameraPreview(cam)),
+                            )
+                          : Icon(Icons.face_retouching_natural_rounded, size: 96, color: c.muted),
+                    ),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: ready
-                      ? FittedBox(
-                          fit: BoxFit.cover,
-                          child: SizedBox(width: cam.value.previewSize!.height, height: cam.value.previewSize!.width, child: CameraPreview(cam)),
-                        )
-                      : Icon(Icons.face_retouching_natural_rounded, size: 96, color: c.muted),
                 ),
               ),
               const SizedBox(height: 28),
@@ -239,7 +245,7 @@ class _FacePageState extends State<_FacePage> {
                         ),
                       ),
               ),
-              const Spacer(),
+              const SizedBox(height: 16),
               if (cam == null && _error != null)
                 AppButton(
                   'Try again',

@@ -626,4 +626,31 @@ void main() {
     expect(roundTrip.invited, isEmpty);
     expect(roundTrip.members, circle.members);
   });
+
+  test('activity heatmap default preference is remembered locally in SharedPreferences', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final s1 = make(prefs);
+    expect(s1.preferHeatmap, isFalse);
+    s1.setPreferHeatmap(true);
+    expect(s1.preferHeatmap, isTrue);
+
+    final s2 = make(prefs);
+    expect(s2.preferHeatmap, isTrue);
+  });
+
+  test('logBody records chronological BMI entries and round-trips through JSON', () {
+    final s = make()..enter(Role.member);
+    s.me.bodyLogs.clear();
+    expect(s.logBody(heightCm: 175, weightKg: 75), isTrue);
+    now = now.add(const Duration(days: 7));
+    expect(s.logBody(weightKg: 72), isTrue);
+    expect(bmiOf(s.me), 23.5);
+    expect(bmiHistoryOf(s.me).length, 2);
+    expect(bmiHistoryOf(s.me).map((b) => b.weightKg), [75, 72]);
+
+    final copy = Person.fromJson(jsonDecode(jsonEncode(s.me.toJson())));
+    expect(copy.bodyLogs.length, 2);
+    expect(copy.bodyLogs.last.bmi, 23.5);
+  });
 }

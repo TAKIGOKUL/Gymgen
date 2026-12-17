@@ -16,7 +16,7 @@ class PeopleTab extends StatefulWidget {
   State<PeopleTab> createState() => _PeopleTabState();
 }
 
-enum _Show { all, present, members, trainers }
+enum _Show { all, present, members, trainers, keep}
 
 class _PeopleTabState extends State<PeopleTab> {
   final _q = TextEditingController();
@@ -39,11 +39,13 @@ class _PeopleTabState extends State<PeopleTab> {
     final c = context.c;
     final q = _q.text.trim().toLowerCase();
     final all = s.roster;
+    final risk = {for (final p in s.atRisk) p.id};
     bool test(_Show f, Person p) => switch (f) {
       _Show.all => true,
       _Show.members => !p.isTrainer,
       _Show.trainers => p.isTrainer,
       _Show.present => s.inNow(p),
+      _Show.keep => risk.contains(p.id),
     };
     int count(_Show f) => all.where((p) => test(f, p)).length;
     final list = all.where((p) => test(_show, p) && p.name.toLowerCase().contains(q)).toList();
@@ -58,6 +60,7 @@ class _PeopleTabState extends State<PeopleTab> {
             (_Show.present, 'Present ${count(_Show.present)}'),
             (_Show.members, 'Members ${count(_Show.members)}'),
             (_Show.trainers, 'Trainers ${count(_Show.trainers)}'),
+            (_Show.keep, 'Bunkers ${count(_Show.keep)}'),
           ],
           value: _show,
           onChanged: (v) => setState(() => _show = v),
@@ -90,7 +93,7 @@ class _PeopleTabState extends State<PeopleTab> {
                       : s.overdue(p)
                       ? Tag('${-s.dueIn(p)}d overdue', bg: c.badBg, fg: c.bad)
                       : s.isSlipping(p)
-                      ? Tag('Slipping', bg: c.warmBg, fg: c.warm)
+                      ? Tag('Bunker', bg: c.warmBg, fg: c.warm)
                       : Tag('Paid', bg: c.goodBg, fg: c.good),
                   onTap: () => push(context, PersonPage(p)),
                 ),
@@ -125,7 +128,7 @@ class _PeopleTabState extends State<PeopleTab> {
               const SizedBox(height: 6),
               TextFormField(
                 controller: phone,
-                keyboardType: TextInputType.phone,
+                keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
                 decoration: const InputDecoration(
                   labelText: 'Phone number',
@@ -321,32 +324,19 @@ class PersonPage extends StatelessWidget {
             icon: Icons.person_remove_outlined,
             lead: true,
             expand: true,
-            onTap: () => sheet(
-              context,
-              'Remove ${p.first}?',
-              (ctx) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    p.isTrainer
-                        ? '${p.name} will be removed from ${s.gym.name}. Their ${s.clientsOf(p.id).length} clients will become unassigned.'
-                        : '${p.name} will be removed from ${s.gym.name}. You can undo for 10 seconds.',
-                    style: T.body(ctx.c.muted),
-                  ),
-                  const SizedBox(height: 16),
-                  AppButton(
-                    p.isTrainer ? 'Remove trainer' : 'Remove member',
-                    kind: Btn.dark,
-                    expand: true,
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      Navigator.pop(context);
-                      s.removePerson(p);
-                    },
-                  ),
-                ],
-              ),
-            ),
+            onTap: () async {
+              final ok = await confirmAction(
+                context,
+                title: 'Remove ${p.first}?',
+                message: p.isTrainer
+                    ? '${p.name} will be removed from ${s.gym.name}. Their ${s.clientsOf(p.id).length} clients will become unassigned.'
+                    : '${p.name} will be removed from ${s.gym.name}. You can undo for 10 seconds.',
+                confirm: p.isTrainer ? 'Remove trainer' : 'Remove member',
+              );
+              if (!ok || !context.mounted) return;
+              Navigator.pop(context);
+              s.removePerson(p);
+            },
           ),
         ],
       ],

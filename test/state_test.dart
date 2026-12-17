@@ -282,4 +282,17 @@ void main() {
     expect(s.signedIn, isFalse);
     expect(s.join(g, 'Copy', s.people.first.phone, 3, entryRef: 'UTR123456'), contains('already has an account'));
   });
+
+  test('real build reloads its saved session after a restart', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final a = make(prefs);
+    final owner = a.people.first;
+    a.signOut();
+    expect(a.signInDemo(owner.phone), isTrue);
+    final b = AppState(demo: false, prefs: prefs, clock: () => now);
+    expect(b.people.length, a.people.length);
+    expect(b.role, a.role);
+    expect(b.meId, owner.id);
+  });
 }

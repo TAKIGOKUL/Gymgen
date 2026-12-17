@@ -11,7 +11,16 @@ class ScanFrame extends StatefulWidget {
   final ValueChanged<String> onCode;
   final String cameraOff;
   final bool paused;
-  const ScanFrame({super.key, required this.onCode, this.cameraOff = 'Camera is off. Allow it in settings.', this.paused = false});
+  final MobileScannerController? controller;
+  final Widget? fallbackAction;
+  const ScanFrame({
+    super.key,
+    required this.onCode,
+    this.cameraOff = 'Camera is off. Allow it in settings.',
+    this.paused = false,
+    this.controller,
+    this.fallbackAction,
+  });
 
   /// 25% larger than the old 260 point box, but never wider than the screen.
   static const size = 325.0;
@@ -69,6 +78,7 @@ class _ScanFrameState extends State<ScanFrame> with SingleTickerProviderStateMix
                               child: Icon(Icons.qr_code_2_rounded, size: side * 0.5, color: cream.withValues(alpha: 0.16)),
                             )
                           : MobileScanner(
+                              controller: widget.controller,
                               onDetect: (capture) {
                                 if (widget.paused) return;
                                 for (final b in capture.barcodes) {
@@ -78,7 +88,13 @@ class _ScanFrameState extends State<ScanFrame> with SingleTickerProviderStateMix
                               errorBuilder: (_, _) => Center(
                                 child: Padding(
                                   padding: const EdgeInsets.all(24),
-                                  child: Text(widget.cameraOff, textAlign: TextAlign.center, style: T.body(cream)),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(widget.cameraOff, textAlign: TextAlign.center, style: T.body(cream)),
+                                      if (widget.fallbackAction != null) ...[const SizedBox(height: 14), widget.fallbackAction!],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

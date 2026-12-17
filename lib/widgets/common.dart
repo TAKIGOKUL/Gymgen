@@ -240,23 +240,27 @@ class Avatar extends StatelessWidget {
     child: Stack(
       clipBehavior: Clip.none,
       children: [
-        Container(
-          alignment: Alignment.center,
-          clipBehavior: Clip.antiAlias,
-          decoration: sq(color: _tones[p.id.codeUnits.fold(0, (a, b) => a + b) % _tones.length], borderRadius: BorderRadius.circular(size * 0.32)),
-          child: ExcludeSemantics(
-            child: p.photo != null
-                ? Image.file(
-                    File(p.photo!),
-                    width: size,
-                    height: size,
-                    fit: BoxFit.cover,
-                    cacheWidth: (size * 3).round(),
-                    errorBuilder: (_, _, _) => Text(p.initials, style: T.title(Colors.white, size: size * 0.34)),
-                  )
-                : Text(p.initials, style: T.title(Colors.white, size: size * 0.34)),
+        // A photo is painted as the tile itself: no coloured backing to show at the edges.
+        if (p.photo != null && !p.initialsOnly)
+          Container(
+            width: size,
+            height: size,
+            decoration: sq(
+              borderRadius: BorderRadius.circular(size * 0.32),
+              image: DecorationImage(
+                image: ResizeImage(FileImage(File(p.photo!)), width: (size * 3).round(), policy: ResizeImagePolicy.fit),
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+                onError: (_, _) {},
+              ),
+            ),
+          )
+        else
+          Container(
+            alignment: Alignment.center,
+            decoration: sq(color: _tones[p.id.codeUnits.fold(0, (a, b) => a + b) % _tones.length], borderRadius: BorderRadius.circular(size * 0.32)),
+            child: ExcludeSemantics(child: Text(p.initials, style: T.title(Colors.white, size: size * 0.34))),
           ),
-        ),
         if (dot != null)
           Positioned(
             right: -3,
@@ -530,11 +534,13 @@ class TabPage extends StatelessWidget {
   /// Makes the title a button, with a small arrow, such as to switch gyms.
   final VoidCallback? onTitle;
   final ScrollPhysics? physics;
+  final Widget? leading;
   const TabPage({
     super.key,
     required this.title,
     this.script,
     this.over,
+    this.leading,
     this.actions = const [],
     this.below,
     this.controller,
@@ -563,6 +569,7 @@ class TabPage extends StatelessWidget {
                       padding: pad,
                       child: Row(
                         children: [
+                          if (leading != null) ...[leading!, const SizedBox(width: 12)],
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -629,19 +636,21 @@ class TabPage extends StatelessWidget {
               ),
               Expanded(
                 // Cards dissolve into the header instead of being cut off by it.
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (r) => LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: const [Color(0x00000000), Color(0xFF000000)],
-                    stops: [0, r.height <= 0 ? 1 : (22 / r.height).clamp(0.0, 1.0)],
-                  ).createShader(r),
-                  child: ListView(
-                    controller: controller,
-                    physics: physics,
-                    padding: EdgeInsets.fromLTRB(0, 10, 0, 24 + (MediaQuery.paddingOf(context).bottom < 100 ? 100 : MediaQuery.paddingOf(context).bottom)),
-                    children: children,
+                child: RepaintBoundary(
+                  child: ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (r) => LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: const [Color(0x00000000), Color(0xFF000000)],
+                      stops: [0, r.height <= 0 ? 1 : (22 / r.height).clamp(0.0, 1.0)],
+                    ).createShader(r),
+                    child: ListView(
+                      controller: controller,
+                      physics: physics,
+                      padding: EdgeInsets.fromLTRB(0, 10, 0, 24 + (MediaQuery.paddingOf(context).bottom < 100 ? 100 : MediaQuery.paddingOf(context).bottom)),
+                      children: children,
+                    ),
                   ),
                 ),
               ),
@@ -688,23 +697,35 @@ class SubPage extends StatelessWidget {
   final String title;
   final List<Widget> children;
   final Widget? footer;
+  final Widget? pinned;
   final List<Widget> actions;
   final String? subtitle;
-  final VoidCallback? onTitle;
+  final VoidCallback? onTitle, onTitleLong;
   final ScrollController? controller;
 
   /// Chat-style: newest item at the bottom, list stays pinned there.
   final bool reverse;
   final double side;
-  const SubPage({super.key, required this.title, required this.children, this.footer, this.actions = const [], this.subtitle, this.onTitle, this.controller, this.reverse = false, this.side = 20});
+  const SubPage({
+    super.key,
+    this.reverse = false,
+    this.side = 20,
+    required this.title,
+    required this.children,
+    this.footer,
+    this.pinned,
+    this.actions = const [],
+    this.subtitle,
+    this.onTitle,
+    this.onTitleLong,
+    this.controller,
+  });
   @override
   Widget build(BuildContext context) => Scaffold(
     body: ToastHost(
-      child: DecoratedBox(
-        decoration: const BoxDecoration(),
-        child: Matte(
-          child: Material(
-            type: MaterialType.transparency,
+      child: Matte(
+        child: Material(
+          type: MaterialType.transparency,
             child: Column(
               children: [
                 Container(
@@ -718,6 +739,7 @@ class SubPage extends StatelessWidget {
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: onTitle,
+                            onLongPress: onTitleLong,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
@@ -733,6 +755,7 @@ class SubPage extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (pinned != null) Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 4), child: pinned),
                 Expanded(
                   child: ListView(
                     controller: controller,
@@ -752,12 +775,21 @@ class SubPage extends StatelessWidget {
             ),
           ),
         ),
-      ),
     ),
   );
 }
 
-Future<V?> push<V>(BuildContext context, Widget page) => Navigator.of(context).push<V>(MaterialPageRoute(builder: (_) => page));
+class FastPageRoute<V> extends MaterialPageRoute<V> {
+  FastPageRoute({required super.builder, super.fullscreenDialog, super.settings});
+
+  @override
+  Duration get transitionDuration => M.base;
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 190);
+}
+
+Future<V?> push<V>(BuildContext context, Widget page) => Navigator.of(context).push<V>(FastPageRoute(builder: (_) => page));
 
 Future<V?> sheet<V>(BuildContext context, String title, WidgetBuilder builder) => showModalBottomSheet<V>(
   context: context,
@@ -793,6 +825,36 @@ Future<V?> sheet<V>(BuildContext context, String title, WidgetBuilder builder) =
   ),
 );
 
+/// Asks for explicit confirmation before an irreversible or critical operation.
+Future<bool> confirmAction(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirm,
+  String cancel = 'Cancel',
+  bool destructive = true,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: d.c.card,
+        shape: squircle(R.xl),
+        title: Text(title, style: T.h2(d.c.ink, size: 20)),
+        content: Text(message, style: T.body(d.c.muted)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: Text(cancel, style: T.title(d.c.muted, size: 14)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(d, true),
+            child: Text(confirm, style: T.title(destructive ? d.c.bad : d.c.good, size: 14)),
+          ),
+        ],
+      ),
+    ) ==
+    true;
+
 /// Shows [AppState.toast] above whatever screen is open.
 class ToastHost extends StatefulWidget {
   final Widget child;
@@ -814,91 +876,116 @@ class _ToastHostState extends State<ToastHost> {
     super.dispose();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final s = Provider.of<AppState>(context);
-    if (s.toastId != _seen) {
-      final id = _seen = s.toastId;
-      _tick?.cancel();
-      _text = s.toast;
-      _action = s.toastAction;
-      final secs = s.toastSeconds;
-      if (secs != null && secs > 0 && _action != null) {
-        _left = secs;
-        _tick = Timer.periodic(const Duration(seconds: 1), (t) {
-          if (!mounted || _seen != id) {
-            t.cancel();
-            return;
-          }
-          if ((_left ?? 1) <= 1) {
-            t.cancel();
-            setState(() {
-              _text = null;
-              _left = null;
-            });
-          } else {
-            setState(() => _left = _left! - 1);
-          }
-        });
-      } else {
-        _left = null;
-        _tick = Timer(Duration(milliseconds: _action == null ? 2600 : 4500), () {
-          if (mounted && _seen == id) setState(() => _text = null);
-        });
-      }
+  void _syncToast(int id, AppState s) {
+    _seen = id;
+    _tick?.cancel();
+    _text = s.toast;
+    _action = s.toastAction;
+    final secs = s.toastSeconds;
+    if (secs != null && secs > 0 && _action != null) {
+      _left = secs;
+      _tick = Timer.periodic(const Duration(seconds: 1), (t) {
+        if (!mounted || _seen != id) {
+          t.cancel();
+          return;
+        }
+        if ((_left ?? 1) <= 1) {
+          t.cancel();
+          setState(() {
+            _text = null;
+            _left = null;
+          });
+        } else {
+          setState(() => _left = _left! - 1);
+        }
+      });
+    } else {
+      _left = null;
+      _tick = Timer(Duration(milliseconds: _action == null ? 2600 : 4500), () {
+        if (mounted && _seen == id) setState(() => _text = null);
+      });
     }
   }
 
+  static final _problem = RegExp(r"^(Enter|Pick|Please|Wrong|Add |Could|Can't|Cannot|No |Not |Fix|Check|Only|Sign out|This |That |Choose|Set |Complete|Too )", caseSensitive: false);
+
+  Widget _toast(BuildContext context) {
+    final bad = _problem.hasMatch(_text!);
+    final tint = bad ? const Color(0xFFFBBF24) : lime;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        key: ValueKey(_seen),
+        padding: EdgeInsets.fromLTRB(12, 10, _action == null ? 16 : 4, 10),
+        decoration: sq(
+          color: G.base.withValues(alpha: 0.96),
+          borderRadius: BorderRadius.circular(R.xl),
+          border: Border.all(color: tint.withValues(alpha: 0.35)),
+          boxShadow: [BoxShadow(color: shade(0.3), blurRadius: 20, offset: const Offset(0, 8))],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(color: tint.withValues(alpha: 0.16), shape: BoxShape.circle),
+              child: Icon(bad ? Icons.error_outline_rounded : Icons.check_rounded, size: 18, color: tint),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(_text!, style: T.title(cream, size: 14))),
+            if (_action != null)
+              TextButton(
+                onPressed: () {
+                  final a = _action!.$2;
+                  _tick?.cancel();
+                  setState(() {
+                    _text = null;
+                    _left = null;
+                  });
+                  a();
+                },
+                child: Text(_left == null ? _action!.$1 : '${_action!.$1} (${_left}s)', style: T.title(lime, size: 14)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      Positioned.fill(child: widget.child),
+  Widget build(BuildContext context) {
+    // Watch only toastId so background routes do not rebuild on unrelated state changes.
+    final id = context.select((AppState s) => s.toastId);
+    if (id != _seen) _syncToast(id, context.read<AppState>());
+    return Stack(
+      children: [
+        Positioned.fill(child: RepaintBoundary(child: widget.child)),
+      // At the top, clear of the buttons at the bottom; taps pass straight through it
+      // unless it carries an action.
       Positioned(
-        left: 20,
-        right: 20,
-        bottom: MediaQuery.paddingOf(context).bottom + 20,
+        left: 16,
+        right: 16,
+        top: MediaQuery.paddingOf(context).top + 8,
         child: IgnorePointer(
           ignoring: _text == null || _action == null,
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: _text == null
-                ? const SizedBox.shrink()
-                : Semantics(
-                    liveRegion: true,
-                    child: Container(
-                      key: ValueKey(_seen),
-                      padding: EdgeInsets.fromLTRB(16, _action == null ? 14 : 4, _action == null ? 16 : 4, _action == null ? 14 : 4),
-                      decoration: sq(
-                        color: G.base,
-                        borderRadius: BorderRadius.circular(R.l),
-                        boxShadow: [BoxShadow(color: shade(0.35), blurRadius: 24, offset: const Offset(0, 10))],
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text(_text!, style: T.title(cream, size: 14))),
-                          if (_action != null)
-                            TextButton(
-                              onPressed: () {
-                                final a = _action!.$2;
-                                _tick?.cancel();
-                                setState(() {
-                                  _text = null;
-                                  _left = null;
-                                });
-                                a();
-                              },
-                              child: Text(_left == null ? _action!.$1 : '${_action!.$1} (${_left}s)', style: T.title(lime, size: 14)),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
+            // In quickly, out slowly.
+            duration: const Duration(milliseconds: 160),
+            reverseDuration: const Duration(milliseconds: 900),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInOut,
+            transitionBuilder: (w, a) => FadeTransition(
+              opacity: a,
+              child: SlideTransition(position: Tween(begin: const Offset(0, -0.35), end: Offset.zero).animate(a), child: w),
+            ),
+            layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topCenter, children: [...prev, ?cur]),
+            child: _text == null ? const SizedBox.shrink() : _toast(context),
           ),
         ),
       ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 /// Placeholder artwork built from gym shapes. Swap for licensed photos later.
@@ -987,7 +1074,10 @@ class _ArtPainter extends CustomPainter {
 /// Front and back figure, coloured by days since each muscle was trained.
 class BodyMap extends StatelessWidget {
   final Map<String, int?> age;
-  const BodyMap(this.age, {super.key});
+
+  /// 230 by default; double.infinity fills the space it is given.
+  final double height;
+  const BodyMap(this.age, {super.key, this.height = 230});
 
   static Color tone(Palette c, int? days) => days == null || days > 6
       ? c.ink.withValues(alpha: 0.16)
@@ -1001,7 +1091,7 @@ class BodyMap extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     label: age.entries.map((e) => '${e.key}: ${e.value == null ? 'not trained yet' : '${e.value} days ago'}').join(', '),
     child: SizedBox(
-      height: 230,
+      height: height,
       width: double.infinity,
       child: CustomPaint(painter: _BodyPainter((m) => tone(context.c, age[m]), context.c.ink.withValues(alpha: 0.16))),
     ),
@@ -1238,16 +1328,19 @@ class Matte extends StatelessWidget {
     final on = context.select((AppState s) => s.grain);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final bg = context.c.bg;
-    return CustomPaint(
-      painter: BackdropPainter(
-        screen: MediaQuery.sizeOf(context),
-        ratio: MediaQuery.devicePixelRatioOf(context),
-        bg: bg,
-        glow: context.c.glow,
-        dark: dark,
-        grain: on,
+    return RepaintBoundary(
+      child: CustomPaint(
+        isComplex: true,
+        painter: BackdropPainter(
+          screen: MediaQuery.sizeOf(context),
+          ratio: MediaQuery.devicePixelRatioOf(context),
+          bg: bg,
+          glow: context.c.glow,
+          dark: dark,
+          grain: on,
+        ),
+        child: child,
       ),
-      child: child,
     );
   }
 }

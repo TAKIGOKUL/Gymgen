@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import '../../widgets/circle_add_icon.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/models.dart';
@@ -20,6 +21,7 @@ class NewsPage extends StatefulWidget {
 
 class _NewsPageState extends State<NewsPage> {
   bool _showArchived = false;
+  int _filter = 0; // 0: All, 1: Invites, 2: Activity
 
   @override
   Widget build(BuildContext context) {
@@ -27,28 +29,36 @@ class _NewsPageState extends State<NewsPage> {
     final c = context.c;
     final inbox = s.inbox, asks = s.askedMe, circleInvites = s.myCircleInvites, old = s.archived;
     if (s.role == Role.owner) return const _OwnerNews();
+    final inviteCount = asks.length + circleInvites.length;
+    final showInvites = _filter != 2;
+    final showActivity = _filter != 1;
     return SubPage(
       title: 'Notifications',
       children: [
         const SizedBox(height: 4),
-        if (inbox.any((n) => !n.readBy.contains(s.meId)))
-          Row(
-            children: [
-              const Spacer(),
-              if (inbox.any((n) => !n.readBy.contains(s.meId)))
-                TextButton(
-                  onPressed: s.readNews,
-                  child: Text('Read all', style: T.title(c.good, size: 13)),
-                ),
-            ],
-          ),
-        for (final cr in circleInvites)
+        Row(
+          children: [
+            Choice('All', on: _filter == 0, onTap: () => setState(() => _filter = 0)),
+            const SizedBox(width: 8),
+            Choice(inviteCount > 0 ? 'Invites ($inviteCount)' : 'Invites', on: _filter == 1, onTap: () => setState(() => _filter = 1)),
+            const SizedBox(width: 8),
+            Choice('Activity', on: _filter == 2, onTap: () => setState(() => _filter = 2)),
+            const Spacer(),
+            if (showActivity && inbox.any((n) => !n.readBy.contains(s.meId)))
+              TextButton(
+                onPressed: s.readNews,
+                child: Text('Read all', style: T.title(c.good, size: 13)),
+              ),
+          ],
+        ),
+        if (showInvites) ...[
+          for (final cr in circleInvites)
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Panel(
               child: Row(
                 children: [
-                  const IconTile(Icons.group_add_outlined),
+                  const CircleAddTile(),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -106,31 +116,37 @@ class _NewsPageState extends State<NewsPage> {
               ),
             ),
           ),
-        if (inbox.isEmpty && asks.isEmpty && circleInvites.isEmpty) const Empty('All caught up', 'Announcements from your gym appear here.'),
-        for (final n in inbox) Padding(padding: const EdgeInsets.only(top: 12), child: _Swipe(n)),
-        if (old.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          TextButton.icon(
-            onPressed: () => setState(() => _showArchived = !_showArchived),
-            icon: Icon(_showArchived ? Icons.expand_less_rounded : Icons.inventory_2_outlined, color: c.muted),
-            label: Text(_showArchived ? 'Hide archived' : 'Archived, ${old.length}', style: T.title(c.muted, size: 13)),
-          ),
-          if (_showArchived)
-            for (final n in old)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Opacity(
-                  opacity: 0.7,
-                  child: _Card(
-                    n,
-                    trail: IconButton(
-                      tooltip: 'Move back',
-                      onPressed: () => s.archive(n, false),
-                      icon: Icon(Icons.unarchive_outlined, color: c.muted),
+        ],
+        if (_filter == 1 && inviteCount == 0) const Empty('No pending invites', 'Buddy and gym circle invites appear here.'),
+        if (_filter == 2 && inbox.isEmpty) const Empty('No activity yet', 'Announcements from your gym appear here.'),
+        if (_filter == 0 && inbox.isEmpty && asks.isEmpty && circleInvites.isEmpty)
+          const Empty('All caught up', 'Announcements from your gym appear here.'),
+        if (showActivity) ...[
+          for (final n in inbox) Padding(padding: const EdgeInsets.only(top: 12), child: _Swipe(n)),
+          if (old.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            TextButton.icon(
+              onPressed: () => setState(() => _showArchived = !_showArchived),
+              icon: Icon(_showArchived ? Icons.expand_less_rounded : Icons.inventory_2_outlined, color: c.muted),
+              label: Text(_showArchived ? 'Hide archived' : 'Archived, ${old.length}', style: T.title(c.muted, size: 13)),
+            ),
+            if (_showArchived)
+              for (final n in old)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Opacity(
+                    opacity: 0.7,
+                    child: _Card(
+                      n,
+                      trail: IconButton(
+                        tooltip: 'Move back',
+                        onPressed: () => s.archive(n, false),
+                        icon: Icon(Icons.unarchive_outlined, color: c.muted),
+                      ),
                     ),
                   ),
                 ),
-              ),
+          ],
         ],
       ],
     );
@@ -169,6 +185,7 @@ class _Swipe extends StatelessWidget {
         confirmDismiss: (dir) async {
           if (dir == DismissDirection.startToEnd) {
             s.markRead(n, !read);
+            s.say(read ? 'Marked unread' : 'Marked read', action: 'Undo', onAction: () => s.markRead(n, read));
             return false;
           }
           return true;
@@ -192,6 +209,7 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
     final c = context.c;
+    if (n.image != null) return _PhotoPost(n, unread: unread, trail: trail);
     return Panel(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,7 +240,6 @@ class _Card extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(n.body, style: T.body(unread ? c.ink : c.muted)),
-                if (n.image != null) ...[const SizedBox(height: 10), PhotoPreview(n.image!, title: n.title)],
                 const SizedBox(height: 6),
                 Text('${s.gym.name} · ${agoText(n.at, s.now)}', style: T.body(c.muted, size: 12)),
               ],
@@ -230,6 +247,68 @@ class _Card extends StatelessWidget {
           ),
           ?trail,
         ],
+      ),
+    );
+  }
+}
+
+/// A post with a photo, laid out like Instagram: who posted it, the whole
+/// photo edge to edge, then the caption under it.
+class _PhotoPost extends StatelessWidget {
+  final Announcement n;
+  final bool unread;
+  final Widget? trail;
+  const _PhotoPost(this.n, {this.unread = false, this.trail});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.read<AppState>();
+    final c = context.c;
+    return Panel(
+      padding: EdgeInsets.zero,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(R.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(color: unread ? c.goodBg : c.surface, shape: BoxShape.circle),
+                    child: Icon(n.pinned ? Icons.push_pin_rounded : Icons.fitness_center_rounded, size: 17, color: unread ? c.good : c.muted),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.gym.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 14)),
+                        Text(n.pinned ? 'Pinned · ${agoText(n.at, s.now)}' : agoText(n.at, s.now), style: T.body(c.muted, size: 12)),
+                      ],
+                    ),
+                  ),
+                  if (unread) Container(width: 8, height: 8, margin: const EdgeInsets.only(right: 6), decoration: BoxDecoration(color: c.good, shape: BoxShape.circle)),
+                  ?trail,
+                ],
+              ),
+            ),
+            FeedPhoto(n.image!, title: n.title),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: '${n.title}  ', style: T.title(c.ink, size: 14).copyWith(fontWeight: unread ? FontWeight.w800 : FontWeight.w700)),
+                    TextSpan(text: n.body, style: T.body(c.ink, size: 14)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

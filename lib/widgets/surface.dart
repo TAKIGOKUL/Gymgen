@@ -73,8 +73,9 @@ class Backdrop {
       );
     }
     final img = rec.endRecording().toImageSync((screen.width * ratio).ceil(), (screen.height * ratio).ceil());
-    // Only a few variants ever exist (light, dark, a rotation); drop old ones.
-    if (_baked.length >= 4) _baked.remove(_baked.keys.first)?.dispose();
+    // Only a few variants ever exist (light, dark, a rotation); let GC collect evicted ones
+    // so Impeller never loses an in-flight frame texture during transitions or IME resizes.
+    if (_baked.length >= 8) _baked.remove(_baked.keys.first);
     return _baked[key] = img;
   }
 }

@@ -33,6 +33,24 @@ class _PayBodyState extends State<_PayBody> {
     final s = context.watch<AppState>();
     final c = context.c;
     final me = s.me, g = s.gymOf(me), fee = s.amountDue(me);
+    if (!g.verified) {
+      return Panel(
+        color: c.warmBg,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Tag('Pending verification', bg: c.card, fg: c.warm),
+            const SizedBox(height: 8),
+            Text('Live online payments are paused', style: T.title(c.ink)),
+            const SizedBox(height: 4),
+            Text(
+              '${g.name} is still completing ownership verification. Pay at the front desk for now.',
+              style: T.body(c.muted, size: 13),
+            ),
+          ],
+        ),
+      );
+    }
     final waiting = s.myClaim;
     final last = s.lastClaimOf(me);
     final ok = AppState.validRef(_ref.text);

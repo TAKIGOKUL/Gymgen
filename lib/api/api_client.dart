@@ -30,7 +30,14 @@ class ApiClient {
       ..headers.addAll({'content-type': 'application/json', ...?auth?.call(), ...extra})
       ..body = jsonEncode(body ?? {});
     final res = await http.Response.fromStream(await _c.send(r).timeout(const Duration(seconds: 15)));
-    final json = res.body.isEmpty ? <String, dynamic>{} : jsonDecode(res.body) as Map<String, dynamic>;
+    Map<String, dynamic> json;
+    try {
+      json = res.body.isEmpty ? <String, dynamic>{} : jsonDecode(res.body) as Map<String, dynamic>;
+    } on FormatException {
+      // A proxy or crash page is not JSON: report the status, not "offline".
+      if (res.statusCode >= 400) throw ApiError(res.statusCode, 'failed');
+      rethrow;
+    }
     if (res.statusCode >= 400) throw ApiError(res.statusCode, (json['error'] ?? 'failed').toString());
     return json;
   }

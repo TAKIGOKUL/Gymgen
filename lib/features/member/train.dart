@@ -24,7 +24,6 @@ class TrainTab extends StatefulWidget {
 
 class _TrainTabState extends State<TrainTab> {
   final _q = TextEditingController();
-  bool _allTech = false, _allEx = false;
 
   @override
   void dispose() {
@@ -35,67 +34,82 @@ class _TrainTabState extends State<TrainTab> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final c = context.c;
     final saved = workouts.where((w) => s.savedWorkouts.contains(w.id)).toList();
     final q = _q.text.trim().toLowerCase();
     bool hit(String t) => t.toLowerCase().replaceAll('\n', ' ').contains(q);
-    Widget inset(List<Widget> w) => Padding(
-      padding: pad,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: w),
-    );
-    Widget tech(Technique t) =>
-        Line(lead: const IconTile(Icons.school_outlined), title: t.title, sub: '${t.level}, ${t.muscle.toLowerCase()}', onTap: () => _technique(context, t));
-    Widget ex(Exercise e) => Line(title: e.name, sub: '${e.muscle}. ${e.cue}');
     final search = Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      child: SearchBox(hint: 'Search workouts, moves or muscles', controller: _q, onChanged: (_) => setState(() {})),
+      child: SearchBox(hint: 'Search workouts or programs', controller: _q, onChanged: (_) => setState(() {})),
     );
 
     if (q.isNotEmpty) {
-      final w = workouts.where((w) => hit('${w.title} ${w.level}')).toList();
+      final w = workouts.where((w) => hit('${w.title} ${w.level} ${w.exercises.map((e) => '${e.name} ${e.muscle}').join(' ')}')).toList();
       final p = programs.where((p) => hit('${p.title} ${p.level}')).toList();
-      final t = techniques.where((t) => hit('${t.title} ${t.level} ${t.muscle}')).toList();
-      final e = exercises.where((e) => hit('${e.name} ${e.muscle}')).toList();
       return TabPage(
         title: 'Train',
-        actions: const [MusicButton()],
+        actions: [MusicButton(showHint: s.tab == 1, active: s.tab == 1)],
         children: [
           search,
-          inset([
-            if (w.isEmpty && p.isEmpty && t.isEmpty && e.isEmpty) const Empty('Nothing matches', 'Try a muscle, such as back, or a move, such as squat.'),
-            if (w.isNotEmpty) ...[const Head('Workouts'), for (final x in w) _WorkoutLine(x)],
-            if (p.isNotEmpty) ...[const Head('Programs'), for (final x in p) Padding(padding: const EdgeInsets.only(bottom: 12), child: _ProgramCard(x))],
-            if (t.isNotEmpty) ...[const Head('Techniques'), for (final x in t) tech(x)],
-            if (e.isNotEmpty) ...[const Head('Exercises'), for (final x in e) ex(x)],
-          ]),
+          Padding(
+            padding: pad,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (w.isEmpty && p.isEmpty) const Empty('Nothing matches', 'Try a muscle, such as back, or a move, such as squat.'),
+                if (w.isNotEmpty) const Head('Workouts'),
+              ],
+            ),
+          ),
+          if (w.isNotEmpty) Carousel(width: 270, children: [for (final x in w) WorkoutCard(x)]),
+          if (p.isNotEmpty) ...[
+            const Padding(padding: pad, child: Head('Programs')),
+            Carousel(width: 270, children: [for (final x in p) _ProgramCard(x)]),
+          ],
         ],
       );
     }
 
     return TabPage(
       title: 'Train',
-      actions: const [MusicButton(), TrainerChip()],
+      actions: [MusicButton(showHint: s.tab == 1, active: s.tab == 1), const TrainerChip()],
       children: [
         search,
-        inset([
-          const SizedBox(height: 25),
-          if (saved.isNotEmpty) ...[const Head('Saved'), for (final w in saved) _WorkoutLine(w)],
-        ]),
+        const SizedBox(height: 13),
+        if (saved.isNotEmpty) ...[
+          const Padding(padding: pad, child: Head('Saved')),
+          Carousel(width: 200, children: [for (final w in saved) WorkoutCard(w, height: 130)]),
+        ],
         for (final level in ['Beginner', 'Intermediate', 'Advanced']) ...[
           Padding(padding: pad, child: Head('$level workouts')),
           Carousel(width: 270, children: [for (final w in workouts.where((w) => w.level == level)) WorkoutCard(w)]),
         ],
         const Padding(padding: pad, child: Head('Programs')),
         Carousel(width: 270, children: [for (final p in programs) _ProgramCard(p)]),
-        inset([
-          const Head('Muscles you trained'),
+        const SizedBox(height: S.section),
+      ],
+    );
+  }
+}
+
+/// Body map of how recently each muscle was trained. Lives on the You page.
+class MusclesCard extends StatelessWidget {
+  const MusclesCard({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    if (s.meId == null) return const SizedBox.shrink();
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           BodyMap({for (final m in muscles) m: s.muscleAge(s.meId!, m)}),
-          const SizedBox(height: 10),
+          const SizedBox(height: S.gutter),
           Wrap(
             spacing: 14,
             runSpacing: 6,
             children: [
-              for (final (d, label) in [(0, 'Today or yesterday'), (3, '2 to 3 days'), (5, '4 to 6 days'), (null, 'Longer')])
+              for (final (d, label) in [(0, 'Today'), (3, '2–3 days'), (5, '4–6 days'), (null, 'Longer')])
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -110,62 +124,10 @@ class _TrainTabState extends State<TrainTab> {
                 ),
             ],
           ),
-          const Head('Techniques'),
-          for (final t in _allTech ? techniques : techniques.take(3)) tech(t),
-          LoadMore(open: _allTech, total: techniques.length, onTap: () => setState(() => _allTech = !_allTech)),
-          const Head('Exercises'),
-          if (_allEx)
-            for (final m in muscles) ...[
-              Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: Text(m, style: T.title(c.accent)),
-              ),
-              for (final e in exercises.where((e) => e.muscle == m)) ex(e),
-            ]
-          else
-            for (final e in exercises.take(4)) ex(e),
-          LoadMore(open: _allEx, total: exercises.length, onTap: () => setState(() => _allEx = !_allEx)),
-        ]),
-      ],
+        ],
+      ),
     );
   }
-
-  void _technique(BuildContext context, Technique t) => push(
-    context,
-    SubPage(
-      title: t.title,
-      actions: const [MusicButton()],
-      children: [
-        const SizedBox(height: 12),
-        for (final (i, step) in t.steps.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(width: 34, child: Text('${i + 1}', style: T.h1(context.c.accent, size: 26))),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(step, style: T.body(context.c.ink, size: 16)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        Panel(
-          color: context.c.badBg,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Common mistake', style: T.title(context.c.bad)),
-              Text(t.mistake, style: T.body(context.c.bad)),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 class _ProgramCard extends StatelessWidget {
@@ -224,18 +186,6 @@ class WorkoutCard extends StatelessWidget {
   );
 }
 
-class _WorkoutLine extends StatelessWidget {
-  final Workout w;
-  const _WorkoutLine(this.w);
-  @override
-  Widget build(BuildContext context) => Line(
-    lead: const IconTile(Icons.bookmark_rounded),
-    title: w.title.replaceAll('\n', ' '),
-    sub: '${w.minutes} min, ${w.level.toLowerCase()}',
-    onTap: () => push(context, WorkoutPage(w)),
-  );
-}
-
 class WorkoutPage extends StatelessWidget {
   final Workout w;
   const WorkoutPage(this.w, {super.key});
@@ -267,12 +217,36 @@ class WorkoutPage extends StatelessWidget {
         const SizedBox(height: 14),
         Text(w.blurb, style: T.body(c.ink, size: 16)),
         const SizedBox(height: 8),
-        for (final e in w.exercises)
-          Line(
-            title: e.name,
-            sub: e.cue,
-            trail: Text(e.name == 'Plank' ? '${e.sets} × ${e.reps} s' : '${e.sets} × ${e.reps}', style: T.title(c.ink)),
-          ),
+        const SizedBox(height: S.gutter),
+        LayoutBuilder(
+          builder: (context, box) {
+            final wd = (box.maxWidth - S.gutter) / 2;
+            return Wrap(
+              spacing: S.gutter,
+              runSpacing: S.gutter,
+              children: [
+                for (final (i, e) in w.exercises.indexed)
+                  Container(
+                    width: wd,
+                    padding: const EdgeInsets.all(S.card),
+                    decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.l)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${i + 1}', style: T.label(c.muted)),
+                        const SizedBox(height: 6),
+                        Text(e.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.title(c.ink)),
+                        const SizedBox(height: 10),
+                        Text(e.name == 'Plank' ? '${e.sets} × ${e.reps} s' : '${e.sets} × ${e.reps}', style: T.h2(c.ink)),
+                        Text(e.muscle, style: T.body(c.muted, size: 13)),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: S.gutter),
       ],
     );
   }

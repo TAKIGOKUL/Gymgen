@@ -35,3 +35,18 @@ double? bmiOf(Person p) {
   final m = h / 100;
   return (w / (m * m) * 10).round() / 10;
 }
+
+/// Short readable BMI category.
+String bmiCategory(double bmi) => bmi < 18.5
+    ? 'Under'
+    : bmi < 25
+    ? 'Healthy'
+    : bmi < 30
+    ? 'Over'
+    : 'High';
+
+/// Chronological BMI log entries recorded when a member updates height or weight.
+List<BodyLog> bmiHistoryOf(Person p) {
+  final list = [...p.bodyLogs]..sort((a, b) => a.at.compareTo(b.at));
+  return list;
+}

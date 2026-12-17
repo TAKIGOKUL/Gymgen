@@ -19,6 +19,13 @@ class System {
   }
 
   /// Opens the phone's dialler with [number] filled in.
+  /// Opens Android's notification settings for GymGen.
+  static Future<void> notifySettings() async {
+    try {
+      await _ch.invokeMethod('notifySettings');
+    } catch (_) {}
+  }
+
   static Future<bool> dial(String number) async {
     try {
       return await _ch.invokeMethod<bool>('dial', number) ?? false;

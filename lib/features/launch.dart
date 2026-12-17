@@ -15,7 +15,7 @@ import 'auth/auth.dart';
 class LaunchOverlay extends StatefulWidget {
   final VoidCallback onDone;
   const LaunchOverlay({super.key, required this.onDone});
-  static const length = Duration(seconds: 5);
+  static const length = Duration(milliseconds: 1600);
   @override
   State<LaunchOverlay> createState() => _LaunchOverlayState();
 }
