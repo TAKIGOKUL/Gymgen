@@ -60,7 +60,7 @@ void newCrewSheet(BuildContext context) {
     'New gym circle',
     (ctx) => StatefulBuilder(
       builder: (ctx, set) {
-        final eligible = s.friends;
+        final eligible = s.circleMates;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -167,7 +167,7 @@ void inviteCircleSheet(BuildContext context, Crew crew) {
     'Invite to ${crew.name}',
     (ctx) => StatefulBuilder(
       builder: (ctx, set) {
-        final candidates = s.friends.where((p) => !crew.members.contains(p.id) && !crew.invited.contains(p.id)).toList();
+        final candidates = s.circleMates.where((p) => !crew.members.contains(p.id) && !crew.invited.contains(p.id)).toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

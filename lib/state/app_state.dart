@@ -1074,7 +1074,7 @@ class AppState extends ChangeNotifier {
 
   Crew? addCrew(String name, List<String> ids, {bool requireApproval = true, String? photo}) {
     final cleanIds = [for (final id in ids.toSet()) if (id != meId) id];
-    final ok = cleanIds.length <= 5 && cleanIds.every((id) => roster.any((p) => p.id == id && isFriend(p))) && clean(name, 24).isNotEmpty;
+    final ok = cleanIds.length <= 5 && cleanIds.every((id) => roster.any((p) => p.id == id && canCircle(p))) && clean(name, 24).isNotEmpty;
     if (_denied(me.approved && ok)) return null;
     final n = clean(name, 24);
     final c = Crew(
@@ -1111,7 +1111,7 @@ class AppState extends ChangeNotifier {
         c.gymId == gymId &&
         c.members.contains(meId) &&
         personId != meId &&
-        roster.any((p) => p.id == personId && isFriend(p)) &&
+        roster.any((p) => p.id == personId && canCircle(p)) &&
         !c.members.contains(personId) &&
         !c.invited.contains(personId) &&
         (c.members.length + c.invited.length) < 6;
@@ -1182,6 +1182,10 @@ class AppState extends ChangeNotifier {
   bool isFriend(Person p) => meId != null && friendships.contains(_pair(p.id, meId!));
   bool askedThem(Person p) => friendAsks.contains('$meId|${p.id}');
   List<Person> get friends => roster.where((p) => p.id != meId && isFriend(p)).toList();
+
+  /// Who can be put in a circle: accepted gym buddies, plus my trainer or my clients.
+  bool canCircle(Person p) => p.id != meId && (isFriend(p) || (signedIn && isTrainerPair(me, p)));
+  List<Person> get circleMates => roster.where(canCircle).toList();
   List<Person> get askedMe => roster.where((p) => friendAsks.contains('${p.id}|$meId')).toList();
 
   /// Crew mates and friends, once each, people at the gym or coming first.
