@@ -171,7 +171,7 @@ class ClientsToday extends StatelessWidget {
                       Text(' of ${clients.length}', style: T.h2(c.muted, size: 22)),
                       const SizedBox(width: 8),
                       Flexible(
-                        child: Text(word, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink)),
+                        child: Text(word, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 14)),
                       ),
                     ],
                   ),
@@ -448,6 +448,19 @@ class ClientRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(about, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.muted, size: 12)),
+                  if (notes) ...[
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: sq(color: c.warmBg, borderRadius: BorderRadius.circular(R.full)),
+                      child: Text(
+                        p.health.length <= 2 ? p.health.join(' · ') : '${p.health.take(2).join(' · ')} +${p.health.length - 2}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: T.label(c.warm, size: 11),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -691,6 +704,11 @@ class ChatButton extends StatelessWidget {
       ],
     );
     if (round) return RoundIcon(Icons.chat_bubble_outline_rounded, tip: 'Chat with ${p.first}', badge: dot ? 1 : 0, onTap: () => openChat(context, p));
-    return IconButton(tooltip: 'Chat with ${p.first}${dot ? ', new message' : ''}', onPressed: () => openChat(context, p), icon: icon);
+    return IconButton(
+      tooltip: 'Chat with ${p.first}${dot ? ', new message' : ''}',
+      style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+      onPressed: () => openChat(context, p),
+      icon: icon,
+    );
   }
 }

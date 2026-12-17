@@ -198,4 +198,24 @@ void main() {
     await t.pumpAndSettle();
     expect(finished, isTrue);
   });
+
+  testWidgets('Save draft & exit button and collapsible optional fields on Owner & partners', (t) async {
+    final s = AppState(demo: true);
+    await pumpSetup(t, s);
+    expect(find.text('Save draft & exit'), findsOneWidget);
+
+    await t.enterText(find.widgetWithText(TextField, 'Gym name *'), 'Apex Barbell');
+    await t.enterText(find.widgetWithText(TextField, 'Area / town *'), 'Edappally');
+    await t.tap(find.text('Next'));
+    await t.pumpAndSettle();
+
+    // Optional Partner fields start collapsed under "Add more details".
+    expect(find.text('Owner name *'), findsOneWidget);
+    expect(find.text('Add more details'), findsOneWidget);
+    expect(find.text('Partner name'), findsNothing);
+
+    await t.tap(find.text('Add more details'));
+    await t.pumpAndSettle();
+    expect(find.text('Partner name'), findsOneWidget);
+  });
 }

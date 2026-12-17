@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../data/onboarding_fields.dart';
@@ -129,4 +131,31 @@ class GymDraft extends ChangeNotifier {
     for (final (n, _, p) in allPlans)
       if (p.trim().isNotEmpty) n: p,
   };
+
+  String toJson() => jsonEncode({
+    't': text,
+    'k': picks,
+    'p': [for (final (n, f, pr) in allPlans) [n, f, pr]],
+    'tier': tier,
+  });
+
+  void loadJson(String raw) {
+    try {
+      final m = jsonDecode(raw) as Map<String, dynamic>;
+      final t = (m['t'] as Map?)?.map((k, v) => MapEntry('$k', '$v'));
+      final k = (m['k'] as Map?)?.map((key, val) => MapEntry('$key', [for (final x in (val as List? ?? const [])) '$x']));
+      final p = [
+        for (final item in (m['p'] as List? ?? const []))
+          if (item is List && item.length >= 3) ('${item[0]}', (item[1] as num).toInt(), '${item[2]}'),
+      ];
+      if (t != null) text..clear()..addAll(t);
+      if (k != null) picks..clear()..addAll(k);
+      plans..clear()..addAll(p);
+      if (m['tier'] is String) tier = m['tier'] as String;
+      _planSync++;
+      notifyListeners();
+    } on Object {
+      // Ignore malformed draft payload.
+    }
+  }
 }

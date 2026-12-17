@@ -19,13 +19,29 @@ class GymSetupScreen extends StatefulWidget {
 }
 
 class _GymSetupScreenState extends State<GymSetupScreen> {
+  static const _draftKey = 'gym_setup_draft_v1';
   final draft = GymDraft();
   bool paid = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = context.read<AppState>().prefs?.getString(_draftKey);
+    if (saved != null && saved.isNotEmpty) draft.loadJson(saved);
+  }
 
   @override
   void dispose() {
     draft.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveExit() async {
+    draft.commitPendingPlan();
+    final s = context.read<AppState>();
+    await s.prefs?.setString(_draftKey, draft.toJson());
+    s.say('Setup draft saved');
+    if (mounted) Navigator.pop(context);
   }
 
   Future<void> _finish() async {
@@ -39,6 +55,7 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
       msg.showSnackBar(const SnackBar(content: Text('Could not create the gym. Is that phone number already registered?')));
       return;
     }
+    await s.prefs?.remove(_draftKey);
     nav.popUntil((r) => r.isFirst);
   }
 
@@ -46,13 +63,28 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
   Widget build(BuildContext context) => Walkthrough(
     listen: draft,
     onLeaveStep: (_) => draft.commitPendingPlan(),
+    onSaveExit: _saveExit,
     onDone: _finish,
     steps: [
       for (final st in onboardingSteps)
         WalkStep(
           st.title,
           st.blurb,
-          (ctx) => Column(children: [for (final f in st.fields) FieldInput(f, draft, showErrors: walkTried(ctx))]),
+          (ctx) {
+            final collapseOptional = st.title == 'Owner & partners' || st.title == 'Contact';
+            if (!collapseOptional) {
+              return Column(children: [for (final f in st.fields) FieldInput(f, draft, showErrors: walkTried(ctx))]);
+            }
+            final req = st.fields.where((f) => f.required).toList();
+            final opt = st.fields.where((f) => !f.required).toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final f in req) FieldInput(f, draft, showErrors: walkTried(ctx)),
+                _OptionalAccordion(fields: opt, draft: draft, showErrors: walkTried(ctx)),
+              ],
+            );
+          },
           valid: () => draft.stepValid(st),
         ),
       WalkStep(
@@ -151,6 +183,59 @@ class _SubscriptionStep extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _OptionalAccordion extends StatefulWidget {
+  final List<FieldSpec> fields;
+  final GymDraft draft;
+  final bool showErrors;
+  const _OptionalAccordion({required this.fields, required this.draft, required this.showErrors});
+
+  @override
+  State<_OptionalAccordion> createState() => _OptionalAccordionState();
+}
+
+class _OptionalAccordionState extends State<_OptionalAccordion> {
+  late bool _open = widget.fields.any((f) => widget.draft[f.id].isNotEmpty || widget.draft.error(f) != null);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final hasError = widget.showErrors && widget.fields.any((f) => widget.draft.error(f) != null);
+    final expanded = _open || hasError;
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(R.m),
+            onTap: () => setState(() => _open = !expanded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Add more details', style: T.title(c.ink, size: 15)),
+                        Text(widget.fields.map((f) => f.label).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.muted, size: 12)),
+                      ],
+                    ),
+                  ),
+                  Icon(expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: c.muted),
+                ],
+              ),
+            ),
+          ),
+          if (expanded) ...[
+            const SizedBox(height: 12),
+            for (final f in widget.fields) FieldInput(f, widget.draft, showErrors: widget.showErrors),
+          ],
+        ],
+      ),
     );
   }
 }

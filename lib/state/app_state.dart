@@ -428,6 +428,35 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
+  /// Updates the pending member's entry-fee UPI reference while waiting for approval.
+  void updateEntryRef(String ref) {
+    if (!signedIn || me.approved || me.isTrainer) return;
+    final cleanRef = clean(ref, 40);
+    if (cleanRef.length < 6) return;
+    final existing = payments.where((p) => p.personId == me.id && p.plan == 'Entry fee').firstOrNull;
+    if (existing != null) {
+      final i = payments.indexOf(existing);
+      payments[i] = Payment(existing.id, existing.gymId, existing.personId, existing.amount, existing.method, now, ref: cleanRef, plan: existing.plan);
+    } else if (gym.entryFee > 0) {
+      payments.add(Payment(_id('p'), gym.id, me.id, gym.entryFee, 'upi', now, ref: cleanRef, plan: 'Entry fee'));
+    }
+    _commit();
+    say('UTR receipt updated');
+  }
+
+  /// Cancels an unapproved join request, removes temporary records, and signs out.
+  void cancelPending() {
+    if (!signedIn || me.isOwner || me.approved) return;
+    final id = me.id;
+    final gId = me.gymId;
+    _dropPhoto(me);
+    payments.removeWhere((x) => x.personId == id && x.plan == 'Entry fee');
+    referrals.removeWhere((r) => r.joinedId == id && r.gymId == gId);
+    people.removeWhere((p) => p.id == id);
+    signOut();
+    say('Join request cancelled');
+  }
+
   // ---- views limited to the current gym
   List<Person> get roster => people.where((p) => p.gymId == gymId && p.approved && !p.isOwner).toList()..sort((a, b) => a.name.compareTo(b.name));
   int waitingIn(String id) => people.where((p) => p.gymId == id && !p.approved && !p.isOwner).length;

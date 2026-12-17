@@ -336,9 +336,16 @@ class StreakPanel extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.only(bottom: 9),
-                    child: Fixed(
-                      child: Text('week\nstreak', softWrap: false, overflow: TextOverflow.fade, style: T.h2(cream, size: 20).copyWith(height: 1.05)),
+                    padding: const EdgeInsets.only(bottom: 9, right: 10),
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.bottomLeft,
+                        child: Fixed(
+                          child: Text('week\nstreak', softWrap: false, style: T.h2(cream, size: 20).copyWith(height: 1.05)),
+                        ),
+                      ),
                     ),
                   ),
                 ),

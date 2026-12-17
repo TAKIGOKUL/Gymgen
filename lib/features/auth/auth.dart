@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../data/onboarding_fields.dart' show weekdays;
 
@@ -141,6 +142,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                       ],
                                     ),
                             ),
+                            const SizedBox(height: 6),
+                            Center(
+                              child: TextButton(
+                                onPressed: () => push(context, const JoinScreen(initialTrainer: true)),
+                                child: Text(
+                                  'Have a trainer code?',
+                                  style: T.title(cream.withValues(alpha: 0.85), size: 13),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -157,7 +168,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
 }
 
 class JoinScreen extends StatefulWidget {
-  const JoinScreen({super.key});
+  final bool initialTrainer;
+  const JoinScreen({super.key, this.initialTrainer = false});
   @override
   State<JoinScreen> createState() => _JoinScreenState();
 }
@@ -178,7 +190,8 @@ class _JoinScreenState extends State<JoinScreen> {
   String? _photo;
   final Set<String> _health = {};
   final List<String> _customHealth = [];
-  bool _faceOk = true, _healthOk = true, _trainer = false;
+  bool _faceOk = true, _healthOk = true;
+  late bool _trainer = widget.initialTrainer;
   int _step = 0, _maxStep = 0;
   final Set<int> _triedSteps = {};
 
@@ -970,19 +983,28 @@ class _PendingScreenState extends State<PendingScreen> {
         : s.me.committed != null && _step < 2
         ? (s.remind.isEmpty ? 2 : 3)
         : _step;
-    Widget page({required String over, required String title, String? sub, Widget? body, required List<Widget> buttons}) => Scaffold(
+    Widget page({required String over, required String title, String? sub, Widget? body, VoidCallback? onSkip, required List<Widget> buttons}) => Scaffold(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: s.signOut,
-                  child: Text('Sign out', style: T.title(c.muted, size: 14)),
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  if (onSkip != null)
+                    TextButton(
+                      onPressed: onSkip,
+                      child: Text('Skip', style: T.title(c.good, size: 14)),
+                    )
+                  else
+                    const SizedBox.shrink(),
+                  TextButton(
+                    onPressed: s.signOut,
+                    child: Text('Sign out', style: T.title(c.muted, size: 14)),
+                  ),
+                ],
               ),
               const Spacer(),
               Text(over, style: T.title(c.good, size: 14)),
@@ -1003,6 +1025,7 @@ class _PendingScreenState extends State<PendingScreen> {
           over: 'Request sent to ${s.gym.name}',
           title: 'Why are you starting?',
           sub: 'Pick any. We will remind you of it on the hard days.',
+          onSkip: () => setState(() => _step = 2),
           body: Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -1017,7 +1040,8 @@ class _PendingScreenState extends State<PendingScreen> {
           sub:
               'That is ${goal * 4} sessions in your first month, enough to feel the change. '
               'Most people who quit do it in the first three weeks; showing up matters more than a perfect workout.',
-          body: Text('You are starting to ${whyPhrase(_why.first)}.', style: T.title(c.ink, size: 16)),
+          onSkip: () => setState(() => _step = 2),
+          body: Text(_why.isEmpty ? 'Showing up builds the habit.' : 'You are starting to ${whyPhrase(_why.first)}.', style: T.title(c.ink, size: 16)),
           buttons: [
             AppButton(
               'I\'m committed',
@@ -1138,6 +1162,64 @@ class _PendingScreenState extends State<PendingScreen> {
                 ),
             ],
             if (!s.me.isTrainer && s.promise(me).isNotEmpty) ...[const SizedBox(height: 20), Panel(child: Text(s.promise(me).trim(), style: T.title(c.good, size: 15)))],
+            const SizedBox(height: 20),
+            if (!me.isTrainer && g.entryFee > 0) ...[
+              AppButton(
+                'Update UTR receipt',
+                kind: Btn.outline,
+                icon: Icons.receipt_long_outlined,
+                lead: true,
+                expand: true,
+                onTap: () {
+                  final ctl = TextEditingController(text: fee?.ref ?? '');
+                  sheet(
+                    context,
+                    'Update UTR receipt',
+                    (ctx) => StatefulBuilder(
+                      builder: (ctx, setSheet) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextField(
+                            controller: ctl,
+                            autofocus: true,
+                            decoration: const InputDecoration(labelText: 'Payment reference (UTR)', hintText: 'From your UPI app’s receipt'),
+                            onChanged: (_) => setSheet(() {}),
+                          ),
+                          const SizedBox(height: 12),
+                          AppButton(
+                            'Save UTR',
+                            expand: true,
+                            onTap: ctl.text.trim().length < 6
+                                ? null
+                                : () {
+                                    s.updateEntryRef(ctl.text);
+                                    Navigator.pop(ctx);
+                                  },
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+            ],
+            AppButton(
+              'Cancel request',
+              kind: Btn.outline,
+              icon: Icons.close_rounded,
+              lead: true,
+              expand: true,
+              onTap: () async {
+                final ok = await confirmAction(
+                  context,
+                  title: 'Cancel join request?',
+                  message: 'This removes your pending request to ${g.name}.',
+                  confirm: 'Cancel request',
+                );
+                if (ok && context.mounted) s.cancelPending();
+              },
+            ),
           ],
         ),
       ),
@@ -1210,7 +1292,28 @@ class JoinScan extends StatefulWidget {
 }
 
 class _JoinScanState extends State<JoinScan> {
+  static final _inTest = Platform.environment.containsKey('FLUTTER_TEST');
+  MobileScannerController? _cam;
   bool _done = false;
+  bool _torch = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_inTest) _cam = MobileScannerController();
+  }
+
+  @override
+  void dispose() {
+    _cam?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggleTorch() async {
+    final next = !_torch;
+    setState(() => _torch = next);
+    await _cam?.toggleTorch();
+  }
 
   /// Reads `gymgen:join:CODE`, `gymgen:trainer:GYMCODE:TRAINERCODE`, or a bare code.
   Future<void> _read(String raw) async {
@@ -1301,10 +1404,22 @@ class _JoinScanState extends State<JoinScan> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  IconButton(
-                    tooltip: 'Back',
-                    onPressed: () => Navigator.maybePop(context),
-                    icon: const Icon(Icons.arrow_back_rounded, color: cream),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        tooltip: 'Back',
+                        style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+                        onPressed: () => Navigator.maybePop(context),
+                        icon: const Icon(Icons.arrow_back_rounded, color: cream),
+                      ),
+                      IconButton(
+                        tooltip: 'Toggle flashlight',
+                        style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+                        onPressed: _toggleTorch,
+                        icon: Icon(_torch ? Icons.flash_on_rounded : Icons.flash_off_rounded, color: _torch ? G.bright : cream),
+                      ),
+                    ],
                   ),
                   Expanded(
                     child: Padding(
@@ -1313,7 +1428,12 @@ class _JoinScanState extends State<JoinScan> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          ScanFrame(onCode: _read, cameraOff: 'Camera is off. Allow it in settings, or type the code.'),
+                          ScanFrame(
+                            controller: _cam,
+                            onCode: _read,
+                            cameraOff: 'Camera is off. Allow it in settings, or type the code.',
+                            fallbackAction: AppButton('Enter code manually', kind: Btn.light, small: true, onTap: _type),
+                          ),
                           const SizedBox(height: 28),
                           Text('Scan your gym\u2019s QR code', textAlign: TextAlign.center, style: T.h2(cream, size: 24)),
                           const SizedBox(height: 8),

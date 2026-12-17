@@ -20,7 +20,8 @@ class Walkthrough extends StatefulWidget {
   final Listenable listen;
   final Future<void> Function() onDone;
   final ValueChanged<int>? onLeaveStep;
-  const Walkthrough({super.key, required this.steps, required this.listen, required this.onDone, this.onLeaveStep});
+  final VoidCallback? onSaveExit;
+  const Walkthrough({super.key, required this.steps, required this.listen, required this.onDone, this.onLeaveStep, this.onSaveExit});
   @override
   State<Walkthrough> createState() => _WalkthroughState();
 }
@@ -124,6 +125,19 @@ class _WalkthroughState extends State<Walkthrough> {
         appBar: AppBar(
           leading: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: _back),
           title: Text('Step ${i + 1} of ${widget.steps.length}', style: T.label(c.muted, size: 12)),
+          actions: [
+            if (widget.onSaveExit != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: TextButton(
+                  onPressed: () {
+                    widget.onLeaveStep?.call(i);
+                    widget.onSaveExit!();
+                  },
+                  child: Text('Save draft & exit', style: T.title(c.good, size: 13)),
+                ),
+              ),
+          ],
         ),
         body: SafeArea(
           top: false,

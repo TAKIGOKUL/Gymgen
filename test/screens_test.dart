@@ -1278,4 +1278,43 @@ void main() {
     await t.pump(const Duration(milliseconds: 350));
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('Welcome trainer shortcut, JoinScan torch, PendingScreen Skip/UTR/Cancel, and Trainer health flags', (t) async {
+    await open(t);
+    expect(find.text('Have a trainer code?'), findsOneWidget);
+    await tap(t, find.text('Have a trainer code?'));
+    expect(find.byTooltip('Toggle flashlight'), findsOneWidget);
+    await tap(t, find.text('Type the code instead'));
+    await t.enterText(find.widgetWithText(TextField, 'Gym code'), 'iron24');
+    await t.pump();
+    await tap(t, find.text('Continue'));
+    // Pre-selected as trainer from "Have a trainer code?"
+    expect(find.text('Trainer code'), findsOneWidget);
+    Navigator.of(t.element(find.byType(JoinScreen))).popUntil((r) => r.isFirst);
+    await t.pump(const Duration(milliseconds: 400));
+  });
+
+  testWidgets('PendingScreen Skip, Cancel request confirmation, and Trainer health flags', (t) async {
+    // PendingScreen Skip + Cancel request confirmation.
+    final sp = AppState(demo: true, fixture: demoFixture, clock: () => now)..enter(Role.member, gym: 'iron');
+    sp.me.approved = false;
+    sp.me.committed = null;
+    sp.splashDone = true;
+    await t.pumpWidget(GymGenApp(sp));
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('Why are you starting?'), findsOneWidget);
+    await tap(t, find.text('Skip'));
+    expect(find.text("I'll remind you on your gym days"), findsOneWidget);
+    await tap(t, find.text('Not now'));
+    expect(find.text('Waiting for acceptance'), findsOneWidget);
+    await tap(t, find.text('Cancel request'));
+    expect(find.text('Cancel join request?'), findsOneWidget);
+    await tap(t, find.text('Cancel request').last);
+    expect(sp.signedIn, isFalse);
+
+    // Trainer home surfaces consented health flags directly on client cards.
+    final st = await open(t, role: Role.trainer);
+    expect(st.canSeeHealth(st.person('a2')), isTrue);
+    expect(find.textContaining('Asthma'), findsWidgets);
+  });
 }
