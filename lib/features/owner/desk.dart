@@ -86,18 +86,20 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
                   const SizedBox(height: 12),
                 ],
                 // Three squarish tiles, each 75% of an equal third of the row.
-                LayoutBuilder(
-                  builder: (context, box) {
-                    final w = (box.maxWidth - 2 * S.gutter) / 3 * 0.75;
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        SizedBox(width: w, child: _stat(context, Icons.people_alt_rounded, '${s.members.length}', 'Members', c.ink, () => s.go(1))),
-                        SizedBox(width: w, child: _stat(context, Icons.currency_rupee_rounded, '$overdue', 'Overdue', overdue == 0 ? c.good : c.bad, () => s.go(2))),
-                        SizedBox(width: w, child: _stat(context, Icons.campaign_rounded, '${asks.length}', 'Want to join', asks.isEmpty ? c.muted : c.warm, null)),
-                      ],
-                    );
-                  },
+                Row(
+                  children: [
+                    for (final (i, t) in [
+                      _stat(context, Icons.people_alt_rounded, '${s.members.length}', 'Members', c.ink, () => s.go(1)),
+                      _stat(context, Icons.currency_rupee_rounded, '$overdue', 'Overdue', overdue == 0 ? c.good : c.bad, () => s.go(2)),
+                      _stat(context, Icons.campaign_rounded, '${asks.length}', 'Want to join', asks.isEmpty ? c.muted : c.warm, null),
+                    ].indexed)
+                      Expanded(
+                        child: Align(
+                          alignment: [Alignment.centerLeft, Alignment.center, Alignment.centerRight][i],
+                          child: FractionallySizedBox(widthFactor: 0.75, child: t),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: S.gutter),
                 const NotifyBanner(),
