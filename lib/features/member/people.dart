@@ -31,7 +31,7 @@ Color ringFor(AppState s, Person p, Palette c) => s.inNow(p) ? (c.isLight ? G.le
 /// Individual gym buddies on the home page, keeping the minimal unboxed layout and original RSVP toggle.
 class PeopleToday extends StatelessWidget {
   const PeopleToday({super.key});
-  static const shown = 4;
+  static const shown = 10;
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
@@ -39,7 +39,7 @@ class PeopleToday extends StatelessWidget {
     final crew = {for (final cr in s.myCrews) ...cr.members};
     final people = s.buddies;
     final top = [...people.where((p) => crew.contains(p.id)), ...people.where((p) => !crew.contains(p.id))].take(shown).toList();
-    final extra = people.length > top.length ? people.skip(top.length).take(3).toList() : const <Person>[];
+    final many = people.length > shown;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -77,6 +77,30 @@ class PeopleToday extends StatelessWidget {
             const Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [RsvpToggle(), MyPlanLine()]),
           ],
         ),
+        if (many)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(R.full),
+                onTap: () => push(context, const FindMatesPage()),
+                child: Container(
+                  height: 34,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(color: c.goodBg, borderRadius: BorderRadius.circular(R.full)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.people_alt_rounded, size: 16, color: c.good),
+                      const SizedBox(width: 4),
+                      Text('View all ${people.length}', style: T.label(c.good, size: 12)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         const SizedBox(height: 8),
         if (top.isEmpty)
           Padding(
@@ -92,43 +116,6 @@ class PeopleToday extends StatelessWidget {
                   if (i > 0) Divider(height: 1, indent: 76, color: c.line),
                   BuddyChatRow(p),
                 ],
-                if (extra.isNotEmpty) Divider(height: 1, indent: 76, color: c.line),
-                if (extra.isNotEmpty)
-                  InkWell(
-                    onTap: () => push(context, const FindMatesPage()),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: (16 * extra.length + 12).toDouble(),
-                            height: 28,
-                            child: Stack(
-                              children: [
-                                for (final (i, p) in extra.indexed)
-                                  Positioned(
-                                    left: i * 16.0,
-                                    child: Container(
-                                      padding: const EdgeInsets.all(2),
-                                      decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
-                                      child: Avatar(p, size: 24),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              '${people.length - top.length} more ${people.length - top.length == 1 ? 'buddy' : 'buddies'}',
-                              style: T.title(c.good, size: 14),
-                            ),
-                          ),
-                          Icon(Icons.chevron_right_rounded, size: 20, color: c.good),
-                        ],
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -625,7 +612,9 @@ class _FindMatesPageState extends State<FindMatesPage> {
     );
     return SubPage(
       title: 'Gym buddies',
-      actions: [CircleAddButton(tip: 'New gym circle', onTap: () => newCrewSheet(context))],
+      actions: [
+        RoundIcon(Icons.person_add_alt_1_rounded, tip: 'Add buddy', onTap: () => addBuddySheet(context)),
+      ],
       children: [
         SearchBox(hint: 'Search ${s.gym.name}', controller: _q, onChanged: (_) => setState(() {})),
         const SizedBox(height: 6),
@@ -877,3 +866,31 @@ class BuddyChatRow extends StatelessWidget {
     );
   }
 }
+
+
+/// Everyone at this gym who is not yet a buddy; tap to send a buddy request.
+void addBuddySheet(BuildContext context) => sheet(
+  context,
+  'Add buddy',
+  (ctx) => Consumer<AppState>(
+    builder: (ctx, s, _) {
+      final people = s.roster.where((p) => p.id != s.meId && !s.isFriend(p)).toList();
+      if (people.isEmpty) return Text('Everyone here is already your buddy', style: T.body(ctx.c.muted, size: 14));
+      return Column(
+        children: [
+          for (final (i, p) in people.indexed)
+            Line(
+              lead: Avatar(p, size: 40),
+              title: p.name,
+              sub: p.isTrainer ? 'Trainer' : null,
+              trail: s.askedThem(p)
+                  ? Text('Requested', style: T.label(ctx.c.muted, size: 12))
+                  : Icon(Icons.person_add_alt_1_rounded, color: ctx.c.good),
+              onTap: s.canAskFriend(p) ? () => s.askFriend(p) : null,
+              last: i == people.length - 1,
+            ),
+        ],
+      );
+    },
+  ),
+);
