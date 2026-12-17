@@ -85,25 +85,20 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
                   ),
                   const SizedBox(height: 12),
                 ],
-                // Three squarish tiles grouped on one tray, each 75% of a third.
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.xl), border: Border.all(color: c.line)),
-                  child: Row(
-                  children: [
-                    for (final (i, t) in [
-                      _stat(context, Icons.people_alt_rounded, '${s.members.length}', 'Members', c.ink, () => s.go(1)),
-                      _stat(context, Icons.currency_rupee_rounded, '$overdue', 'Overdue', overdue == 0 ? c.good : c.bad, () => s.go(2)),
-                      _stat(context, Icons.campaign_rounded, '${asks.length}', 'Want to join', asks.isEmpty ? c.muted : c.warm, null),
-                    ].indexed)
-                      Expanded(
-                        child: Align(
-                          alignment: [Alignment.centerLeft, Alignment.center, Alignment.centerRight][i],
-                          child: FractionallySizedBox(widthFactor: 0.75, child: t),
-                        ),
-                      ),
-                  ],
-                ),
+                // One card, three stats split by thin rules: reads as a set.
+                Panel(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        Expanded(child: _stat(context, Icons.people_alt_rounded, '${s.members.length}', 'Members', () => s.go(1))),
+                        VerticalDivider(width: 1, thickness: 1, indent: 12, endIndent: 12, color: c.line),
+                        Expanded(child: _stat(context, Icons.currency_rupee_rounded, '$overdue', 'Overdue', () => s.go(2))),
+                        VerticalDivider(width: 1, thickness: 1, indent: 12, endIndent: 12, color: c.line),
+                        Expanded(child: _stat(context, Icons.campaign_rounded, '${asks.length}', 'Want to join', null)),
+                      ],
+                    ),
+                  ),
                 ),
                 const SizedBox(height: S.gutter),
                 const NotifyBanner(),
@@ -237,31 +232,22 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
     );
   }
 
-  Widget _stat(BuildContext context, IconData icon, String n, String label, Color color, VoidCallback? onTap) {
+  Widget _stat(BuildContext context, IconData icon, String n, String label, VoidCallback? onTap) {
     final c = context.c;
-    return Material(
-      color: c.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.l), side: BorderSide(color: c.line)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 18, color: c.accent),
-                  const SizedBox(width: 6),
-                  Flexible(child: Text(n, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 18))),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.ink, size: 11)),
-            ],
-          ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(R.l),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 20, color: c.accent),
+            const SizedBox(height: 6),
+            Text(n, maxLines: 1, style: T.title(c.ink, size: 22)),
+            const SizedBox(height: 2),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.ink, size: 11)),
+          ],
         ),
       ),
     );

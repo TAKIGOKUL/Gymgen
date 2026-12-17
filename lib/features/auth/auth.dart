@@ -955,6 +955,17 @@ class _SignInScreenState extends State<SignInScreen> {
     super.dispose();
   }
 
+  /// Resolves once the keyboard has fully slid away (plus a beat), at most 1.2 s.
+  Future<String?> _keyboardGone() async {
+    final view = View.of(context);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    for (var i = 0; i < 70 && view.viewInsets.bottom > 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    return null;
+  }
+
   Future<void> _go() async {
     final s = context.read<AppState>();
     if (_busy) return;
@@ -971,7 +982,7 @@ class _SignInScreenState extends State<SignInScreen> {
     });
     // Let the keyboard finish sliding away before screens change, so the
     // two animations never run at once (that was the dropped frames).
-    final res = await Future.wait([s.signInCloud(phone), Future<String?>.delayed(const Duration(milliseconds: 350))]);
+    final res = await Future.wait([s.signInCloud(phone), _keyboardGone()]);
     final err = res.first;
     if (!mounted) return;
     setState(() => _busy = false);

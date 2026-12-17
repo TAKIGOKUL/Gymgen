@@ -15,7 +15,7 @@ import 'auth/auth.dart';
 class LaunchOverlay extends StatefulWidget {
   final VoidCallback onDone;
   const LaunchOverlay({super.key, required this.onDone});
-  static const length = Duration(milliseconds: 1600);
+  static const length = Duration(milliseconds: 5000);
   @override
   State<LaunchOverlay> createState() => _LaunchOverlayState();
 }
@@ -83,9 +83,9 @@ class _LaunchOverlayState extends State<LaunchOverlay> with SingleTickerProvider
               animation: _t,
               builder: (context, _) {
                 final t = _t.value;
-                final grow = _grown ? 1.0 : _span(t, 0, 0.32);
-                final burst = _span(t, 0.36, 0.9);
-                final brand = Curves.easeOutCubic.transform(_span(t, 0, 0.18)) * (1 - Curves.easeIn.transform(_span(t, 0.74, 0.86)));
+                final grow = _grown ? 1.0 : _span(t, 0, 0.6);
+                final burst = _span(t, 0.6, 0.9);
+                final brand = Curves.easeOutCubic.transform(_span(t, 0, 0.1)) * (1 - Curves.easeIn.transform(_span(t, 0.74, 0.86)));
                 return Opacity(
                   opacity: 1 - Curves.easeInOut.transform(_span(t, 0.86, 1)),
                   child: Art(
