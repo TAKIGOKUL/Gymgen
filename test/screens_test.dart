@@ -1279,17 +1279,17 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Welcome trainer shortcut, JoinScan torch, PendingScreen Skip/UTR/Cancel, and Trainer health flags', (t) async {
+  testWidgets('Welcome hides trainer shortcut, JoinScan torch works', (t) async {
     await open(t);
-    expect(find.text('Have a trainer code?'), findsOneWidget);
-    await tap(t, find.text('Have a trainer code?'));
+    expect(find.text('Have a trainer code?'), findsNothing);
+    await tap(t, find.text('Create a new account'));
+    await tap(t, find.text('Gym member'));
     expect(find.byTooltip('Toggle flashlight'), findsOneWidget);
     await tap(t, find.text('Type the code instead'));
     await t.enterText(find.widgetWithText(TextField, 'Gym code'), 'iron24');
     await t.pump();
     await tap(t, find.text('Continue'));
-    // Pre-selected as trainer from "Have a trainer code?"
-    expect(find.text('Trainer code'), findsOneWidget);
+    expect(find.byType(JoinScreen), findsOneWidget);
     Navigator.of(t.element(find.byType(JoinScreen))).popUntil((r) => r.isFirst);
     await t.pump(const Duration(milliseconds: 400));
   });

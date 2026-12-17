@@ -142,16 +142,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                       ],
                                     ),
                             ),
-                            const SizedBox(height: 6),
-                            Center(
-                              child: TextButton(
-                                onPressed: () => push(context, const JoinScreen(initialTrainer: true)),
-                                child: Text(
-                                  'Have a trainer code?',
-                                  style: T.title(cream.withValues(alpha: 0.85), size: 13),
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                       ),
