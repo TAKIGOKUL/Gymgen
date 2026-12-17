@@ -105,7 +105,8 @@ class Palette extends ThemeExtension<Palette> {
 
   /// The soft light in the page corner: the hub's green in dark, a lime haze in light.
   // Light: the Instants button's green (G.primary) at about half strength.
-  Color get glow => bg == G.night ? G.base : const Color(0xFF009F05);
+  // Light: #009F05 at 50% over the #D6F7E8 page.
+  Color get glow => bg == G.night ? G.base : const Color(0xFF6BCB77);
 
   bool get isLight => bg != G.night;
 
