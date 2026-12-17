@@ -1,0 +1,4650 @@
+{
+ "exercises": [
+  {
+   "name": "Barbell bench press",
+   "equipment": "Barbell & rack",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Front delts"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Shoulder blades pinned, bar to lower chest, feet driving.",
+   "refs": [
+    5
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger"
+   ],
+   "evidence": "Activation (EMG)"
+  },
+  {
+   "name": "Incline barbell bench press",
+   "equipment": "Barbell & rack",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts",
+    "Triceps"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "30-45 degree bench; bar to upper chest.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Dumbbell bench press",
+   "equipment": "Dumbbells",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Front delts"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Lower until a deep stretch at the chest; press up and slightly in.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger",
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Incline dumbbell press",
+   "equipment": "Dumbbells",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts",
+    "Triceps"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Upper-chest bias; elbows about 45 degrees from the body.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Dumbbell fly",
+   "equipment": "Dumbbells",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Soft elbows, wide arc, stop at a comfortable stretch.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Machine chest press",
+   "equipment": "Chest press machine",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Front delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Seat so handles line up with mid-chest; machines grow muscle as well as free weights.",
+   "refs": [
+    30
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Pec deck fly",
+   "equipment": "Pec deck",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Squeeze hands together, chest up; scored 98% of bench press activation.",
+   "refs": [
+    5
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Activation (EMG)"
+  },
+  {
+   "name": "Bent-forward cable crossover",
+   "equipment": "Cable station",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Hinge slightly forward, hands meet below the chest; 93% of bench.",
+   "refs": [
+    5
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Activation (EMG)"
+  },
+  {
+   "name": "Low-to-high cable fly",
+   "equipment": "Cable station",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Pulleys low, sweep up to eye level for the upper chest.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Smith machine incline press",
+   "equipment": "Smith machine",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts",
+    "Triceps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Fixed bar path makes heavy incline work safe without a spotter.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Push-up",
+   "equipment": "Bodyweight & mat",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Body in one line; lowest chest activation of the ACE nine.",
+   "refs": [
+    5
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Activation (EMG)"
+  },
+  {
+   "name": "Deficit push-up",
+   "equipment": "Bodyweight & mat",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Hands on plates for a deeper stretch than the floor allows.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Weighted dip (chest lean)",
+   "equipment": "Pull-up & dip station",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Front delts"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Lean forward, elbows out; only when unweighted dips are easy.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Pull-up",
+   "equipment": "Pull-up & dip station",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Full hang to chin over bar; drive elbows to the ribs.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger",
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Chin-up",
+   "equipment": "Pull-up & dip station",
+   "primary": "Back",
+   "secondary": [
+    "Biceps"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Palms toward you; more biceps, often easier than pull-ups.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Weighted pull-up",
+   "equipment": "Pull-up & dip station",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Advanced",
+   "gains": 3,
+   "cue": "Belt or dumbbell between feet once 10+ clean reps are possible.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Assisted pull-up",
+   "equipment": "Assisted pull-up machine",
+   "primary": "Back",
+   "secondary": [
+    "Biceps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Use the least assistance that still allows full range.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Wide-grip lat pulldown",
+   "equipment": "Lat pulldown",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Chest up, pull to the collarbone, full stretch at the top.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger",
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Neutral-grip lat pulldown",
+   "equipment": "Lat pulldown",
+   "primary": "Back",
+   "secondary": [
+    "Biceps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Palms facing; elbows travel down and back.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Single-arm cable pulldown",
+   "equipment": "Cable station",
+   "primary": "Back",
+   "secondary": [
+    "Biceps"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Kneel side-on; long stretch overhead, elbow to hip.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Straight-arm cable pulldown",
+   "equipment": "Cable station",
+   "primary": "Back",
+   "secondary": [
+    "Rear delts",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Arms nearly straight; isolates the lats without biceps.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Seated cable row",
+   "equipment": "Cable station",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Tall chest, reach forward for the stretch, row to the belly.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Chest-supported machine row",
+   "equipment": "Row machine",
+   "primary": "Back",
+   "secondary": [
+    "Rear delts",
+    "Biceps"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Chest on the pad removes lower-back strain.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "One-arm dumbbell row",
+   "equipment": "Dumbbells",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Knee and hand on the bench; pull the elbow toward the hip.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Chest-supported dumbbell row",
+   "equipment": "Dumbbells",
+   "primary": "Back",
+   "secondary": [
+    "Rear delts",
+    "Biceps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Lie face down on an incline bench; row both dumbbells.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Barbell bent-over row",
+   "equipment": "Barbell & rack",
+   "primary": "Back",
+   "secondary": [
+    "Lower back",
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Hinge to about 45 degrees, flat back, bar to the navel.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Pendlay row",
+   "equipment": "Barbell & rack",
+   "primary": "Back",
+   "secondary": [
+    "Lower back",
+    "Rear delts"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Bar returns to the floor each rep; explosive pull.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger",
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "T-bar row",
+   "equipment": "Landmine / T-bar",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Close grip handle; keep the chest proud.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Inverted row",
+   "equipment": "Smith machine",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Bar at hip height, body straight; feet forward to make it harder.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Conventional deadlift",
+   "equipment": "Barbell & rack",
+   "primary": "Back",
+   "secondary": [
+    "Glutes",
+    "Hamstrings",
+    "Traps",
+    "Forearms"
+   ],
+   "level": "Advanced",
+   "gains": 3,
+   "cue": "Bar over mid-foot, brace hard, push the floor away.",
+   "refs": [
+    1
+   ],
+   "days": [
+    "Pull",
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger",
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Rack pull",
+   "equipment": "Barbell & rack",
+   "primary": "Back",
+   "secondary": [
+    "Traps",
+    "Glutes",
+    "Forearms"
+   ],
+   "level": "Advanced",
+   "gains": 1,
+   "cue": "Partial deadlift from knee height for upper-back strength.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Back extension (45 degree)",
+   "equipment": "Back extension bench",
+   "primary": "Lower back",
+   "secondary": [
+    "Glutes",
+    "Hamstrings"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Hinge at the hips; round slightly for lower back, flat for glutes.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Barbell shrug",
+   "equipment": "Barbell & rack",
+   "primary": "Traps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Straight up, pause at the top; no rolling.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Dumbbell shrug",
+   "equipment": "Dumbbells",
+   "primary": "Traps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Dumbbells at the sides allow a freer path than a bar.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Seated dumbbell shoulder press",
+   "equipment": "Dumbbells",
+   "primary": "Shoulders",
+   "secondary": [
+    "Triceps"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Top front-delt pick in the ACE shoulder study.",
+   "refs": [
+    6
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger"
+   ],
+   "evidence": "Activation (EMG)"
+  },
+  {
+   "name": "Standing barbell overhead press",
+   "equipment": "Barbell & rack",
+   "primary": "Shoulders",
+   "secondary": [
+    "Triceps",
+    "Core",
+    "Traps"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Glutes tight, bar path close to the face, head through at the top.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Machine shoulder press",
+   "equipment": "Shoulder press machine",
+   "primary": "Shoulders",
+   "secondary": [
+    "Triceps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Handles start at shoulder height; press without arching.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Arnold press",
+   "equipment": "Dumbbells",
+   "primary": "Shoulders",
+   "secondary": [
+    "Triceps"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Rotate palms from facing you to facing forward as you press.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Dumbbell lateral raise",
+   "equipment": "Dumbbells",
+   "primary": "Shoulders",
+   "secondary": [
+    "Traps"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Lead with the elbows, raise to shoulder height, light weight.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Cable lateral raise",
+   "equipment": "Cable station",
+   "primary": "Shoulders",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Cable behind the body keeps tension at the bottom stretch.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Machine lateral raise",
+   "equipment": "Lateral raise machine",
+   "primary": "Shoulders",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Pads on the forearms; easy to learn, easy to load.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Seated bent-over rear delt raise",
+   "equipment": "Dumbbells",
+   "primary": "Rear delts",
+   "secondary": [
+    "Traps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "One of the two top rear-delt picks in the ACE study.",
+   "refs": [
+    6
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Activation (EMG)"
+  },
+  {
+   "name": "45 degree incline row",
+   "equipment": "Dumbbells",
+   "primary": "Rear delts",
+   "secondary": [
+    "Back",
+    "Traps"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Chest on an incline bench, elbows wide; top rear-delt pick.",
+   "refs": [
+    6
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Activation (EMG)"
+  },
+  {
+   "name": "Reverse pec deck",
+   "equipment": "Pec deck",
+   "primary": "Rear delts",
+   "secondary": [
+    "Traps"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Face the pad, arms wide, sweep back without shrugging.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Face pull",
+   "equipment": "Cable station",
+   "primary": "Rear delts",
+   "secondary": [
+    "Traps",
+    "Rotator cuff"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Rope to the forehead, thumbs back; healthy-shoulder staple.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Landmine press",
+   "equipment": "Landmine / T-bar",
+   "primary": "Shoulders",
+   "secondary": [
+    "Chest",
+    "Triceps",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Shoulder-friendly angled press, one arm at a time.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Handstand push-up",
+   "equipment": "Bodyweight & mat",
+   "primary": "Shoulders",
+   "secondary": [
+    "Triceps",
+    "Core"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Against a wall; requires strict overhead strength and balance.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "EZ-bar curl",
+   "equipment": "EZ bar",
+   "primary": "Biceps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Elbows pinned at the sides; the angled grip is easy on wrists.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Barbell curl",
+   "equipment": "Barbell & rack",
+   "primary": "Biceps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Strict, no swinging; full lockout at the bottom.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Dumbbell curl",
+   "equipment": "Dumbbells",
+   "primary": "Biceps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Turn the palm up as you lift.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Incline dumbbell curl",
+   "equipment": "Dumbbells",
+   "primary": "Biceps",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Arms hang behind the body: biceps loaded in a long stretch.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Mobility & joint health"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Hammer curl",
+   "equipment": "Dumbbells",
+   "primary": "Biceps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Neutral grip builds the brachialis and brachioradialis.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Preacher curl",
+   "equipment": "EZ bar",
+   "primary": "Biceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Arm on the pad stops cheating; slow at the bottom.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Concentration curl",
+   "equipment": "Dumbbells",
+   "primary": "Biceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Highest biceps activation in the ACE biceps study.",
+   "refs": [
+    8
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Activation (EMG)"
+  },
+  {
+   "name": "Cable curl",
+   "equipment": "Cable station",
+   "primary": "Biceps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Constant tension through the whole range.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Bayesian cable curl",
+   "equipment": "Cable station",
+   "primary": "Biceps",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Face away from the pulley; arm behind you for a loaded stretch.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Overhead cable triceps extension",
+   "equipment": "Cable station",
+   "primary": "Triceps",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Overhead position grew the triceps more than pushdowns.",
+   "refs": [
+    10
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Overhead dumbbell extension",
+   "equipment": "Dumbbells",
+   "primary": "Triceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "One dumbbell held in both hands behind the head.",
+   "refs": [
+    10
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Mobility & joint health"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Rope pushdown",
+   "equipment": "Cable station",
+   "primary": "Triceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Elbows still; spread the rope at the bottom.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Diamond push-up",
+   "equipment": "Bodyweight & mat",
+   "primary": "Triceps",
+   "secondary": [
+    "Chest"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Top triceps exercise in the ACE triceps study.",
+   "refs": [
+    7
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Activation (EMG)"
+  },
+  {
+   "name": "Skull crusher",
+   "equipment": "EZ bar",
+   "primary": "Triceps",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Lower the bar behind the head for a bigger stretch.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Close-grip bench press",
+   "equipment": "Barbell & rack",
+   "primary": "Triceps",
+   "secondary": [
+    "Chest",
+    "Front delts"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Shoulder-width grip, elbows tucked.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Bench dip",
+   "equipment": "Bodyweight & mat",
+   "primary": "Triceps",
+   "secondary": [
+    "Chest"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Hands on a bench; stop if the front of the shoulder pinches.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Upright dip",
+   "equipment": "Pull-up & dip station",
+   "primary": "Triceps",
+   "secondary": [
+    "Chest",
+    "Front delts"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Torso upright to bias the triceps.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Dumbbell kickback",
+   "equipment": "Dumbbells",
+   "primary": "Triceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "High activation in ACE, but a short loaded range.",
+   "refs": [
+    7
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Activation (EMG)"
+  },
+  {
+   "name": "Back squat",
+   "equipment": "Barbell & rack",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Adductors",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Brace, sit between the hips, depth at least to parallel; grows glutes as well as hip thrusts.",
+   "refs": [
+    1,
+    31
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger",
+    "Lose fat"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Front squat",
+   "equipment": "Barbell & rack",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Core"
+   ],
+   "level": "Advanced",
+   "gains": 3,
+   "cue": "Elbows high, upright torso; needs wrist and ankle mobility.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Goblet squat",
+   "equipment": "Dumbbells",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Dumbbell at the chest teaches squat depth and posture.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger",
+    "Lose fat",
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Leg press",
+   "equipment": "Leg press",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Adductors"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Lower until hips start to tuck; never lock the knees.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger",
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Hack squat",
+   "equipment": "Hack squat machine",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Deep, guided squat; the best quad builder for many lifters.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Smith machine squat",
+   "equipment": "Smith machine",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Feet slightly forward; fixed path, no balance demand.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Leg extension",
+   "equipment": "Leg extension machine",
+   "primary": "Quads",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Full range, slow at the bottom; the deep-bend half grows the quads most.",
+   "refs": [
+    11,
+    33
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Bulgarian split squat",
+   "equipment": "Dumbbells",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Adductors"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Rear foot on a bench; long stride for glutes, short for quads.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Lose fat",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Walking lunge",
+   "equipment": "Dumbbells",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Long steps, back knee kisses the floor.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Step-up",
+   "equipment": "Dumbbells",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Box at knee height; drive through the front heel.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Sissy squat",
+   "equipment": "Bodyweight & mat",
+   "primary": "Quads",
+   "secondary": [],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Knees forward, hips straight; huge quad stretch.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Pistol squat",
+   "equipment": "Bodyweight & mat",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Core"
+   ],
+   "level": "Advanced",
+   "gains": 1,
+   "cue": "Single-leg squat to full depth; strength and balance skill.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Romanian deadlift",
+   "equipment": "Barbell & rack",
+   "primary": "Hamstrings",
+   "secondary": [
+    "Glutes",
+    "Lower back"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Push hips back, soft knees, bar slides down the thighs.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Dumbbell Romanian deadlift",
+   "equipment": "Dumbbells",
+   "primary": "Hamstrings",
+   "secondary": [
+    "Glutes",
+    "Lower back"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Same hinge with lighter, easier-to-learn loading.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger",
+    "Lose fat",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Seated leg curl",
+   "equipment": "Leg curl machine",
+   "primary": "Hamstrings",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Hips flexed stretch the hamstrings: more growth than lying curls.",
+   "refs": [
+    9
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Lying leg curl",
+   "equipment": "Leg curl machine",
+   "primary": "Hamstrings",
+   "secondary": [
+    "Calves"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Hips pressed into the pad, curl to the glutes.",
+   "refs": [
+    9
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Nordic hamstring curl",
+   "equipment": "Bodyweight & mat",
+   "primary": "Hamstrings",
+   "secondary": [],
+   "level": "Advanced",
+   "gains": 3,
+   "cue": "Lower slowly from kneeling; very strong, injury-protective eccentric.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Good morning",
+   "equipment": "Barbell & rack",
+   "primary": "Hamstrings",
+   "secondary": [
+    "Lower back",
+    "Glutes"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Bar on the back, hinge with a flat spine.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Kettlebell swing",
+   "equipment": "Kettlebell",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings",
+    "Core",
+    "Lower back"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Explosive hip snap; power and conditioning more than size.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance",
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Barbell hip thrust",
+   "equipment": "Barbell & rack",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Upper back on the bench, chin tucked, full lockout. Squats grow glutes about as well.",
+   "refs": [
+    31
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Machine hip thrust",
+   "equipment": "Hip thrust machine",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Same pattern without setting up a barbell.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Glute bridge",
+   "equipment": "Bodyweight & mat",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Floor version to learn hip extension.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Hip abduction machine",
+   "equipment": "Hip abduction machine",
+   "primary": "Glutes",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Lean forward slightly to target the upper glutes.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Cable glute kickback",
+   "equipment": "Cable station",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Ankle strap; kick back without arching the lower back.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Sumo deadlift",
+   "equipment": "Barbell & rack",
+   "primary": "Glutes",
+   "secondary": [
+    "Quads",
+    "Adductors",
+    "Back"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Wide stance, knees out, chest up.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Pull",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Standing calf raise",
+   "equipment": "Calf raise machine",
+   "primary": "Calves",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Pause in the deep stretch; reps in the stretched half grew calves about twice as much.",
+   "refs": [
+    11,
+    34
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Seated calf raise",
+   "equipment": "Seated calf machine",
+   "primary": "Calves",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Bent knee shifts work to the soleus.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Leg press calf raise",
+   "equipment": "Leg press",
+   "primary": "Calves",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Balls of the feet on the plate edge.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Single-leg dumbbell calf raise",
+   "equipment": "Dumbbells",
+   "primary": "Calves",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "On a step, one leg, full range.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Hip adduction machine",
+   "equipment": "Hip adduction machine",
+   "primary": "Adductors",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Controlled squeeze; helps squat and lunge strength.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Copenhagen plank",
+   "equipment": "Bodyweight & mat",
+   "primary": "Adductors",
+   "secondary": [
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Top leg on a bench; protects against groin strains.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Cable crunch",
+   "equipment": "Cable station",
+   "primary": "Core",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Kneel, round the spine down; loadable like any muscle.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Plank",
+   "equipment": "Bodyweight & mat",
+   "primary": "Core",
+   "secondary": [
+    "Shoulders"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Glutes and abs tight; quality over time.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Side plank",
+   "equipment": "Bodyweight & mat",
+   "primary": "Core",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Obliques and lateral stability.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Dead bug",
+   "equipment": "Bodyweight & mat",
+   "primary": "Core",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Lower back pressed down while limbs move.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Pallof press",
+   "equipment": "Cable station",
+   "primary": "Core",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Press out and resist the cable pulling you round.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Hanging knee raise",
+   "equipment": "Pull-up & dip station",
+   "primary": "Core",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Curl the pelvis up; no swinging.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Hanging leg raise",
+   "equipment": "Pull-up & dip station",
+   "primary": "Core",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Advanced",
+   "gains": 3,
+   "cue": "Straight legs to the bar or above parallel.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Ab wheel rollout",
+   "equipment": "Bodyweight & mat",
+   "primary": "Core",
+   "secondary": [
+    "Back",
+    "Shoulders"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Roll out with a hollow body; only as far as you can control.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Decline sit-up",
+   "equipment": "Adjustable bench",
+   "primary": "Core",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Hold a plate across the chest to add load.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Dragon flag",
+   "equipment": "Adjustable bench",
+   "primary": "Core",
+   "secondary": [],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Whole body rigid, lowered from the shoulders.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Farmer's carry",
+   "equipment": "Dumbbells",
+   "primary": "Forearms",
+   "secondary": [
+    "Traps",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Heavy dumbbells, tall posture, short quick steps.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Wrist curl",
+   "equipment": "Dumbbells",
+   "primary": "Forearms",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Forearms on the bench, curl the wrists up.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Rowing machine intervals",
+   "equipment": "Rowing machine",
+   "primary": "Conditioning",
+   "secondary": [
+    "Back",
+    "Quads"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Legs, then back, then arms; 250 m hard, 1 min easy.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Assault bike sprints",
+   "equipment": "Air bike",
+   "primary": "Conditioning",
+   "secondary": [
+    "Quads"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "10-20 s all-out, long easy recovery.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Sled push",
+   "equipment": "Sled",
+   "primary": "Conditioning",
+   "secondary": [
+    "Quads",
+    "Glutes",
+    "Calves"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Low body angle, drive the legs; no eccentric soreness.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance",
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Battle ropes",
+   "equipment": "Battle ropes",
+   "primary": "Conditioning",
+   "secondary": [
+    "Shoulders",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Alternating waves for 20-30 s.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Box jump",
+   "equipment": "Plyo box",
+   "primary": "Power",
+   "secondary": [
+    "Quads",
+    "Glutes",
+    "Calves"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Jump up, land softly in a half squat, step down. Low box first.",
+   "refs": [
+    14
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Broad jump",
+   "equipment": "Bodyweight & mat",
+   "primary": "Power",
+   "secondary": [
+    "Glutes",
+    "Quads",
+    "Hamstrings"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Swing the arms, jump far, stick the landing for a second.",
+   "refs": [
+    14
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Medicine ball slam",
+   "equipment": "Medicine ball",
+   "primary": "Power",
+   "secondary": [
+    "Core",
+    "Back",
+    "Shoulders"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Reach tall, slam through the floor with the whole body.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Medicine ball chest pass",
+   "equipment": "Medicine ball",
+   "primary": "Power",
+   "secondary": [
+    "Chest",
+    "Triceps",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Explosive throw to a wall from the chest; catch and repeat.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Push press",
+   "equipment": "Barbell & rack",
+   "primary": "Power",
+   "secondary": [
+    "Shoulders",
+    "Triceps",
+    "Quads"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Short dip, drive with the legs, press the bar overhead.",
+   "refs": [
+    13
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Barbell jump squat",
+   "equipment": "Barbell & rack",
+   "primary": "Power",
+   "secondary": [
+    "Quads",
+    "Glutes",
+    "Calves"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "About 30% of your squat max; jump as high as possible.",
+   "refs": [
+    13
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Hang power clean",
+   "equipment": "Barbell & rack",
+   "primary": "Power",
+   "secondary": [
+    "Traps",
+    "Glutes",
+    "Hamstrings",
+    "Back"
+   ],
+   "level": "Advanced",
+   "gains": 3,
+   "cue": "Bar from mid-thigh, explosive hip snap, catch on the shoulders.",
+   "refs": [
+    13
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Depth jump",
+   "equipment": "Plyo box",
+   "primary": "Power",
+   "secondary": [
+    "Quads",
+    "Calves",
+    "Glutes"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Step off a low box, rebound up instantly; very high impact.",
+   "refs": [
+    14
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Cossack squat",
+   "equipment": "Bodyweight & mat",
+   "primary": "Mobility",
+   "secondary": [
+    "Adductors",
+    "Quads",
+    "Glutes"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Side lunge deep into one hip, other leg straight, heel down.",
+   "refs": [
+    15
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Incline push-up",
+   "equipment": "Bodyweight & mat",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Hands on a bench or bar; lower the bar each week until the floor.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Split squat",
+   "equipment": "Dumbbells",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Feet stay planted; drop the back knee straight down. Before lunges.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Negative pull-up",
+   "equipment": "Pull-up & dip station",
+   "primary": "Back",
+   "secondary": [
+    "Biceps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Jump or step to the top, lower yourself over 3-5 s. The bridge to pull-ups.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Box squat",
+   "equipment": "Barbell & rack",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Hamstrings"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Sit back to a box at parallel, pause, stand. Teaches barbell squat depth.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Trap bar deadlift",
+   "equipment": "Trap bar",
+   "primary": "Glutes",
+   "secondary": [
+    "Quads",
+    "Hamstrings",
+    "Back",
+    "Traps"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Stand inside the bar; more upright and easier to learn than a straight-bar deadlift.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Cable fly",
+   "equipment": "Cable station",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Pulleys at shoulder height; hug a tree, slow on the stretch.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Decline bench press",
+   "equipment": "Barbell & rack",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Front delts"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Slight decline biases the lower chest; shorter range is easier on shoulders.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Dumbbell pullover",
+   "equipment": "Dumbbells",
+   "primary": "Chest",
+   "secondary": [
+    "Back",
+    "Triceps"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Across or along a bench; long overhead stretch, ribs down.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Suspension push-up",
+   "equipment": "Suspension trainer",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Straps at knee height; the instability makes the core work hard.",
+   "refs": [
+    38
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Weak / sponsored"
+  },
+  {
+   "name": "Archer push-up",
+   "equipment": "Bodyweight & mat",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Core"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Shift onto one arm while the other stays straight; step to one-arm push-ups.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Single-arm cable row",
+   "equipment": "Cable station",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Let the shoulder reach forward for the stretch, then row to the hip.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Suspension row",
+   "equipment": "Suspension trainer",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Walk the feet forward to make it harder; body stays straight.",
+   "refs": [
+    38
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Weak / sponsored"
+  },
+  {
+   "name": "Seal row",
+   "equipment": "Barbell & rack",
+   "primary": "Back",
+   "secondary": [
+    "Rear delts",
+    "Biceps"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Lie on a high bench; no lower-back strain, no cheating.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Meadows row",
+   "equipment": "Landmine / T-bar",
+   "primary": "Back",
+   "secondary": [
+    "Rear delts",
+    "Biceps"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Staggered stance, overhand grip on the bar end; big lat stretch.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Muscle-up",
+   "equipment": "Pull-up & dip station",
+   "primary": "Back",
+   "secondary": [
+    "Chest",
+    "Triceps",
+    "Core"
+   ],
+   "level": "Advanced",
+   "gains": 1,
+   "cue": "Explosive pull to the chest, turn over the bar, press out. A skill move.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Reverse hyperextension",
+   "equipment": "Reverse hyper machine",
+   "primary": "Lower back",
+   "secondary": [
+    "Glutes",
+    "Hamstrings"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Swing the legs up to hip height; decompresses as it strengthens.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Pike push-up",
+   "equipment": "Bodyweight & mat",
+   "primary": "Shoulders",
+   "secondary": [
+    "Triceps"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Hips high, head lowers in front of the hands. The step before handstand push-ups.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Kettlebell overhead press",
+   "equipment": "Kettlebell",
+   "primary": "Shoulders",
+   "secondary": [
+    "Triceps",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Bell rests on the forearm; press with the wrist straight.",
+   "refs": [
+    37
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Weak / sponsored"
+  },
+  {
+   "name": "Lu raise",
+   "equipment": "Dumbbells",
+   "primary": "Shoulders",
+   "secondary": [
+    "Traps"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Light plates or dumbbells raised straight out in front to overhead.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Incline Y-raise",
+   "equipment": "Dumbbells",
+   "primary": "Traps",
+   "secondary": [
+    "Rear delts",
+    "Rotator cuff"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Chest on an incline bench, thumbs up, raise in a Y for the lower traps.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Side-lying external rotation",
+   "equipment": "Dumbbells",
+   "primary": "Rotator cuff",
+   "secondary": [
+    "Rear delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Towel under the elbow, rotate the forearm up. Highest cuff activation measured.",
+   "refs": [
+    35
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Activation (EMG)"
+  },
+  {
+   "name": "Cable external rotation",
+   "equipment": "Cable station",
+   "primary": "Rotator cuff",
+   "secondary": [
+    "Rear delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Elbow pinned at the side, rotate out against the cable.",
+   "refs": [
+    35
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Activation (EMG)"
+  },
+  {
+   "name": "Band pull-apart",
+   "equipment": "Resistance band",
+   "primary": "Rear delts",
+   "secondary": [
+    "Rotator cuff",
+    "Traps"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Arms straight, pull the band to the chest; great in every warm-up.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Cuban press",
+   "equipment": "Dumbbells",
+   "primary": "Rotator cuff",
+   "secondary": [
+    "Rear delts",
+    "Shoulders"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Upright row to 90 degrees, rotate up, press. Very light.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Spider curl",
+   "equipment": "Dumbbells",
+   "primary": "Biceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Chest on an incline bench, arms hang straight down; strict peak contraction.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Machine preacher curl",
+   "equipment": "Preacher curl machine",
+   "primary": "Biceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Guided path; slow through the stretched bottom.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Rope hammer curl",
+   "equipment": "Cable station",
+   "primary": "Biceps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Neutral grip on a rope; constant tension for the brachialis.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Reverse curl",
+   "equipment": "EZ bar",
+   "primary": "Forearms",
+   "secondary": [
+    "Biceps"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Overhand grip; builds the forearm extensors and brachioradialis.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "JM press",
+   "equipment": "Barbell & rack",
+   "primary": "Triceps",
+   "secondary": [
+    "Chest"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "A hybrid of close-grip bench and skull crusher; heavy triceps work.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Single-arm cable pushdown",
+   "equipment": "Cable station",
+   "primary": "Triceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "One arm at a time, reverse or neutral grip.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Assisted dip",
+   "equipment": "Assisted pull-up machine",
+   "primary": "Triceps",
+   "secondary": [
+    "Chest",
+    "Front delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Kneel on the pad; less assistance each week until bodyweight dips.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Belt squat",
+   "equipment": "Belt squat machine",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Adductors"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Load hangs from the hips: heavy legs with no spinal load.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Pendulum squat",
+   "equipment": "Pendulum squat machine",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Deep, knee-forward arc; one of the best quad builders.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Heel-elevated goblet squat",
+   "equipment": "Dumbbells",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Heels on a plate lets the knees travel and the torso stay upright.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Reverse lunge",
+   "equipment": "Dumbbells",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Step back, not forward; kinder to the knees than forward lunges.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Lateral lunge",
+   "equipment": "Dumbbells",
+   "primary": "Adductors",
+   "secondary": [
+    "Quads",
+    "Glutes"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Sit into one hip, other leg straight; trains side-to-side strength.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Wall sit",
+   "equipment": "Bodyweight & mat",
+   "primary": "Quads",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Thighs parallel, back on the wall; holds lower blood pressure in studies but avoid if uncontrolled.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Spanish squat",
+   "equipment": "Resistance band",
+   "primary": "Quads",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Heavy band behind the knees, sit back; quads without knee pain.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Single-leg Romanian deadlift",
+   "equipment": "Dumbbells",
+   "primary": "Hamstrings",
+   "secondary": [
+    "Glutes",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Hinge on one leg, back leg long; balance plus hamstrings.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Glute-ham raise",
+   "equipment": "Glute-ham developer",
+   "primary": "Hamstrings",
+   "secondary": [
+    "Glutes",
+    "Calves"
+   ],
+   "level": "Advanced",
+   "gains": 3,
+   "cue": "Knee flexion and hip extension together; a machine-assisted Nordic.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Stability-ball leg curl",
+   "equipment": "Stability ball",
+   "primary": "Hamstrings",
+   "secondary": [
+    "Glutes",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Hips up, roll the ball in with the heels.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Kettlebell deadlift",
+   "equipment": "Kettlebell",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings",
+    "Back"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Bell between the feet; the first hinge to learn.",
+   "refs": [
+    37
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Weak / sponsored"
+  },
+  {
+   "name": "Cable pull-through",
+   "equipment": "Cable station",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Face away from a low pulley, hinge and snap the hips forward.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "B-stance hip thrust",
+   "equipment": "Barbell & rack",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "One foot forward on its heel: mostly single-leg, still stable.",
+   "refs": [
+    31
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Frog pump",
+   "equipment": "Bodyweight & mat",
+   "primary": "Glutes",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Soles together, knees out, short fast bridges; high-rep finisher.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Banded side walk",
+   "equipment": "Resistance band",
+   "primary": "Glutes",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Band above the knees, small steps sideways, toes forward.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Smith machine calf raise",
+   "equipment": "Smith machine",
+   "primary": "Calves",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Balls of the feet on a plate; pause deep at the bottom.",
+   "refs": [
+    34
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Donkey calf raise",
+   "equipment": "Calf raise machine",
+   "primary": "Calves",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Hips bent puts the calves in a long stretch.",
+   "refs": [
+    34
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study"
+  },
+  {
+   "name": "Tibialis raise",
+   "equipment": "Bodyweight & mat",
+   "primary": "Shins",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Back to a wall, heels forward, lift the toes; protects knees and shins.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Neck isometrics",
+   "equipment": "Bodyweight & mat",
+   "primary": "Neck",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Push the head into your hand front, back and sides for 10 s each.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Plate neck flexion",
+   "equipment": "Adjustable bench",
+   "primary": "Neck",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Lie face up, head off the bench, plate on the forehead; very light.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Plate neck extension",
+   "equipment": "Adjustable bench",
+   "primary": "Neck",
+   "secondary": [
+    "Traps"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Lie face down, head off the bench; slow and controlled.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Cable woodchop",
+   "equipment": "Cable station",
+   "primary": "Obliques",
+   "secondary": [
+    "Core",
+    "Shoulders"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Rotate through the hips and trunk, arms long, high to low.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Dumbbell side bend",
+   "equipment": "Dumbbells",
+   "primary": "Obliques",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "One dumbbell, bend sideways and back up; slow.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Russian twist",
+   "equipment": "Bodyweight & mat",
+   "primary": "Obliques",
+   "secondary": [
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Lean back, rotate side to side; add a plate later.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Suitcase carry",
+   "equipment": "Dumbbells",
+   "primary": "Obliques",
+   "secondary": [
+    "Forearms",
+    "Traps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "One heavy dumbbell, walk tall without leaning.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Hanging oblique knee raise",
+   "equipment": "Pull-up & dip station",
+   "primary": "Obliques",
+   "secondary": [
+    "Core",
+    "Forearms"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Raise the knees towards each elbow in turn.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Landmine rotation",
+   "equipment": "Landmine / T-bar",
+   "primary": "Obliques",
+   "secondary": [
+    "Shoulders",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Arms long, rotate the bar end from hip to hip.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Cable hip flexion",
+   "equipment": "Cable station",
+   "primary": "Hip flexors",
+   "secondary": [
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Ankle strap, lift the knee towards the chest.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Banded psoas march",
+   "equipment": "Resistance band",
+   "primary": "Hip flexors",
+   "secondary": [
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Lying, band around the feet, drive one knee up at a time.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "L-sit",
+   "equipment": "Pull-up & dip station",
+   "primary": "Core",
+   "secondary": [
+    "Hip flexors",
+    "Triceps"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Arms locked, legs straight out at hip height; build with tuck holds.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Bird dog",
+   "equipment": "Bodyweight & mat",
+   "primary": "Core",
+   "secondary": [
+    "Glutes",
+    "Lower back"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Opposite arm and leg out, hips level; back-friendly core.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Hollow body hold",
+   "equipment": "Bodyweight & mat",
+   "primary": "Core",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Lower back pressed down, arms and legs long; gymnastics core base.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Turkish get-up",
+   "equipment": "Kettlebell",
+   "primary": "Core",
+   "secondary": [
+    "Shoulders",
+    "Glutes"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Bell locked overhead from lying to standing and back; slow.",
+   "refs": [
+    37
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Weak / sponsored"
+  },
+  {
+   "name": "Suspension body saw",
+   "equipment": "Suspension trainer",
+   "primary": "Core",
+   "secondary": [
+    "Shoulders"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Feet in the straps, forearms down, slide the body back and forth.",
+   "refs": [
+    38
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Weak / sponsored"
+  },
+  {
+   "name": "Kettlebell clean",
+   "equipment": "Kettlebell",
+   "primary": "Power",
+   "secondary": [
+    "Glutes",
+    "Back",
+    "Forearms"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Hip snap, bell rolls onto the forearm without banging.",
+   "refs": [
+    37
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Power & athleticism"
+   ],
+   "evidence": "Weak / sponsored"
+  },
+  {
+   "name": "Kettlebell snatch",
+   "equipment": "Kettlebell",
+   "primary": "Power",
+   "secondary": [
+    "Shoulders",
+    "Glutes",
+    "Back"
+   ],
+   "level": "Advanced",
+   "gains": 1,
+   "cue": "One explosive pull from swing to lockout overhead.",
+   "refs": [
+    37
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Weak / sponsored"
+  },
+  {
+   "name": "Medicine ball rotational throw",
+   "equipment": "Medicine ball",
+   "primary": "Power",
+   "secondary": [
+    "Obliques",
+    "Shoulders"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Side-on to a wall, rotate and throw hard.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Jump rope",
+   "equipment": "Jump rope",
+   "primary": "Conditioning",
+   "secondary": [
+    "Calves"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Small bounces, wrists turn the rope; 30-60 s rounds.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Incline treadmill walk",
+   "equipment": "Treadmill",
+   "primary": "Conditioning",
+   "secondary": [
+    "Calves",
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "10-15% incline, brisk pace, no holding the rails.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Stair climber",
+   "equipment": "Stair climber",
+   "primary": "Conditioning",
+   "secondary": [
+    "Glutes",
+    "Quads"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Upright, light hands; steady 15-30 min.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Elliptical",
+   "equipment": "Elliptical",
+   "primary": "Conditioning",
+   "secondary": [
+    "Quads"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Low-impact cardio for heavy or sore-jointed members.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Treadmill sprints",
+   "equipment": "Treadmill",
+   "primary": "Conditioning",
+   "secondary": [
+    "Hamstrings",
+    "Calves"
+   ],
+   "level": "Advanced",
+   "gains": 1,
+   "cue": "10-20 s fast, step to the sides to rest; warm up well.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "World's greatest stretch",
+   "equipment": "Bodyweight & mat",
+   "primary": "Mobility",
+   "secondary": [
+    "Hip flexors",
+    "Hamstrings"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Lunge, elbow to the instep, rotate the arm up; part of every warm-up.",
+   "refs": [
+    28
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Deep squat hold",
+   "equipment": "Bodyweight & mat",
+   "primary": "Mobility",
+   "secondary": [
+    "Adductors"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Hold the bottom of a squat, hold a post if needed.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "90/90 hip switch",
+   "equipment": "Bodyweight & mat",
+   "primary": "Mobility",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Sit with both knees bent at 90 degrees, rotate side to side.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  },
+  {
+   "name": "Jefferson curl",
+   "equipment": "Dumbbells",
+   "primary": "Mobility",
+   "secondary": [
+    "Hamstrings",
+    "Lower back"
+   ],
+   "level": "Advanced",
+   "gains": 1,
+   "cue": "Very light, roll down the spine one segment at a time. Not with osteoporosis.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice"
+  }
+ ],
+ "plans": [
+  {
+   "title": "Beginner: full body, 3 days",
+   "level": "Beginner",
+   "who": "0-6 months of training, or back after a long break.",
+   "week": "Mon: Day A  |  Wed: Day B  |  Fri: Day A  -  next week start with Day B",
+   "why": "ACSM recommends 2-3 full-body sessions a week at 8-12 reps for novices [1]; training each muscle at least twice a week beats once [2]. Every exercise is a machine or a stable free weight, so form is learned safely while weights climb fast.",
+   "days": [
+    [
+     "Day A",
+     [
+      [
+       "Leg press",
+       "3 x 10"
+      ],
+      [
+       "Dumbbell bench press",
+       "3 x 10"
+      ],
+      [
+       "Wide-grip lat pulldown",
+       "3 x 10"
+      ],
+      [
+       "Seated leg curl",
+       "2 x 12"
+      ],
+      [
+       "Seated dumbbell shoulder press",
+       "2 x 10"
+      ],
+      [
+       "Cable crunch",
+       "2 x 12"
+      ]
+     ]
+    ],
+    [
+     "Day B",
+     [
+      [
+       "Goblet squat",
+       "3 x 10"
+      ],
+      [
+       "Chest-supported machine row",
+       "3 x 10"
+      ],
+      [
+       "Incline dumbbell press",
+       "3 x 10"
+      ],
+      [
+       "Dumbbell Romanian deadlift",
+       "3 x 10"
+      ],
+      [
+       "Dumbbell lateral raise",
+       "2 x 12"
+      ],
+      [
+       "Plank",
+       "2 x 30 s"
+      ]
+     ]
+    ]
+   ],
+   "rules": "Rest 90 s. When every set reaches the top of the rep range, add the smallest weight step next session."
+  },
+  {
+   "title": "Intermediate: upper / lower, 4 days",
+   "level": "Intermediate",
+   "who": "About 6+ months of consistent training; beginner gains are slowing.",
+   "week": "Mon: Upper A  |  Tue: Lower A  |  Thu: Upper B  |  Fri: Lower B",
+   "why": "ACSM moves intermediates to 3-4 days with a wider rep range [1]. Each muscle is hit twice a week [2] for about 10-16 hard sets, in the range where hypertrophy keeps rising with volume [3, 4]. Barbell lifts enter for strength; stretch-biased picks for growth [9-11].",
+   "days": [
+    [
+     "Upper A",
+     [
+      [
+       "Barbell bench press",
+       "4 x 6-8"
+      ],
+      [
+       "Barbell bent-over row",
+       "4 x 8"
+      ],
+      [
+       "Seated dumbbell shoulder press",
+       "3 x 10"
+      ],
+      [
+       "Wide-grip lat pulldown",
+       "3 x 10"
+      ],
+      [
+       "Incline dumbbell curl",
+       "3 x 12"
+      ],
+      [
+       "Overhead cable triceps extension",
+       "3 x 12"
+      ]
+     ]
+    ],
+    [
+     "Lower A",
+     [
+      [
+       "Back squat",
+       "4 x 6-8"
+      ],
+      [
+       "Romanian deadlift",
+       "3 x 8"
+      ],
+      [
+       "Leg extension",
+       "3 x 12"
+      ],
+      [
+       "Seated leg curl",
+       "3 x 12"
+      ],
+      [
+       "Standing calf raise",
+       "4 x 10"
+      ],
+      [
+       "Hanging knee raise",
+       "3 x 12"
+      ]
+     ]
+    ],
+    [
+     "Upper B",
+     [
+      [
+       "Incline dumbbell press",
+       "4 x 8-10"
+      ],
+      [
+       "Pull-up",
+       "4 x 6-10"
+      ],
+      [
+       "Seated cable row",
+       "3 x 10"
+      ],
+      [
+       "Cable lateral raise",
+       "3 x 15"
+      ],
+      [
+       "Bent-forward cable crossover",
+       "3 x 12"
+      ],
+      [
+       "EZ-bar curl",
+       "3 x 10"
+      ],
+      [
+       "Rope pushdown",
+       "3 x 12"
+      ]
+     ]
+    ],
+    [
+     "Lower B",
+     [
+      [
+       "Bulgarian split squat",
+       "3 x 10"
+      ],
+      [
+       "Barbell hip thrust",
+       "4 x 8-10"
+      ],
+      [
+       "Leg press",
+       "3 x 12"
+      ],
+      [
+       "Lying leg curl",
+       "3 x 12"
+      ],
+      [
+       "Seated calf raise",
+       "3 x 15"
+      ],
+      [
+       "Ab wheel rollout",
+       "3 x 8"
+      ]
+     ]
+    ]
+   ],
+   "rules": "Rest 2-3 min on the first lift, 90 s after. Stop 1-2 reps short of failure on barbell lifts; machines can go closer."
+  },
+  {
+   "title": "Advanced: push / pull / legs, 6 days",
+   "level": "Advanced",
+   "who": "Years of training; needs more volume and periodised loading.",
+   "week": "Mon: Push 1  |  Tue: Pull 1  |  Wed: Legs 1  |  Thu: Push 2  |  Fri: Pull 2  |  Sat: Legs 2  |  Sun: rest",
+   "why": "ACSM places advanced lifters at 4-6 days with heavy (1-6 RM) work periodised alongside moderate loads [1]. Each muscle gets two sessions and 12-20 weekly sets, the range suggested for trained lifters [4]. Day 1 of each pair is heavy, day 2 is volume.",
+   "days": [
+    [
+     "Push 1 (heavy)",
+     [
+      [
+       "Barbell bench press",
+       "5 x 5"
+      ],
+      [
+       "Standing barbell overhead press",
+       "4 x 6"
+      ],
+      [
+       "Incline dumbbell press",
+       "3 x 8-10"
+      ],
+      [
+       "Cable lateral raise",
+       "4 x 12-15"
+      ],
+      [
+       "Skull crusher",
+       "3 x 10"
+      ],
+      [
+       "Overhead cable triceps extension",
+       "3 x 12"
+      ]
+     ]
+    ],
+    [
+     "Pull 1 (heavy)",
+     [
+      [
+       "Conventional deadlift",
+       "4 x 3-5"
+      ],
+      [
+       "Weighted pull-up",
+       "4 x 6"
+      ],
+      [
+       "Barbell bent-over row",
+       "3 x 8"
+      ],
+      [
+       "Reverse pec deck",
+       "3 x 15"
+      ],
+      [
+       "Barbell curl",
+       "3 x 8"
+      ],
+      [
+       "Hammer curl",
+       "3 x 12"
+      ]
+     ]
+    ],
+    [
+     "Legs 1 (heavy)",
+     [
+      [
+       "Back squat",
+       "5 x 5"
+      ],
+      [
+       "Romanian deadlift",
+       "4 x 8"
+      ],
+      [
+       "Leg press",
+       "3 x 12"
+      ],
+      [
+       "Seated leg curl",
+       "3 x 12"
+      ],
+      [
+       "Standing calf raise",
+       "4 x 10"
+      ],
+      [
+       "Hanging leg raise",
+       "3 x 10"
+      ]
+     ]
+    ],
+    [
+     "Push 2 (volume)",
+     [
+      [
+       "Incline barbell bench press",
+       "4 x 8"
+      ],
+      [
+       "Seated dumbbell shoulder press",
+       "3 x 10"
+      ],
+      [
+       "Pec deck fly",
+       "3 x 12-15"
+      ],
+      [
+       "Weighted dip (chest lean)",
+       "3 x 8"
+      ],
+      [
+       "Dumbbell lateral raise",
+       "4 x 15"
+      ],
+      [
+       "Overhead dumbbell extension",
+       "3 x 12"
+      ]
+     ]
+    ],
+    [
+     "Pull 2 (volume)",
+     [
+      [
+       "Chest-supported machine row",
+       "4 x 10"
+      ],
+      [
+       "Single-arm cable pulldown",
+       "3 x 12"
+      ],
+      [
+       "Seated cable row",
+       "3 x 12"
+      ],
+      [
+       "Face pull",
+       "3 x 15"
+      ],
+      [
+       "Incline dumbbell curl",
+       "3 x 12"
+      ],
+      [
+       "Bayesian cable curl",
+       "3 x 12"
+      ]
+     ]
+    ],
+    [
+     "Legs 2 (volume)",
+     [
+      [
+       "Front squat",
+       "4 x 6"
+      ],
+      [
+       "Hack squat",
+       "3 x 10"
+      ],
+      [
+       "Barbell hip thrust",
+       "4 x 8"
+      ],
+      [
+       "Nordic hamstring curl",
+       "3 x 5"
+      ],
+      [
+       "Leg extension",
+       "3 x 15"
+      ],
+      [
+       "Seated calf raise",
+       "4 x 15"
+      ],
+      [
+       "Ab wheel rollout",
+       "3 x 10"
+      ]
+     ]
+    ]
+   ],
+   "rules": "Every 4-6 weeks take a lighter week (half the sets). Rotate heavy lifts for variants when progress stalls."
+  }
+ ],
+ "references": {
+  "1": "American College of Sports Medicine (2009). Progression models in resistance training for healthy adults. Med Sci Sports Exerc 41(3):687-708. pubmed.ncbi.nlm.nih.gov/19204579",
+  "2": "Schoenfeld BJ, Ogborn D, Krieger JW (2016). Effects of resistance training frequency on measures of muscle hypertrophy: a systematic review and meta-analysis. Sports Med 46:1689-1697. pubmed.ncbi.nlm.nih.gov/27102172",
+  "3": "Schoenfeld BJ, Ogborn D, Krieger JW (2017). Dose-response relationship between weekly resistance training volume and increases in muscle mass. J Sports Sci 35(11):1073-1082.",
+  "4": "Baz-Valle E, et al. (2022). A systematic review of the effects of different resistance training volumes on muscle hypertrophy. J Hum Kinet 81:199-210. pubmed.ncbi.nlm.nih.gov/35291645",
+  "5": "American Council on Exercise (2012). ACE-sponsored research: top 3 most effective chest exercises (EMG, University of Wisconsin-La Crosse). acefitness.org",
+  "6": "American Council on Exercise (2015). Dynamite delts: ACE research identifies top shoulder exercises. acefitness.org",
+  "7": "American Council on Exercise. ACE study reveals best triceps exercises (EMG). acefitness.org",
+  "8": "American Council on Exercise (2009). ACE study reveals best biceps exercises (EMG). acefitness.org",
+  "9": "Maeo S, et al. (2021). Greater hamstrings muscle hypertrophy but similar damage protection after training at long versus short muscle lengths. Med Sci Sports Exerc 53(4):825-837.",
+  "10": "Maeo S, et al. (2023). Triceps brachii hypertrophy is substantially greater after elbow extension training performed in the overhead versus neutral arm position. Eur J Sport Sci 23(7):1240-1250.",
+  "11": "Wolf M, et al. (2023). Partial vs full range of motion resistance training: a systematic review and meta-analysis; and Stronger by Science review of stretch-mediated hypertrophy. strongerbyscience.com/stretch-mediated-hypertrophy",
+  "12": "Schoenfeld BJ, Grgic J, Van Every DW, Plotkin DL (2021). Loading recommendations for muscle strength, hypertrophy, and local endurance: a re-examination of the repetition continuum. Sports 9(2):32. ncbi.nlm.nih.gov/pmc/articles/PMC7927075",
+  "13": "Weightlifting vs traditional resistance and plyometric training: systematic review and meta-analysis (2022), and peak-power load meta-analysis, Sports Med (2015). link.springer.com/article/10.1007/s40279-021-01627-2",
+  "14": "de Villarreal ES, Kellis E, Kraemer WJ, Izquierdo M (2009). Determining variables of plyometric training for improving vertical jump height performance: a meta-analysis. J Strength Cond Res 23(2):495-506. pubmed.ncbi.nlm.nih.gov/19197203",
+  "15": "Afonso J, et al. (2021). Strength training versus stretching for improving range of motion: a systematic review and meta-analysis. Healthcare 9(4):427. pubmed.ncbi.nlm.nih.gov/33917036",
+  "16": "Comparison of concurrent, resistance, or aerobic training on body fat loss: a systematic review and meta-analysis (2023). ncbi.nlm.nih.gov/pmc/articles/PMC12107660",
+  "17": "Network meta-analysis of 78 trials: calorie restriction plus exercise most effective for weight and fat loss while keeping lean mass (2024). pubmed.ncbi.nlm.nih.gov/39275322",
+  "30": "Haugen ME, et al. (2023). Effect of free-weight vs. machine-based strength training on maximal strength, hypertrophy and jump performance: a systematic review and meta-analysis. BMC Sports Sci Med Rehabil 15:103. ncbi.nlm.nih.gov/pmc/articles/PMC10426227",
+  "31": "Plotkin DL, et al. (2023). Hip thrust and back squat training elicit similar gluteus muscle hypertrophy and transfer similarly to the deadlift. Front Physiol 14:1279170. pubmed.ncbi.nlm.nih.gov/37877099",
+  "32": "Refalo MC, et al. (2023). Influence of resistance training proximity-to-failure on skeletal muscle hypertrophy: a systematic review with meta-analysis. Sports Med 53(3):649-665. pubmed.ncbi.nlm.nih.gov/36334240",
+  "33": "Pedrosa GF, et al. (2022). Partial range of motion training elicits favorable improvements in muscular adaptations when carried out at long muscle lengths. Eur J Sport Sci 22(8):1250-1260.",
+  "34": "Kassiano W, et al. (2023). Greater gastrocnemius muscle hypertrophy after partial range of motion training performed at long muscle lengths. J Strength Cond Res 37(9):1746-1753. pubmed.ncbi.nlm.nih.gov/37015016",
+  "35": "Reinold MM, et al. (2004). Electromyographic analysis of the rotator cuff and deltoid musculature during common shoulder external rotation exercises. J Orthop Sports Phys Ther 34(7):385-394. pubmed.ncbi.nlm.nih.gov/15296366",
+  "36": "Singer A, et al. (2024). Give it a rest: a systematic review with Bayesian meta-analysis on the effect of inter-set rest interval duration on muscle hypertrophy. Front Sports Act Living 6:1429789. ncbi.nlm.nih.gov/pmc/articles/PMC11349676",
+  "37": "Meigh NJ, et al. (2019). Kettlebell training in clinical practice: a scoping review. BMC Sports Sci Med Rehabil 11:19 (evidence rated low to very low). ncbi.nlm.nih.gov/pmc/articles/PMC6719359",
+  "38": "Dalleck LC, et al. (2017). ACE-sponsored research: acute and chronic health benefits of TRX suspension training (sponsored study; no independent systematic review found). acefitness.org"
+ }
+}

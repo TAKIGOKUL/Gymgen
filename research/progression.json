@@ -1,0 +1,6408 @@
+{
+ "stages": [
+  {
+   "code": "B1",
+   "name": "Foundations",
+   "weeks": "1-4",
+   "days": "2",
+   "split": "Full body",
+   "setsReps": "1-2 x 12-15",
+   "effort": "3-4 left",
+   "setsPerMuscle": "3-4",
+   "cardio": "2 x 20 min easy",
+   "moveUpWhen": "You have trained 8 sessions and every move feels controlled."
+  },
+  {
+   "code": "B2",
+   "name": "Habit",
+   "weeks": "5-8",
+   "days": "3",
+   "split": "Full body",
+   "setsReps": "2 x 10-12",
+   "effort": "2-3 left",
+   "setsPerMuscle": "6-8",
+   "cardio": "2 x 20-25 min",
+   "moveUpWhen": "Three sessions a week for 4 weeks; weights rising most sessions."
+  },
+  {
+   "code": "B3",
+   "name": "First free weights",
+   "weeks": "9-14",
+   "days": "3",
+   "split": "Full body A / B",
+   "setsReps": "2-3 x 8-12",
+   "effort": "2 left",
+   "setsPerMuscle": "8-10",
+   "cardio": "2-3 x 25 min",
+   "moveUpWhen": "Goblet squat and dumbbell bench with good form at about 1/3 of body weight per hand (bench) and per bell (squat)."
+  },
+  {
+   "code": "I1",
+   "name": "Lower intermediate",
+   "weeks": "month 4-5",
+   "days": "3-4",
+   "split": "Upper / lower",
+   "setsReps": "3 x 8-12",
+   "effort": "1-2 left",
+   "setsPerMuscle": "10-12",
+   "cardio": "2 x 25-30 min",
+   "moveUpWhen": "Barbell squat and bench learned; 3 negative pull-ups of 5 s each."
+  },
+  {
+   "code": "I2",
+   "name": "Intermediate",
+   "weeks": "month 6-8",
+   "days": "4",
+   "split": "Upper / lower",
+   "setsReps": "Main lift 4 x 5-8, rest 3 x 8-12",
+   "effort": "1-2 left",
+   "setsPerMuscle": "12-14",
+   "cardio": "2 x 30 min, 1 interval session",
+   "moveUpWhen": "First strict pull-up; squat about body weight for 5."
+  },
+  {
+   "code": "I3",
+   "name": "Upper intermediate",
+   "weeks": "month 9-12",
+   "days": "4-5",
+   "split": "Upper / lower + weak-point day",
+   "setsReps": "3-4 x 6-12, double progression",
+   "effort": "0-2 left",
+   "setsPerMuscle": "14-16",
+   "cardio": "2-3 sessions",
+   "moveUpWhen": "Progress has slowed to monthly; you recover from 5 days a week."
+  },
+  {
+   "code": "A1",
+   "name": "Lower advanced",
+   "weeks": "year 2",
+   "days": "5",
+   "split": "Push / pull / legs + upper / lower",
+   "setsReps": "Heavy 4 x 4-6, volume 3 x 8-15",
+   "effort": "0-2 left",
+   "setsPerMuscle": "14-18",
+   "cardio": "2-3 sessions",
+   "moveUpWhen": "Deadlift learned with a coach; planned 4-week blocks completed."
+  },
+  {
+   "code": "A2",
+   "name": "Advanced",
+   "weeks": "year 2-3",
+   "days": "6",
+   "split": "Push / pull / legs x 2",
+   "setsReps": "Heavy 5 x 3-5, volume 3-4 x 8-15",
+   "effort": "0-1 left on isolation",
+   "setsPerMuscle": "16-20",
+   "cardio": "2-3 sessions, 1 interval",
+   "moveUpWhen": "Several block cycles with steady, small gains."
+  },
+  {
+   "code": "A3",
+   "name": "Upper advanced",
+   "weeks": "year 3+",
+   "days": "5-6",
+   "split": "Block periodisation",
+   "setsReps": "1-5 RM blocks + volume blocks",
+   "effort": "Planned per block",
+   "setsPerMuscle": "12-20 (varies by block)",
+   "cardio": "As the goal needs",
+   "moveUpWhen": "This is the top stage: keep cycling blocks and deloads."
+  }
+ ],
+ "exercises": [
+  {
+   "name": "Barbell bench press",
+   "equipment": "Barbell & rack",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Front delts"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Shoulder blades pinned, bar to lower chest, feet driving.",
+   "refs": [
+    5
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger"
+   ],
+   "evidence": "Activation (EMG)",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Barbell+bench+press+proper+form"
+  },
+  {
+   "name": "Incline barbell bench press",
+   "equipment": "Barbell & rack",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts",
+    "Triceps"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "30-45 degree bench; bar to upper chest.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Incline+barbell+bench+press+proper+form"
+  },
+  {
+   "name": "Dumbbell bench press",
+   "equipment": "Dumbbells",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Front delts"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Lower until a deep stretch at the chest; press up and slightly in.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger",
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Dumbbell+bench+press+proper+form"
+  },
+  {
+   "name": "Incline dumbbell press",
+   "equipment": "Dumbbells",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts",
+    "Triceps"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Upper-chest bias; elbows about 45 degrees from the body.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Incline+dumbbell+press+proper+form"
+  },
+  {
+   "name": "Dumbbell fly",
+   "equipment": "Dumbbells",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Soft elbows, wide arc, stop at a comfortable stretch.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Dumbbell+fly+proper+form"
+  },
+  {
+   "name": "Machine chest press",
+   "equipment": "Chest press machine",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Front delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Seat so handles line up with mid-chest; machines grow muscle as well as free weights.",
+   "refs": [
+    30
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Training study",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Machine+chest+press+proper+form"
+  },
+  {
+   "name": "Pec deck fly",
+   "equipment": "Pec deck",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Squeeze hands together, chest up; scored 98% of bench press activation.",
+   "refs": [
+    5
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Activation (EMG)",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Pec+deck+fly+proper+form"
+  },
+  {
+   "name": "Bent-forward cable crossover",
+   "equipment": "Cable station",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Hinge slightly forward, hands meet below the chest; 93% of bench.",
+   "refs": [
+    5
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Activation (EMG)",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Bent-forward+cable+crossover+proper+form"
+  },
+  {
+   "name": "Low-to-high cable fly",
+   "equipment": "Cable station",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Pulleys low, sweep up to eye level for the upper chest.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Low-to-high+cable+fly+proper+form"
+  },
+  {
+   "name": "Smith machine incline press",
+   "equipment": "Smith machine",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts",
+    "Triceps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Fixed bar path makes heavy incline work safe without a spotter.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Smith+machine+incline+press+proper+form"
+  },
+  {
+   "name": "Push-up",
+   "equipment": "Bodyweight & mat",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Body in one line; lowest chest activation of the ACE nine.",
+   "refs": [
+    5
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Activation (EMG)",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Push-up+proper+form"
+  },
+  {
+   "name": "Deficit push-up",
+   "equipment": "Bodyweight & mat",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Hands on plates for a deeper stretch than the floor allows.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Training study",
+   "stage": "A1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Deficit+push-up+proper+form"
+  },
+  {
+   "name": "Weighted dip (chest lean)",
+   "equipment": "Pull-up & dip station",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Front delts"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Lean forward, elbows out; only when unweighted dips are easy.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Weighted+dip+%28chest+lean%29+proper+form"
+  },
+  {
+   "name": "Pull-up",
+   "equipment": "Pull-up & dip station",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Full hang to chin over bar; drive elbows to the ribs.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger",
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Pull-up+proper+form"
+  },
+  {
+   "name": "Chin-up",
+   "equipment": "Pull-up & dip station",
+   "primary": "Back",
+   "secondary": [
+    "Biceps"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Palms toward you; more biceps, often easier than pull-ups.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Chin-up+proper+form"
+  },
+  {
+   "name": "Weighted pull-up",
+   "equipment": "Pull-up & dip station",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Advanced",
+   "gains": 3,
+   "cue": "Belt or dumbbell between feet once 10+ clean reps are possible.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Weighted+pull-up+proper+form"
+  },
+  {
+   "name": "Assisted pull-up",
+   "equipment": "Assisted pull-up machine",
+   "primary": "Back",
+   "secondary": [
+    "Biceps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Use the least assistance that still allows full range.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Assisted+pull-up+proper+form"
+  },
+  {
+   "name": "Wide-grip lat pulldown",
+   "equipment": "Lat pulldown",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Chest up, pull to the collarbone, full stretch at the top.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger",
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Wide-grip+lat+pulldown+proper+form"
+  },
+  {
+   "name": "Neutral-grip lat pulldown",
+   "equipment": "Lat pulldown",
+   "primary": "Back",
+   "secondary": [
+    "Biceps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Palms facing; elbows travel down and back.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Neutral-grip+lat+pulldown+proper+form"
+  },
+  {
+   "name": "Single-arm cable pulldown",
+   "equipment": "Cable station",
+   "primary": "Back",
+   "secondary": [
+    "Biceps"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Kneel side-on; long stretch overhead, elbow to hip.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Single-arm+cable+pulldown+proper+form"
+  },
+  {
+   "name": "Straight-arm cable pulldown",
+   "equipment": "Cable station",
+   "primary": "Back",
+   "secondary": [
+    "Rear delts",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Arms nearly straight; isolates the lats without biceps.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Straight-arm+cable+pulldown+proper+form"
+  },
+  {
+   "name": "Seated cable row",
+   "equipment": "Cable station",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Tall chest, reach forward for the stretch, row to the belly.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Seated+cable+row+proper+form"
+  },
+  {
+   "name": "Chest-supported machine row",
+   "equipment": "Row machine",
+   "primary": "Back",
+   "secondary": [
+    "Rear delts",
+    "Biceps"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Chest on the pad removes lower-back strain.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Chest-supported+machine+row+proper+form"
+  },
+  {
+   "name": "One-arm dumbbell row",
+   "equipment": "Dumbbells",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Knee and hand on the bench; pull the elbow toward the hip.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+One-arm+dumbbell+row+proper+form"
+  },
+  {
+   "name": "Chest-supported dumbbell row",
+   "equipment": "Dumbbells",
+   "primary": "Back",
+   "secondary": [
+    "Rear delts",
+    "Biceps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Lie face down on an incline bench; row both dumbbells.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Chest-supported+dumbbell+row+proper+form"
+  },
+  {
+   "name": "Barbell bent-over row",
+   "equipment": "Barbell & rack",
+   "primary": "Back",
+   "secondary": [
+    "Lower back",
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Hinge to about 45 degrees, flat back, bar to the navel.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Barbell+bent-over+row+proper+form"
+  },
+  {
+   "name": "Pendlay row",
+   "equipment": "Barbell & rack",
+   "primary": "Back",
+   "secondary": [
+    "Lower back",
+    "Rear delts"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Bar returns to the floor each rep; explosive pull.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger",
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Pendlay+row+proper+form"
+  },
+  {
+   "name": "T-bar row",
+   "equipment": "Landmine / T-bar",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Close grip handle; keep the chest proud.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+T-bar+row+proper+form"
+  },
+  {
+   "name": "Inverted row",
+   "equipment": "Smith machine",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Bar at hip height, body straight; feet forward to make it harder.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Inverted+row+proper+form"
+  },
+  {
+   "name": "Conventional deadlift",
+   "equipment": "Barbell & rack",
+   "primary": "Back",
+   "secondary": [
+    "Glutes",
+    "Hamstrings",
+    "Traps",
+    "Forearms"
+   ],
+   "level": "Advanced",
+   "gains": 3,
+   "cue": "Bar over mid-foot, brace hard, push the floor away.",
+   "refs": [
+    1
+   ],
+   "days": [
+    "Pull",
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger",
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Conventional+deadlift+proper+form"
+  },
+  {
+   "name": "Rack pull",
+   "equipment": "Barbell & rack",
+   "primary": "Back",
+   "secondary": [
+    "Traps",
+    "Glutes",
+    "Forearms"
+   ],
+   "level": "Advanced",
+   "gains": 1,
+   "cue": "Partial deadlift from knee height for upper-back strength.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "A1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Rack+pull+proper+form"
+  },
+  {
+   "name": "Back extension (45 degree)",
+   "equipment": "Back extension bench",
+   "primary": "Lower back",
+   "secondary": [
+    "Glutes",
+    "Hamstrings"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Hinge at the hips; round slightly for lower back, flat for glutes.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Back+extension+%2845+degree%29+proper+form"
+  },
+  {
+   "name": "Barbell shrug",
+   "equipment": "Barbell & rack",
+   "primary": "Traps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Straight up, pause at the top; no rolling.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Barbell+shrug+proper+form"
+  },
+  {
+   "name": "Dumbbell shrug",
+   "equipment": "Dumbbells",
+   "primary": "Traps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Dumbbells at the sides allow a freer path than a bar.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Dumbbell+shrug+proper+form"
+  },
+  {
+   "name": "Seated dumbbell shoulder press",
+   "equipment": "Dumbbells",
+   "primary": "Shoulders",
+   "secondary": [
+    "Triceps"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Top front-delt pick in the ACE shoulder study.",
+   "refs": [
+    6
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger"
+   ],
+   "evidence": "Activation (EMG)",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Seated+dumbbell+shoulder+press+proper+form"
+  },
+  {
+   "name": "Standing barbell overhead press",
+   "equipment": "Barbell & rack",
+   "primary": "Shoulders",
+   "secondary": [
+    "Triceps",
+    "Core",
+    "Traps"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Glutes tight, bar path close to the face, head through at the top.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Standing+barbell+overhead+press+proper+form"
+  },
+  {
+   "name": "Machine shoulder press",
+   "equipment": "Shoulder press machine",
+   "primary": "Shoulders",
+   "secondary": [
+    "Triceps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Handles start at shoulder height; press without arching.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Machine+shoulder+press+proper+form"
+  },
+  {
+   "name": "Arnold press",
+   "equipment": "Dumbbells",
+   "primary": "Shoulders",
+   "secondary": [
+    "Triceps"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Rotate palms from facing you to facing forward as you press.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Arnold+press+proper+form"
+  },
+  {
+   "name": "Dumbbell lateral raise",
+   "equipment": "Dumbbells",
+   "primary": "Shoulders",
+   "secondary": [
+    "Traps"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Lead with the elbows, raise to shoulder height, light weight.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Dumbbell+lateral+raise+proper+form"
+  },
+  {
+   "name": "Cable lateral raise",
+   "equipment": "Cable station",
+   "primary": "Shoulders",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Cable behind the body keeps tension at the bottom stretch.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Cable+lateral+raise+proper+form"
+  },
+  {
+   "name": "Machine lateral raise",
+   "equipment": "Lateral raise machine",
+   "primary": "Shoulders",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Pads on the forearms; easy to learn, easy to load.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Machine+lateral+raise+proper+form"
+  },
+  {
+   "name": "Seated bent-over rear delt raise",
+   "equipment": "Dumbbells",
+   "primary": "Rear delts",
+   "secondary": [
+    "Traps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "One of the two top rear-delt picks in the ACE study.",
+   "refs": [
+    6
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Activation (EMG)",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Seated+bent-over+rear+delt+raise+proper+form"
+  },
+  {
+   "name": "45 degree incline row",
+   "equipment": "Dumbbells",
+   "primary": "Rear delts",
+   "secondary": [
+    "Back",
+    "Traps"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Chest on an incline bench, elbows wide; top rear-delt pick.",
+   "refs": [
+    6
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Activation (EMG)",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+45+degree+incline+row+proper+form"
+  },
+  {
+   "name": "Reverse pec deck",
+   "equipment": "Pec deck",
+   "primary": "Rear delts",
+   "secondary": [
+    "Traps"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Face the pad, arms wide, sweep back without shrugging.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Reverse+pec+deck+proper+form"
+  },
+  {
+   "name": "Face pull",
+   "equipment": "Cable station",
+   "primary": "Rear delts",
+   "secondary": [
+    "Traps",
+    "Rotator cuff"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Rope to the forehead, thumbs back; healthy-shoulder staple.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Face+pull+proper+form"
+  },
+  {
+   "name": "Landmine press",
+   "equipment": "Landmine / T-bar",
+   "primary": "Shoulders",
+   "secondary": [
+    "Chest",
+    "Triceps",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Shoulder-friendly angled press, one arm at a time.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Landmine+press+proper+form"
+  },
+  {
+   "name": "Handstand push-up",
+   "equipment": "Bodyweight & mat",
+   "primary": "Shoulders",
+   "secondary": [
+    "Triceps",
+    "Core"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Against a wall; requires strict overhead strength and balance.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Handstand+push-up+proper+form"
+  },
+  {
+   "name": "EZ-bar curl",
+   "equipment": "EZ bar",
+   "primary": "Biceps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Elbows pinned at the sides; the angled grip is easy on wrists.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+EZ-bar+curl+proper+form"
+  },
+  {
+   "name": "Barbell curl",
+   "equipment": "Barbell & rack",
+   "primary": "Biceps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Strict, no swinging; full lockout at the bottom.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Barbell+curl+proper+form"
+  },
+  {
+   "name": "Dumbbell curl",
+   "equipment": "Dumbbells",
+   "primary": "Biceps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Turn the palm up as you lift.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Dumbbell+curl+proper+form"
+  },
+  {
+   "name": "Incline dumbbell curl",
+   "equipment": "Dumbbells",
+   "primary": "Biceps",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Arms hang behind the body: biceps loaded in a long stretch.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Mobility & joint health"
+   ],
+   "evidence": "Training study",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Incline+dumbbell+curl+proper+form"
+  },
+  {
+   "name": "Hammer curl",
+   "equipment": "Dumbbells",
+   "primary": "Biceps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Neutral grip builds the brachialis and brachioradialis.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Hammer+curl+proper+form"
+  },
+  {
+   "name": "Preacher curl",
+   "equipment": "EZ bar",
+   "primary": "Biceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Arm on the pad stops cheating; slow at the bottom.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Preacher+curl+proper+form"
+  },
+  {
+   "name": "Concentration curl",
+   "equipment": "Dumbbells",
+   "primary": "Biceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Highest biceps activation in the ACE biceps study.",
+   "refs": [
+    8
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Activation (EMG)",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Concentration+curl+proper+form"
+  },
+  {
+   "name": "Cable curl",
+   "equipment": "Cable station",
+   "primary": "Biceps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Constant tension through the whole range.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Cable+curl+proper+form"
+  },
+  {
+   "name": "Bayesian cable curl",
+   "equipment": "Cable station",
+   "primary": "Biceps",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Face away from the pulley; arm behind you for a loaded stretch.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Bayesian+cable+curl+proper+form"
+  },
+  {
+   "name": "Overhead cable triceps extension",
+   "equipment": "Cable station",
+   "primary": "Triceps",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Overhead position grew the triceps more than pushdowns.",
+   "refs": [
+    10
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Overhead+cable+triceps+extension+proper+form"
+  },
+  {
+   "name": "Overhead dumbbell extension",
+   "equipment": "Dumbbells",
+   "primary": "Triceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "One dumbbell held in both hands behind the head.",
+   "refs": [
+    10
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Mobility & joint health"
+   ],
+   "evidence": "Training study",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Overhead+dumbbell+extension+proper+form"
+  },
+  {
+   "name": "Rope pushdown",
+   "equipment": "Cable station",
+   "primary": "Triceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Elbows still; spread the rope at the bottom.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Rope+pushdown+proper+form"
+  },
+  {
+   "name": "Diamond push-up",
+   "equipment": "Bodyweight & mat",
+   "primary": "Triceps",
+   "secondary": [
+    "Chest"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Top triceps exercise in the ACE triceps study.",
+   "refs": [
+    7
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Activation (EMG)",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Diamond+push-up+proper+form"
+  },
+  {
+   "name": "Skull crusher",
+   "equipment": "EZ bar",
+   "primary": "Triceps",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Lower the bar behind the head for a bigger stretch.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Skull+crusher+proper+form"
+  },
+  {
+   "name": "Close-grip bench press",
+   "equipment": "Barbell & rack",
+   "primary": "Triceps",
+   "secondary": [
+    "Chest",
+    "Front delts"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Shoulder-width grip, elbows tucked.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Close-grip+bench+press+proper+form"
+  },
+  {
+   "name": "Bench dip",
+   "equipment": "Bodyweight & mat",
+   "primary": "Triceps",
+   "secondary": [
+    "Chest"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Hands on a bench; stop if the front of the shoulder pinches.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Bench+dip+proper+form"
+  },
+  {
+   "name": "Upright dip",
+   "equipment": "Pull-up & dip station",
+   "primary": "Triceps",
+   "secondary": [
+    "Chest",
+    "Front delts"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Torso upright to bias the triceps.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Upright+dip+proper+form"
+  },
+  {
+   "name": "Dumbbell kickback",
+   "equipment": "Dumbbells",
+   "primary": "Triceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "High activation in ACE, but a short loaded range.",
+   "refs": [
+    7
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Activation (EMG)",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Dumbbell+kickback+proper+form"
+  },
+  {
+   "name": "Back squat",
+   "equipment": "Barbell & rack",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Adductors",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Brace, sit between the hips, depth at least to parallel; grows glutes as well as hip thrusts.",
+   "refs": [
+    1,
+    31
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger",
+    "Lose fat"
+   ],
+   "evidence": "Training study",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Back+squat+proper+form"
+  },
+  {
+   "name": "Front squat",
+   "equipment": "Barbell & rack",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Core"
+   ],
+   "level": "Advanced",
+   "gains": 3,
+   "cue": "Elbows high, upright torso; needs wrist and ankle mobility.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Front+squat+proper+form"
+  },
+  {
+   "name": "Goblet squat",
+   "equipment": "Dumbbells",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Dumbbell at the chest teaches squat depth and posture.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger",
+    "Lose fat",
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Goblet+squat+proper+form"
+  },
+  {
+   "name": "Leg press",
+   "equipment": "Leg press",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Adductors"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Lower until hips start to tuck; never lock the knees.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger",
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Leg+press+proper+form"
+  },
+  {
+   "name": "Hack squat",
+   "equipment": "Hack squat machine",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Deep, guided squat; the best quad builder for many lifters.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Hack+squat+proper+form"
+  },
+  {
+   "name": "Smith machine squat",
+   "equipment": "Smith machine",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Feet slightly forward; fixed path, no balance demand.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Smith+machine+squat+proper+form"
+  },
+  {
+   "name": "Leg extension",
+   "equipment": "Leg extension machine",
+   "primary": "Quads",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Full range, slow at the bottom; the deep-bend half grows the quads most.",
+   "refs": [
+    11,
+    33
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Leg+extension+proper+form"
+  },
+  {
+   "name": "Bulgarian split squat",
+   "equipment": "Dumbbells",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Adductors"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Rear foot on a bench; long stride for glutes, short for quads.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Lose fat",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Bulgarian+split+squat+proper+form"
+  },
+  {
+   "name": "Walking lunge",
+   "equipment": "Dumbbells",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Long steps, back knee kisses the floor.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Walking+lunge+proper+form"
+  },
+  {
+   "name": "Step-up",
+   "equipment": "Dumbbells",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Box at knee height; drive through the front heel.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Step-up+proper+form"
+  },
+  {
+   "name": "Sissy squat",
+   "equipment": "Bodyweight & mat",
+   "primary": "Quads",
+   "secondary": [],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Knees forward, hips straight; huge quad stretch.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Sissy+squat+proper+form"
+  },
+  {
+   "name": "Pistol squat",
+   "equipment": "Bodyweight & mat",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Core"
+   ],
+   "level": "Advanced",
+   "gains": 1,
+   "cue": "Single-leg squat to full depth; strength and balance skill.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Pistol+squat+proper+form"
+  },
+  {
+   "name": "Romanian deadlift",
+   "equipment": "Barbell & rack",
+   "primary": "Hamstrings",
+   "secondary": [
+    "Glutes",
+    "Lower back"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Push hips back, soft knees, bar slides down the thighs.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Romanian+deadlift+proper+form"
+  },
+  {
+   "name": "Dumbbell Romanian deadlift",
+   "equipment": "Dumbbells",
+   "primary": "Hamstrings",
+   "secondary": [
+    "Glutes",
+    "Lower back"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Same hinge with lighter, easier-to-learn loading.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger",
+    "Lose fat",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Dumbbell+Romanian+deadlift+proper+form"
+  },
+  {
+   "name": "Seated leg curl",
+   "equipment": "Leg curl machine",
+   "primary": "Hamstrings",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Hips flexed stretch the hamstrings: more growth than lying curls.",
+   "refs": [
+    9
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Seated+leg+curl+proper+form"
+  },
+  {
+   "name": "Lying leg curl",
+   "equipment": "Leg curl machine",
+   "primary": "Hamstrings",
+   "secondary": [
+    "Calves"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Hips pressed into the pad, curl to the glutes.",
+   "refs": [
+    9
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Lying+leg+curl+proper+form"
+  },
+  {
+   "name": "Nordic hamstring curl",
+   "equipment": "Bodyweight & mat",
+   "primary": "Hamstrings",
+   "secondary": [],
+   "level": "Advanced",
+   "gains": 3,
+   "cue": "Lower slowly from kneeling; very strong, injury-protective eccentric.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Nordic+hamstring+curl+proper+form"
+  },
+  {
+   "name": "Good morning",
+   "equipment": "Barbell & rack",
+   "primary": "Hamstrings",
+   "secondary": [
+    "Lower back",
+    "Glutes"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Bar on the back, hinge with a flat spine.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Good+morning+proper+form"
+  },
+  {
+   "name": "Kettlebell swing",
+   "equipment": "Kettlebell",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings",
+    "Core",
+    "Lower back"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Explosive hip snap; power and conditioning more than size.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance",
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Kettlebell+swing+proper+form"
+  },
+  {
+   "name": "Barbell hip thrust",
+   "equipment": "Barbell & rack",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Upper back on the bench, chin tucked, full lockout. Squats grow glutes about as well.",
+   "refs": [
+    31
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger"
+   ],
+   "evidence": "Training study",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Barbell+hip+thrust+proper+form"
+  },
+  {
+   "name": "Machine hip thrust",
+   "equipment": "Hip thrust machine",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Same pattern without setting up a barbell.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Machine+hip+thrust+proper+form"
+  },
+  {
+   "name": "Glute bridge",
+   "equipment": "Bodyweight & mat",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Floor version to learn hip extension.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Glute+bridge+proper+form"
+  },
+  {
+   "name": "Hip abduction machine",
+   "equipment": "Hip abduction machine",
+   "primary": "Glutes",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Lean forward slightly to target the upper glutes.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Hip+abduction+machine+proper+form"
+  },
+  {
+   "name": "Cable glute kickback",
+   "equipment": "Cable station",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Ankle strap; kick back without arching the lower back.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Cable+glute+kickback+proper+form"
+  },
+  {
+   "name": "Sumo deadlift",
+   "equipment": "Barbell & rack",
+   "primary": "Glutes",
+   "secondary": [
+    "Quads",
+    "Adductors",
+    "Back"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Wide stance, knees out, chest up.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Pull",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Sumo+deadlift+proper+form"
+  },
+  {
+   "name": "Standing calf raise",
+   "equipment": "Calf raise machine",
+   "primary": "Calves",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Pause in the deep stretch; reps in the stretched half grew calves about twice as much.",
+   "refs": [
+    11,
+    34
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Standing+calf+raise+proper+form"
+  },
+  {
+   "name": "Seated calf raise",
+   "equipment": "Seated calf machine",
+   "primary": "Calves",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Bent knee shifts work to the soleus.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Seated+calf+raise+proper+form"
+  },
+  {
+   "name": "Leg press calf raise",
+   "equipment": "Leg press",
+   "primary": "Calves",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Balls of the feet on the plate edge.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Leg+press+calf+raise+proper+form"
+  },
+  {
+   "name": "Single-leg dumbbell calf raise",
+   "equipment": "Dumbbells",
+   "primary": "Calves",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "On a step, one leg, full range.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Single-leg+dumbbell+calf+raise+proper+form"
+  },
+  {
+   "name": "Hip adduction machine",
+   "equipment": "Hip adduction machine",
+   "primary": "Adductors",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Controlled squeeze; helps squat and lunge strength.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Hip+adduction+machine+proper+form"
+  },
+  {
+   "name": "Copenhagen plank",
+   "equipment": "Bodyweight & mat",
+   "primary": "Adductors",
+   "secondary": [
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Top leg on a bench; protects against groin strains.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Copenhagen+plank+proper+form"
+  },
+  {
+   "name": "Cable crunch",
+   "equipment": "Cable station",
+   "primary": "Core",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Kneel, round the spine down; loadable like any muscle.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Cable+crunch+proper+form"
+  },
+  {
+   "name": "Plank",
+   "equipment": "Bodyweight & mat",
+   "primary": "Core",
+   "secondary": [
+    "Shoulders"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Glutes and abs tight; quality over time.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Plank+proper+form"
+  },
+  {
+   "name": "Side plank",
+   "equipment": "Bodyweight & mat",
+   "primary": "Core",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Obliques and lateral stability.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Side+plank+proper+form"
+  },
+  {
+   "name": "Dead bug",
+   "equipment": "Bodyweight & mat",
+   "primary": "Core",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Lower back pressed down while limbs move.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Dead+bug+proper+form"
+  },
+  {
+   "name": "Pallof press",
+   "equipment": "Cable station",
+   "primary": "Core",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Press out and resist the cable pulling you round.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Pallof+press+proper+form"
+  },
+  {
+   "name": "Hanging knee raise",
+   "equipment": "Pull-up & dip station",
+   "primary": "Core",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Curl the pelvis up; no swinging.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Hanging+knee+raise+proper+form"
+  },
+  {
+   "name": "Hanging leg raise",
+   "equipment": "Pull-up & dip station",
+   "primary": "Core",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Advanced",
+   "gains": 3,
+   "cue": "Straight legs to the bar or above parallel.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Hanging+leg+raise+proper+form"
+  },
+  {
+   "name": "Ab wheel rollout",
+   "equipment": "Bodyweight & mat",
+   "primary": "Core",
+   "secondary": [
+    "Back",
+    "Shoulders"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Roll out with a hollow body; only as far as you can control.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Ab+wheel+rollout+proper+form"
+  },
+  {
+   "name": "Decline sit-up",
+   "equipment": "Adjustable bench",
+   "primary": "Core",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Hold a plate across the chest to add load.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Decline+sit-up+proper+form"
+  },
+  {
+   "name": "Dragon flag",
+   "equipment": "Adjustable bench",
+   "primary": "Core",
+   "secondary": [],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Whole body rigid, lowered from the shoulders.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Dragon+flag+proper+form"
+  },
+  {
+   "name": "Farmer's carry",
+   "equipment": "Dumbbells",
+   "primary": "Forearms",
+   "secondary": [
+    "Traps",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Heavy dumbbells, tall posture, short quick steps.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Farmer%27s+carry+proper+form"
+  },
+  {
+   "name": "Wrist curl",
+   "equipment": "Dumbbells",
+   "primary": "Forearms",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Forearms on the bench, curl the wrists up.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Wrist+curl+proper+form"
+  },
+  {
+   "name": "Rowing machine intervals",
+   "equipment": "Rowing machine",
+   "primary": "Conditioning",
+   "secondary": [
+    "Back",
+    "Quads"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Legs, then back, then arms; 250 m hard, 1 min easy.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Rowing+machine+intervals+proper+form"
+  },
+  {
+   "name": "Assault bike sprints",
+   "equipment": "Air bike",
+   "primary": "Conditioning",
+   "secondary": [
+    "Quads"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "10-20 s all-out, long easy recovery.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Assault+bike+sprints+proper+form"
+  },
+  {
+   "name": "Sled push",
+   "equipment": "Sled",
+   "primary": "Conditioning",
+   "secondary": [
+    "Quads",
+    "Glutes",
+    "Calves"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Low body angle, drive the legs; no eccentric soreness.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance",
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Sled+push+proper+form"
+  },
+  {
+   "name": "Battle ropes",
+   "equipment": "Battle ropes",
+   "primary": "Conditioning",
+   "secondary": [
+    "Shoulders",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Alternating waves for 20-30 s.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Battle+ropes+proper+form"
+  },
+  {
+   "name": "Box jump",
+   "equipment": "Plyo box",
+   "primary": "Power",
+   "secondary": [
+    "Quads",
+    "Glutes",
+    "Calves"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Jump up, land softly in a half squat, step down. Low box first.",
+   "refs": [
+    14
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Box+jump+proper+form"
+  },
+  {
+   "name": "Broad jump",
+   "equipment": "Bodyweight & mat",
+   "primary": "Power",
+   "secondary": [
+    "Glutes",
+    "Quads",
+    "Hamstrings"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Swing the arms, jump far, stick the landing for a second.",
+   "refs": [
+    14
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Broad+jump+proper+form"
+  },
+  {
+   "name": "Medicine ball slam",
+   "equipment": "Medicine ball",
+   "primary": "Power",
+   "secondary": [
+    "Core",
+    "Back",
+    "Shoulders"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Reach tall, slam through the floor with the whole body.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Medicine+ball+slam+proper+form"
+  },
+  {
+   "name": "Medicine ball chest pass",
+   "equipment": "Medicine ball",
+   "primary": "Power",
+   "secondary": [
+    "Chest",
+    "Triceps",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Explosive throw to a wall from the chest; catch and repeat.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Medicine+ball+chest+pass+proper+form"
+  },
+  {
+   "name": "Push press",
+   "equipment": "Barbell & rack",
+   "primary": "Power",
+   "secondary": [
+    "Shoulders",
+    "Triceps",
+    "Quads"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Short dip, drive with the legs, press the bar overhead.",
+   "refs": [
+    13
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Push+press+proper+form"
+  },
+  {
+   "name": "Barbell jump squat",
+   "equipment": "Barbell & rack",
+   "primary": "Power",
+   "secondary": [
+    "Quads",
+    "Glutes",
+    "Calves"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "About 30% of your squat max; jump as high as possible.",
+   "refs": [
+    13
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Barbell+jump+squat+proper+form"
+  },
+  {
+   "name": "Hang power clean",
+   "equipment": "Barbell & rack",
+   "primary": "Power",
+   "secondary": [
+    "Traps",
+    "Glutes",
+    "Hamstrings",
+    "Back"
+   ],
+   "level": "Advanced",
+   "gains": 3,
+   "cue": "Bar from mid-thigh, explosive hip snap, catch on the shoulders.",
+   "refs": [
+    13
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Hang+power+clean+proper+form"
+  },
+  {
+   "name": "Depth jump",
+   "equipment": "Plyo box",
+   "primary": "Power",
+   "secondary": [
+    "Quads",
+    "Calves",
+    "Glutes"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Step off a low box, rebound up instantly; very high impact.",
+   "refs": [
+    14
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Depth+jump+proper+form"
+  },
+  {
+   "name": "Cossack squat",
+   "equipment": "Bodyweight & mat",
+   "primary": "Mobility",
+   "secondary": [
+    "Adductors",
+    "Quads",
+    "Glutes"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Side lunge deep into one hip, other leg straight, heel down.",
+   "refs": [
+    15
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Cossack+squat+proper+form"
+  },
+  {
+   "name": "Incline push-up",
+   "equipment": "Bodyweight & mat",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Hands on a bench or bar; lower the bar each week until the floor.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Incline+push-up+proper+form"
+  },
+  {
+   "name": "Split squat",
+   "equipment": "Dumbbells",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Feet stay planted; drop the back knee straight down. Before lunges.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Split+squat+proper+form"
+  },
+  {
+   "name": "Negative pull-up",
+   "equipment": "Pull-up & dip station",
+   "primary": "Back",
+   "secondary": [
+    "Biceps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Jump or step to the top, lower yourself over 3-5 s. The bridge to pull-ups.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Negative+pull-up+proper+form"
+  },
+  {
+   "name": "Box squat",
+   "equipment": "Barbell & rack",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Hamstrings"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Sit back to a box at parallel, pause, stand. Teaches barbell squat depth.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Box+squat+proper+form"
+  },
+  {
+   "name": "Trap bar deadlift",
+   "equipment": "Trap bar",
+   "primary": "Glutes",
+   "secondary": [
+    "Quads",
+    "Hamstrings",
+    "Back",
+    "Traps"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Stand inside the bar; more upright and easier to learn than a straight-bar deadlift.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Trap+bar+deadlift+proper+form"
+  },
+  {
+   "name": "Cable fly",
+   "equipment": "Cable station",
+   "primary": "Chest",
+   "secondary": [
+    "Front delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Pulleys at shoulder height; hug a tree, slow on the stretch.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Cable+fly+proper+form"
+  },
+  {
+   "name": "Decline bench press",
+   "equipment": "Barbell & rack",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Front delts"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Slight decline biases the lower chest; shorter range is easier on shoulders.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Decline+bench+press+proper+form"
+  },
+  {
+   "name": "Dumbbell pullover",
+   "equipment": "Dumbbells",
+   "primary": "Chest",
+   "secondary": [
+    "Back",
+    "Triceps"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Across or along a bench; long overhead stretch, ribs down.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Dumbbell+pullover+proper+form"
+  },
+  {
+   "name": "Suspension push-up",
+   "equipment": "Suspension trainer",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Straps at knee height; the instability makes the core work hard.",
+   "refs": [
+    38
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Weak / sponsored",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Suspension+push-up+proper+form"
+  },
+  {
+   "name": "Archer push-up",
+   "equipment": "Bodyweight & mat",
+   "primary": "Chest",
+   "secondary": [
+    "Triceps",
+    "Core"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Shift onto one arm while the other stays straight; step to one-arm push-ups.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Archer+push-up+proper+form"
+  },
+  {
+   "name": "Single-arm cable row",
+   "equipment": "Cable station",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Let the shoulder reach forward for the stretch, then row to the hip.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Single-arm+cable+row+proper+form"
+  },
+  {
+   "name": "Suspension row",
+   "equipment": "Suspension trainer",
+   "primary": "Back",
+   "secondary": [
+    "Biceps",
+    "Rear delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Walk the feet forward to make it harder; body stays straight.",
+   "refs": [
+    38
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Weak / sponsored",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Suspension+row+proper+form"
+  },
+  {
+   "name": "Seal row",
+   "equipment": "Barbell & rack",
+   "primary": "Back",
+   "secondary": [
+    "Rear delts",
+    "Biceps"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Lie on a high bench; no lower-back strain, no cheating.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Seal+row+proper+form"
+  },
+  {
+   "name": "Meadows row",
+   "equipment": "Landmine / T-bar",
+   "primary": "Back",
+   "secondary": [
+    "Rear delts",
+    "Biceps"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Staggered stance, overhand grip on the bar end; big lat stretch.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Meadows+row+proper+form"
+  },
+  {
+   "name": "Muscle-up",
+   "equipment": "Pull-up & dip station",
+   "primary": "Back",
+   "secondary": [
+    "Chest",
+    "Triceps",
+    "Core"
+   ],
+   "level": "Advanced",
+   "gains": 1,
+   "cue": "Explosive pull to the chest, turn over the bar, press out. A skill move.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "A3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Muscle-up+proper+form"
+  },
+  {
+   "name": "Reverse hyperextension",
+   "equipment": "Reverse hyper machine",
+   "primary": "Lower back",
+   "secondary": [
+    "Glutes",
+    "Hamstrings"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Swing the legs up to hip height; decompresses as it strengthens.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Reverse+hyperextension+proper+form"
+  },
+  {
+   "name": "Pike push-up",
+   "equipment": "Bodyweight & mat",
+   "primary": "Shoulders",
+   "secondary": [
+    "Triceps"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Hips high, head lowers in front of the hands. The step before handstand push-ups.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Pike+push-up+proper+form"
+  },
+  {
+   "name": "Kettlebell overhead press",
+   "equipment": "Kettlebell",
+   "primary": "Shoulders",
+   "secondary": [
+    "Triceps",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Bell rests on the forearm; press with the wrist straight.",
+   "refs": [
+    37
+   ],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Weak / sponsored",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Kettlebell+overhead+press+proper+form"
+  },
+  {
+   "name": "Lu raise",
+   "equipment": "Dumbbells",
+   "primary": "Shoulders",
+   "secondary": [
+    "Traps"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Light plates or dumbbells raised straight out in front to overhead.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "I3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Lu+raise+proper+form"
+  },
+  {
+   "name": "Incline Y-raise",
+   "equipment": "Dumbbells",
+   "primary": "Traps",
+   "secondary": [
+    "Rear delts",
+    "Rotator cuff"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Chest on an incline bench, thumbs up, raise in a Y for the lower traps.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Incline+Y-raise+proper+form"
+  },
+  {
+   "name": "Side-lying external rotation",
+   "equipment": "Dumbbells",
+   "primary": "Rotator cuff",
+   "secondary": [
+    "Rear delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Towel under the elbow, rotate the forearm up. Highest cuff activation measured.",
+   "refs": [
+    35
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Activation (EMG)",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Side-lying+external+rotation+proper+form"
+  },
+  {
+   "name": "Cable external rotation",
+   "equipment": "Cable station",
+   "primary": "Rotator cuff",
+   "secondary": [
+    "Rear delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Elbow pinned at the side, rotate out against the cable.",
+   "refs": [
+    35
+   ],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Activation (EMG)",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Cable+external+rotation+proper+form"
+  },
+  {
+   "name": "Band pull-apart",
+   "equipment": "Resistance band",
+   "primary": "Rear delts",
+   "secondary": [
+    "Rotator cuff",
+    "Traps"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Arms straight, pull the band to the chest; great in every warm-up.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Band+pull-apart+proper+form"
+  },
+  {
+   "name": "Cuban press",
+   "equipment": "Dumbbells",
+   "primary": "Rotator cuff",
+   "secondary": [
+    "Rear delts",
+    "Shoulders"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Upright row to 90 degrees, rotate up, press. Very light.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Cuban+press+proper+form"
+  },
+  {
+   "name": "Spider curl",
+   "equipment": "Dumbbells",
+   "primary": "Biceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Chest on an incline bench, arms hang straight down; strict peak contraction.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Spider+curl+proper+form"
+  },
+  {
+   "name": "Machine preacher curl",
+   "equipment": "Preacher curl machine",
+   "primary": "Biceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Guided path; slow through the stretched bottom.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Machine+preacher+curl+proper+form"
+  },
+  {
+   "name": "Rope hammer curl",
+   "equipment": "Cable station",
+   "primary": "Biceps",
+   "secondary": [
+    "Forearms"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Neutral grip on a rope; constant tension for the brachialis.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Rope+hammer+curl+proper+form"
+  },
+  {
+   "name": "Reverse curl",
+   "equipment": "EZ bar",
+   "primary": "Forearms",
+   "secondary": [
+    "Biceps"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Overhand grip; builds the forearm extensors and brachioradialis.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Reverse+curl+proper+form"
+  },
+  {
+   "name": "JM press",
+   "equipment": "Barbell & rack",
+   "primary": "Triceps",
+   "secondary": [
+    "Chest"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "A hybrid of close-grip bench and skull crusher; heavy triceps work.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+JM+press+proper+form"
+  },
+  {
+   "name": "Single-arm cable pushdown",
+   "equipment": "Cable station",
+   "primary": "Triceps",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "One arm at a time, reverse or neutral grip.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Single-arm+cable+pushdown+proper+form"
+  },
+  {
+   "name": "Assisted dip",
+   "equipment": "Assisted pull-up machine",
+   "primary": "Triceps",
+   "secondary": [
+    "Chest",
+    "Front delts"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Kneel on the pad; less assistance each week until bodyweight dips.",
+   "refs": [],
+   "days": [
+    "Push",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Assisted+dip+proper+form"
+  },
+  {
+   "name": "Belt squat",
+   "equipment": "Belt squat machine",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes",
+    "Adductors"
+   ],
+   "level": "Beginner",
+   "gains": 3,
+   "cue": "Load hangs from the hips: heavy legs with no spinal load.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle",
+    "Get stronger"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Belt+squat+proper+form"
+  },
+  {
+   "name": "Pendulum squat",
+   "equipment": "Pendulum squat machine",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Intermediate",
+   "gains": 3,
+   "cue": "Deep, knee-forward arc; one of the best quad builders.",
+   "refs": [
+    11
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Pendulum+squat+proper+form"
+  },
+  {
+   "name": "Heel-elevated goblet squat",
+   "equipment": "Dumbbells",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Heels on a plate lets the knees travel and the torso stay upright.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Heel-elevated+goblet+squat+proper+form"
+  },
+  {
+   "name": "Reverse lunge",
+   "equipment": "Dumbbells",
+   "primary": "Quads",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Step back, not forward; kinder to the knees than forward lunges.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Reverse+lunge+proper+form"
+  },
+  {
+   "name": "Lateral lunge",
+   "equipment": "Dumbbells",
+   "primary": "Adductors",
+   "secondary": [
+    "Quads",
+    "Glutes"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Sit into one hip, other leg straight; trains side-to-side strength.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "I3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Lateral+lunge+proper+form"
+  },
+  {
+   "name": "Wall sit",
+   "equipment": "Bodyweight & mat",
+   "primary": "Quads",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Thighs parallel, back on the wall; holds lower blood pressure in studies but avoid if uncontrolled.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Wall+sit+proper+form"
+  },
+  {
+   "name": "Spanish squat",
+   "equipment": "Resistance band",
+   "primary": "Quads",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Heavy band behind the knees, sit back; quads without knee pain.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Spanish+squat+proper+form"
+  },
+  {
+   "name": "Single-leg Romanian deadlift",
+   "equipment": "Dumbbells",
+   "primary": "Hamstrings",
+   "secondary": [
+    "Glutes",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Hinge on one leg, back leg long; balance plus hamstrings.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Single-leg+Romanian+deadlift+proper+form"
+  },
+  {
+   "name": "Glute-ham raise",
+   "equipment": "Glute-ham developer",
+   "primary": "Hamstrings",
+   "secondary": [
+    "Glutes",
+    "Calves"
+   ],
+   "level": "Advanced",
+   "gains": 3,
+   "cue": "Knee flexion and hip extension together; a machine-assisted Nordic.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Glute-ham+raise+proper+form"
+  },
+  {
+   "name": "Stability-ball leg curl",
+   "equipment": "Stability ball",
+   "primary": "Hamstrings",
+   "secondary": [
+    "Glutes",
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Hips up, roll the ball in with the heels.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Stability-ball+leg+curl+proper+form"
+  },
+  {
+   "name": "Kettlebell deadlift",
+   "equipment": "Kettlebell",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings",
+    "Back"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Bell between the feet; the first hinge to learn.",
+   "refs": [
+    37
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Weak / sponsored",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Kettlebell+deadlift+proper+form"
+  },
+  {
+   "name": "Cable pull-through",
+   "equipment": "Cable station",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Face away from a low pulley, hinge and snap the hips forward.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Cable+pull-through+proper+form"
+  },
+  {
+   "name": "B-stance hip thrust",
+   "equipment": "Barbell & rack",
+   "primary": "Glutes",
+   "secondary": [
+    "Hamstrings"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "One foot forward on its heel: mostly single-leg, still stable.",
+   "refs": [
+    31
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+B-stance+hip+thrust+proper+form"
+  },
+  {
+   "name": "Frog pump",
+   "equipment": "Bodyweight & mat",
+   "primary": "Glutes",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Soles together, knees out, short fast bridges; high-rep finisher.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Frog+pump+proper+form"
+  },
+  {
+   "name": "Banded side walk",
+   "equipment": "Resistance band",
+   "primary": "Glutes",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Band above the knees, small steps sideways, toes forward.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Banded+side+walk+proper+form"
+  },
+  {
+   "name": "Smith machine calf raise",
+   "equipment": "Smith machine",
+   "primary": "Calves",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Balls of the feet on a plate; pause deep at the bottom.",
+   "refs": [
+    34
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Smith+machine+calf+raise+proper+form"
+  },
+  {
+   "name": "Donkey calf raise",
+   "equipment": "Calf raise machine",
+   "primary": "Calves",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Hips bent puts the calves in a long stretch.",
+   "refs": [
+    34
+   ],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Training study",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Donkey+calf+raise+proper+form"
+  },
+  {
+   "name": "Tibialis raise",
+   "equipment": "Bodyweight & mat",
+   "primary": "Shins",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Back to a wall, heels forward, lift the toes; protects knees and shins.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Tibialis+raise+proper+form"
+  },
+  {
+   "name": "Neck isometrics",
+   "equipment": "Bodyweight & mat",
+   "primary": "Neck",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Push the head into your hand front, back and sides for 10 s each.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Neck+isometrics+proper+form"
+  },
+  {
+   "name": "Plate neck flexion",
+   "equipment": "Adjustable bench",
+   "primary": "Neck",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Lie face up, head off the bench, plate on the forehead; very light.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "I3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Plate+neck+flexion+proper+form"
+  },
+  {
+   "name": "Plate neck extension",
+   "equipment": "Adjustable bench",
+   "primary": "Neck",
+   "secondary": [
+    "Traps"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Lie face down, head off the bench; slow and controlled.",
+   "refs": [],
+   "days": [
+    "Pull",
+    "Upper",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "I3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Plate+neck+extension+proper+form"
+  },
+  {
+   "name": "Cable woodchop",
+   "equipment": "Cable station",
+   "primary": "Obliques",
+   "secondary": [
+    "Core",
+    "Shoulders"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "Rotate through the hips and trunk, arms long, high to low.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Cable+woodchop+proper+form"
+  },
+  {
+   "name": "Dumbbell side bend",
+   "equipment": "Dumbbells",
+   "primary": "Obliques",
+   "secondary": [],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "One dumbbell, bend sideways and back up; slow.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Dumbbell+side+bend+proper+form"
+  },
+  {
+   "name": "Russian twist",
+   "equipment": "Bodyweight & mat",
+   "primary": "Obliques",
+   "secondary": [
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Lean back, rotate side to side; add a plate later.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Russian+twist+proper+form"
+  },
+  {
+   "name": "Suitcase carry",
+   "equipment": "Dumbbells",
+   "primary": "Obliques",
+   "secondary": [
+    "Forearms",
+    "Traps"
+   ],
+   "level": "Beginner",
+   "gains": 2,
+   "cue": "One heavy dumbbell, walk tall without leaning.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Suitcase+carry+proper+form"
+  },
+  {
+   "name": "Hanging oblique knee raise",
+   "equipment": "Pull-up & dip station",
+   "primary": "Obliques",
+   "secondary": [
+    "Core",
+    "Forearms"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Raise the knees towards each elbow in turn.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Hanging+oblique+knee+raise+proper+form"
+  },
+  {
+   "name": "Landmine rotation",
+   "equipment": "Landmine / T-bar",
+   "primary": "Obliques",
+   "secondary": [
+    "Shoulders",
+    "Core"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Arms long, rotate the bar end from hip to hip.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Landmine+rotation+proper+form"
+  },
+  {
+   "name": "Cable hip flexion",
+   "equipment": "Cable station",
+   "primary": "Hip flexors",
+   "secondary": [
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Ankle strap, lift the knee towards the chest.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Cable+hip+flexion+proper+form"
+  },
+  {
+   "name": "Banded psoas march",
+   "equipment": "Resistance band",
+   "primary": "Hip flexors",
+   "secondary": [
+    "Core"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Lying, band around the feet, drive one knee up at a time.",
+   "refs": [],
+   "days": [
+    "Legs",
+    "Lower",
+    "Full body"
+   ],
+   "purposes": [],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Banded+psoas+march+proper+form"
+  },
+  {
+   "name": "L-sit",
+   "equipment": "Pull-up & dip station",
+   "primary": "Core",
+   "secondary": [
+    "Hip flexors",
+    "Triceps"
+   ],
+   "level": "Advanced",
+   "gains": 2,
+   "cue": "Arms locked, legs straight out at hip height; build with tuck holds.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+L-sit+proper+form"
+  },
+  {
+   "name": "Bird dog",
+   "equipment": "Bodyweight & mat",
+   "primary": "Core",
+   "secondary": [
+    "Glutes",
+    "Lower back"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Opposite arm and leg out, hips level; back-friendly core.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance",
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Bird+dog+proper+form"
+  },
+  {
+   "name": "Hollow body hold",
+   "equipment": "Bodyweight & mat",
+   "primary": "Core",
+   "secondary": [],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Lower back pressed down, arms and legs long; gymnastics core base.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Hollow+body+hold+proper+form"
+  },
+  {
+   "name": "Turkish get-up",
+   "equipment": "Kettlebell",
+   "primary": "Core",
+   "secondary": [
+    "Shoulders",
+    "Glutes"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Bell locked overhead from lying to standing and back; slow.",
+   "refs": [
+    37
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Weak / sponsored",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Turkish+get-up+proper+form"
+  },
+  {
+   "name": "Suspension body saw",
+   "equipment": "Suspension trainer",
+   "primary": "Core",
+   "secondary": [
+    "Shoulders"
+   ],
+   "level": "Intermediate",
+   "gains": 2,
+   "cue": "Feet in the straps, forearms down, slide the body back and forth.",
+   "refs": [
+    38
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Build muscle"
+   ],
+   "evidence": "Weak / sponsored",
+   "stage": "I1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Suspension+body+saw+proper+form"
+  },
+  {
+   "name": "Kettlebell clean",
+   "equipment": "Kettlebell",
+   "primary": "Power",
+   "secondary": [
+    "Glutes",
+    "Back",
+    "Forearms"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Hip snap, bell rolls onto the forearm without banging.",
+   "refs": [
+    37
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Power & athleticism"
+   ],
+   "evidence": "Weak / sponsored",
+   "stage": "I2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Kettlebell+clean+proper+form"
+  },
+  {
+   "name": "Kettlebell snatch",
+   "equipment": "Kettlebell",
+   "primary": "Power",
+   "secondary": [
+    "Shoulders",
+    "Glutes",
+    "Back"
+   ],
+   "level": "Advanced",
+   "gains": 1,
+   "cue": "One explosive pull from swing to lockout overhead.",
+   "refs": [
+    37
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Weak / sponsored",
+   "stage": "A2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Kettlebell+snatch+proper+form"
+  },
+  {
+   "name": "Medicine ball rotational throw",
+   "equipment": "Medicine ball",
+   "primary": "Power",
+   "secondary": [
+    "Obliques",
+    "Shoulders"
+   ],
+   "level": "Intermediate",
+   "gains": 1,
+   "cue": "Side-on to a wall, rotate and throw hard.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "I3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Medicine+ball+rotational+throw+proper+form"
+  },
+  {
+   "name": "Jump rope",
+   "equipment": "Jump rope",
+   "primary": "Conditioning",
+   "secondary": [
+    "Calves"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Small bounces, wrists turn the rope; 30-60 s rounds.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Jump+rope+proper+form"
+  },
+  {
+   "name": "Incline treadmill walk",
+   "equipment": "Treadmill",
+   "primary": "Conditioning",
+   "secondary": [
+    "Calves",
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "10-15% incline, brisk pace, no holding the rails.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Muscular endurance"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Incline+treadmill+walk+proper+form"
+  },
+  {
+   "name": "Stair climber",
+   "equipment": "Stair climber",
+   "primary": "Conditioning",
+   "secondary": [
+    "Glutes",
+    "Quads"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Upright, light hands; steady 15-30 min.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B2",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Stair+climber+proper+form"
+  },
+  {
+   "name": "Elliptical",
+   "equipment": "Elliptical",
+   "primary": "Conditioning",
+   "secondary": [
+    "Quads"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Low-impact cardio for heavy or sore-jointed members.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Elliptical+proper+form"
+  },
+  {
+   "name": "Treadmill sprints",
+   "equipment": "Treadmill",
+   "primary": "Conditioning",
+   "secondary": [
+    "Hamstrings",
+    "Calves"
+   ],
+   "level": "Advanced",
+   "gains": 1,
+   "cue": "10-20 s fast, step to the sides to rest; warm up well.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Lose fat",
+    "Power & athleticism"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Treadmill+sprints+proper+form"
+  },
+  {
+   "name": "World's greatest stretch",
+   "equipment": "Bodyweight & mat",
+   "primary": "Mobility",
+   "secondary": [
+    "Hip flexors",
+    "Hamstrings"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Lunge, elbow to the instep, rotate the arm up; part of every warm-up.",
+   "refs": [
+    28
+   ],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+World%27s+greatest+stretch+proper+form"
+  },
+  {
+   "name": "Deep squat hold",
+   "equipment": "Bodyweight & mat",
+   "primary": "Mobility",
+   "secondary": [
+    "Adductors"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Hold the bottom of a squat, hold a post if needed.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Deep+squat+hold+proper+form"
+  },
+  {
+   "name": "90/90 hip switch",
+   "equipment": "Bodyweight & mat",
+   "primary": "Mobility",
+   "secondary": [
+    "Glutes"
+   ],
+   "level": "Beginner",
+   "gains": 1,
+   "cue": "Sit with both knees bent at 90 degrees, rotate side to side.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "B3",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+90%2F90+hip+switch+proper+form"
+  },
+  {
+   "name": "Jefferson curl",
+   "equipment": "Dumbbells",
+   "primary": "Mobility",
+   "secondary": [
+    "Hamstrings",
+    "Lower back"
+   ],
+   "level": "Advanced",
+   "gains": 1,
+   "cue": "Very light, roll down the spine one segment at a time. Not with osteoporosis.",
+   "refs": [],
+   "days": [
+    "Any day"
+   ],
+   "purposes": [
+    "Mobility & joint health"
+   ],
+   "evidence": "Coaching practice",
+   "stage": "A1",
+   "video": "https://www.youtube.com/results?search_query=how+to+do+Jefferson+curl+proper+form"
+  }
+ ],
+ "ladders": {
+  "Squat": [
+   {
+    "name": "Leg press",
+    "stage": "B1"
+   },
+   {
+    "name": "Goblet squat",
+    "stage": "B2"
+   },
+   {
+    "name": "Smith machine squat",
+    "stage": "B3"
+   },
+   {
+    "name": "Box squat",
+    "stage": "I1"
+   },
+   {
+    "name": "Back squat",
+    "stage": "I2"
+   },
+   {
+    "name": "Belt squat",
+    "stage": "B3"
+   },
+   {
+    "name": "Pendulum squat",
+    "stage": "I1"
+   },
+   {
+    "name": "Hack squat",
+    "stage": "I2"
+   },
+   {
+    "name": "Front squat",
+    "stage": "A1"
+   },
+   {
+    "name": "Barbell jump squat",
+    "stage": "A3"
+   }
+  ],
+  "Hinge": [
+   {
+    "name": "Back extension (45 degree)",
+    "stage": "B1"
+   },
+   {
+    "name": "Glute bridge",
+    "stage": "B1"
+   },
+   {
+    "name": "Kettlebell deadlift",
+    "stage": "B1"
+   },
+   {
+    "name": "Cable pull-through",
+    "stage": "B2"
+   },
+   {
+    "name": "Dumbbell Romanian deadlift",
+    "stage": "B2"
+   },
+   {
+    "name": "Machine hip thrust",
+    "stage": "B3"
+   },
+   {
+    "name": "Single-leg Romanian deadlift",
+    "stage": "I1"
+   },
+   {
+    "name": "Glute-ham raise",
+    "stage": "A2"
+   },
+   {
+    "name": "Romanian deadlift",
+    "stage": "I1"
+   },
+   {
+    "name": "Trap bar deadlift",
+    "stage": "I2"
+   },
+   {
+    "name": "Barbell hip thrust",
+    "stage": "I2"
+   },
+   {
+    "name": "Conventional deadlift",
+    "stage": "A1"
+   },
+   {
+    "name": "Good morning",
+    "stage": "A2"
+   },
+   {
+    "name": "Hang power clean",
+    "stage": "A3"
+   }
+  ],
+  "Single leg": [
+   {
+    "name": "Step-up",
+    "stage": "B2"
+   },
+   {
+    "name": "Split squat",
+    "stage": "B2"
+   },
+   {
+    "name": "Reverse lunge",
+    "stage": "B3"
+   },
+   {
+    "name": "Walking lunge",
+    "stage": "I1"
+   },
+   {
+    "name": "Bulgarian split squat",
+    "stage": "I1"
+   },
+   {
+    "name": "Cossack squat",
+    "stage": "I3"
+   },
+   {
+    "name": "Sissy squat",
+    "stage": "A2"
+   },
+   {
+    "name": "Pistol squat",
+    "stage": "A3"
+   }
+  ],
+  "Push (horizontal)": [
+   {
+    "name": "Machine chest press",
+    "stage": "B1"
+   },
+   {
+    "name": "Incline push-up",
+    "stage": "B1"
+   },
+   {
+    "name": "Dumbbell bench press",
+    "stage": "B2"
+   },
+   {
+    "name": "Push-up",
+    "stage": "B3"
+   },
+   {
+    "name": "Incline dumbbell press",
+    "stage": "B3"
+   },
+   {
+    "name": "Barbell bench press",
+    "stage": "I1"
+   },
+   {
+    "name": "Incline barbell bench press",
+    "stage": "I2"
+   },
+   {
+    "name": "Close-grip bench press",
+    "stage": "I3"
+   },
+   {
+    "name": "Weighted dip (chest lean)",
+    "stage": "A1"
+   },
+   {
+    "name": "Deficit push-up",
+    "stage": "A1"
+   }
+  ],
+  "Push (vertical)": [
+   {
+    "name": "Machine shoulder press",
+    "stage": "B1"
+   },
+   {
+    "name": "Seated dumbbell shoulder press",
+    "stage": "B2"
+   },
+   {
+    "name": "Landmine press",
+    "stage": "I1"
+   },
+   {
+    "name": "Arnold press",
+    "stage": "I1"
+   },
+   {
+    "name": "Pike push-up",
+    "stage": "I2"
+   },
+   {
+    "name": "Standing barbell overhead press",
+    "stage": "I2"
+   },
+   {
+    "name": "Push press",
+    "stage": "I3"
+   },
+   {
+    "name": "Handstand push-up",
+    "stage": "A3"
+   }
+  ],
+  "Pull (horizontal)": [
+   {
+    "name": "Chest-supported machine row",
+    "stage": "B1"
+   },
+   {
+    "name": "Seated cable row",
+    "stage": "B1"
+   },
+   {
+    "name": "Suspension row",
+    "stage": "B2"
+   },
+   {
+    "name": "One-arm dumbbell row",
+    "stage": "B2"
+   },
+   {
+    "name": "Inverted row",
+    "stage": "B3"
+   },
+   {
+    "name": "T-bar row",
+    "stage": "I1"
+   },
+   {
+    "name": "Barbell bent-over row",
+    "stage": "I2"
+   },
+   {
+    "name": "Pendlay row",
+    "stage": "A1"
+   }
+  ],
+  "Pull (vertical)": [
+   {
+    "name": "Wide-grip lat pulldown",
+    "stage": "B1"
+   },
+   {
+    "name": "Assisted pull-up",
+    "stage": "B2"
+   },
+   {
+    "name": "Negative pull-up",
+    "stage": "B3"
+   },
+   {
+    "name": "Chin-up",
+    "stage": "I1"
+   },
+   {
+    "name": "Pull-up",
+    "stage": "I2"
+   },
+   {
+    "name": "Weighted pull-up",
+    "stage": "A1"
+   },
+   {
+    "name": "Muscle-up",
+    "stage": "A3"
+   }
+  ],
+  "Core": [
+   {
+    "name": "Dead bug",
+    "stage": "B1"
+   },
+   {
+    "name": "Bird dog",
+    "stage": "B1"
+   },
+   {
+    "name": "Plank",
+    "stage": "B1"
+   },
+   {
+    "name": "Pallof press",
+    "stage": "B2"
+   },
+   {
+    "name": "Side plank",
+    "stage": "B2"
+   },
+   {
+    "name": "Cable crunch",
+    "stage": "B3"
+   },
+   {
+    "name": "Hanging knee raise",
+    "stage": "I1"
+   },
+   {
+    "name": "Hollow body hold",
+    "stage": "I1"
+   },
+   {
+    "name": "Ab wheel rollout",
+    "stage": "I2"
+   },
+   {
+    "name": "Hanging leg raise",
+    "stage": "A1"
+   },
+   {
+    "name": "L-sit",
+    "stage": "A2"
+   },
+   {
+    "name": "Dragon flag",
+    "stage": "A3"
+   }
+  ],
+  "Rotation": [
+   {
+    "name": "Suitcase carry",
+    "stage": "B2"
+   },
+   {
+    "name": "Cable woodchop",
+    "stage": "B3"
+   },
+   {
+    "name": "Landmine rotation",
+    "stage": "I2"
+   },
+   {
+    "name": "Hanging oblique knee raise",
+    "stage": "I2"
+   },
+   {
+    "name": "Medicine ball rotational throw",
+    "stage": "I3"
+   }
+  ],
+  "Shoulder health": [
+   {
+    "name": "Band pull-apart",
+    "stage": "B1"
+   },
+   {
+    "name": "Side-lying external rotation",
+    "stage": "B1"
+   },
+   {
+    "name": "Face pull",
+    "stage": "B2"
+   },
+   {
+    "name": "Cable external rotation",
+    "stage": "B2"
+   },
+   {
+    "name": "Incline Y-raise",
+    "stage": "B3"
+   },
+   {
+    "name": "Cuban press",
+    "stage": "I2"
+   }
+  ],
+  "Power": [
+   {
+    "name": "Medicine ball slam",
+    "stage": "B3"
+   },
+   {
+    "name": "Box jump",
+    "stage": "I1"
+   },
+   {
+    "name": "Kettlebell swing",
+    "stage": "I1"
+   },
+   {
+    "name": "Kettlebell clean",
+    "stage": "I2"
+   },
+   {
+    "name": "Broad jump",
+    "stage": "I2"
+   },
+   {
+    "name": "Push press",
+    "stage": "I3"
+   },
+   {
+    "name": "Kettlebell snatch",
+    "stage": "A2"
+   },
+   {
+    "name": "Hang power clean",
+    "stage": "A3"
+   },
+   {
+    "name": "Depth jump",
+    "stage": "A3"
+   }
+  ],
+  "Carry & conditioning": [
+   {
+    "name": "Incline treadmill walk",
+    "stage": "B1"
+   },
+   {
+    "name": "Elliptical",
+    "stage": "B1"
+   },
+   {
+    "name": "Rowing machine intervals",
+    "stage": "B1"
+   },
+   {
+    "name": "Farmer's carry",
+    "stage": "B2"
+   },
+   {
+    "name": "Stair climber",
+    "stage": "B2"
+   },
+   {
+    "name": "Jump rope",
+    "stage": "B3"
+   },
+   {
+    "name": "Battle ropes",
+    "stage": "B3"
+   },
+   {
+    "name": "Sled push",
+    "stage": "I1"
+   },
+   {
+    "name": "Assault bike sprints",
+    "stage": "I2"
+   },
+   {
+    "name": "Treadmill sprints",
+    "stage": "A1"
+   }
+  ]
+ },
+ "weeks": {
+  "B1": [
+   {
+    "day": "Day 1 and Day 2 (same session)",
+    "items": [
+     {
+      "name": "Leg press",
+      "dose": "2 x 12-15"
+     },
+     {
+      "name": "Machine chest press",
+      "dose": "2 x 12-15"
+     },
+     {
+      "name": "Wide-grip lat pulldown",
+      "dose": "2 x 12-15"
+     },
+     {
+      "name": "Back extension (45 degree)",
+      "dose": "1 x 12-15"
+     },
+     {
+      "name": "Machine shoulder press",
+      "dose": "1 x 12-15"
+     },
+     {
+      "name": "Dead bug",
+      "dose": "2 x 8 / side"
+     }
+    ]
+   }
+  ],
+  "B2": [
+   {
+    "day": "Day A",
+    "items": [
+     {
+      "name": "Goblet squat",
+      "dose": "2 x 10-12"
+     },
+     {
+      "name": "Dumbbell bench press",
+      "dose": "2 x 10-12"
+     },
+     {
+      "name": "Seated cable row",
+      "dose": "2 x 10-12"
+     },
+     {
+      "name": "Dumbbell Romanian deadlift",
+      "dose": "2 x 10-12"
+     },
+     {
+      "name": "Pallof press",
+      "dose": "2 x 10 / side"
+     }
+    ]
+   },
+   {
+    "day": "Day B",
+    "items": [
+     {
+      "name": "Leg press",
+      "dose": "2 x 10-12"
+     },
+     {
+      "name": "Seated dumbbell shoulder press",
+      "dose": "2 x 10-12"
+     },
+     {
+      "name": "Assisted pull-up",
+      "dose": "2 x 8-10"
+     },
+     {
+      "name": "Step-up",
+      "dose": "2 x 10 / leg"
+     },
+     {
+      "name": "Side plank",
+      "dose": "2 x 20 s / side"
+     }
+    ]
+   }
+  ],
+  "B3": [
+   {
+    "day": "Day A",
+    "items": [
+     {
+      "name": "Smith machine squat",
+      "dose": "3 x 8-10"
+     },
+     {
+      "name": "Dumbbell bench press",
+      "dose": "3 x 8-12"
+     },
+     {
+      "name": "One-arm dumbbell row",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Machine hip thrust",
+      "dose": "2 x 10-12"
+     },
+     {
+      "name": "Dumbbell lateral raise",
+      "dose": "2 x 12-15"
+     },
+     {
+      "name": "Cable crunch",
+      "dose": "2 x 12"
+     }
+    ]
+   },
+   {
+    "day": "Day B",
+    "items": [
+     {
+      "name": "Goblet squat",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Incline dumbbell press",
+      "dose": "3 x 8-12"
+     },
+     {
+      "name": "Negative pull-up",
+      "dose": "3 x 3 (5 s down)"
+     },
+     {
+      "name": "Dumbbell Romanian deadlift",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Split squat",
+      "dose": "2 x 10 / leg"
+     },
+     {
+      "name": "Medicine ball slam",
+      "dose": "3 x 5"
+     }
+    ]
+   }
+  ],
+  "I1": [
+   {
+    "day": "Upper A",
+    "items": [
+     {
+      "name": "Barbell bench press",
+      "dose": "3 x 8-10"
+     },
+     {
+      "name": "T-bar row",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Seated dumbbell shoulder press",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Chin-up",
+      "dose": "3 x 3-6 (assist if needed)"
+     },
+     {
+      "name": "EZ-bar curl",
+      "dose": "2 x 12"
+     },
+     {
+      "name": "Rope pushdown",
+      "dose": "2 x 12"
+     }
+    ]
+   },
+   {
+    "day": "Lower A",
+    "items": [
+     {
+      "name": "Box squat",
+      "dose": "3 x 8"
+     },
+     {
+      "name": "Romanian deadlift",
+      "dose": "3 x 8-10"
+     },
+     {
+      "name": "Walking lunge",
+      "dose": "2 x 10 / leg"
+     },
+     {
+      "name": "Seated leg curl",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Standing calf raise",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Hanging knee raise",
+      "dose": "3 x 10"
+     }
+    ]
+   },
+   {
+    "day": "Upper B (optional 4th day)",
+    "items": [
+     {
+      "name": "Incline dumbbell press",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Seated cable row",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Landmine press",
+      "dose": "3 x 10 / arm"
+     },
+     {
+      "name": "Wide-grip lat pulldown",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Face pull",
+      "dose": "2 x 15"
+     }
+    ]
+   }
+  ],
+  "I2": [
+   {
+    "day": "Upper A",
+    "items": [
+     {
+      "name": "Barbell bench press",
+      "dose": "4 x 5-8"
+     },
+     {
+      "name": "Barbell bent-over row",
+      "dose": "3 x 8"
+     },
+     {
+      "name": "Standing barbell overhead press",
+      "dose": "3 x 6-8"
+     },
+     {
+      "name": "Pull-up",
+      "dose": "3 x max (3-8)"
+     },
+     {
+      "name": "Incline dumbbell curl",
+      "dose": "2 x 12"
+     },
+     {
+      "name": "Overhead dumbbell extension",
+      "dose": "2 x 12"
+     }
+    ]
+   },
+   {
+    "day": "Lower A",
+    "items": [
+     {
+      "name": "Back squat",
+      "dose": "4 x 5-8"
+     },
+     {
+      "name": "Romanian deadlift",
+      "dose": "3 x 8"
+     },
+     {
+      "name": "Bulgarian split squat",
+      "dose": "2 x 10 / leg"
+     },
+     {
+      "name": "Seated leg curl",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Standing calf raise",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Ab wheel rollout",
+      "dose": "3 x 8"
+     }
+    ]
+   },
+   {
+    "day": "Upper B",
+    "items": [
+     {
+      "name": "Incline barbell bench press",
+      "dose": "3 x 8-10"
+     },
+     {
+      "name": "Chest-supported machine row",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Cable lateral raise",
+      "dose": "3 x 15"
+     },
+     {
+      "name": "Chin-up",
+      "dose": "3 x 6-8"
+     },
+     {
+      "name": "Bent-forward cable crossover",
+      "dose": "2 x 12"
+     },
+     {
+      "name": "Rope pushdown",
+      "dose": "2 x 12"
+     }
+    ]
+   },
+   {
+    "day": "Lower B",
+    "items": [
+     {
+      "name": "Trap bar deadlift",
+      "dose": "4 x 5"
+     },
+     {
+      "name": "Hack squat",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Barbell hip thrust",
+      "dose": "3 x 8-10"
+     },
+     {
+      "name": "Lying leg curl",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Box jump",
+      "dose": "3 x 4"
+     },
+     {
+      "name": "Pallof press",
+      "dose": "2 x 10 / side"
+     }
+    ]
+   }
+  ],
+  "I3": [
+   {
+    "day": "Upper A",
+    "items": [
+     {
+      "name": "Barbell bench press",
+      "dose": "4 x 5-6"
+     },
+     {
+      "name": "Pull-up",
+      "dose": "4 x 6-8"
+     },
+     {
+      "name": "Push press",
+      "dose": "3 x 5"
+     },
+     {
+      "name": "Barbell bent-over row",
+      "dose": "3 x 8"
+     },
+     {
+      "name": "Bayesian cable curl",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Skull crusher",
+      "dose": "3 x 10"
+     }
+    ]
+   },
+   {
+    "day": "Lower A",
+    "items": [
+     {
+      "name": "Back squat",
+      "dose": "4 x 5-6"
+     },
+     {
+      "name": "Romanian deadlift",
+      "dose": "3 x 8"
+     },
+     {
+      "name": "Leg extension",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Seated leg curl",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Standing calf raise",
+      "dose": "4 x 10"
+     },
+     {
+      "name": "Hanging knee raise",
+      "dose": "3 x 12"
+     }
+    ]
+   },
+   {
+    "day": "Upper B",
+    "items": [
+     {
+      "name": "Incline barbell bench press",
+      "dose": "3 x 8"
+     },
+     {
+      "name": "Close-grip bench press",
+      "dose": "3 x 8"
+     },
+     {
+      "name": "Seated cable row",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Cable lateral raise",
+      "dose": "4 x 15"
+     },
+     {
+      "name": "Reverse pec deck",
+      "dose": "3 x 15"
+     },
+     {
+      "name": "Overhead cable triceps extension",
+      "dose": "3 x 12"
+     }
+    ]
+   },
+   {
+    "day": "Lower B",
+    "items": [
+     {
+      "name": "Trap bar deadlift",
+      "dose": "4 x 4-5"
+     },
+     {
+      "name": "Bulgarian split squat",
+      "dose": "3 x 8 / leg"
+     },
+     {
+      "name": "Barbell hip thrust",
+      "dose": "3 x 8"
+     },
+     {
+      "name": "Cossack squat",
+      "dose": "2 x 8 / side"
+     },
+     {
+      "name": "Broad jump",
+      "dose": "3 x 3"
+     },
+     {
+      "name": "Ab wheel rollout",
+      "dose": "3 x 10"
+     }
+    ]
+   },
+   {
+    "day": "Weak-point day (optional)",
+    "items": [
+     {
+      "name": "Incline dumbbell curl",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Overhead dumbbell extension",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Dumbbell lateral raise",
+      "dose": "3 x 15"
+     },
+     {
+      "name": "Seated calf raise",
+      "dose": "3 x 15"
+     },
+     {
+      "name": "Farmer's carry",
+      "dose": "3 x 30 m"
+     }
+    ]
+   }
+  ],
+  "A1": [
+   {
+    "day": "Push (heavy)",
+    "items": [
+     {
+      "name": "Barbell bench press",
+      "dose": "4 x 4-6"
+     },
+     {
+      "name": "Standing barbell overhead press",
+      "dose": "3 x 6"
+     },
+     {
+      "name": "Weighted dip (chest lean)",
+      "dose": "3 x 6-8"
+     },
+     {
+      "name": "Cable lateral raise",
+      "dose": "4 x 12-15"
+     },
+     {
+      "name": "Skull crusher",
+      "dose": "3 x 10"
+     }
+    ]
+   },
+   {
+    "day": "Pull (heavy)",
+    "items": [
+     {
+      "name": "Conventional deadlift",
+      "dose": "3 x 3-5 (coach)"
+     },
+     {
+      "name": "Weighted pull-up",
+      "dose": "4 x 5"
+     },
+     {
+      "name": "Pendlay row",
+      "dose": "3 x 6"
+     },
+     {
+      "name": "Face pull",
+      "dose": "3 x 15"
+     },
+     {
+      "name": "Barbell curl",
+      "dose": "3 x 8"
+     }
+    ]
+   },
+   {
+    "day": "Legs (heavy)",
+    "items": [
+     {
+      "name": "Back squat",
+      "dose": "4 x 4-6"
+     },
+     {
+      "name": "Romanian deadlift",
+      "dose": "3 x 8"
+     },
+     {
+      "name": "Leg press",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Seated leg curl",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Hanging leg raise",
+      "dose": "3 x 8"
+     }
+    ]
+   },
+   {
+    "day": "Upper (volume)",
+    "items": [
+     {
+      "name": "Incline dumbbell press",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Chest-supported machine row",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Deficit push-up",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Wide-grip lat pulldown",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Incline dumbbell curl",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Overhead cable triceps extension",
+      "dose": "3 x 12"
+     }
+    ]
+   },
+   {
+    "day": "Lower (volume)",
+    "items": [
+     {
+      "name": "Front squat",
+      "dose": "3 x 6-8 (learn)"
+     },
+     {
+      "name": "Barbell hip thrust",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Bulgarian split squat",
+      "dose": "3 x 10 / leg"
+     },
+     {
+      "name": "Lying leg curl",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Standing calf raise",
+      "dose": "4 x 12"
+     }
+    ]
+   }
+  ],
+  "A2": [
+   {
+    "day": "Push 1 (heavy)",
+    "items": [
+     {
+      "name": "Barbell bench press",
+      "dose": "5 x 3-5"
+     },
+     {
+      "name": "Standing barbell overhead press",
+      "dose": "4 x 5"
+     },
+     {
+      "name": "Incline dumbbell press",
+      "dose": "3 x 8-10"
+     },
+     {
+      "name": "Cable lateral raise",
+      "dose": "4 x 15"
+     },
+     {
+      "name": "Skull crusher",
+      "dose": "3 x 10"
+     }
+    ]
+   },
+   {
+    "day": "Pull 1 (heavy)",
+    "items": [
+     {
+      "name": "Conventional deadlift",
+      "dose": "4 x 3-5"
+     },
+     {
+      "name": "Weighted pull-up",
+      "dose": "4 x 5"
+     },
+     {
+      "name": "Barbell bent-over row",
+      "dose": "3 x 8"
+     },
+     {
+      "name": "Reverse pec deck",
+      "dose": "3 x 15"
+     },
+     {
+      "name": "Hammer curl",
+      "dose": "3 x 12"
+     }
+    ]
+   },
+   {
+    "day": "Legs 1 (heavy)",
+    "items": [
+     {
+      "name": "Back squat",
+      "dose": "5 x 3-5"
+     },
+     {
+      "name": "Romanian deadlift",
+      "dose": "4 x 6-8"
+     },
+     {
+      "name": "Sissy squat",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Seated leg curl",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Standing calf raise",
+      "dose": "4 x 10"
+     }
+    ]
+   },
+   {
+    "day": "Push 2 (volume)",
+    "items": [
+     {
+      "name": "Incline barbell bench press",
+      "dose": "4 x 8"
+     },
+     {
+      "name": "Weighted dip (chest lean)",
+      "dose": "3 x 8-10"
+     },
+     {
+      "name": "Pec deck fly",
+      "dose": "3 x 15"
+     },
+     {
+      "name": "Dumbbell lateral raise",
+      "dose": "4 x 15"
+     },
+     {
+      "name": "Overhead dumbbell extension",
+      "dose": "3 x 12"
+     }
+    ]
+   },
+   {
+    "day": "Pull 2 (volume)",
+    "items": [
+     {
+      "name": "Single-arm cable pulldown",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Chest-supported machine row",
+      "dose": "4 x 10"
+     },
+     {
+      "name": "Face pull",
+      "dose": "3 x 15"
+     },
+     {
+      "name": "Bayesian cable curl",
+      "dose": "3 x 12"
+     },
+     {
+      "name": "Hanging leg raise",
+      "dose": "3 x 10"
+     }
+    ]
+   },
+   {
+    "day": "Legs 2 (volume)",
+    "items": [
+     {
+      "name": "Front squat",
+      "dose": "4 x 6"
+     },
+     {
+      "name": "Hack squat",
+      "dose": "3 x 10"
+     },
+     {
+      "name": "Good morning",
+      "dose": "3 x 8"
+     },
+     {
+      "name": "Nordic hamstring curl",
+      "dose": "3 x 5"
+     },
+     {
+      "name": "Seated calf raise",
+      "dose": "4 x 15"
+     }
+    ]
+   }
+  ],
+  "A3": [
+   {
+    "day": "Strength block day (x2 a week)",
+    "items": [
+     {
+      "name": "Back squat",
+      "dose": "5 x 2-3 at 85-90%"
+     },
+     {
+      "name": "Barbell bench press",
+      "dose": "5 x 2-3 at 85-90%"
+     },
+     {
+      "name": "Weighted pull-up",
+      "dose": "4 x 3-5"
+     },
+     {
+      "name": "Hang power clean",
+      "dose": "5 x 2 at 70-80%"
+     }
+    ]
+   },
+   {
+    "day": "Volume block day (x2 a week)",
+    "items": [
+     {
+      "name": "Front squat",
+      "dose": "4 x 8"
+     },
+     {
+      "name": "Incline dumbbell press",
+      "dose": "4 x 10"
+     },
+     {
+      "name": "Pendlay row",
+      "dose": "4 x 8"
+     },
+     {
+      "name": "Nordic hamstring curl",
+      "dose": "3 x 6"
+     },
+     {
+      "name": "Dragon flag",
+      "dose": "3 x 5"
+     }
+    ]
+   },
+   {
+    "day": "Power day (x1-2 a week)",
+    "items": [
+     {
+      "name": "Depth jump",
+      "dose": "3 x 5"
+     },
+     {
+      "name": "Barbell jump squat",
+      "dose": "4 x 3 at about 30%"
+     },
+     {
+      "name": "Push press",
+      "dose": "4 x 3"
+     },
+     {
+      "name": "Handstand push-up",
+      "dose": "3 x 5"
+     },
+     {
+      "name": "Pistol squat",
+      "dose": "3 x 5 / leg"
+     }
+    ]
+   }
+  ]
+ },
+ "medical": [
+  {
+   "condition": "Before anything",
+   "helps": "Fill in a PAR-Q (Physical Activity Readiness Questionnaire) at joining. Anyone with a heart, lung or metabolic condition, or symptoms, gets doctor clearance first.",
+   "avoid": "Stop at once and seek help for chest pain, unusual breathlessness, dizziness, fainting or palpitations.",
+   "swaps": "Start at B1 regardless of fitness.",
+   "refs": [
+    18
+   ]
+  },
+  {
+   "condition": "High blood pressure",
+   "helps": "Cardio 5-7 days a week plus lifting 2-3 days (2-4 sets x 8-12 of each major muscle). Lifting lowers blood pressure about as much as cardio.",
+   "avoid": "No breath-holding (Valsalva): breathe out on the effort. Avoid max-effort singles and long isometric holds if pressure is uncontrolled.",
+   "swaps": "Machines and dumbbells at 8-12 reps instead of heavy barbell singles.",
+   "refs": [
+    19
+   ]
+  },
+  {
+   "condition": "Type 2 diabetes",
+   "helps": "Cardio plus lifting lowers blood sugar (A1C) more than either alone; lifting improves insulin sensitivity. Supervised training helps adherence.",
+   "avoid": "Drink well and avoid training in heat. Check blood sugar before and after hard intervals; carry fast sugar if on insulin. Check feet if neuropathy.",
+   "swaps": "Seated or chest-supported machines if feet are numb; cycling or rowing instead of running.",
+   "refs": [
+    20
+   ]
+  },
+  {
+   "condition": "Low back pain (chronic)",
+   "helps": "Exercise helps; strengthening the back of the body (hips, glutes, back extensors) beat general exercise for pain and function over 12-16 weeks.",
+   "avoid": "Avoid sudden heavy loading and long rounded-back flexion while it is irritable. Progress load slowly; mild discomfort that settles in 24 h is fine.",
+   "swaps": "Back extension (45 degree), hip thrust, Romanian deadlift (light), dead bug, Pallof press, chest-supported rows.",
+   "refs": [
+    21,
+    22
+   ]
+  },
+  {
+   "condition": "Knee pain / osteoarthritis",
+   "helps": "Guidelines treat strength training as core treatment for knee osteoarthritis; the best dose is not settled, so steady progression matters most.",
+   "avoid": "Skip deep loaded knee bends and jumping while painful; keep pain at 3/10 or below during and after.",
+   "swaps": "Leg press (short range), box squat to a high box, step-up to a low box, leg extension, seated leg curl, bike.",
+   "refs": [
+    23
+   ]
+  },
+  {
+   "condition": "Shoulder impingement / pain",
+   "helps": "Rotator-cuff and shoulder-blade strengthening is recommended; it should not be \"no pain, no gain\".",
+   "avoid": "Avoid painful overhead pressing, behind-the-neck work and upright rows; limit wide-grip dips.",
+   "swaps": "Landmine press, face pull, chest-supported row, neutral-grip pulldown, push-up on handles.",
+   "refs": [
+    24
+   ]
+  },
+  {
+   "condition": "Osteoporosis / low bone density",
+   "helps": "Weight-bearing, resistance, posture and balance work, built up gradually; a physiotherapist should design the plan.",
+   "avoid": "Avoid loaded forward spinal bending and twisting (sit-ups, toe touches, heavy good mornings) and max-effort tests.",
+   "swaps": "Leg press, goblet squat (shallow), wall push-up, chest-supported row, back extension, side plank.",
+   "refs": [
+    25
+   ]
+  },
+  {
+   "condition": "Pregnancy",
+   "helps": "Walking, cycling, resistance training and stretching are considered safe and beneficial in an uncomplicated pregnancy, with medical approval.",
+   "avoid": "Limit long flat-on-the-back exercise after the first trimester, contact and fall-risk activities, and very heavy lifting. Stop with bleeding, pain or dizziness.",
+   "swaps": "Incline bench instead of flat, seated machines, side-lying and standing work, bike.",
+   "refs": [
+    26
+   ]
+  },
+  {
+   "condition": "Overweight / obesity",
+   "helps": "Calorie control plus exercise works best; cardio cuts fat, lifting keeps muscle. Joint-friendly cardio first.",
+   "avoid": "Limit jumping and long runs early; protect knees and back with machines.",
+   "swaps": "Bike, rower, sled push, leg press, machine chest press, lat pulldown.",
+   "refs": [
+    16,
+    17
+   ]
+  }
+ ],
+ "routines": [
+  {
+   "name": "Warm-up (RAMP, 8-10 min)",
+   "why": "Raise, Activate, Mobilise, Potentiate. Dynamic moves before training improve range, force and power; long static stretches beforehand slightly reduce strength and power, so keep holds short [27, 28].",
+   "steps": [
+    {
+     "part": "Raise",
+     "move": "Bike, rower or brisk walk",
+     "dose": "3 min easy to moderate",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Bike%2C+rower+or+brisk+walk+proper+form"
+    },
+    {
+     "part": "Activate",
+     "move": "Glute bridge",
+     "dose": "1 x 12",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Glute+bridge+proper+form"
+    },
+    {
+     "part": "Activate",
+     "move": "Band pull-apart",
+     "dose": "1 x 15",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Band+pull-apart+proper+form"
+    },
+    {
+     "part": "Mobilise",
+     "move": "World's greatest stretch",
+     "dose": "4 / side",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+World%27s+greatest+stretch+proper+form"
+    },
+    {
+     "part": "Mobilise",
+     "move": "Leg swings (front and side)",
+     "dose": "10 / direction",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Leg+swings+%28front+and+side%29+proper+form"
+    },
+    {
+     "part": "Mobilise",
+     "move": "Arm circles",
+     "dose": "10 / direction",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Arm+circles+proper+form"
+    },
+    {
+     "part": "Potentiate",
+     "move": "Ramp-up sets of the first lift",
+     "dose": "2-3 lighter sets: 50%, 70%, 85%",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Ramp-up+sets+of+the+first+lift+proper+form"
+    },
+    {
+     "part": "Potentiate",
+     "move": "Box jump or medicine ball slam (power days)",
+     "dose": "2 x 3",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Box+jump+or+medicine+ball+slam+%28power+days%29+proper+form"
+    }
+   ]
+  },
+  {
+   "name": "Stretching (after training, 6-8 min)",
+   "why": "Static stretching after training, or on its own, builds flexibility. Strength training through full range builds it about as well [15].",
+   "steps": [
+    {
+     "part": "Lower",
+     "move": "Standing quad stretch",
+     "dose": "30 s / side",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Standing+quad+stretch+proper+form"
+    },
+    {
+     "part": "Lower",
+     "move": "Kneeling hip flexor stretch",
+     "dose": "30 s / side",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Kneeling+hip+flexor+stretch+proper+form"
+    },
+    {
+     "part": "Lower",
+     "move": "Seated hamstring stretch",
+     "dose": "30 s / side",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Seated+hamstring+stretch+proper+form"
+    },
+    {
+     "part": "Lower",
+     "move": "Figure-4 glute stretch",
+     "dose": "30 s / side",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Figure-4+glute+stretch+proper+form"
+    },
+    {
+     "part": "Lower",
+     "move": "Calf stretch against a wall",
+     "dose": "30 s / side",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Calf+stretch+against+a+wall+proper+form"
+    },
+    {
+     "part": "Upper",
+     "move": "Doorway chest stretch",
+     "dose": "30 s",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Doorway+chest+stretch+proper+form"
+    },
+    {
+     "part": "Upper",
+     "move": "Cross-body shoulder stretch",
+     "dose": "30 s / side",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Cross-body+shoulder+stretch+proper+form"
+    },
+    {
+     "part": "Upper",
+     "move": "Overhead triceps stretch",
+     "dose": "30 s / side",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Overhead+triceps+stretch+proper+form"
+    }
+   ]
+  },
+  {
+   "name": "Mobility flow (10 min, any day)",
+   "why": "Moves each joint through its full range with control. Pair with full-range lifting [15].",
+   "steps": [
+    {
+     "part": "Spine",
+     "move": "Cat-cow",
+     "dose": "10 slow reps",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Cat-cow+proper+form"
+    },
+    {
+     "part": "Spine",
+     "move": "Thoracic open book",
+     "dose": "8 / side",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Thoracic+open+book+proper+form"
+    },
+    {
+     "part": "Hips",
+     "move": "90/90 hip switch",
+     "dose": "8 / side",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+90%2F90+hip+switch+proper+form"
+    },
+    {
+     "part": "Hips",
+     "move": "Deep squat hold",
+     "dose": "3 x 20 s",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Deep+squat+hold+proper+form"
+    },
+    {
+     "part": "Ankles",
+     "move": "Knee-to-wall ankle rocks",
+     "dose": "10 / side",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Knee-to-wall+ankle+rocks+proper+form"
+    },
+    {
+     "part": "Shoulders",
+     "move": "Wall slides",
+     "dose": "10",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Wall+slides+proper+form"
+    },
+    {
+     "part": "Shoulders",
+     "move": "Band dislocates",
+     "dose": "10",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+Band+dislocates+proper+form"
+    },
+    {
+     "part": "Whole body",
+     "move": "World's greatest stretch",
+     "dose": "4 / side",
+     "video": "https://www.youtube.com/results?search_query=how+to+do+World%27s+greatest+stretch+proper+form"
+    }
+   ]
+  },
+  {
+   "name": "Yoga (20 min beginner flow)",
+   "why": "Yoga gives modest short-term relief of back pain and disability and helps flexibility and balance; evidence quality is low to moderate, so use it alongside strength training, not instead [29].",
+   "steps": [
+    {
+     "part": "Centre",
+     "move": "Child's pose",
+     "dose": "1 min",
+     "video": "https://www.youtube.com/results?search_query=Child%27s+pose+yoga+pose+how+to"
+    },
+    {
+     "part": "Centre",
+     "move": "Cat-cow",
+     "dose": "1 min",
+     "video": "https://www.youtube.com/results?search_query=Cat-cow+yoga+pose+how+to"
+    },
+    {
+     "part": "Flow",
+     "move": "Sun salutation A",
+     "dose": "3 rounds",
+     "video": "https://www.youtube.com/results?search_query=Sun+salutation+A+yoga+pose+how+to"
+    },
+    {
+     "part": "Standing",
+     "move": "Warrior I",
+     "dose": "30 s / side",
+     "video": "https://www.youtube.com/results?search_query=Warrior+I+yoga+pose+how+to"
+    },
+    {
+     "part": "Standing",
+     "move": "Warrior II",
+     "dose": "30 s / side",
+     "video": "https://www.youtube.com/results?search_query=Warrior+II+yoga+pose+how+to"
+    },
+    {
+     "part": "Standing",
+     "move": "Triangle pose",
+     "dose": "30 s / side",
+     "video": "https://www.youtube.com/results?search_query=Triangle+pose+yoga+pose+how+to"
+    },
+    {
+     "part": "Standing",
+     "move": "Tree pose",
+     "dose": "30 s / side",
+     "video": "https://www.youtube.com/results?search_query=Tree+pose+yoga+pose+how+to"
+    },
+    {
+     "part": "Floor",
+     "move": "Downward-facing dog",
+     "dose": "1 min",
+     "video": "https://www.youtube.com/results?search_query=Downward-facing+dog+yoga+pose+how+to"
+    },
+    {
+     "part": "Floor",
+     "move": "Cobra pose",
+     "dose": "3 x 15 s",
+     "video": "https://www.youtube.com/results?search_query=Cobra+pose+yoga+pose+how+to"
+    },
+    {
+     "part": "Floor",
+     "move": "Bridge pose",
+     "dose": "3 x 20 s",
+     "video": "https://www.youtube.com/results?search_query=Bridge+pose+yoga+pose+how+to"
+    },
+    {
+     "part": "Floor",
+     "move": "Supine spinal twist",
+     "dose": "1 min / side",
+     "video": "https://www.youtube.com/results?search_query=Supine+spinal+twist+yoga+pose+how+to"
+    },
+    {
+     "part": "Rest",
+     "move": "Savasana",
+     "dose": "3 min",
+     "video": "https://www.youtube.com/results?search_query=Savasana+yoga+pose+how+to"
+    }
+   ]
+  }
+ ],
+ "references": {
+  "18": "Warburton DER, et al. The PAR-Q+ and ePARmed-X+: evidence-based physical activity readiness screening (2011). eparmedx.com",
+  "19": "American College of Sports Medicine. Exercise for the prevention and treatment of hypertension (Pescatello et al.; ACSM Pronouncement 2019). acsm.org/exercise-hypertension",
+  "20": "Kanaley JA, et al. (2022). Exercise/physical activity in individuals with type 2 diabetes: a consensus statement from the ACSM. Med Sci Sports Exerc 54(2):353-368. acsm.org/exercise-recommendations-type-2-diabetes",
+  "21": "Hayden JA, et al. (2021). Exercise therapy for chronic low back pain. Cochrane Database Syst Rev. pubmed.ncbi.nlm.nih.gov/34580864",
+  "22": "Fernandez-Rodriguez R, et al. / Posterior-chain resistance training compared to general exercise and walking for chronic low back pain: systematic review and meta-analysis (2021). Sports Med Open. ncbi.nlm.nih.gov/pmc/articles/PMC7940464",
+  "23": "Resistance training for knee osteoarthritis: network meta-analysis (2025) and dose meta-regression (2025). ncbi.nlm.nih.gov/pmc/articles/PMC12821314 ; PMC12050247",
+  "24": "Hospital for Special Surgery. Rehabilitation clinical guidelines: shoulder impingement (non-operative); Harvard Health, How to treat shoulder impingement. hss.edu ; health.harvard.edu",
+  "25": "New Jersey Department of Human Services. Osteoporosis exercise guide (safe exercise for bone health). nj.gov/humanservices/doas/documents/OsteoExercise.pdf",
+  "26": "American College of Obstetricians and Gynecologists (2020). Physical activity and exercise during pregnancy and the postpartum period. Committee Opinion No. 804. acog.org",
+  "27": "Behm DG, Chaouachi A (2011). A review of the acute effects of static and dynamic stretching on performance. Eur J Appl Physiol. pubmed.ncbi.nlm.nih.gov/21373870 ; Simic L, et al. (2013) meta-analysis, pubmed.ncbi.nlm.nih.gov/22316148",
+  "28": "Opplert J, Babault N (2018). Acute effects of dynamic stretching on muscle flexibility and performance. Sports Med. pubmed.ncbi.nlm.nih.gov/29063454",
+  "29": "Cramer H, et al. (2013). A systematic review and meta-analysis of yoga for low back pain. Clin J Pain. pubmed.ncbi.nlm.nih.gov/23246998 ; Wieland LS, et al. (2022) Cochrane review, pubmed.ncbi.nlm.nih.gov/36398843",
+  "1": "American College of Sports Medicine (2009). Progression models in resistance training for healthy adults. Med Sci Sports Exerc 41(3):687-708. pubmed.ncbi.nlm.nih.gov/19204579",
+  "2": "Schoenfeld BJ, Ogborn D, Krieger JW (2016). Effects of resistance training frequency on measures of muscle hypertrophy: a systematic review and meta-analysis. Sports Med 46:1689-1697. pubmed.ncbi.nlm.nih.gov/27102172",
+  "3": "Schoenfeld BJ, Ogborn D, Krieger JW (2017). Dose-response relationship between weekly resistance training volume and increases in muscle mass. J Sports Sci 35(11):1073-1082.",
+  "4": "Baz-Valle E, et al. (2022). A systematic review of the effects of different resistance training volumes on muscle hypertrophy. J Hum Kinet 81:199-210. pubmed.ncbi.nlm.nih.gov/35291645",
+  "5": "American Council on Exercise (2012). ACE-sponsored research: top 3 most effective chest exercises (EMG, University of Wisconsin-La Crosse). acefitness.org",
+  "6": "American Council on Exercise (2015). Dynamite delts: ACE research identifies top shoulder exercises. acefitness.org",
+  "7": "American Council on Exercise. ACE study reveals best triceps exercises (EMG). acefitness.org",
+  "8": "American Council on Exercise (2009). ACE study reveals best biceps exercises (EMG). acefitness.org",
+  "9": "Maeo S, et al. (2021). Greater hamstrings muscle hypertrophy but similar damage protection after training at long versus short muscle lengths. Med Sci Sports Exerc 53(4):825-837.",
+  "10": "Maeo S, et al. (2023). Triceps brachii hypertrophy is substantially greater after elbow extension training performed in the overhead versus neutral arm position. Eur J Sport Sci 23(7):1240-1250.",
+  "11": "Wolf M, et al. (2023). Partial vs full range of motion resistance training: a systematic review and meta-analysis; and Stronger by Science review of stretch-mediated hypertrophy. strongerbyscience.com/stretch-mediated-hypertrophy",
+  "12": "Schoenfeld BJ, Grgic J, Van Every DW, Plotkin DL (2021). Loading recommendations for muscle strength, hypertrophy, and local endurance: a re-examination of the repetition continuum. Sports 9(2):32. ncbi.nlm.nih.gov/pmc/articles/PMC7927075",
+  "13": "Weightlifting vs traditional resistance and plyometric training: systematic review and meta-analysis (2022), and peak-power load meta-analysis, Sports Med (2015). link.springer.com/article/10.1007/s40279-021-01627-2",
+  "14": "de Villarreal ES, Kellis E, Kraemer WJ, Izquierdo M (2009). Determining variables of plyometric training for improving vertical jump height performance: a meta-analysis. J Strength Cond Res 23(2):495-506. pubmed.ncbi.nlm.nih.gov/19197203",
+  "15": "Afonso J, et al. (2021). Strength training versus stretching for improving range of motion: a systematic review and meta-analysis. Healthcare 9(4):427. pubmed.ncbi.nlm.nih.gov/33917036",
+  "16": "Comparison of concurrent, resistance, or aerobic training on body fat loss: a systematic review and meta-analysis (2023). ncbi.nlm.nih.gov/pmc/articles/PMC12107660",
+  "17": "Network meta-analysis of 78 trials: calorie restriction plus exercise most effective for weight and fat loss while keeping lean mass (2024). pubmed.ncbi.nlm.nih.gov/39275322",
+  "30": "Haugen ME, et al. (2023). Effect of free-weight vs. machine-based strength training on maximal strength, hypertrophy and jump performance: a systematic review and meta-analysis. BMC Sports Sci Med Rehabil 15:103. ncbi.nlm.nih.gov/pmc/articles/PMC10426227",
+  "31": "Plotkin DL, et al. (2023). Hip thrust and back squat training elicit similar gluteus muscle hypertrophy and transfer similarly to the deadlift. Front Physiol 14:1279170. pubmed.ncbi.nlm.nih.gov/37877099",
+  "32": "Refalo MC, et al. (2023). Influence of resistance training proximity-to-failure on skeletal muscle hypertrophy: a systematic review with meta-analysis. Sports Med 53(3):649-665. pubmed.ncbi.nlm.nih.gov/36334240",
+  "33": "Pedrosa GF, et al. (2022). Partial range of motion training elicits favorable improvements in muscular adaptations when carried out at long muscle lengths. Eur J Sport Sci 22(8):1250-1260.",
+  "34": "Kassiano W, et al. (2023). Greater gastrocnemius muscle hypertrophy after partial range of motion training performed at long muscle lengths. J Strength Cond Res 37(9):1746-1753. pubmed.ncbi.nlm.nih.gov/37015016",
+  "35": "Reinold MM, et al. (2004). Electromyographic analysis of the rotator cuff and deltoid musculature during common shoulder external rotation exercises. J Orthop Sports Phys Ther 34(7):385-394. pubmed.ncbi.nlm.nih.gov/15296366",
+  "36": "Singer A, et al. (2024). Give it a rest: a systematic review with Bayesian meta-analysis on the effect of inter-set rest interval duration on muscle hypertrophy. Front Sports Act Living 6:1429789. ncbi.nlm.nih.gov/pmc/articles/PMC11349676",
+  "37": "Meigh NJ, et al. (2019). Kettlebell training in clinical practice: a scoping review. BMC Sports Sci Med Rehabil 11:19 (evidence rated low to very low). ncbi.nlm.nih.gov/pmc/articles/PMC6719359",
+  "38": "Dalleck LC, et al. (2017). ACE-sponsored research: acute and chronic health benefits of TRX suspension training (sponsored study; no independent systematic review found). acefitness.org"
+ }
+}
