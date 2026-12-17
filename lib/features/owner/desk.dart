@@ -85,8 +85,11 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
                   ),
                   const SizedBox(height: 12),
                 ],
-                // Three squarish tiles, each 75% of an equal third of the row.
-                Row(
+                // Three squarish tiles grouped on one tray, each 75% of a third.
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.xl), border: Border.all(color: c.line)),
+                  child: Row(
                   children: [
                     for (final (i, t) in [
                       _stat(context, Icons.people_alt_rounded, '${s.members.length}', 'Members', c.ink, () => s.go(1)),
@@ -100,6 +103,7 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
                         ),
                       ),
                   ],
+                ),
                 ),
                 const SizedBox(height: S.gutter),
                 const NotifyBanner(),
@@ -233,25 +237,35 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
     );
   }
 
-  Widget _stat(BuildContext context, IconData icon, String n, String label, Color color, VoidCallback? onTap) => Panel(
-    onTap: onTap,
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 18, color: color),
-            const SizedBox(width: 6),
-            Flexible(child: Text(n, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(color, size: 18))),
-          ],
+  Widget _stat(BuildContext context, IconData icon, String n, String label, Color color, VoidCallback? onTap) {
+    final c = context.c;
+    return Material(
+      color: c.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.l), side: BorderSide(color: c.line)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 18, color: c.accent),
+                  const SizedBox(width: 6),
+                  Flexible(child: Text(n, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(c.ink, size: 18))),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.ink, size: 11)),
+            ],
+          ),
         ),
-        const SizedBox(height: 2),
-        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(context.c.muted, size: 11)),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 class RushChart extends StatelessWidget {
