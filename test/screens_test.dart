@@ -361,42 +361,19 @@ void main() {
     expect(find.text('perfect weeks'), findsNothing);
     expect(find.text('Badges'), findsWidgets);
 
-    // Swipe You carousel left to reveal Activity card (Calendar / Heat map).
-    await t.fling(find.descendant(of: find.byType(Deck), matching: find.byType(PageView)), const Offset(-260, 0), 1200);
-    await t.pump();
+    await t.ensureVisible(find.byType(ActivityCard));
     await t.pump(const Duration(seconds: 1));
-    final card = find.descendant(of: find.byType(ActivityCard), matching: find.byType(Panel));
-    final before = t.getRect(card), badges = t.getTopLeft(find.text('Badges').last);
     await t.tap(find.text('Heat map'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
     await shot(t, 'you_heat');
     expect(s.preferHeatmap, isTrue, reason: 'heatmap preference is remembered locally');
-    expect(t.getRect(card), before, reason: 'the activity card keeps its size');
-    expect(t.getTopLeft(find.text('Badges').last), badges, reason: 'nothing below it moves');
     await t.tap(find.text('Calendar'));
     await t.pump(const Duration(milliseconds: 400));
     expect(s.preferHeatmap, isFalse);
-    expect(t.getRect(card), before);
 
-    // Swipe back to Streak & Goal hero card -> horizontal Goal button works.
-    await t.fling(find.descendant(of: find.byType(Deck), matching: find.byType(PageView)), const Offset(260, 0), 1200);
+    await t.ensureVisible(find.textContaining('/week'));
     await t.pump();
-    await t.pump(const Duration(seconds: 1));
-    // First card displays member BMI and shows BMI trend chart when multiple logs exist.
-    s.me.bodyLogs.addAll([
-      BodyLog(now.subtract(const Duration(days: 14)), 174, 76),
-      BodyLog(now.subtract(const Duration(days: 1)), 174, 72),
-    ]);
-    s.say('');
-    await t.pump();
-    expect(find.textContaining('BMI '), findsOneWidget);
-    await tap(t, find.textContaining('BMI '));
-    expect(find.text('BMI trend'), findsOneWidget);
-    await tap(t, find.byTooltip('Lighter'));
-    await tap(t, find.text('Save body check-in'));
-    await t.pump(const Duration(seconds: 3));
-
     await tap(t, find.textContaining('/week'));
     await shot(t, 'goal');
     await tap(t, find.byTooltip('More days'));
@@ -415,7 +392,10 @@ void main() {
     await tap(t, find.text('Change plan'));
     await tap(t, find.bySemanticsLabel(RegExp('^Yearly')));
     expect(s.me.plan, 'Monthly', reason: 'picking a plan does not switch until confirmed');
-    await tap(t, find.textContaining('Switch to Yearly'));
+    await t.ensureVisible(find.textContaining('Switch to Yearly'));
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Switch to Yearly'));
+    await t.pumpAndSettle();
     expect(s.me.plan, 'Yearly');
     await shot(t, 'plans');
     await tap(t, find.byType(BackButton));
@@ -426,7 +406,7 @@ void main() {
     expect(find.text('Your gym sees'), findsOneWidget);
     await tap(t, find.byType(BackButton));
     await tap(t, find.byType(BackButton));
-    await tap(t, find.text('All badges'));
+    await tap(t, find.text('All'));
     await shot(t, 'badges');
     await t.pump(const Duration(seconds: 1));
   });
