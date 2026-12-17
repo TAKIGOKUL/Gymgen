@@ -619,11 +619,15 @@ class _PlansInputState extends State<_PlansInput> {
                 const SizedBox(height: 12),
                 AppButton(
                   'Add plan',
-                  small: true,
-                  kind: ready ? Btn.primary : Btn.outline,
+                  kind: Btn.primary,
                   icon: Icons.add_rounded,
                   expand: true,
-                  onTap: ready ? _add : null,
+                  onTap: () {
+                    if (ready) return _add();
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(const SnackBar(content: Text('Enter a plan name and fee')));
+                  },
                 ),
               ],
             ),

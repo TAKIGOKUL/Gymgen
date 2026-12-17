@@ -53,7 +53,7 @@ class GymGenApp extends StatelessWidget {
           themeMode: mode,
           builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
             value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-            child: AppZoom(zoom: zoom, child: child!),
+            child: OrientationGate(child: AppZoom(zoom: zoom, child: child!)),
           ),
           // Home is built under the opening screen, so when the rings finish
           // it is already there and simply fades through.
@@ -86,4 +86,31 @@ class _NoCloud extends StatelessWidget {
       ),
     ),
   );
+}
+
+
+/// Phones stay portrait; tablets and unfolded foldables may rotate.
+/// Re-checked whenever the screen changes size, e.g. folding or unfolding.
+class OrientationGate extends StatefulWidget {
+  final Widget child;
+  const OrientationGate({super.key, required this.child});
+  @override
+  State<OrientationGate> createState() => _OrientationGateState();
+}
+
+class _OrientationGateState extends State<OrientationGate> {
+  bool? _large;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 600dp on the shorter side is the usual tablet line; folded phones fall below it.
+    final large = MediaQuery.sizeOf(context).shortestSide >= 600;
+    if (large == _large) return;
+    _large = large;
+    SystemChrome.setPreferredOrientations(large ? const [] : const [DeviceOrientation.portraitUp]);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

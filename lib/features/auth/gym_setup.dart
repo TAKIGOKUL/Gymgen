@@ -64,10 +64,12 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
 
   Future<bool> _onBeforeLeave(int stepIndex) async {
     if (stepIndex < setupSteps.length && setupSteps[stepIndex].title == 'Membership plans' && draft.hasUnsavedPlan) {
+      // A fully typed plan is saved for the owner instead of asking.
+      if (draft.commitPendingPlan()) return true;
       final discard = await confirmAction(
         context,
         title: 'Discard unsaved plan?',
-        message: 'You have unsaved edits in the plan editor. Discard them or keep editing to tap Add plan?',
+        message: 'This plan needs a name and a fee',
         confirm: 'Discard edits',
         cancel: 'Keep editing',
       );
