@@ -238,11 +238,7 @@ class _JoinScreenState extends State<JoinScreen> {
             decoration: const InputDecoration(labelText: 'Condition', hintText: 'e.g. Knee injury, Sciatica'),
           ),
           const SizedBox(height: 12),
-          AppButton(
-            'Add',
-            expand: true,
-            onTap: () => Navigator.pop(ctx, ctl.text),
-          ),
+          AppButton('Add', expand: true, onTap: () => Navigator.pop(ctx, ctl.text)),
         ],
       ),
     );
@@ -270,44 +266,54 @@ class _JoinScreenState extends State<JoinScreen> {
         }),
       );
     }
+    final screens = [
+      ('role', 'Your gym'),
+      ('name', 'Your name'),
+      ('phone', 'Your phone'),
+      if (!_trainer) ('plan', 'Pick a plan'),
+      ('days', _trainer ? 'Days you come in' : 'Days a week'),
+      ('body', 'About you'),
+      if (!_trainer) ('aim', 'Your aim'),
+      if (!_trainer) ('level', 'Experience'),
+      ('health', 'Health'),
+      ('photo', 'Photo & consent'),
+      if (gym.entryFee > 0 && !_trainer) ('fee', 'Entry fee'),
+    ];
+    if (_step >= screens.length) _step = screens.length - 1;
+    final id = screens[_step].$1;
+    final last = _step == screens.length - 1;
     final tried = _triedSteps.contains(_step);
-    final stepTitles = ['1. Identity', '2. Goals & health', gym.entryFee > 0 && !_trainer ? '3. Photo & fee' : '3. Photo & send'];
 
     void nextOrSubmit() {
       if (!tried) setState(() => _triedSteps.add(_step));
-      if (_step == 0) {
-        final formOk = _form.currentState!.validate();
-        final nameOk = clean(_name.text, 40).isNotEmpty;
-        final phoneOk = AppState.validPhone(_phone.text) && s.byPhone(_phone.text) == null;
-        final trainerOk = !_trainer || s.trainerCodeOk(gym, _tcode.text);
-        if (!formOk || !nameOk || !phoneOk || !trainerOk) {
-          s.say('Please complete the highlighted fields');
-          if (_scroll.hasClients) _scroll.animateTo(0, duration: M.base, curve: Curves.easeOutCubic);
-          return;
-        }
-        if (_trainer && _days.isEmpty) {
-          s.say('Pick the days you come in');
-          return;
-        }
-        _goStep(1);
-        return;
-      }
-      if (_step == 1) {
-        final formOk = _form.currentState!.validate();
-        if (!formOk || (!_trainer && _aim.isEmpty)) {
-          s.say(!_trainer && _aim.isEmpty && formOk ? 'Pick your aim to continue' : 'Please complete the highlighted fields');
-          return;
-        }
-        _goStep(2);
-        return;
-      }
       final formOk = _form.currentState!.validate();
-      final utrOk = _trainer || gym.entryFee <= 0 || _utr.text.trim().length >= 6;
-      if (!formOk || _photo == null || !utrOk) {
-        s.say('Please complete the highlighted fields');
+      String? err;
+      if (!formOk) {
+        err = 'Please fix the highlighted field';
+      } else if (id == 'name' && clean(_name.text, 40).isEmpty) {
+        err = 'Enter your name';
+      } else if (id == 'phone' && !(AppState.validPhone(_phone.text) && s.byPhone(_phone.text) == null)) {
+        err = 'Please fix the highlighted field';
+      } else if (id == 'role' && _trainer && !s.trainerCodeOk(gym, _tcode.text)) {
+        err = 'Wrong trainer code. Ask the owner.';
+      } else if (id == 'days' && _trainer && _days.isEmpty) {
+        err = 'Pick the days you come in';
+      } else if (id == 'aim' && _aim.isEmpty) {
+        err = 'Pick your aim to continue';
+      } else if (id == 'photo' && _photo == null) {
+        err = 'A photo of your face is needed to join';
+      } else if (id == 'fee' && _utr.text.trim().length < 6) {
+        err = 'Pay the entry fee and enter its reference';
+      }
+      if (err != null) {
+        s.say(err);
         return;
       }
-      final err = s.join(
+      if (!last) {
+        _goStep(_step + 1);
+        return;
+      }
+      final joinErr = s.join(
         gym,
         _name.text,
         _phone.text,
@@ -327,14 +333,14 @@ class _JoinScreenState extends State<JoinScreen> {
         workDays: _days,
         trainerCode: _tcode.text,
       );
-      if (err != null) {
-        s.say(err);
+      if (joinErr != null) {
+        s.say(joinErr);
         return;
       }
       Navigator.of(context).popUntil((r) => r.isFirst);
     }
 
-    final footerLabel = _step < 2
+    final footerLabel = !last
         ? 'Next'
         : _trainer
         ? 'Send trainer request'
@@ -353,44 +359,23 @@ class _JoinScreenState extends State<JoinScreen> {
         child: SubPage(
           controller: _scroll,
           title: 'Join your gym',
-          subtitle: 'Step ${_step + 1} of 3 · ${stepTitles[_step].substring(3)}',
+          subtitle: 'Step ${_step + 1} of ${screens.length} · ${screens[_step].$2}',
           footer: AppButton(footerLabel, icon: Icons.arrow_forward_rounded, expand: true, onTap: nextOrSubmit),
           children: [
             const SizedBox(height: 8),
-            Row(
-              children: [
-                for (final (i, label) in stepTitles.indexed) ...[
-                  if (i > 0) const SizedBox(width: 6),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: i <= _maxStep ? () => _goStep(i) : null,
-                      child: AnimatedContainer(
-                        duration: M.quick,
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                        decoration: sq(
-                          color: i == _step
-                              ? c.goodBg
-                              : i < _step
-                              ? c.surface
-                              : c.card,
-                          border: Border.all(color: i == _step ? c.good : c.line),
-                          borderRadius: BorderRadius.circular(R.m),
-                        ),
-                        child: Text(
-                          i < _step ? '✓ ${label.substring(3)}' : label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: T.label(i == _step ? c.good : (i <= _maxStep ? c.ink : c.muted), size: 11),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+            ClipRRect(
+              borderRadius: BorderRadius.circular(R.m),
+              child: TweenAnimationBuilder<double>(
+                duration: M.base,
+                curve: Curves.easeOutCubic,
+                tween: Tween(end: (_step + 1) / screens.length),
+                builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 6, color: c.good, backgroundColor: c.line),
+              ),
             ),
+            const SizedBox(height: 20),
+            Text(screens[_step].$2, style: T.title(c.ink, size: 22)),
             const SizedBox(height: 14),
-            if (_step == 0) ...[
+            if (id == 'role') ...[
               Panel(
                 child: Row(
                   children: [
@@ -437,16 +422,18 @@ class _JoinScreenState extends State<JoinScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
+            ] else if (id == 'name') ...[
               TextFormField(
                 controller: _name,
+                autofocus: true,
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(labelText: 'Your name'),
                 validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your name' : null,
               ),
-              const SizedBox(height: 14),
+            ] else if (id == 'phone') ...[
               TextFormField(
                 controller: _phone,
+                autofocus: true,
                 keyboardType: TextInputType.phone,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
                 decoration: const InputDecoration(
@@ -462,20 +449,23 @@ class _JoinScreenState extends State<JoinScreen> {
                     ? 'This number already has an account. Sign in instead.'
                     : null,
               ),
-              if (!_trainer) ...[
-                const Head('Pick a plan'),
-                PlanPicker(plans: gym.plans, perks: gym.perks, months: gym.months, value: _plan ?? gym.plans.keys.first, onChanged: (p) => setState(() => _plan = p)),
-              ],
-              const SizedBox(height: 6),
+            ] else if (id == 'plan') ...[
+              PlanPicker(
+                plans: gym.plans,
+                perks: gym.perks,
+                months: gym.months,
+                value: _plan ?? gym.plans.keys.first,
+                onChanged: (p) => setState(() => _plan = p),
+              ),
+            ] else if (id == 'days') ...[
               if (_trainer) ...[
-                const Head('Days you come in'),
                 WeekdayPicker(value: _days, closed: s.offDaysOf(gym.id), onChanged: (d) => setState(() => _days = d)),
               ] else ...[
-                Head('Days a week', action: 'Open ${s.openDays(gym.id)} days', onAction: null),
+                Text('Your gym is open ${s.openDays(gym.id)} days a week', style: T.body(c.muted, size: 13)),
+                const SizedBox(height: 12),
                 GoalPicker(value: _goal.clamp(1, s.openDays(gym.id)), max: s.openDays(gym.id), onChanged: (g) => setState(() => _goal = g)),
               ],
-            ] else if (_step == 1) ...[
-              const Head('About you'),
+            ] else if (id == 'body') ...[
               Text('Only your trainer sees this', style: T.body(c.muted, size: 13)),
               const SizedBox(height: 12),
               Row(
@@ -529,44 +519,42 @@ class _JoinScreenState extends State<JoinScreen> {
                     ),
                 ],
               ),
-              if (!_trainer) ...[
-                const Head('Your aim'),
-                FormField<String>(
-                  validator: (_) => _aim.isEmpty ? 'Pick your aim to continue' : null,
-                  builder: (field) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          for (final (i, a) in aims.indexed) ...[
-                            if (i > 0) const SizedBox(width: 8),
-                            Expanded(
-                              child: OptionCard(
-                                a,
-                                aimWords[a]!,
-                                on: _aim == a,
-                                onTap: () {
-                                  final next = _aim == a ? '' : a;
-                                  setState(() => _aim = next);
-                                  field.didChange(next);
-                                },
-                              ),
+            ] else if (id == 'aim') ...[
+              FormField<String>(
+                validator: (_) => _aim.isEmpty ? 'Pick your aim to continue' : null,
+                builder: (field) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        for (final (i, a) in aims.indexed) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          Expanded(
+                            child: OptionCard(
+                              a,
+                              aimWords[a]!,
+                              on: _aim == a,
+                              onTap: () {
+                                final next = _aim == a ? '' : a;
+                                setState(() => _aim = next);
+                                field.didChange(next);
+                              },
                             ),
-                          ],
+                          ),
                         ],
+                      ],
+                    ),
+                    if (field.hasError || (tried && _aim.isEmpty))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(field.errorText ?? 'Pick your aim to continue', style: T.body(c.bad, size: 12)),
                       ),
-                      if (field.hasError || (tried && _aim.isEmpty))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(field.errorText ?? 'Pick your aim to continue', style: T.body(c.bad, size: 12)),
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
-                const Head('Experience'),
-                Segments(options: [for (final l in levels) (l, l)], value: _level, onChanged: (l) => setState(() => _level = l)),
-              ],
-              const Head('Health'),
+              ),
+            ] else if (id == 'level') ...[
+              Segments(options: [for (final l in levels) (l, l)], value: _level, onChanged: (l) => setState(() => _level = l)),
+            ] else if (id == 'health') ...[
               Text('Anything your trainer should plan around', style: T.body(c.muted, size: 13)),
               const SizedBox(height: 12),
               Wrap(
@@ -579,7 +567,7 @@ class _JoinScreenState extends State<JoinScreen> {
                   Choice('+ Add custom', on: false, onTap: _addCustomCondition),
                 ],
               ),
-            ] else ...[
+            ] else if (id == 'photo') ...[
               Text('Used to identify you at the front desk. You can turn off desk display anytime in Privacy.', style: T.body(c.muted, size: 13)),
               const SizedBox(height: 12),
               FormField<String>(
@@ -607,8 +595,8 @@ class _JoinScreenState extends State<JoinScreen> {
                   sub: 'Only your own trainer sees them, to plan around them. Nobody else.',
                   onChanged: (v) => setState(() => _healthOk = v),
                 ),
-              if (gym.entryFee > 0 && !_trainer) ...[
-                const SizedBox(height: 12),
+            ] else if (id == 'fee') ...[
+              ...[
                 Panel(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -915,21 +903,23 @@ class _SignInScreenState extends State<SignInScreen> {
           _busy ? 'Signing in…' : 'Sign in',
           icon: _busy ? Icons.hourglass_top_rounded : Icons.arrow_forward_rounded,
           expand: true,
-          onTap: _busy ? null : () async {
-            if (!_form.currentState!.validate()) return;
-            final phone = _phone.text;
-            final nav = Navigator.of(context);
-            FocusScope.of(context).unfocus();
-            setState(() => _busy = true);
-            final err = await s.signInCloud(phone);
-            if (mounted) setState(() => _busy = false);
-            if (err != null) {
-              s.say(err);
-              return;
-            }
-            nav.popUntil((r) => r.isFirst);
-            WelcomeScreen.signIn(() => s.signInDemo(phone));
-          },
+          onTap: _busy
+              ? null
+              : () async {
+                  if (!_form.currentState!.validate()) return;
+                  final phone = _phone.text;
+                  final nav = Navigator.of(context);
+                  FocusScope.of(context).unfocus();
+                  setState(() => _busy = true);
+                  final err = await s.signInCloud(phone);
+                  if (mounted) setState(() => _busy = false);
+                  if (err != null) {
+                    s.say(err);
+                    return;
+                  }
+                  nav.popUntil((r) => r.isFirst);
+                  WelcomeScreen.signIn(() => s.signInDemo(phone));
+                },
         ),
         children: [
           const SizedBox(height: 12),
@@ -941,9 +931,7 @@ class _SignInScreenState extends State<SignInScreen> {
             keyboardType: TextInputType.phone,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
             decoration: const InputDecoration(labelText: 'Phone number', prefixText: '+91 ', floatingLabelBehavior: FloatingLabelBehavior.always),
-            validator: (v) => !AppState.validPhone(v ?? '')
-                ? 'Enter a 10-digit mobile number'
-                : null,
+            validator: (v) => !AppState.validPhone(v ?? '') ? 'Enter a 10-digit mobile number' : null,
           ),
           if (s.demo) ...[const SizedBox(height: 12), Text('Demo: 90000 10000 (member), 90000 10037 (trainer)', style: T.body(c.muted, size: 13))],
         ],
@@ -1154,7 +1142,10 @@ class _PendingScreenState extends State<PendingScreen> {
                   ),
                 ),
             ],
-            if (!s.me.isTrainer && s.promise(me).isNotEmpty) ...[const SizedBox(height: 20), Panel(child: Text(s.promise(me).trim(), style: T.title(c.good, size: 15)))],
+            if (!s.me.isTrainer && s.promise(me).isNotEmpty) ...[
+              const SizedBox(height: 20),
+              Panel(child: Text(s.promise(me).trim(), style: T.title(c.good, size: 15))),
+            ],
             const SizedBox(height: 20),
             if (!me.isTrainer && g.entryFee > 0) ...[
               AppButton(
@@ -1451,8 +1442,7 @@ class _JoinScanState extends State<JoinScan> {
 
 class _UpperCaseFormatter extends TextInputFormatter {
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) =>
-      newValue.copyWith(text: newValue.text.toUpperCase());
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) => newValue.copyWith(text: newValue.text.toUpperCase());
 }
 
 class _Consent extends StatelessWidget {

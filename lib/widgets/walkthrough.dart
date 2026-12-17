@@ -54,8 +54,10 @@ class _WalkthroughState extends State<Walkthrough> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_curveScroll.hasClients) return;
       final view = _curveScroll.position.viewportDimension;
-      final target = (_DottedCurveNav.sidePad + index * _DottedCurveNav.stepWidth + _DottedCurveNav.stepWidth / 2 - view / 2)
-          .clamp(0.0, _curveScroll.position.maxScrollExtent);
+      final target = (_DottedCurveNav.sidePad + index * _DottedCurveNav.stepWidth + _DottedCurveNav.stepWidth / 2 - view / 2).clamp(
+        0.0,
+        _curveScroll.position.maxScrollExtent,
+      );
       _curveScroll.animateTo(target, duration: M.base, curve: Curves.easeOutCubic);
     });
   }
@@ -158,38 +160,44 @@ class _WalkthroughState extends State<Walkthrough> {
             listenable: widget.listen,
             builder: (context, _) {
               final unlocked = _unlocked;
-              return Column(
-                children: [
-                  _DottedCurveNav(
-                    steps: widget.steps,
-                    current: i,
-                    unlocked: unlocked,
-                    controller: _curveScroll,
-                    onTap: _jumpTo,
-                  ),
-                  Expanded(
-                    child: ListView(
-                      key: ValueKey(i),
-                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-                      children: [
-                        Text(step.title, style: T.h1(c.ink)),
-                        const SizedBox(height: 6),
-                        Text(step.blurb, style: T.body(c.muted)),
-                        const SizedBox(height: 20),
-                        _Tried(tried, attempt, _errScroll, _jumpTo, child: Builder(builder: step.body)),
-                      ],
-                    ),
-                  ),
-                  Container(
+              return LayoutBuilder(
+                builder: (context, box) {
+                  // Short screens (landscape, keyboard up): the step curve scrolls with the content.
+                  final compact = box.maxHeight < 420;
+                  // Very short (landscape + keyboard): the Next button scrolls too, so nothing overflows.
+                  final tiny = box.maxHeight < 200;
+                  final nav = _DottedCurveNav(steps: widget.steps, current: i, unlocked: unlocked, controller: _curveScroll, onTap: _jumpTo);
+                  final button = Container(
                     decoration: BoxDecoration(
                       color: c.bg,
                       border: Border(top: BorderSide(color: c.line)),
                     ),
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
                     child: AppButton(busy ? 'Please wait…' : step.next, expand: true, onTap: busy ? () {} : _next),
-                  ),
-                ],
+                  );
+                  return Column(
+                    children: [
+                      if (!compact) nav,
+                      Expanded(
+                        child: ListView(
+                          key: ValueKey(i),
+                          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                          padding: EdgeInsets.fromLTRB(20, compact ? 0 : 14, 20, 20),
+                          children: [
+                            if (compact) Padding(padding: const EdgeInsets.only(bottom: 10), child: nav),
+                            Text(step.title, style: T.h1(c.ink)),
+                            const SizedBox(height: 6),
+                            Text(step.blurb, style: T.body(c.muted)),
+                            const SizedBox(height: 20),
+                            _Tried(tried, attempt, _errScroll, _jumpTo, child: Builder(builder: step.body)),
+                            if (tiny) Padding(padding: const EdgeInsets.only(top: 16), child: button),
+                          ],
+                        ),
+                      ),
+                      if (!tiny) button,
+                    ],
+                  );
+                },
               );
             },
           ),
@@ -205,13 +213,7 @@ class _DottedCurveNav extends StatelessWidget {
   final int current, unlocked;
   final ScrollController controller;
   final ValueChanged<int> onTap;
-  const _DottedCurveNav({
-    required this.steps,
-    required this.current,
-    required this.unlocked,
-    required this.controller,
-    required this.onTap,
-  });
+  const _DottedCurveNav({required this.steps, required this.current, required this.unlocked, required this.controller, required this.onTap});
 
   static const double stepWidth = 84;
   static const double sidePad = 14;
@@ -238,13 +240,7 @@ class _DottedCurveNav extends StatelessWidget {
             children: [
               Positioned.fill(
                 child: CustomPaint(
-                  painter: _CurvePainter(
-                    count: steps.length,
-                    unlocked: unlocked,
-                    cleared: cleared,
-                    activeColor: c.good,
-                    idleColor: c.outline,
-                  ),
+                  painter: _CurvePainter(count: steps.length, unlocked: unlocked, cleared: cleared, activeColor: c.good, idleColor: c.outline),
                 ),
               ),
               for (var k = 0; k < steps.length; k++)
@@ -377,13 +373,7 @@ class _CurvePainter extends CustomPainter {
   final int count, unlocked;
   final List<bool> cleared;
   final Color activeColor, idleColor;
-  const _CurvePainter({
-    required this.count,
-    required this.unlocked,
-    required this.cleared,
-    required this.activeColor,
-    required this.idleColor,
-  });
+  const _CurvePainter({required this.count, required this.unlocked, required this.cleared, required this.activeColor, required this.idleColor});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -411,11 +401,7 @@ class _CurvePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CurvePainter old) =>
-      old.count != count ||
-      old.unlocked != unlocked ||
-      old.activeColor != activeColor ||
-      old.idleColor != idleColor ||
-      !listEquals(old.cleared, cleared);
+      old.count != count || old.unlocked != unlocked || old.activeColor != activeColor || old.idleColor != idleColor || !listEquals(old.cleared, cleared);
 }
 
 /// Lets step bodies know whether to show errors (after a blocked Next).

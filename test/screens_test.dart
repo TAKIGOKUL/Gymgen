@@ -115,9 +115,11 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Ironyard Fitness'), findsOneWidget);
-    expect(find.text('Step 1 of 3 · Identity'), findsOneWidget);
+    expect(find.text('Step 1 of 10 · Your gym'), findsOneWidget);
     await tap(t, find.text('Next'));
-    expect(find.text('Enter your name'), findsOneWidget);
+    expect(find.text('Step 2 of 10 · Your name'), findsOneWidget);
+    await tap(t, find.text('Next'));
+    expect(find.text('Enter your name'), findsWidgets);
     Future<void> fill(String label, String text) async {
       final f = find.widgetWithText(TextFormField, label);
       await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
@@ -127,10 +129,14 @@ void main() {
     }
 
     await fill('Your name', 'Asha K');
+    await tap(t, find.text('Next'));
     await fill('Phone number', '9000012345');
     await tap(t, find.text('Next'));
+    expect(find.text('Step 4 of 10 · Pick a plan'), findsOneWidget);
+    await tap(t, find.text('Next'));
+    await tap(t, find.text('Next'));
 
-    expect(find.text('Step 2 of 3 · Goals & health'), findsOneWidget);
+    expect(find.text('Step 6 of 10 · About you'), findsOneWidget);
     await fill('Age', '31');
     await fill('Height', '165');
     await fill('Weight', '620');
@@ -140,11 +146,8 @@ void main() {
     await fill('Weight', '62');
     await t.pump(const Duration(milliseconds: 500));
     expect(find.textContaining('BMI 22.8'), findsOneWidget);
-    for (final chip in ['Lose fat', 'Diabetes']) {
-      await tap(t, find.text(chip));
-    }
-    await t.scrollUntilVisible(find.text('Advanced'), 200, scrollable: find.byType(Scrollable).first);
-    await t.pump(const Duration(milliseconds: 300));
+    await tap(t, find.text('Next'));
+    await tap(t, find.text('Lose fat'));
     await shot(t, 'join');
     s.setTheme(ThemeMode.dark);
     await t.pump(const Duration(milliseconds: 400));
@@ -152,8 +155,12 @@ void main() {
     s.setTheme(ThemeMode.light);
     await t.pump(const Duration(milliseconds: 400));
     await tap(t, find.text('Next'));
+    await tap(t, find.text('Advanced'));
+    await tap(t, find.text('Next'));
+    await tap(t, find.text('Diabetes'));
+    await tap(t, find.text('Next'));
 
-    expect(find.text('Step 3 of 3 · Photo & send'), findsOneWidget);
+    expect(find.text('Step 10 of 10 · Photo & consent'), findsOneWidget);
     await tap(t, find.text('Send join request'));
     expect(find.text('A photo of your face is needed to join'), findsOneWidget);
     FaceCheck.fake = () async => '/nowhere/face.jpg';
@@ -848,20 +855,43 @@ void main() {
     await t.pump();
     await tap(t, find.text('Continue'));
 
-    // Advance Step 1 -> Step 2 (fill identity first).
+    Future<void> next() => tap(t, find.text('Next'));
+    await next();
     await t.enterText(find.widgetWithText(TextFormField, 'Your name'), 'Riya M');
+    await t.pump();
+    await next();
     await t.enterText(find.widgetWithText(TextFormField, 'Phone number'), '9000088877');
     await t.pump();
-    await tap(t, find.text('Next'));
-    expect(find.text('Step 2 of 3 · Goals & health'), findsOneWidget);
+    await next();
+    await next();
+    await next();
+    expect(find.text('Step 6 of 10 · About you'), findsOneWidget);
 
-    // Male removes Pregnancy; Female shows Pregnancy.
+    // Male removes Pregnancy; Female shows Pregnancy (health screen).
     await t.scrollUntilVisible(find.text('Male'), 200, scrollable: find.byType(Scrollable).first);
-
     await tap(t, find.text('Male'));
+    await t.enterText(find.widgetWithText(TextFormField, 'Age'), '28');
+    await t.enterText(find.widgetWithText(TextFormField, 'Height'), '160');
+    await t.enterText(find.widgetWithText(TextFormField, 'Weight'), '55');
+    await t.pump();
+    await next();
+
+    // Missing aim blocks advancing with explicit error.
+    expect(find.text('Step 7 of 10 · Your aim'), findsOneWidget);
+    await next();
+    expect(find.text('Pick your aim to continue'), findsWidgets);
+    await tap(t, find.text('Lose fat'));
+    await next();
+    await next();
+    expect(find.text('Step 9 of 10 · Health'), findsOneWidget);
     expect(find.text('Pregnancy'), findsNothing);
+    await tap(t, find.byType(BackButton));
+    await tap(t, find.byType(BackButton));
+    await tap(t, find.byType(BackButton));
     await tap(t, find.text('Female'));
-    await t.scrollUntilVisible(find.text('Pregnancy'), 200, scrollable: find.byType(Scrollable).first);
+    await next();
+    await next();
+    await next();
     expect(find.text('Pregnancy'), findsOneWidget);
 
     // Custom condition button.
@@ -875,23 +905,16 @@ void main() {
     await t.pump(const Duration(milliseconds: 800));
     expect(find.widgetWithText(Choice, 'Sciatica'), findsOneWidget);
 
-    // Missing aim blocks advancing Step 2 -> Step 3 with explicit error.
-    await t.tap(find.text('Next'));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 400));
-    await t.scrollUntilVisible(find.text('Pick your aim to continue'), 200, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Pick your aim to continue'), findsOneWidget);
-
-    // BackButton returns to Step 1 preserving inputs; trainer mode hides Your aim & Experience on Step 2.
-    await tap(t, find.byType(BackButton));
-    expect(find.text('Step 1 of 3 · Identity'), findsOneWidget);
-    expect(find.text('Riya M'), findsOneWidget);
+    // Back to the first screen keeps inputs; trainer mode drops aim, level and plan screens.
+    for (var i = 0; i < 8; i++) {
+      await tap(t, find.byType(BackButton));
+    }
+    expect(find.text('Step 1 of 10 · Your gym'), findsOneWidget);
     await tap(t, find.text('Joining as a trainer?'));
     await t.enterText(find.widgetWithText(TextFormField, 'Trainer code'), 'abc123');
     await t.pump();
     expect(find.text('ABC123'), findsOneWidget);
-    expect(find.text('Your aim'), findsNothing);
-    expect(find.text('Experience'), findsNothing);
+    expect(find.text('Step 1 of 7 · Your gym'), findsOneWidget);
   });
 
   testWidgets('owner more: trainer code copy/QR, custom referral, logout; settings delink & delete', (t) async {

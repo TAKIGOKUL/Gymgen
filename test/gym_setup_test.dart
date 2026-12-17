@@ -41,18 +41,15 @@ void main() {
     expect(await s.signInCloud('9123456789'), isNotNull);
   });
 
-  Future<void> pumpSetup(WidgetTester t, AppState s, {double keyboard = 0}) async {
-    t.view.physicalSize = const Size(390, 844);
+  Future<void> pumpSetup(WidgetTester t, AppState s, {double keyboard = 0, Size size = const Size(390, 844)}) async {
+    t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
     t.view.viewInsets = FakeViewPadding(bottom: keyboard);
     addTearDown(t.view.reset);
     await t.pumpWidget(
       ChangeNotifierProvider.value(
         value: s,
-        child: MaterialApp(
-          theme: buildTheme(Brightness.light),
-          home: const GymSetupScreen(),
-        ),
+        child: MaterialApp(theme: buildTheme(Brightness.light), home: const GymSetupScreen()),
       ),
     );
     await t.pump();
@@ -69,6 +66,19 @@ void main() {
 
     final nextRect = t.getRect(find.text('Next'));
     expect(nextRect.bottom, lessThanOrEqualTo(844 - 320), reason: 'Next button stays above keyboard');
+  });
+
+  testWidgets('landscape phone has no overflow, with and without keyboard', (t) async {
+    final s = AppState(demo: true);
+    await pumpSetup(t, s, size: const Size(844, 390));
+    expect(t.takeException(), isNull);
+    expect(find.text('Next'), findsOneWidget);
+    for (final kb in [0.0, 150.0, 220.0, 260.0]) {
+      for (final h in [300.0, 340.0, 380.0, 420.0]) {
+        await pumpSetup(t, AppState(demo: true), size: Size(1002, h), keyboard: kb);
+        expect(t.takeException(), isNull, reason: 'h=$h keyboard=$kb');
+      }
+    }
   });
 
   testWidgets('dotted curve navigation jumps between cleared steps and blocks locked ones', (t) async {
