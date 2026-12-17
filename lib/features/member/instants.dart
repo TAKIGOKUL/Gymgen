@@ -712,83 +712,35 @@ class StoryStack extends StatelessWidget {
     final c = context.c;
     final others = s.instantGroups.where((g) => g.first.personId != s.instantId).toList();
     final groups = others.isNotEmpty ? others : (s.role == Role.owner ? s.instantGroups : const <List<Instant>>[]);
-    if (groups.isEmpty) {
-      if (s.role != Role.owner) return const SizedBox.shrink();
-      return Semantics(
-        button: true,
-        label: 'Show instants',
-        excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(R.full), boxShadow: c.lift),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.photo_camera_outlined, size: 16, color: c.ink),
-                    const SizedBox(width: 4),
-                    Text('Instants', style: T.label(c.ink, size: 11)),
-                    Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: c.muted),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
     final fresh = groups.any((g) => g.any((i) => !i.seenBy.contains(s.instantId)));
-    final faces = groups.take(3).toList();
-    const d = 32.0, step = 22.0;
-    // Unseen: the brand's colours chasing round the ring. Seen: a quiet grey that still reads.
-    final fresh_ = SweepGradient(
+    if (groups.isEmpty && s.role != Role.owner) return const SizedBox.shrink();
+    const d = 34.0;
+    // A circle inside a ring: brand colours when something is unseen, quiet line otherwise.
+    final ring = SweepGradient(
       colors: c.isLight ? const [G.fill, G.primary, ember, G.fill] : const [G.signature, G.bright, ember, G.signature],
     );
     return Semantics(
       button: true,
-      label: 'Stories from ${groups.length} ${groups.length == 1 ? 'person' : 'people'}',
+      label: groups.isEmpty ? 'Show instants' : 'Instants from ${groups.length} ${groups.length == 1 ? 'person' : 'people'}',
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        child: SizedBox(
+          width: 48,
+          height: 48,
           child: Center(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-              decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(R.full), boxShadow: c.lift),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: d + step * (faces.length - 1),
-                    height: d,
-                    child: Stack(
-                      children: [
-                        for (var k = faces.length - 1; k >= 0; k--)
-                          Positioned(
-                            left: step * k,
-                            child: Container(
-                              padding: const EdgeInsets.all(1.5),
-                              decoration: BoxDecoration(shape: BoxShape.circle, gradient: fresh ? fresh_ : null, color: fresh ? null : c.outline),
-                              child: Container(
-                                padding: const EdgeInsets.all(1.5),
-                                decoration: BoxDecoration(color: c.control, shape: BoxShape.circle),
-                                child: ClipOval(child: Avatar(s.instantAuthor(faces[k].first.personId), size: d - 6)),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: c.muted),
-                ],
+              width: d,
+              height: d,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: fresh ? ring : null, color: fresh ? null : c.outline),
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
+                child: groups.isEmpty
+                    ? DecoratedBox(decoration: BoxDecoration(color: c.ink, shape: BoxShape.circle))
+                    : ClipOval(child: Avatar(s.instantAuthor(groups.first.first.personId), size: d - 8)),
               ),
             ),
           ),

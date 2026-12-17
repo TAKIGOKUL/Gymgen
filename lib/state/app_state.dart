@@ -1687,6 +1687,14 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  /// A trainer takes on a gym member who has no trainer yet.
+  void takeClient(Person p) {
+    if (_denied(role == Role.trainer && p.gymId == gymId && !p.isTrainer && !p.isOwner && p.trainerId == null)) return;
+    p.trainerId = meId;
+    _commit();
+    say('${p.first} is now your client');
+  }
+
   void setNote(Person p, String note) {
     if (_denied(role == Role.trainer && p.gymId == gymId && p.trainerId == meId)) return;
     p.note = clean(note, 160);

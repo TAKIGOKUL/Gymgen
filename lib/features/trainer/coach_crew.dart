@@ -9,7 +9,6 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/deck.dart';
 import '../member/crew.dart';
-import '../member/notifications.dart';
 import '../member/people.dart';
 import 'trainer.dart';
 
@@ -84,6 +83,7 @@ class _TrainerClientsTabState extends State<TrainerClientsTab> {
       title: 'Clients',
       actions: [
         if (weeks.isNotEmpty) RoundIcon(Icons.campaign_outlined, tip: 'Message all clients', onTap: () => messageSheet(context)),
+        RoundIcon(Icons.person_add_alt_1_outlined, tip: 'Add from members', onTap: () => addClientSheet(context)),
         RoundIcon(Icons.group_add_outlined, tip: 'New buddies', onTap: () => newCrewSheet(context)),
       ],
       below: weeks.isEmpty
@@ -109,7 +109,10 @@ class _TrainerClientsTabState extends State<TrainerClientsTab> {
             children: [
               const SizedBox(height: 4),
               if (weeks.isEmpty)
-                const Empty('No clients yet', 'Your gym owner assigns members to you. They show up here with their week.')
+                ...[
+                  const Empty('No clients yet', 'Add gym members who have no trainer. They show up here with their week.'),
+                  AppButton('Add from members', icon: Icons.person_add_alt_1_outlined, expand: true, onTap: () => addClientSheet(context)),
+                ]
               else ...[
                 _CoachingHero(weeks, needsCount: needs.length),
                 if (weeks.length > 3) ...[
@@ -143,14 +146,6 @@ class _TrainerClientsTabState extends State<TrainerClientsTab> {
                 ],
               ],
               if (s.myCrews.isNotEmpty) ...[const Head('Your buddies'), for (final crew in s.myCrews) _CrewRow(crew)],
-              if (s.myNews.isNotEmpty) ...[
-                Head(
-                  s.unread > 0 ? 'Gym announcements · ${s.unread} new' : 'Gym announcements',
-                  action: s.myNews.length > 1 ? 'See all' : null,
-                  onAction: () => push(context, const NewsPage()),
-                ),
-                NewsCard(s.myNews.first, onTap: () => push(context, const NewsPage())),
-              ],
               const SizedBox(height: S.section),
             ],
           ),
@@ -581,3 +576,38 @@ class _CrewRow extends StatelessWidget {
     );
   }
 }
+
+
+/// Sheet listing gym members; ones without a trainer can be taken on.
+void addClientSheet(BuildContext context) => sheet<void>(context, 'Add from members', (ctx) {
+      final s = ctx.watch<AppState>();
+      final free = s.members.where((p) => p.trainerId == null).toList();
+      final taken = s.members.where((p) => p.trainerId != null && p.trainerId != s.meId).toList();
+      if (free.isEmpty && taken.isEmpty) return const Empty('No members yet', 'Members who join your gym appear here.');
+      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (free.isEmpty) const Empty('Everyone has a trainer', 'New members without a trainer appear here.'),
+        for (final p in free)
+          SizedBox(
+            height: 64,
+            child: Row(children: [
+              Avatar(p, size: 40),
+              const SizedBox(width: S.gutter),
+              Expanded(child: Text(p.name, style: T.title(ctx.c.ink), overflow: TextOverflow.ellipsis)),
+              AppButton('Add', small: true, onTap: () => s.takeClient(p)),
+            ]),
+          ),
+        if (taken.isNotEmpty) ...[
+          const SizedBox(height: S.gutter),
+          Text('Already with a trainer', style: T.label(ctx.c.muted)),
+          for (final p in taken)
+            SizedBox(
+              height: 56,
+              child: Row(children: [
+                Opacity(opacity: .5, child: Avatar(p, size: 40)),
+                const SizedBox(width: S.gutter),
+                Expanded(child: Text(p.name, style: T.body(ctx.c.muted), overflow: TextOverflow.ellipsis)),
+              ]),
+            ),
+        ],
+      ]);
+    });

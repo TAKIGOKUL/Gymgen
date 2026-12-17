@@ -21,7 +21,7 @@ class DeskTab extends StatefulWidget {
 class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
   /// Instants show by default for the owner; swiping up or tapping Hide tucks them into the header.
   @override
-  bool get storiesStartOpen => true;
+  bool get storiesStartOpen => false;
 
   @override
   Widget build(BuildContext context) {

@@ -42,9 +42,15 @@ class TrainerToday extends StatefulWidget {
 }
 
 class _TrainerTodayState extends State<TrainerToday> with StoryShelfMixin {
-  /// Instants show by default for trainers; swipe up or tap Hide to tuck them into the header.
+  PageController? _deckOrNull;
+  PageController get _deck => _deckOrNull ??= PageController(viewportFraction: Deck.fraction(MediaQuery.sizeOf(context).width), initialPage: Deck.start);
+  int _page = 0;
+
   @override
-  bool get storiesStartOpen => true;
+  void dispose() {
+    _deckOrNull?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,16 +70,17 @@ class _TrainerTodayState extends State<TrainerToday> with StoryShelfMixin {
         children: [
           PullHint(pull: pull, stories: stories, armed: pull >= (stories ? StoryShelfMixin.openAt : StoryShelfMixin.revealAt)),
           buildStoryShelf(topPad: 6, bottomPad: 8, collapsedHeight: 6),
-          Padding(padding: pad, child: StreakPanel(s.me)),
-          const SizedBox(height: S.gutter),
-          Padding(padding: pad, child: ClientsToday(mine)),
+          Deck(controller: _deck, onPage: (i) => setState(() => _page = i), children: [StreakPanel(s.me), ClientsToday(mine)]),
+          const SizedBox(height: 12),
+          Dots(count: 2, at: _page),
           Padding(
             padding: pad,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _TrainerClientsSection(mine),
-                const _TrainerBuddiesSection(),
+                if (mine.isNotEmpty) _TrainerClientsSection(mine),
+                const PeopleToday(),
+                const GymCirclesSection(),
                 const SizedBox(height: S.section),
               ],
             ),
@@ -241,32 +248,8 @@ class _TrainerClientsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Head('Clients', action: clients.isEmpty ? null : 'Message all', onAction: () => messageSheet(context)),
-        if (clients.isEmpty)
-          Panel(
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: sq(color: c.surface, borderRadius: BorderRadius.circular(R.m)),
-                  child: Icon(Icons.people_outline_rounded, color: c.muted),
-                ),
-                const SizedBox(width: S.gutter),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('No clients assigned yet', style: T.title(c.ink)),
-                      Text('Your gym owner assigns members to you', style: T.body(c.muted, size: 12)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          )
-        else
-          Panel(
+        Head('Clients', action: 'Message all', onAction: () => messageSheet(context)),
+        Panel(
             padding: const EdgeInsets.symmetric(horizontal: S.card, vertical: 6),
             child: Column(
               children: [
@@ -295,109 +278,6 @@ class _TrainerClientsSection extends StatelessWidget {
               ],
             ),
           ),
-      ],
-    );
-  }
-}
-
-/// Redesigned buddies card on the trainer's home page (trainer-only; member's PeopleToday stays separate).
-class _TrainerBuddiesSection extends StatelessWidget {
-  const _TrainerBuddiesSection();
-  static const _shown = 4;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
-    final c = context.c;
-    final groups = s.myCrews;
-    final groupMembers = {for (final cr in groups) ...cr.members};
-    final people = s.buddies;
-    final top = [...people.where((p) => groupMembers.contains(p.id)), ...people.where((p) => !groupMembers.contains(p.id))].take(_shown).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Head(
-          'Your buddies',
-          action: people.isEmpty ? 'Find buddies' : (people.length > top.length ? 'See all ${people.length}' : 'See all'),
-          onAction: () => push(context, const FindMatesPage()),
-        ),
-        Panel(
-          padding: const EdgeInsets.all(S.card),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Your gym plan', style: T.label(c.muted)),
-                        const SizedBox(height: 2),
-                        Text(
-                          s.visitedOn(s.me, s.today) ? 'Checked in today' : 'Let your buddies know',
-                          style: T.body(c.ink, size: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [RsvpToggle(), MyPlanLine()]),
-                ],
-              ),
-              if (groups.isNotEmpty) ...[
-                const SizedBox(height: S.gutter),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final g in groups)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(R.full),
-                        onTap: () => push(context, CrewPage(g)),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: sq(color: c.goodBg, borderRadius: BorderRadius.circular(R.full)),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.forum_outlined, size: 14, color: c.good),
-                              const SizedBox(width: 6),
-                              Text('${g.name} · ${s.crewPercent(g)}%', style: T.label(c.good, size: 12)),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: S.gutter),
-              Divider(height: 1, color: c.line),
-              if (top.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: S.gutter),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(R.m),
-                    onTap: () => push(context, const FindMatesPage()),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        children: [
-                          const IconTile(Icons.group_add_outlined),
-                          const SizedBox(width: S.gutter),
-                          Expanded(child: Text('Add buddies from your gym', style: T.title(c.ink))),
-                          Icon(Icons.chevron_right_rounded, color: c.muted),
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-              else ...[
-                const SizedBox(height: 4),
-                for (final p in top) BuddyRow(p),
-              ],
-            ],
-          ),
-        ),
       ],
     );
   }
