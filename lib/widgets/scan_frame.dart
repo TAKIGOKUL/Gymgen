@@ -13,6 +13,10 @@ class ScanFrame extends StatefulWidget {
   final bool paused;
   final MobileScannerController? controller;
   final Widget? fallbackAction;
+  final VoidCallback? onTorch;
+  final bool torchOn;
+  final VoidCallback? onManualCode;
+  final String manualLabel;
   const ScanFrame({
     super.key,
     required this.onCode,
@@ -20,6 +24,10 @@ class ScanFrame extends StatefulWidget {
     this.paused = false,
     this.controller,
     this.fallbackAction,
+    this.onTorch,
+    this.torchOn = false,
+    this.onManualCode,
+    this.manualLabel = 'Enter 6-digit desk code',
   });
 
   /// 25% larger than the old 260 point box, but never wider than the screen.
@@ -107,6 +115,47 @@ class _ScanFrameState extends State<ScanFrame> with SingleTickerProviderStateMix
                     builder: (_, _) => CustomPaint(painter: _FramePainter(good, _sweep.value)),
                   ),
                 ),
+                if (widget.onTorch != null || widget.onManualCode != null)
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: 12,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (widget.onTorch != null)
+                          IconButton(
+                            tooltip: widget.torchOn ? 'Turn off flashlight' : 'Turn on flashlight',
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.black.withValues(alpha: 0.65),
+                              fixedSize: const Size(48, 48),
+                            ),
+                            onPressed: widget.onTorch,
+                            icon: Icon(
+                              widget.torchOn ? Icons.flashlight_on_rounded : Icons.flashlight_off_rounded,
+                              color: widget.torchOn ? good : cream,
+                              size: 22,
+                            ),
+                          ),
+                        if (widget.onTorch != null && widget.onManualCode != null) const SizedBox(width: 8),
+                        if (widget.onManualCode != null)
+                          Flexible(
+                            child: TextButton.icon(
+                              style: TextButton.styleFrom(
+                                backgroundColor: Colors.black.withValues(alpha: 0.65),
+                                foregroundColor: cream,
+                                minimumSize: const Size(48, 48),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.full)),
+                              ),
+                              onPressed: widget.onManualCode,
+                              icon: const Icon(Icons.dialpad_rounded, size: 16),
+                              label: Text(widget.manualLabel, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label(cream, size: 12)),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           );

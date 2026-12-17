@@ -433,12 +433,17 @@ void main() {
     await tap(t, find.text('Check in'));
     await shot(t, 'scan');
     await tap(t, find.text('Type the 6-digit code instead'));
-    await t.enterText(find.widgetWithText(TextField, '6-digit desk code'), s.deskShort());
+    final code = s.deskShort();
+    final boxes = find.byType(TextField);
+    expect(boxes, findsNWidgets(6));
+    for (var i = 0; i < 6; i++) {
+      await t.enterText(boxes.at(i), code[i]);
+    }
     await t.pump();
     await tap(t, find.text('Check in').last);
     expect(find.text('You turned up,'), findsOneWidget);
     await shot(t, 'checked');
-    await tap(t, find.text('Start training'));
+    await tap(t, find.text('Done'));
     expect(find.text('Checked in today'), findsOneWidget);
     expect(s.visitedOn(s.me, now), isTrue);
   });
@@ -531,7 +536,7 @@ void main() {
     await tap(t, find.text('Training tee'));
     await shot(t, 'product');
     expect(find.byType(BagButton).hitTestable(), findsNothing, reason: 'no bag button while the bag is empty');
-    await tap(t, find.textContaining('Add to bag'));
+    await tap(t, find.text('Reserve at Front Desk'));
     await tap(t, find.byType(BackButton));
     await t.pump(const Duration(milliseconds: 400));
     await shot(t, 'shop_bag');
@@ -994,7 +999,11 @@ void main() {
     await tap(t, find.text('Check in').first);
     expect(find.text('Type the 6-digit code instead'), findsOneWidget);
     await tap(t, find.text('Type the 6-digit code instead'));
-    await t.enterText(find.widgetWithText(TextField, '6-digit desk code'), m.deskShort());
+    final code = m.deskShort();
+    final boxes = find.byType(TextField);
+    for (var i = 0; i < 6; i++) {
+      await t.enterText(boxes.at(i), code[i]);
+    }
     await t.pump();
     await t.ensureVisible(find.text('Check in').last);
     await t.tap(find.text('Check in').last);
@@ -1147,7 +1156,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('music button: 75% disc spins clockwise with NCS visualizer while playing and holds to pause/resume', (t) async {
+  testWidgets('music button: 75% disc spins clockwise with NCS visualizer while playing and taps to pause/resume', (t) async {
     var playing = false;
     Music.testState = () async => (playing: playing, volume: 0.8);
     addTearDown(() => Music.testState = null);
@@ -1158,35 +1167,34 @@ void main() {
     await t.pump();
     await t.pump();
 
-    // Opening Train with a music app linked shows the fleeting 3-second hold hint.
-    expect(find.text('Hold to play or pause'), findsOneWidget);
+    // No disappearing 3s hold hint; clear play/pause badge & >=48dp touch target.
+    expect(find.text('Hold to play or pause'), findsNothing);
+    final btnSize = t.getSize(find.byType(MusicButton));
+    expect(btnSize.width, greaterThanOrEqualTo(48));
+    expect(btnSize.height, greaterThanOrEqualTo(48));
 
-    // 75% of original 46dp circle = 34.5dp, stationary while paused.
+    // 34.5dp disc stationary while paused.
     final disc = t.getSize(find.descendant(of: find.byType(MusicButton), matching: find.byType(RotationTransition)));
     expect(disc.width, closeTo(34.5, 0.1));
     expect(disc.height, closeTo(34.5, 0.1));
-    expect(find.bySemanticsLabel(RegExp('Paused.*Hold to pause or play')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Play or pause music.*Paused')), findsOneWidget);
     final rot0 = t.widget<RotationTransition>(find.descendant(of: find.byType(MusicButton), matching: find.byType(RotationTransition))).turns.value;
     expect(rot0, 0.0);
-
-    // Hint tag vanishes within 3 seconds while Train stays open.
-    await t.pump(const Duration(seconds: 3));
-    expect(find.text('Hold to play or pause'), findsNothing);
 
     // Start playing -> polling picks it up, spins clockwise, and mounts NCS radial visualizer.
     playing = true;
     await t.pump(const Duration(milliseconds: 700));
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.bySemanticsLabel(RegExp('Playing.*Hold to pause or play')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Play or pause music.*Playing')), findsOneWidget);
     final rot1 = t.widget<RotationTransition>(find.descendant(of: find.byType(MusicButton), matching: find.byType(RotationTransition))).turns.value;
     expect(rot1, greaterThan(0.0));
 
-    // Touch and hold toggles pause/resume and announces state.
+    // Single tap toggles pause/resume and announces state.
     playing = false;
-    await t.longPress(find.byType(MusicButton));
+    await t.tap(find.byType(MusicButton));
     await t.pump(const Duration(milliseconds: 450));
     expect(find.text('Music paused'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('Paused.*Hold to pause or play')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Play or pause music.*Paused')), findsOneWidget);
     // Clear snackbar/poll timers cleanly.
     await t.pump(const Duration(seconds: 3));
   });
@@ -1322,5 +1330,31 @@ void main() {
     final st = await open(t, role: Role.trainer);
     expect(st.canSeeHealth(st.person('a2')), isTrue);
     expect(find.textContaining('Asthma'), findsNothing);
+  });
+
+  testWidgets('member role ux: notifications filter, buddy request cancel, workout detail & player leave guard', (t) async {
+    final s = await open(t, role: Role.member);
+
+    // Notifications: filter chips All / Invites / Activity.
+    await tap(t, find.byTooltip(RegExp('Notifications')));
+    expect(find.text('All'), findsOneWidget);
+    expect(find.text('Activity'), findsOneWidget);
+    await tap(t, find.text('Activity'));
+    await tap(t, find.byType(BackButton));
+
+    // Train -> WorkoutPage shows BodyFocus + equipment tags; PlayerPage guards Leave workout.
+    s.go(1);
+    await t.pump();
+    await tap(t, find.text(workouts.first.title));
+    expect(find.byType(BodyFocus), findsOneWidget);
+    await tap(t, find.text('Start workout'));
+    await tap(t, find.text('Set done'));
+    expect(find.text('-15s'), findsOneWidget);
+    expect(find.text('+15s'), findsOneWidget);
+    await tap(t, find.byTooltip('Leave workout'));
+    expect(find.text('Leave workout?'), findsOneWidget);
+    expect(find.text('Save partial progress'), findsOneWidget);
+    await tap(t, find.text('Discard'));
+    await t.pump(const Duration(milliseconds: 400));
   });
 }

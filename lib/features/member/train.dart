@@ -189,11 +189,22 @@ class WorkoutCard extends StatelessWidget {
 class WorkoutPage extends StatelessWidget {
   final Workout w;
   const WorkoutPage(this.w, {super.key});
+
+  static String _equipmentFor(String name) {
+    final lower = name.toLowerCase();
+    if (lower.contains('dumbbell')) return 'Dumbbells';
+    if (lower.contains('cable') || lower.contains('pulldown') || lower.contains('pushdown')) return 'Cable';
+    if (lower.contains('barbell') || lower.contains('bench') || lower.contains('squat') || lower.contains('deadlift') || lower.contains('overhead')) return 'Barbell';
+    return 'Bodyweight / Mat';
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final c = context.c;
     final saved = s.savedWorkouts.contains(w.id);
+    final muscles = {for (final e in w.exercises) e.muscle};
+    final isMedical = w.level.toLowerCase().contains('medical') || w.level.toLowerCase().contains('physio') || w.id.startsWith('med');
     return SubPage(
       title: w.title.replaceAll('\n', ' '),
       actions: const [MusicButton()],
@@ -202,7 +213,10 @@ class WorkoutPage extends StatelessWidget {
           IconButton(
             tooltip: saved ? 'Remove from saved' : 'Save workout',
             style: IconButton.styleFrom(backgroundColor: c.surface, fixedSize: const Size(54, 54), shape: squircle(R.l)),
-            onPressed: () => s.toggleSaved(w.id),
+            onPressed: () {
+              s.toggleSaved(w.id);
+              s.say(saved ? 'Removed from saved' : 'Saved to workouts');
+            },
             icon: Icon(saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: c.ink),
           ),
           const SizedBox(width: 10),
@@ -213,39 +227,97 @@ class WorkoutPage extends StatelessWidget {
       ),
       children: [
         const SizedBox(height: 8),
-        Art(w.art, height: 190, child: _ArtText('${w.minutes} minutes', w.level)),
+        Panel(
+          child: Row(
+            children: [
+              BodyFocus(muscles, height: 132),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${w.minutes} minutes', style: T.h2(c.ink, size: 22)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        Tag('${w.exercises.length} moves', bg: c.goodBg, fg: c.good),
+                        Tag(w.level),
+                        for (final m in muscles.take(2)) Tag(m),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (isMedical) ...[
+          const SizedBox(height: 12),
+          Panel(
+            color: c.warmBg,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.health_and_safety_outlined, color: c.warm, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Medical / Physiotherapy note: Stop immediately if you feel sharp pain and consult your trainer or physiotherapist.',
+                    style: T.body(c.ink, size: 13),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
         Text(w.blurb, style: T.body(c.ink, size: 16)),
-        const SizedBox(height: 8),
         const SizedBox(height: S.gutter),
-        LayoutBuilder(
-          builder: (context, box) {
-            final wd = (box.maxWidth - S.gutter) / 2;
-            return Wrap(
-              spacing: S.gutter,
-              runSpacing: S.gutter,
-              children: [
-                for (final (i, e) in w.exercises.indexed)
+        for (final (i, e) in w.exercises.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Panel(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Container(
-                    width: wd,
-                    padding: const EdgeInsets.all(S.card),
-                    decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(R.l)),
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: c.goodBg, shape: BoxShape.circle),
+                    child: Text('${i + 1}', style: T.title(c.good, size: 13)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${i + 1}', style: T.label(c.muted)),
-                        const SizedBox(height: 6),
-                        Text(e.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.title(c.ink)),
-                        const SizedBox(height: 10),
-                        Text(e.name == 'Plank' ? '${e.sets} × ${e.reps} s' : '${e.sets} × ${e.reps}', style: T.h2(c.ink)),
-                        Text(e.muscle, style: T.body(c.muted, size: 13)),
+                        Row(
+                          children: [
+                            Expanded(child: Text(e.name, style: T.title(c.ink, size: 15))),
+                            Text(e.name == 'Plank' ? '${e.sets} × ${e.reps} s' : '${e.sets} × ${e.reps}', style: T.title(c.good, size: 14)),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(e.cue, style: T.body(c.muted, size: 13)),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            Tag(e.muscle),
+                            Tag(_equipmentFor(e.name)),
+                          ],
+                        ),
                       ],
                     ),
                   ),
-              ],
-            );
-          },
-        ),
+                ],
+              ),
+            ),
+          ),
         const SizedBox(height: S.gutter),
       ],
     );
@@ -262,10 +334,13 @@ class PlayerPage extends StatefulWidget {
 class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   int _ex = 0, _set = 0;
   late int _reps = widget.w.exercises.first.reps;
+  int _weightKg = 0;
   DateTime? _restUntil;
   Timer? _timer;
   int _left = 0;
+  bool _restPaused = false;
   bool _finished = false;
+  int _sessionLogged = 0;
 
   Exercise get e => widget.w.exercises[_ex];
 
@@ -292,7 +367,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _tick();
+    if (state == AppLifecycleState.resumed && !_restPaused) _tick();
   }
 
   @override
@@ -303,7 +378,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   void _tick() {
-    if (_restUntil == null || !mounted) return;
+    if (_restUntil == null || _restPaused || !mounted) return;
     final left = (_restUntil!.difference(DateTime.now()).inMilliseconds / 1000).ceil();
     if (left != _left && left > 0 && left <= 3) SystemSound.play(SystemSoundType.click);
     if (left <= 0) {
@@ -316,8 +391,62 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
   }
 
+  void _adjustRest(int deltaSec) {
+    if (_restUntil == null) return;
+    setState(() {
+      _left = (_left + deltaSec).clamp(5, 600);
+      if (!_restPaused) {
+        _restUntil = DateTime.now().add(Duration(seconds: _left));
+      }
+    });
+  }
+
+  void _toggleRestPause() {
+    if (_restUntil == null) return;
+    setState(() {
+      _restPaused = !_restPaused;
+      if (!_restPaused) {
+        _restUntil = DateTime.now().add(Duration(seconds: _left));
+      }
+    });
+  }
+
+  Future<void> _confirmLeave() async {
+    if (_finished || _sessionLogged == 0) {
+      if (mounted) Navigator.pop(context);
+      return;
+    }
+    final choice = await sheet<String>(
+      context,
+      'Leave workout?',
+      (ctx) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('You have logged $_sessionLogged set(s) so far.', style: T.body(ctx.c.muted, size: 14)),
+          const SizedBox(height: 16),
+          AppButton('Save partial progress', expand: true, onTap: () => Navigator.pop(ctx, 'save')),
+          const SizedBox(height: 8),
+          AppButton('Discard', kind: Btn.outline, expand: true, onTap: () => Navigator.pop(ctx, 'discard')),
+          const SizedBox(height: 8),
+          AppButton('Keep going', kind: Btn.outline, expand: true, onTap: () => Navigator.pop(ctx, 'stay')),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (choice == 'save') {
+      Navigator.pop(context);
+    } else if (choice == 'discard') {
+      final s = context.read<AppState>();
+      for (var k = 0; k < _sessionLogged && s.logs.isNotEmpty; k++) {
+        s.logs.removeLast();
+      }
+      Navigator.pop(context);
+    }
+  }
+
   void _done() {
     final s = context.read<AppState>()..logSet(e, _reps);
+    _sessionLogged++;
     buzz();
     final rest = e.rest;
     if (_set + 1 < e.sets) {
@@ -333,6 +462,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       return;
     }
     _left = rest;
+    _restPaused = false;
     _restUntil = DateTime.now().add(Duration(seconds: rest));
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => _tick());
@@ -345,97 +475,149 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     final done = _finished ? total : widget.w.exercises.take(_ex).fold(0, (a, x) => a + x.sets) + _set;
     final soft = cream.withValues(alpha: 0.78);
     final resting = _restUntil != null;
-    return Scaffold(
-      backgroundColor: night,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Leave workout',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded, color: cream, size: 28),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: LinearProgressIndicator(
-                      value: done / total,
-                      minHeight: 8,
-                      borderRadius: BorderRadius.circular(4),
-                      color: Palette.dark.accent,
-                      backgroundColor: cream.withValues(alpha: 0.14),
+    return PopScope(
+      canPop: _finished || _sessionLogged == 0,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _confirmLeave();
+      },
+      child: Scaffold(
+        backgroundColor: night,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Leave workout',
+                      onPressed: _confirmLeave,
+                      icon: const Icon(Icons.close_rounded, color: cream, size: 28),
                     ),
-                  ),
-                  const MusicButton(),
-                  const SizedBox(width: 12),
-                  Text('$done of $total', style: T.title(cream, size: 13)),
-                ],
-              ),
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: _finished
-                            ? [
-                                Text('Workout done.', style: T.display(cream, size: 48)),
-                                const SizedBox(height: 12),
-                                Text('Every set is saved. Your body map is up to date.', style: T.body(soft, size: 16)),
-                              ]
-                            : resting
-                            ? [
-                                Text('Rest', style: T.h2(soft)),
-                                Text('$_left', style: T.display(cream, size: 130)),
-                                const SizedBox(height: 10),
-                                Text('Next: ${e.name}, set ${_set + 1} of ${e.sets}', style: T.title(cream, size: 17)),
-                              ]
-                            : [
-                                Text('Set ${_set + 1} of ${e.sets}', style: T.title(Palette.dark.accent, size: 16)),
-                                const SizedBox(height: 6),
-                                Text(e.name, style: T.display(cream, size: 46)),
-                                const SizedBox(height: 14),
-                                Text(e.cue, style: T.body(soft, size: 16)),
-                                const SizedBox(height: 34),
-                                Row(
-                                  children: [
-                                    _step(Icons.remove_rounded, 'Fewer', () => setState(() => _reps = (_reps - 1).clamp(1, 300))),
-                                    Expanded(
-                                      child: Column(
-                                        children: [
-                                          Text('$_reps', style: T.display(cream, size: 80)),
-                                          Text(e.name == 'Plank' ? 'seconds' : 'reps', style: T.title(soft)),
-                                        ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: LinearProgressIndicator(
+                        value: done / total,
+                        minHeight: 8,
+                        borderRadius: BorderRadius.circular(4),
+                        color: Palette.dark.accent,
+                        backgroundColor: cream.withValues(alpha: 0.14),
+                      ),
+                    ),
+                    const MusicButton(),
+                    const SizedBox(width: 12),
+                    Text('$done of $total', style: T.title(cream, size: 13)),
+                  ],
+                ),
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: _finished
+                              ? [
+                                  Text('Workout done.', style: T.display(cream, size: 48)),
+                                  const SizedBox(height: 12),
+                                  Text('Every set is saved. Your body map is up to date.', style: T.body(soft, size: 16)),
+                                ]
+                              : resting
+                              ? [
+                                  Text(_restPaused ? 'Rest (paused)' : 'Rest', style: T.h2(soft)),
+                                  Text('$_left', style: T.display(cream, size: 120)),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: [
+                                      AppButton('-15s', small: true, kind: Btn.outline, onTap: () => _adjustRest(-15)),
+                                      const SizedBox(width: 8),
+                                      AppButton(
+                                        _restPaused ? 'Resume' : 'Pause',
+                                        small: true,
+                                        kind: Btn.outline,
+                                        icon: _restPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                                        onTap: _toggleRestPause,
                                       ),
+                                      const SizedBox(width: 8),
+                                      AppButton('+15s', small: true, kind: Btn.outline, onTap: () => _adjustRest(15)),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text('Next: ${e.name}, set ${_set + 1} of ${e.sets}', style: T.title(cream, size: 17)),
+                                ]
+                              : [
+                                  Text('Set ${_set + 1} of ${e.sets}', style: T.title(Palette.dark.accent, size: 16)),
+                                  const SizedBox(height: 6),
+                                  Text(e.name, style: T.display(cream, size: 46)),
+                                  const SizedBox(height: 14),
+                                  Text(e.cue, style: T.body(soft, size: 16)),
+                                  const SizedBox(height: 28),
+                                  Row(
+                                    children: [
+                                      _step(Icons.remove_rounded, 'Fewer', () => setState(() => _reps = (_reps - 1).clamp(1, 300))),
+                                      Expanded(
+                                        child: Column(
+                                          children: [
+                                            Text('$_reps', style: T.display(cream, size: 72)),
+                                            Text(e.name == 'Plank' ? 'seconds' : 'reps', style: T.title(soft)),
+                                          ],
+                                        ),
+                                      ),
+                                      _step(Icons.add_rounded, 'More', () => setState(() => _reps = (_reps + 1).clamp(1, 300))),
+                                    ],
+                                  ),
+                                  if (e.name != 'Plank') ...[
+                                    const SizedBox(height: 18),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        IconButton(
+                                          tooltip: 'Less weight',
+                                          onPressed: () => setState(() => _weightKg = (_weightKg - 2).clamp(0, 300)),
+                                          style: IconButton.styleFrom(backgroundColor: cream.withValues(alpha: 0.12)),
+                                          icon: const Icon(Icons.remove_rounded, color: cream),
+                                        ),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                                          child: Text(
+                                            _weightKg == 0 ? 'Bodyweight' : '$_weightKg kg',
+                                            style: T.title(cream, size: 16),
+                                          ),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'More weight',
+                                          onPressed: () => setState(() => _weightKg = (_weightKg + 2).clamp(0, 300)),
+                                          style: IconButton.styleFrom(backgroundColor: cream.withValues(alpha: 0.12)),
+                                          icon: const Icon(Icons.add_rounded, color: cream),
+                                        ),
+                                      ],
                                     ),
-                                    _step(Icons.add_rounded, 'More', () => setState(() => _reps = (_reps + 1).clamp(1, 300))),
                                   ],
-                                ),
-                              ],
+                                ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              _finished
-                  ? AppButton('Close', kind: Btn.light, expand: true, onTap: () => Navigator.pop(context))
-                  : resting
-                  ? AppButton(
-                      'Skip rest',
-                      kind: Btn.light,
-                      expand: true,
-                      onTap: () {
-                        _timer?.cancel();
-                        setState(() => _restUntil = null);
-                      },
-                    )
-                  : AppButton('Set done', icon: Icons.check_rounded, expand: true, onTap: _done),
-            ],
+                _finished
+                    ? AppButton('Close', kind: Btn.light, expand: true, onTap: () => Navigator.pop(context))
+                    : resting
+                    ? AppButton(
+                        'Skip rest',
+                        kind: Btn.light,
+                        expand: true,
+                        onTap: () {
+                          _timer?.cancel();
+                          setState(() {
+                            _restUntil = null;
+                            _restPaused = false;
+                          });
+                        },
+                      )
+                    : AppButton('Set done', icon: Icons.check_rounded, expand: true, onTap: _done),
+              ],
+            ),
           ),
         ),
       ),

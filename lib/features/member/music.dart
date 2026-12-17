@@ -46,9 +46,9 @@ class Music {
   }
 }
 
-/// Compact 75% round music disc button for Train and its workout pages.
+/// Compact round music disc button for Train and its workout pages.
 /// Spins clockwise with an NCS-style digital volume ring while music plays.
-/// Tap opens the member's music app; touch and hold pauses or resumes music.
+/// Single-tap plays or pauses music; long-press opens the member's music app.
 class MusicButton extends StatefulWidget {
   final bool showHint;
   final bool active;
@@ -59,20 +59,13 @@ class MusicButton extends StatefulWidget {
 }
 
 class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin, WidgetsBindingObserver {
-  /// 75% of the previous 46dp button and 24dp icon.
+  /// Compact 34.5dp disc inside a >=48dp touch target.
   static const _discSize = 34.5;
   static const _iconSize = 18.0;
   static const _haloSize = 50.0;
 
   late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 6));
   late final AnimationController _viz = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
-
-  final LayerLink _hintLink = LayerLink();
-  OverlayEntry? _hintEntry;
-  Timer? _hintFade;
-  Timer? _hintDone;
-  bool _hintVisible = false;
-  bool _hintShownForVisit = false;
 
   Timer? _poll;
   bool _playing = false;
@@ -94,11 +87,6 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
     final canRun = _ticking && widget.active;
     if (canRun && !_wasTicking) {
       _refresh();
-      _maybeShowHint();
-    } else if (!canRun) {
-      // Dismiss any active overlay when pushed behind another route or inactive,
-      // without resetting visit state on off-screen tabs during back navigation.
-      _clearHint();
     }
     _wasTicking = canRun;
     _syncAnimation();
@@ -107,16 +95,9 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
   @override
   void didUpdateWidget(covariant MusicButton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.active != widget.active || oldWidget.showHint != widget.showHint) {
+    if (oldWidget.active != widget.active) {
       final canRun = _ticking && widget.active;
-      if (!widget.active || !widget.showHint) {
-        _hintShownForVisit = false;
-        _clearHint();
-      }
-      if (canRun && (!oldWidget.active || (!oldWidget.showHint && widget.showHint))) {
-        _refresh();
-        _maybeShowHint();
-      }
+      if (canRun && !oldWidget.active) _refresh();
       _wasTicking = canRun;
       _syncAnimation();
     }
@@ -129,91 +110,11 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
 
   @override
   void dispose() {
-    _clearHint();
     _poll?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _spin.dispose();
     _viz.dispose();
     super.dispose();
-  }
-
-  void _clearHint() {
-    _hintFade?.cancel();
-    _hintFade = null;
-    _hintDone?.cancel();
-    _hintDone = null;
-    _hintEntry?.remove();
-    _hintEntry = null;
-    _hintVisible = false;
-  }
-
-  void _maybeShowHint() {
-    if (!widget.showHint || !widget.active || !_ticking || _hintShownForVisit || !mounted) return;
-    final set = context.read<AppState>().musicApp.isNotEmpty;
-    if (!set) return;
-    _hintShownForVisit = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted ||
-          !_ticking ||
-          !widget.active ||
-          !widget.showHint ||
-          ModalRoute.of(context)?.isCurrent == false ||
-          context.read<AppState>().musicApp.isEmpty) {
-        _hintShownForVisit = false;
-        return;
-      }
-      final overlay = Overlay.maybeOf(context);
-      if (overlay == null) return;
-      _hintVisible = true;
-      _hintEntry?.remove();
-      _hintEntry = OverlayEntry(
-        builder: (ctx) {
-          final c = context.c;
-          final bg = c.isLight ? G.abyss : c.card;
-          final fg = c.isLight ? cream : c.ink;
-          return Stack(
-            children: [
-              Positioned(
-                left: 0,
-                top: 0,
-                child: IgnorePointer(
-                  child: CompositedTransformFollower(
-                    link: _hintLink,
-                    targetAnchor: Alignment.bottomRight,
-                    followerAnchor: Alignment.topRight,
-                    offset: const Offset(0, 6),
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: AnimatedOpacity(
-                        opacity: _hintVisible ? 1 : 0,
-                        duration: M.slow,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: sq(
-                            color: bg,
-                            borderRadius: BorderRadius.circular(R.m),
-                            border: Border.all(color: c.line),
-                            boxShadow: [BoxShadow(color: shade(0.24), blurRadius: 12, offset: const Offset(0, 4))],
-                          ),
-                          child: Text('Hold to play or pause', style: T.label(fg, size: 12)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      );
-      overlay.insert(_hintEntry!);
-      _hintFade = Timer(const Duration(milliseconds: 2650), () {
-        if (!mounted) return;
-        _hintVisible = false;
-        _hintEntry?.markNeedsBuild();
-      });
-      _hintDone = Timer(const Duration(seconds: 3), _clearHint);
-    });
   }
 
   Future<void> _refresh() async {
@@ -274,30 +175,34 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
 
     final ringColor = c.isLight ? c.good : lime;
     final stateNote = _playing ? 'Playing' : 'Paused';
-    if (set && widget.showHint && widget.active && _ticking && !_hintShownForVisit) _maybeShowHint();
 
     return Padding(
       padding: const EdgeInsets.only(left: 4, right: 8),
-      child: CompositedTransformTarget(
-        link: _hintLink,
-        child: Semantics(
-          button: true,
-          label: set
-              ? 'Open ${s.musicLabel}. $stateNote. Hold to pause or play'
-              : 'Choose your music app. $stateNote. Hold to pause or play',
-          excludeSemantics: true,
-          child: RawGestureDetector(
-            gestures: {
-              // A shorter hold than the usual half second, so pause feels instant.
-              LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
-                () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 300)),
-                (g) => g.onLongPress = _toggle,
-              ),
-              TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
-                TapGestureRecognizer.new,
-                (g) => g.onTap = open,
-              ),
-            },
+      child: Semantics(
+        button: true,
+        label: set
+            ? 'Play or pause music. $stateNote. Hold to open ${s.musicLabel}'
+            : 'Play or pause music. $stateNote. Hold to choose your music app',
+        excludeSemantics: true,
+        child: RawGestureDetector(
+          gestures: {
+            LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+              () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 350)),
+              (g) => g.onLongPress = open,
+            ),
+            TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+              TapGestureRecognizer.new,
+              (g) => g.onTap = () {
+                if (!set) {
+                  open();
+                } else {
+                  _toggle();
+                }
+              },
+            ),
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             child: SizedBox(
               width: _haloSize,
               height: _haloSize,
@@ -339,6 +244,24 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
                         child: const Center(
                           child: Icon(Icons.music_note_rounded, color: onLime, size: _iconSize),
                         ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 4,
+                    bottom: 4,
+                    child: Container(
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: c.isLight ? G.abyss : c.card,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: c.bg, width: 1.5),
+                      ),
+                      child: Icon(
+                        _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                        size: 10,
+                        color: c.isLight ? cream : c.ink,
                       ),
                     ),
                   ),
