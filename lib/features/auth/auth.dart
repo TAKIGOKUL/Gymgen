@@ -1021,11 +1021,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     isDense: true,
                     contentPadding: EdgeInsets.symmetric(vertical: 14),
                   ),
-                  onChanged: (v) {
-                    setState(() => _error = null);
-                    // All ten digits in: go straight on.
-                    if (v.length == 10) _go();
-                  },
+                  onChanged: (_) => setState(() => _error = null),
                   onSubmitted: (_) => _go(),
                 ),
               ),
