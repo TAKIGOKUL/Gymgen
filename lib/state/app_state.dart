@@ -345,7 +345,7 @@ class AppState extends ChangeNotifier {
     if (local != null || meId != null) return local;
     final api = ApiClient();
     if (!api.configured) return null;
-    await _restore(api, '/v1/sync/gym', {'code': code.trim().toUpperCase()});
+    await _restore(api, '/v1/sync/gym', {'code': code.trim().toUpperCase()}, onlyIfSignedOut: true);
     return gymByCode(code);
   }
 
@@ -362,9 +362,10 @@ class AppState extends ChangeNotifier {
   /// Loads a synced state from [path]; returns null, an HTTP status, 0 when
   /// offline, -2 on a timeout or -1 for any other failure.
   /// With [keep], this phone's signed-in session stays as it is.
-  Future<int?> _restore(ApiClient api, String path, Map<String, dynamic> body, {bool keep = false}) async {
+  Future<int?> _restore(ApiClient api, String path, Map<String, dynamic> body, {bool keep = false, bool onlyIfSignedOut = false}) async {
     try {
       final r = await api.post(path, body);
+      if (onlyIfSignedOut && meId != null) return null;
       final st = Map<String, dynamic>.from(r['state'] as Map)
         ..remove('me')
         ..remove('gym')
@@ -535,8 +536,28 @@ class AppState extends ChangeNotifier {
   List<Person> clientsOf(String id) => roster.where((p) => p.trainerId == id).toList();
   List<Crew> get myCrews => crews.where((c) => c.gymId == gymId && !c.direct && c.members.contains(meId)).toList();
 
+  /// Invites to a gym circle expire after 7 days, or immediately when the invitee is removed/deleted.
+  static const circleInviteLife = Duration(days: 7);
+
+  bool _activeInvite(Crew c, String personId) {
+    if (!c.invited.contains(personId) || c.members.contains(personId)) return false;
+    final p = people.where((x) => x.id == personId).firstOrNull;
+    if (p == null || p.gymId != c.gymId || !p.approved) return false;
+    final at = c.inviteAt[personId];
+    return at == null || now.difference(at) < circleInviteLife;
+  }
+
+  /// Drops expired circle invites and invites for removed/deleted people so they never hold a seat.
+  void pruneCircleInvites([Crew? target]) {
+    final list = target != null ? [target] : crews;
+    for (final c in list) {
+      c.invited.removeWhere((id) => !_activeInvite(c, id));
+      c.inviteAt.removeWhere((id, _) => !c.invited.contains(id));
+    }
+  }
+
   /// Circles this member has been invited to join and has not accepted yet.
-  List<Crew> get myCircleInvites => crews.where((c) => c.gymId == gymId && !c.direct && c.invited.contains(meId) && !c.members.contains(meId)).toList();
+  List<Crew> get myCircleInvites => crews.where((c) => c.gymId == gymId && !c.direct && _activeInvite(c, meId!)).toList();
   List<Announcement> get gymNews =>
       news.where((n) => n.gymId == gymId).toList()..sort((a, b) => a.pinned == b.pinned ? b.at.compareTo(a.at) : (a.pinned ? -1 : 1));
   List<Announcement> get myNews => gymNews.where((n) => gets(n, me)).toList();
@@ -1063,6 +1084,7 @@ class AppState extends ChangeNotifier {
       requireApproval ? [meId!] : [meId!, ...cleanIds],
       [],
       invited: requireApproval ? cleanIds : [],
+      inviteAt: requireApproval ? {for (final id in cleanIds) id: now} : {},
       requireApproval: requireApproval,
       by: meId,
       photo: photo,
@@ -1081,6 +1103,7 @@ class AppState extends ChangeNotifier {
 
   /// Sends a join request (or adds directly if [c.requireApproval] is off) for an accepted gym buddy.
   bool inviteToCircle(Crew c, String personId) {
+    pruneCircleInvites(c);
     final ok =
         signedIn &&
         me.approved &&
@@ -1096,6 +1119,7 @@ class AppState extends ChangeNotifier {
     final who = person(personId);
     if (c.requireApproval) {
       c.invited.add(personId);
+      c.inviteAt[personId] = now;
       say('Sent ${c.name} invite to ${who.first}');
     } else {
       c.members.add(personId);
@@ -1107,9 +1131,11 @@ class AppState extends ChangeNotifier {
 
   /// Approves or declines a pending invite to a gym circle.
   void answerCircleInvite(Crew c, bool accept) {
+    pruneCircleInvites(c);
     final ok = signedIn && me.approved && !c.direct && c.gymId == gymId && c.invited.contains(meId);
     if (_denied(ok)) return;
     c.invited.remove(meId);
+    c.inviteAt.remove(meId);
     if (accept) {
       if (!c.members.contains(meId)) c.members.add(meId!);
       say('Joined ${c.name}');
@@ -1673,6 +1699,10 @@ class AppState extends ChangeNotifier {
     }
     for (final c in removedCrews) {
       c.members.remove(p.id);
+    }
+    for (final c in crews.where((c) => c.gymId == gymId)) {
+      c.invited.remove(p.id);
+      c.inviteAt.remove(p.id);
     }
     people.remove(p);
     say(
@@ -2540,6 +2570,11 @@ class AppState extends ChangeNotifier {
       c.members.remove(p.id);
       c.chat.removeWhere((m) => m.from == p.id);
     }
+    for (final c in crews) {
+      c.members.remove(p.id);
+      c.invited.remove(p.id);
+      c.inviteAt.remove(p.id);
+    }
     crews.removeWhere((c) => c.direct && c.members.length < 2);
     claims.removeWhere((c) => c.personId == p.id);
     payments.removeWhere((x) => x.personId == p.id);
@@ -2805,6 +2840,7 @@ class AppState extends ChangeNotifier {
         }
       }
       _purgeChats();
+      pruneCircleInvites();
       themeMode = ThemeMode.values.asNameMap()[j['theme']] ?? themeMode;
       if (j['zoom'] case num z when zooms.containsValue(z.toDouble())) zoom = z.toDouble();
       grain = j['grain'] as bool? ?? true;

@@ -386,6 +386,9 @@ class Crew {
   /// Members who have been sent a circle join request and must accept first.
   final List<String> invited;
 
+  /// When each pending invite was sent (used to expire stale invites).
+  final Map<String, DateTime> inviteAt;
+
   /// When true (the default, like WhatsApp), new additions receive a join
   /// request and only join once they approve. Can be turned off per circle.
   bool requireApproval;
@@ -402,10 +405,12 @@ class Crew {
     this.chat, {
     this.keepDays = 30,
     List<String>? invited,
+    Map<String, DateTime>? inviteAt,
     this.requireApproval = true,
     String? by,
     this.photo,
   }) : invited = invited ?? [],
+       inviteAt = inviteAt ?? {},
        by = by ?? (members.isEmpty ? '' : members.first);
 
   /// A private chat between a trainer and one client.
@@ -416,6 +421,7 @@ class Crew {
     'n': name,
     'm': members,
     'inv': invited,
+    if (inviteAt.isNotEmpty) 'invAt': {for (final e in inviteAt.entries) e.key: e.value.toIso8601String()},
     'req': requireApproval,
     'c': [for (final m in chat) m.toJson()],
     'k': keepDays,
@@ -430,6 +436,10 @@ class Crew {
     [for (final m in j['c']) Message.fromJson(m)],
     keepDays: j['k'] as int? ?? 30,
     invited: List<String>.from(j['inv'] ?? const []),
+    inviteAt: {
+      for (final e in Map<String, dynamic>.from(j['invAt'] ?? const {}).entries)
+        if (e.value is String) e.key: DateTime.parse(e.value as String),
+    },
     requireApproval: j['req'] as bool? ?? true,
     by: j['by'] as String?,
     photo: j['ph'] as String?,

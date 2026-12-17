@@ -585,7 +585,21 @@ class ProductPage extends StatelessWidget {
       title: p.category,
       actions: [WishHeart(p)],
       footer: n == 0
-          ? AppButton('Add to bag, ₹${money(p.price)}', icon: Icons.shopping_bag_outlined, expand: true, onTap: () => s.addToCart(p.id))
+          ? Row(
+              children: [
+                Expanded(
+                  child: AppButton(
+                    'Reserve at Front Desk',
+                    icon: Icons.storefront_rounded,
+                    expand: true,
+                    onTap: () {
+                      s.addToCart(p.id);
+                      s.say('${p.name} reserved for front desk pickup');
+                    },
+                  ),
+                ),
+              ],
+            )
           : Row(
               children: [
                 Stepper2(n, onChange: (d) => s.addToCart(p.id, d)),
@@ -599,6 +613,14 @@ class ProductPage extends StatelessWidget {
         const SizedBox(height: 8),
         ProductArt(p, height: 230),
         const SizedBox(height: 18),
+        Row(
+          children: [
+            Tag('In stock · Front desk', bg: c.goodBg, fg: c.good),
+            const SizedBox(width: 8),
+            Tag('Member price'),
+          ],
+        ),
+        const SizedBox(height: 8),
         Text(p.name, style: T.h1(c.ink)),
         Row(
           children: [
