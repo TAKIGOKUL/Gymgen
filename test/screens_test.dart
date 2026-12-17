@@ -601,7 +601,7 @@ void main() {
     expect(find.byType(StoryRow), findsNothing, reason: 'instants stay tucked until pulled');
     await shot(t, 'trainer_home');
     s.go(1); await t.pump();
-    await tap(t, find.text('Message all'));
+    await tap(t, find.byTooltip('Message all clients'));
     await tap(t, find.text('See you at the gym today'));
     await tap(t, find.text('Send'));
     final sent = s.news.last;
@@ -617,6 +617,7 @@ void main() {
     expect(s.crews.firstWhere((c) => c.id == 'dm:t1:a1').chat.last.text, 'Light day today');
     await t.tap(find.byType(BackButton));
     await t.pump(const Duration(seconds: 1));
+    s.go(0); await t.pump();
     await tap(t, find.byType(BellButton));
     expect(find.text('Gym league'), findsNothing, reason: 'the league is on You, not in notifications');
     expect(find.text('Closed this Sunday'), findsOneWidget);
