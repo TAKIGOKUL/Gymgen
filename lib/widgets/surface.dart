@@ -47,7 +47,7 @@ class Backdrop {
     final canvas = Canvas(rec)..scale(ratio);
     final rect = Offset.zero & screen;
     canvas.drawRect(rect, Paint()..color = bg);
-    canvas.drawRect(rect, Paint()..shader = RadialGradient(center: const Alignment(0.9, -1.1), radius: dark ? 1.75 : 1.2, colors: [glow, bg]).createShader(rect));
+    canvas.drawRect(rect, Paint()..shader = RadialGradient(center: dark ? const Alignment(0.9, -1.1) : const Alignment(-1.1, 1.1), radius: dark ? 1.75 : 1.2, colors: [glow, bg]).createShader(rect));
     if (dark) {
       // Dark page: a second, softer green glow from the bottom left, so the
       // page reads green rather than near black.
@@ -62,7 +62,7 @@ class Backdrop {
       final mint = Color.alphaBlend(const Color(0xFF2E7D5B).withValues(alpha: 0.22), bg);
       canvas.drawRect(
         rect,
-        Paint()..shader = RadialGradient(center: const Alignment(-1.1, 1.1), radius: 1.0, colors: [mint, mint.withValues(alpha: 0)]).createShader(rect),
+        Paint()..shader = RadialGradient(center: const Alignment(0.9, -1.1), radius: 1.0, colors: [mint, mint.withValues(alpha: 0)]).createShader(rect),
       );
     }
     if (grain) {
