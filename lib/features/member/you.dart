@@ -306,13 +306,14 @@ class _StreakHero extends StatelessWidget {
     final tags = [me.level, if (!me.isTrainer) me.plan].where((t) => t.isNotEmpty).toList();
     return Hero2(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Photo left, who you are in the middle, streak right.
+            // Top: photo on the left, streak on the right.
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Semantics(
                   button: true,
@@ -338,33 +339,6 @@ class _StreakHero extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 18),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(me.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h1(cream, size: 26)),
-                      const SizedBox(height: 4),
-                      Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(cream.withValues(alpha: 0.8), size: 13)),
-                      if (tags.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            for (final t in tags)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(color: cream.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(R.full)),
-                                child: Text(t, style: T.label(cream, size: 12)),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -394,7 +368,29 @@ class _StreakHero extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 20),
+            // Who you are, across the full width.
+            Text(me.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h1(cream, size: 28)),
+            const SizedBox(height: 6),
+            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(cream.withValues(alpha: 0.8), size: 14)),
+            if (tags.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final t in tags)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(color: cream.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(R.full)),
+                      child: Text(t, style: T.label(cream, size: 13)),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 20),
+            Container(height: 1, color: cream.withValues(alpha: 0.14)),
+            const SizedBox(height: 16),
             // Bottom: this week's progress across the full width.
             Row(
               children: [

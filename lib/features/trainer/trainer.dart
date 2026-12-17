@@ -319,7 +319,7 @@ class ClientRow extends StatelessWidget {
     final chat = s.crews.where((x) => x.id == 'dm:${s.meId}:${p.id}').firstOrNull;
     final last = chat?.chat.lastOrNull;
     final unread = chat == null ? 0 : s.unreadCount(chat);
-    final line = last == null ? (sub ?? badge.text) : '${last.from == s.meId ? 'You: ' : ''}${last.text}';
+    final line = last == null ? (sub ?? badge.text) : '${last.from == s.meId ? 'You: ' : ''}${last.deleted ? 'Message deleted' : last.text}';
     return InkWell(
       onTap: () => openChat(context, p),
       child: Padding(

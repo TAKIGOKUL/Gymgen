@@ -298,7 +298,7 @@ class _Buddies extends StatelessWidget {
                   Text(
                     crew.chat.isEmpty
                         ? 'Say hello to your circle'
-                        : '${crew.chat.last.from == s.meId ? 'You' : s.person(crew.chat.last.from).first}: ${crew.chat.last.text}',
+                        : '${crew.chat.last.from == s.meId ? 'You' : s.person(crew.chat.last.from).first}: ${crew.chat.last.deleted ? 'message deleted' : crew.chat.last.text}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: T.body(c.muted),
@@ -731,7 +731,7 @@ class _CrewPageState extends State<CrewPage> {
     final percent = s.crewPercent(crew);
     final other = crew.direct ? s.otherIn(crew) : null;
     final trainerPair = other != null && AppState.isTrainerPair(s.me, other);
-    if (s.unseen(crew)) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? s.markSeen(crew) : null);
+    if (s.unseen(crew) || s.notReadYet(crew)) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? s.markSeen(crew) : null);
     return SubPage(
       title: other?.name ?? crew.name,
       subtitle: other != null
@@ -885,7 +885,7 @@ class _CrewPageState extends State<CrewPage> {
           if (!s.blocked.contains(m.from)) ...[
             if (i == 0 || !_sameDay(crew.chat[i - 1].at, m.at)) _DayChip(m.at),
             GestureDetector(
-              onLongPress: () => _flag(context, s, crew, m),
+              onLongPress: m.deleted ? null : () => _flag(context, s, crew, m),
               child: _Bubble(
                 m,
                 crew: crew,
@@ -992,6 +992,29 @@ class _Bubble extends StatelessWidget {
     final c = context.c;
     if (m.badge.isNotEmpty) return _Milestone(m, crew);
     final mine = m.from == s.meId;
+    if (m.deleted) {
+      return Padding(
+        padding: EdgeInsets.only(top: first ? 8 : 2),
+        child: Align(
+          alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+          child: Container(
+            margin: EdgeInsets.only(left: mine ? 0 : 38),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(border: Border.all(color: c.line), borderRadius: BorderRadius.circular(R.xl - 6)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.block_rounded, size: 14, color: c.muted),
+                const SizedBox(width: 6),
+                Text(mine ? 'You deleted this message' : 'This message was deleted', style: T.body(c.muted, size: 13).copyWith(fontStyle: FontStyle.italic)),
+                const SizedBox(width: 8),
+                Text(clockText(m.at), style: T.body(c.muted, size: 11)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final fg = mine ? onLime : c.ink;
     final r = const Radius.circular(R.xl - 6), tail = const Radius.circular(6);
     final bubble = Container(
@@ -1035,6 +1058,17 @@ class _Bubble extends StatelessWidget {
             children: [
               if (m.pinned) ...[Icon(Icons.push_pin_rounded, size: 11, color: fg.withValues(alpha: 0.6)), const SizedBox(width: 3)],
               Text(clockText(m.at), style: T.body(fg.withValues(alpha: 0.6), size: 11)),
+              if (mine) ...[
+                const SizedBox(width: 3),
+                Semantics(
+                  label: s.readByAll(crew, m) ? 'Read' : 'Sent',
+                  child: Icon(
+                    s.readByAll(crew, m) ? Icons.done_all_rounded : Icons.done_rounded,
+                    size: 15,
+                    color: s.readByAll(crew, m) ? const Color(0xFF1565C0) : fg.withValues(alpha: 0.6),
+                  ),
+                ),
+              ],
             ],
           ),
         ],
@@ -1291,8 +1325,16 @@ Future<void> _flag(BuildContext context, AppState s, Crew crew, Message m) async
           title: m.pinned ? 'Unpin' : 'Pin & save',
           sub: m.pinned ? null : 'Kept up to 1 year',
           onTap: () => Navigator.pop(ctx, 'pin'),
-          last: mine,
+          last: mine && !s.canDelete(m),
         ),
+        if (s.canDelete(m))
+          Line(
+            lead: const IconTile(Icons.delete_outline_rounded),
+            title: 'Delete for everyone',
+            sub: 'Within 10 minutes of sending',
+            onTap: () => Navigator.pop(ctx, 'delete'),
+            last: true,
+          ),
         if (!mine) ...[
           Line(
             lead: const IconTile(Icons.flag_outlined),
@@ -1310,6 +1352,7 @@ Future<void> _flag(BuildContext context, AppState s, Crew crew, Message m) async
     ),
   );
   if (pick == 'pin') s.togglePin(crew, m);
+  if (pick == 'delete') s.deleteForAll(crew, m);
   if (pick == 'report') s.report('message', AppState.messageKey(crew, m), m.from, m.text);
   if (pick == 'block') s.setBlocked(m.from, true);
 }

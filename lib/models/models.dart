@@ -348,7 +348,11 @@ String _d(DateTime d) => d.toIso8601String();
 DateTime _p(dynamic s) => DateTime.parse(s as String);
 
 class Message {
-  final String from, text;
+  final String from;
+  String text;
+
+  /// Deleted for everyone by the sender; shown as a "deleted" note.
+  bool deleted;
   final DateTime at;
 
   /// A shared milestone, as 'badge id:tier'. Empty for a normal message.
@@ -359,7 +363,7 @@ class Message {
 
   /// Pinned and saved: kept for up to a year whatever the chat's timer.
   bool pinned;
-  Message(this.from, this.text, this.at, {this.badge = '', Set<String>? cheers, this.pinned = false}) : cheers = cheers ?? {};
+  Message(this.from, this.text, this.at, {this.badge = '', Set<String>? cheers, this.pinned = false, this.deleted = false}) : cheers = cheers ?? {};
   Map<String, dynamic> toJson() => {
     'f': from,
     't': text,
@@ -367,9 +371,10 @@ class Message {
     if (badge.isNotEmpty) 'b': badge,
     if (cheers.isNotEmpty) 'ch': cheers.toList(),
     if (pinned) 'pn': true,
+    if (deleted) 'del': true,
   };
   factory Message.fromJson(Map<String, dynamic> j) =>
-      Message(j['f'], j['t'], _p(j['a']), badge: j['b'] as String? ?? '', cheers: Set<String>.from(j['ch'] ?? const []), pinned: j['pn'] == true);
+      Message(j['f'], j['t'], _p(j['a']), badge: j['b'] as String? ?? '', cheers: Set<String>.from(j['ch'] ?? const []), pinned: j['pn'] == true, deleted: j['del'] == true);
 }
 
 class Crew {
@@ -389,6 +394,9 @@ class Crew {
   /// When each pending invite was sent (used to expire stale invites).
   final Map<String, DateTime> inviteAt;
 
+  /// When each member last read this chat, for read receipts.
+  final Map<String, DateTime> read;
+
   /// When true (the default, like WhatsApp), new additions receive a join
   /// request and only join once they approve. Can be turned off per circle.
   bool requireApproval;
@@ -406,11 +414,13 @@ class Crew {
     this.keepDays = 30,
     List<String>? invited,
     Map<String, DateTime>? inviteAt,
+    Map<String, DateTime>? read,
     this.requireApproval = true,
     String? by,
     this.photo,
   }) : invited = invited ?? [],
        inviteAt = inviteAt ?? {},
+       read = read ?? {},
        by = by ?? (members.isEmpty ? '' : members.first);
 
   /// A private chat between a trainer and one client.
@@ -423,6 +433,7 @@ class Crew {
     'inv': invited,
     if (inviteAt.isNotEmpty) 'invAt': {for (final e in inviteAt.entries) e.key: e.value.toIso8601String()},
     'req': requireApproval,
+    if (read.isNotEmpty) 'rd': {for (final e in read.entries) e.key: e.value.toIso8601String()},
     'c': [for (final m in chat) m.toJson()],
     'k': keepDays,
     'by': by,
@@ -438,6 +449,10 @@ class Crew {
     invited: List<String>.from(j['inv'] ?? const []),
     inviteAt: {
       for (final e in Map<String, dynamic>.from(j['invAt'] ?? const {}).entries)
+        if (e.value is String) e.key: DateTime.parse(e.value as String),
+    },
+    read: {
+      for (final e in Map<String, dynamic>.from(j['rd'] ?? const {}).entries)
         if (e.value is String) e.key: DateTime.parse(e.value as String),
     },
     requireApproval: j['req'] as bool? ?? true,

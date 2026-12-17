@@ -873,8 +873,32 @@ class AppState extends ChangeNotifier {
     if (t.isEmpty || _denied(c.gymId == gymId && c.members.contains(meId) && chatOpen(c))) return;
     c.chat.add(Message(meId!, t, now));
     if (c.direct) dmSeen[c.id] = now;
+    c.read[meId!] = now;
     _commit();
   }
+
+  /// Senders may delete a message for everyone within this window.
+  static const deleteWindow = Duration(minutes: 10);
+  bool canDelete(Message m) => m.from == meId && !m.deleted && m.badge.isEmpty && now.difference(m.at) < deleteWindow;
+
+  void deleteForAll(Crew c, Message m) {
+    if (_denied(canDelete(m) && c.chat.contains(m))) return;
+    m
+      ..text = ''
+      ..deleted = true
+      ..pinned = false;
+    say('Message deleted');
+    _commit();
+  }
+
+  /// Everyone else in the chat has read [m].
+  bool readByAll(Crew c, Message m) {
+    final others = c.members.where((id) => id != m.from);
+    return others.isNotEmpty && others.every((id) => !(c.read[id]?.isBefore(m.at) ?? true));
+  }
+
+  /// This phone has not yet recorded reading the newest message from someone else.
+  bool notReadYet(Crew c) => meId != null && c.chat.any((m) => m.from != meId && (c.read[meId]?.isBefore(m.at) ?? true));
 
   // ---- phone notifications
 
@@ -887,7 +911,7 @@ class AppState extends ChangeNotifier {
     if (!signedIn || !me.approved) return const [];
     final out = <Alert>[];
     for (final c in crews.where((c) => c.gymId == gymId && c.members.contains(meId))) {
-      for (final m in c.chat.where((m) => m.from != meId && now.difference(m.at).inHours < 24)) {
+      for (final m in c.chat.where((m) => m.from != meId && !m.deleted && now.difference(m.at).inHours < 24)) {
         final key = 'm:${c.id}:${m.at.millisecondsSinceEpoch}:${m.from}';
         if (c.direct && !m.at.isAfter(dmSeen[c.id] ?? DateTime(2000))) continue;
         final who = person(m.from).first;
@@ -1028,6 +1052,7 @@ class AppState extends ChangeNotifier {
 
   void markSeen(Crew c) {
     dmSeen[c.id] = now;
+    if (meId != null) c.read[meId!] = now;
     _purgeChats();
     _commit();
   }

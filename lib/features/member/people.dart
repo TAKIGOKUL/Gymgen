@@ -745,7 +745,7 @@ class CircleChatRow extends StatelessWidget {
     final unread = s.unreadCount(crew);
     final preview = last == null
         ? '${crew.members.length} ${crew.members.length == 1 ? 'member' : 'members'} · say hi'
-        : '${last.from == s.meId ? 'You' : s.person(last.from).first}: ${last.badge.isNotEmpty ? 'shared a milestone' : last.text}';
+        : '${last.from == s.meId ? 'You' : s.person(last.from).first}: ${last.badge.isNotEmpty ? 'shared a milestone' : last.deleted ? 'message deleted' : last.text}';
     return Semantics(
       button: true,
       label: '${crew.name}${unread > 0 ? ', $unread unread' : ''}',
