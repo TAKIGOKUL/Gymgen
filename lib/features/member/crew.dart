@@ -10,6 +10,7 @@ import '../../logic/streak.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/common.dart';
 import 'notifications.dart';
 import 'people.dart';
@@ -238,6 +239,7 @@ class _Buddies extends StatelessWidget {
     final s = context.watch<AppState>();
     final c = context.c;
     if (s.myCrews.isEmpty) {
+      if (s.syncing) return const SkeletonList();
       return const Empty('No gym circles yet', 'Tap the button at the top right to create a circle and invite buddies.');
     }
     return Column(

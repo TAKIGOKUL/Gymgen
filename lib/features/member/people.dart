@@ -1,3 +1,4 @@
+import '../../widgets/skeleton.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -259,7 +260,9 @@ class GymCirclesSection extends StatelessWidget {
               ),
             ),
           ),
-        if (circles.isEmpty && invites.isEmpty)
+        if (circles.isEmpty && invites.isEmpty && s.syncing)
+          const SkeletonList(rows: 2)
+        else if (circles.isEmpty && invites.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text('No circles yet', style: T.body(c.muted, size: 14)),

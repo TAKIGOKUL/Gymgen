@@ -304,6 +304,24 @@ class AppState extends ChangeNotifier {
     return byPhone(phone) == null ? 'No account with this number. Join a gym first.' : null;
   }
 
+  /// True while [refreshCloud] pulls the newest cloud state.
+  bool syncing = false;
+
+  /// Pulls the newest cloud state for the signed-in person into this phone,
+  /// keeping the session and any items the cloud has not received yet.
+  Future<void> refreshCloud() async {
+    final api = ApiClient();
+    if (prefs == null || !signedIn || syncing || !api.configured) return;
+    syncing = true;
+    notifyListeners();
+    try {
+      await _restore(api, '/v1/sync/restore', {'phone': phoneKey(me.phone)}, keep: true);
+    } finally {
+      syncing = false;
+      notifyListeners();
+    }
+  }
+
   /// Looks a gym code up in the cloud when this phone does not hold it yet
   /// (a fresh install starts empty). Only before anyone signs in, so a
   /// signed-in phone's own data is never replaced.
@@ -328,7 +346,8 @@ class AppState extends ChangeNotifier {
 
   /// Loads a synced state from [path]; returns null, an HTTP status, 0 when
   /// offline, -2 on a timeout or -1 for any other failure.
-  Future<int?> _restore(ApiClient api, String path, Map<String, dynamic> body) async {
+  /// With [keep], this phone's signed-in session stays as it is.
+  Future<int?> _restore(ApiClient api, String path, Map<String, dynamic> body, {bool keep = false}) async {
     try {
       final r = await api.post(path, body);
       final st = Map<String, dynamic>.from(r['state'] as Map)
@@ -339,6 +358,7 @@ class AppState extends ChangeNotifier {
       final mine = prefs?.getString(_key);
       if (mine != null) {
         final m = jsonDecode(mine) as Map<String, dynamic>;
+        if (keep) for (final k in const ['me', 'gym', 'role']) st[k] = m[k];
         m.forEach((k, v) {
           final c = st[k];
           if (v is! List || c is! List) return;
