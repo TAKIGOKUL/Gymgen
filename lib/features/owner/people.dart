@@ -60,7 +60,7 @@ class _PeopleTabState extends State<PeopleTab> {
             (_Show.present, 'Present ${count(_Show.present)}'),
             (_Show.members, 'Members ${count(_Show.members)}'),
             (_Show.trainers, 'Trainers ${count(_Show.trainers)}'),
-            (_Show.keep, 'Keep them coming ${count(_Show.keep)}'),
+            (_Show.keep, 'Bunkers ${count(_Show.keep)}'),
           ],
           value: _show,
           onChanged: (v) => setState(() => _show = v),
@@ -93,7 +93,7 @@ class _PeopleTabState extends State<PeopleTab> {
                       : s.overdue(p)
                       ? Tag('${-s.dueIn(p)}d overdue', bg: c.badBg, fg: c.bad)
                       : s.isSlipping(p)
-                      ? Tag('Slipping', bg: c.warmBg, fg: c.warm)
+                      ? Tag('Bunker', bg: c.warmBg, fg: c.warm)
                       : Tag('Paid', bg: c.goodBg, fg: c.good),
                   onTap: () => push(context, PersonPage(p)),
                 ),
