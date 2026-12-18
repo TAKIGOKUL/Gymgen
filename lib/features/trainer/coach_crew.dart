@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../logic/levels.dart';
 import '../../widgets/circle_add_icon.dart';
 import 'package:provider/provider.dart';
 
@@ -70,7 +71,7 @@ class _TrainerClientsTabState extends State<TrainerClientsTab> {
     };
     final shown = q.isEmpty
         ? baseList
-        : baseList.where((w) => '${w.p.name} ${w.p.aim} ${w.p.level}'.toLowerCase().contains(q)).toList();
+        : baseList.where((w) => '${w.p.name} ${w.p.aim} ${s.levelFor(w.p).level.label}'.toLowerCase().contains(q)).toList();
 
     // Unread chats first, then the latest conversation.
     Crew? dm(Person p) => s.crews.where((x) => x.id == 'dm:${s.meId}:${p.id}').firstOrNull;
@@ -118,16 +119,15 @@ class _TrainerClientsTabState extends State<TrainerClientsTab> {
                   AppButton('Add from members', icon: Icons.person_add_alt_1_outlined, expand: true, onTap: () => addClientSheet(context)),
                 ]
               else ...[
+                // Keeping clients from quitting comes first.
+                if (_filter == _ClientFilter.all && needs.isNotEmpty) ...[
+                  Head('Needs attention · ${needs.length}', top: 4),
+                  for (final w in needs) _NeedCard(w),
+                ],
                 _CoachingHero(weeks, needsCount: needs.length),
                 if (weeks.length > 3) ...[
                   const SizedBox(height: S.card),
                   SearchBox(hint: 'Search clients', controller: _q, onChanged: (_) => setState(() {})),
-                ],
-                if (_filter == _ClientFilter.all) ...[
-                  if (needs.isNotEmpty) ...[
-                    Head('Needs attention · ${needs.length}'),
-                    for (final w in needs) _NeedCard(w),
-                  ],
                 ],
                 Head(_sectionTitle(_filter, visible.length)),
                 if (visible.isEmpty)
@@ -146,6 +146,7 @@ class _TrainerClientsTabState extends State<TrainerClientsTab> {
                           if (i > 0) Divider(height: 1, indent: 76, color: c.line),
                           ClientRow(
                             w.p,
+                            meta: true,
                             sub: [
                               clientBadge(s, w.p, c).text,
                               w.paused ? 'Paused' : '${w.done}/${w.goal} this week',
@@ -373,14 +374,18 @@ class _NeedCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            AppButton(
-              reply ? 'Reply' : 'Nudge',
-              small: true,
-              kind: reply ? Btn.primary : Btn.outline,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                reply ? openChat(context, w.p) : messageSheet(context, to: w.p);
-              },
+            GestureDetector(
+              // Hold to write your own message instead.
+              onLongPress: reply ? null : () => messageSheet(context, to: w.p),
+              child: AppButton(
+                reply ? 'Reply' : '💪 Nudge',
+                small: true,
+                kind: reply ? Btn.primary : Btn.outline,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  reply ? openChat(context, w.p) : quickNudge(context, w.p);
+                },
+              ),
             ),
           ],
         ),

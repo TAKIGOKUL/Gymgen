@@ -147,10 +147,7 @@ class Choice extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (checkmark && on) ...[
-                  Icon(Icons.check_rounded, size: 15, color: c.bg),
-                  const SizedBox(width: 5),
-                ],
+                if (checkmark && on) ...[Icon(Icons.check_rounded, size: 15, color: c.bg), const SizedBox(width: 5)],
                 Text(text, style: T.title(on ? c.bg : c.ink, size: 13)),
               ],
             ),
@@ -259,7 +256,9 @@ class Avatar extends StatelessWidget {
           Container(
             alignment: Alignment.center,
             decoration: sq(color: _tones[p.id.codeUnits.fold(0, (a, b) => a + b) % _tones.length], borderRadius: BorderRadius.circular(size * 0.32)),
-            child: ExcludeSemantics(child: Text(p.initials, style: T.title(Colors.white, size: size * 0.34))),
+            child: ExcludeSemantics(
+              child: Text(p.initials, style: T.title(Colors.white, size: size * 0.34)),
+            ),
           ),
         if (dot != null)
           Positioned(
@@ -361,10 +360,7 @@ class Panel extends StatelessWidget {
   );
 }
 
-const softShadow = [
-  BoxShadow(color: Color(0x2422601F), blurRadius: 22, offset: Offset(0, 6)),
-  BoxShadow(color: Color(0x0A22601F), blurRadius: 3, offset: Offset(0, 1)),
-];
+const softShadow = [BoxShadow(color: Color(0x2422601F), blurRadius: 22, offset: Offset(0, 6)), BoxShadow(color: Color(0x0A22601F), blurRadius: 3, offset: Offset(0, 1))];
 
 /// The one rich surface on a screen: field green with a lime glow.
 class Hero2 extends StatelessWidget {
@@ -538,19 +534,7 @@ class TabPage extends StatelessWidget {
   final VoidCallback? onTitle;
   final ScrollPhysics? physics;
   final Widget? leading;
-  const TabPage({
-    super.key,
-    required this.title,
-    this.script,
-    this.over,
-    this.leading,
-    this.actions = const [],
-    this.below,
-    this.controller,
-    this.onTitle,
-    this.physics,
-    required this.children,
-  });
+  const TabPage({super.key, required this.title, this.script, this.over, this.leading, this.actions = const [], this.below, this.controller, this.onTitle, this.physics, required this.children});
 
   @override
   Widget build(BuildContext context) {
@@ -564,7 +548,10 @@ class TabPage extends StatelessWidget {
             children: [
               Container(
                 width: double.infinity,
-                padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 12, bottom: 8),
+                padding: EdgeInsets.only(
+                  top: topGap(context),
+                  bottom: 8,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -577,7 +564,13 @@ class TabPage extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (over != null) Text(over!, style: T.title(c.accent, size: 13)),
+                                if (over != null)
+                                  // The line above the title (the gym's name) also opens the switcher.
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: onTitle,
+                                    child: Text(over!, style: T.title(c.accent, size: 13)),
+                                  ),
                                 if (script == null && onTitle != null)
                                   Semantics(
                                     button: true,
@@ -611,18 +604,23 @@ class TabPage extends StatelessWidget {
                                 else
                                   Semantics(
                                     label: '$title $script'.trim(),
+                                    button: onTitle != null,
                                     excludeSemantics: true,
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                                        textBaseline: TextBaseline.alphabetic,
-                                        children: [
-                                          if (title.isNotEmpty) ...[Text(title, style: T.h1(c.ink, size: 28)), const SizedBox(width: 8)],
-                                          ScriptName(script!),
-                                        ],
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: onTitle,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                                          textBaseline: TextBaseline.alphabetic,
+                                          children: [
+                                            if (title.isNotEmpty) ...[Text(title, style: T.h1(c.ink, size: 28)), const SizedBox(width: 8)],
+                                            ScriptName(script!),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -639,11 +637,11 @@ class TabPage extends StatelessWidget {
               ),
               Expanded(
                 child: ListView(
-                      controller: controller,
-                      physics: physics,
-                      padding: EdgeInsets.fromLTRB(0, 10, 0, 24 + (MediaQuery.paddingOf(context).bottom < 100 ? 100 : MediaQuery.paddingOf(context).bottom)),
-                      children: children,
-                    ),
+                  controller: controller,
+                  physics: physics,
+                  padding: EdgeInsets.fromLTRB(0, 10, 0, 24 + (MediaQuery.paddingOf(context).bottom < 100 ? 100 : MediaQuery.paddingOf(context).bottom)),
+                  children: children,
+                ),
               ),
             ],
           ),
@@ -660,12 +658,15 @@ ButtonStyle glassIcon(BuildContext context, {Color? fill}) {
   return IconButton.styleFrom(
     backgroundColor: fill ?? (light ? ink.withValues(alpha: .06) : Colors.white.withValues(alpha: .16)),
     fixedSize: const Size(48, 48),
-    shape: RoundedSuperellipseBorder(
-      borderRadius: BorderRadius.circular(R.l),
-      side: BorderSide(color: light ? ink.withValues(alpha: .14) : Colors.white.withValues(alpha: .28)),
-    ),
+    shape: glassShape(context),
   );
 }
+
+/// The outline of the top bar's icon buttons; tiles that sit with them share it.
+OutlinedBorder glassShape(BuildContext context) => RoundedSuperellipseBorder(
+  borderRadius: BorderRadius.circular(R.l),
+  side: BorderSide(color: context.c.isLight ? context.c.ink.withValues(alpha: .14) : Colors.white.withValues(alpha: .28)),
+);
 
 class RoundIcon extends StatelessWidget {
   final IconData icon;
@@ -725,69 +726,67 @@ class SubPage extends StatelessWidget {
       child: Matte(
         child: Material(
           type: MaterialType.transparency,
-            child: Column(
-              children: [
-                Container(
-                  padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 20, 6),
-                  child: Row(
-                    children: [
-                      const BackButton(),
-                      Expanded(
-                        child: Semantics(
-                          button: onTitle != null,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: onTitle,
-                            onLongPress: onTitleLong,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h2(context.c.ink, size: 20)),
-                                if (subtitle != null) Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(context.c.muted, size: 12)),
-                              ],
-                            ),
+          child: Column(
+            children: [
+              Container(
+                padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 20, 6),
+                child: Row(
+                  children: [
+                    const BackButton(),
+                    Expanded(
+                      child: Semantics(
+                        button: onTitle != null,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: onTitle,
+                          onLongPress: onTitleLong,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h2(context.c.ink, size: 20)),
+                              if (subtitle != null) Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(context.c.muted, size: 12)),
+                            ],
                           ),
                         ),
                       ),
-                      ...actions,
-                    ],
-                  ),
+                    ),
+                    ...actions,
+                  ],
                 ),
-                if (pinned != null) Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 4), child: pinned),
-                Expanded(
-                  // Chats sit on a lighter, green-tinted panel of their own.
-                  child: Container(
-                    margin: reverse ? const EdgeInsets.fromLTRB(10, 4, 10, 6) : EdgeInsets.zero,
-                    clipBehavior: reverse ? Clip.antiAlias : Clip.none,
-                    decoration: reverse ? sq(color: chatPanel(context), borderRadius: BorderRadius.circular(R.xl)) : null,
-                    child: ListView(
+              ),
+              if (pinned != null) Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 4), child: pinned),
+              Expanded(
+                // Chats sit on a lighter, green-tinted panel of their own.
+                child: Container(
+                  margin: reverse ? const EdgeInsets.fromLTRB(10, 4, 10, 6) : EdgeInsets.zero,
+                  clipBehavior: reverse ? Clip.antiAlias : Clip.none,
+                  decoration: reverse ? sq(color: chatPanel(context), borderRadius: BorderRadius.circular(R.xl)) : null,
+                  child: ListView(
                     controller: controller,
                     reverse: reverse,
                     keyboardDismissBehavior: reverse ? ScrollViewKeyboardDismissBehavior.onDrag : ScrollViewKeyboardDismissBehavior.manual,
                     padding: reverse ? EdgeInsets.fromLTRB(side, 12, side, 8) : EdgeInsets.fromLTRB(side, 8, side, 32),
                     children: reverse ? children.reversed.toList() : children,
                   ),
-                  ),
                 ),
-                if (footer != null)
-                  Container(
-                    decoration: BoxDecoration(color: context.c.bg, boxShadow: softShadow),
-                    padding: EdgeInsets.fromLTRB(side, 10, side, 10 + MediaQuery.paddingOf(context).bottom),
-                    child: footer,
-                  ),
-              ],
-            ),
+              ),
+              if (footer != null)
+                Container(
+                  decoration: BoxDecoration(color: context.c.bg, boxShadow: softShadow),
+                  padding: EdgeInsets.fromLTRB(side, 10, side, 10 + MediaQuery.paddingOf(context).bottom),
+                  child: footer,
+                ),
+            ],
           ),
         ),
+      ),
     ),
   );
 }
 
 /// The lighter backdrop behind chat messages (circles and broadcasts).
-Color chatPanel(BuildContext context) => context.c.isLight
-    ? const Color(0xFFEFFBF5)
-    : Color.alphaBlend(const Color(0xFF3E8A2E).withValues(alpha: 0.16), context.c.card);
+Color chatPanel(BuildContext context) => context.c.isLight ? const Color(0xFFEFFBF5) : Color.alphaBlend(const Color(0xFF3E8A2E).withValues(alpha: 0.16), context.c.card);
 
 class FastPageRoute<V> extends MaterialPageRoute<V> {
   FastPageRoute({required super.builder, super.fullscreenDialog, super.settings});
@@ -836,14 +835,7 @@ Future<V?> sheet<V>(BuildContext context, String title, WidgetBuilder builder) =
 );
 
 /// Asks for explicit confirmation before an irreversible or critical operation.
-Future<bool> confirmAction(
-  BuildContext context, {
-  required String title,
-  required String message,
-  required String confirm,
-  String cancel = 'Cancel',
-  bool destructive = true,
-}) async =>
+Future<bool> confirmAction(BuildContext context, {required String title, required String message, required String confirm, String cancel = 'Cancel', bool destructive = true}) async =>
     await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
@@ -970,29 +962,32 @@ class _ToastHostState extends State<ToastHost> {
     return Stack(
       children: [
         Positioned.fill(child: RepaintBoundary(child: widget.child)),
-      // At the top, clear of the buttons at the bottom; taps pass straight through it
-      // unless it carries an action.
-      Positioned(
-        left: 16,
-        right: 16,
-        top: MediaQuery.paddingOf(context).top + 8,
-        child: IgnorePointer(
-          ignoring: _text == null || _action == null,
-          child: AnimatedSwitcher(
-            // In quickly, out slowly.
-            duration: const Duration(milliseconds: 160),
-            reverseDuration: const Duration(milliseconds: 900),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInOut,
-            transitionBuilder: (w, a) => FadeTransition(
-              opacity: a,
-              child: SlideTransition(position: Tween(begin: const Offset(0, -0.35), end: Offset.zero).animate(a), child: w),
+        // At the top, clear of the buttons at the bottom; taps pass straight through it
+        // unless it carries an action.
+        Positioned(
+          left: 16,
+          right: 16,
+          top: topGap(context) + 4,
+          child: IgnorePointer(
+            ignoring: _text == null || _action == null,
+            child: AnimatedSwitcher(
+              // In quickly, out slowly.
+              duration: const Duration(milliseconds: 160),
+              reverseDuration: const Duration(milliseconds: 900),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInOut,
+              transitionBuilder: (w, a) => FadeTransition(
+                opacity: a,
+                child: SlideTransition(
+                  position: Tween(begin: const Offset(0, -0.35), end: Offset.zero).animate(a),
+                  child: w,
+                ),
+              ),
+              layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topCenter, children: [...prev, ?cur]),
+              child: _text == null ? const SizedBox.shrink() : _toast(context),
             ),
-            layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topCenter, children: [...prev, ?cur]),
-            child: _text == null ? const SizedBox.shrink() : _toast(context),
           ),
         ),
-      ),
       ],
     );
   }
@@ -1010,12 +1005,13 @@ class Art extends StatelessWidget {
 
   /// 0 to 1: the rings rippling outward until the plate fills the screen.
   final double burst;
+
   /// Optional outline drawn over the card's edge.
   final Color? border;
 
   /// Darkens the art under the text, for small cards.
   final bool quiet;
-  const Art(this.seed, {super.key, this.child, this.height, this.radius = 20, this.grow = 1, this.burst = 0, this.border, this.quiet = false});
+  const Art(this.seed, {super.key, this.child, this.height, this.radius = R.l, this.grow = 1, this.burst = 0, this.border, this.quiet = false});
   @override
   Widget build(BuildContext context) {
     final art = _art();
@@ -1023,7 +1019,10 @@ class Art extends StatelessWidget {
     return DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: ShapeDecoration(
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(radius), side: BorderSide(color: border!, width: 1.5)),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(radius),
+          side: BorderSide(color: border!.withValues(alpha: border!.a * .7), width: 1.2),
+        ),
       ),
       child: art,
     );
@@ -1041,11 +1040,7 @@ class Art extends StatelessWidget {
             : DecoratedBox(
                 decoration: quiet
                     ? const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomLeft,
-                          end: Alignment.topRight,
-                          colors: [Color(0xCC000000), Color(0x80000000), Color(0x40000000)],
-                        ),
+                        gradient: LinearGradient(begin: Alignment.bottomLeft, end: Alignment.topRight, colors: [Color(0xCC000000), Color(0x80000000), Color(0x40000000)]),
                       )
                     : const BoxDecoration(),
                 child: Align(alignment: Alignment.bottomLeft, heightFactor: height == double.infinity ? null : 1, child: child),
@@ -1164,13 +1159,7 @@ class BodyFocus extends StatelessWidget {
       height: height,
       width: height * 0.56,
       child: CustomPaint(
-        painter: _BodyPainter(
-          (m) => muscles.contains(m) ? lime : cream.withValues(alpha: 0.30),
-          cream.withValues(alpha: 0.30),
-          front: true,
-          glow: muscles,
-          outline: G.abyss.withValues(alpha: 0.72),
-        ),
+        painter: _BodyPainter((m) => muscles.contains(m) ? lime : cream.withValues(alpha: 0.30), cream.withValues(alpha: 0.30), front: true, glow: muscles, outline: G.abyss.withValues(alpha: 0.72)),
       ),
     ),
   );
@@ -1296,14 +1285,9 @@ class WeekStrip extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: hit ? (onDark ? lime : accentFill) : Colors.transparent,
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color: hit ? (onDark ? lime : accentFill) : (isToday ? ink : ink.withValues(alpha: 0.2)),
-                            width: isToday ? 2 : 1.2,
-                          ),
+                          border: Border.all(color: hit ? (onDark ? lime : accentFill) : (isToday ? ink : ink.withValues(alpha: 0.2)), width: isToday ? 2 : 1.2),
                         ),
-                        child: hit
-                            ? Icon(Icons.check_rounded, size: 18, color: onDark ? onLime : Colors.white)
-                            : Text('${d.day}', style: T.label(ink.withValues(alpha: 0.66), size: 12)),
+                        child: hit ? Icon(Icons.check_rounded, size: 18, color: onDark ? onLime : Colors.white) : Text('${d.day}', style: T.label(ink.withValues(alpha: 0.66), size: 12)),
                       ),
                     ],
                   ),
@@ -1386,16 +1370,20 @@ class Matte extends StatelessWidget {
     return RepaintBoundary(
       child: CustomPaint(
         isComplex: true,
-        painter: BackdropPainter(
-          screen: MediaQuery.sizeOf(context),
-          ratio: MediaQuery.devicePixelRatioOf(context),
-          bg: bg,
-          glow: context.c.glow,
-          dark: dark,
-          grain: on,
-        ),
+        painter: BackdropPainter(screen: MediaQuery.sizeOf(context), ratio: MediaQuery.devicePixelRatioOf(context), bg: bg, glow: context.c.glow, dark: dark, grain: on),
         child: child,
       ),
     );
   }
+}
+
+
+/// Space above a page's own top bar.
+double topGap(BuildContext context) => MediaQuery.paddingOf(context).top + 10;
+
+/// Space under the floating bottom bar. Full screen hides the gesture bar, so without
+/// this the bar would sit on the rounded screen corners.
+double navGap(BuildContext context) {
+  final b = MediaQuery.paddingOf(context).bottom;
+  return b > 0 ? b + 22 : 34;
 }

@@ -84,7 +84,7 @@ class _GymSetupScreenState extends State<GymSetupScreen> {
     final msg = ScaffoldMessenger.of(context);
     Gym? g;
     try {
-      WelcomeScreen.signIn(() => g = s.createGym(draft.toProfile(DateTime.now()), draft.planMap, perks: draft.perkMap));
+      WelcomeScreen.signIn(() => g = s.createGym(draft.toProfile(DateTime.now()), draft.planMap, perks: draft.perkMap, months: draft.planMonths));
     } catch (e) {
       WelcomeScreen.takeHandoff();
       msg.showSnackBar(SnackBar(content: Text('Could not create the gym: $e')));

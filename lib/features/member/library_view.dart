@@ -44,27 +44,52 @@ class LevelCard extends StatelessWidget {
     final c = context.c;
     final st = s.myLevel;
     final n = st.next;
-    return Panel(
-      onTap: () => push(context, const LeaguePage()),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          Text(st.level.label, style: T.h1(c.ink, size: 30)),
-          const Spacer(),
-          Text('${st.points.round()}', style: T.title(c.ink, size: 20)),
-          Text(n == null ? ' pts' : ' / ${n.threshold}', style: T.label(c.muted, size: 12)),
-        ]),
-        const SizedBox(height: 10),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(R.full),
-          child: LinearProgressIndicator(value: st.progress, minHeight: 6, color: c.accent, backgroundColor: c.line),
+    final (rank, of) = s.leagueRank(s.me);
+    return Material(
+      color: c.card,
+      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(R.l), side: BorderSide(color: lime.withValues(alpha: .55))),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => push(context, const LeaguePage()),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Row(children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: limeGradient),
+              child: Center(child: Text('${st.level.index + 1}', style: T.h1(onLime, size: 20))),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  Text(st.level.label, style: T.h2(c.ink, size: 18)),
+                  const Spacer(),
+                  Text('${st.points.round()}', style: T.title(c.ink, size: 15)),
+                  Text(n == null ? ' pts' : ' / ${n.threshold}', style: T.label(c.muted, size: 11)),
+                ]),
+                const SizedBox(height: 7),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(R.full),
+                  child: LinearProgressIndicator(value: n == null ? 1 : st.progress, minHeight: 5, color: lime, backgroundColor: c.line),
+                ),
+                const SizedBox(height: 5),
+                Text(n == null ? 'Top level' : 'Next: ${n.label}', style: T.label(c.muted, size: 11)),
+                for (final al in st.alerts.take(1)) ...[
+                  const SizedBox(height: 4),
+                  Text(alertText(al, st), style: T.label(c.warm, size: 11), maxLines: 2),
+                ],
+              ]),
+            ),
+            const SizedBox(width: 14),
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(rank > 0 ? '#$rank' : '—', style: T.h1(c.good, size: 22)),
+              Text(of > 0 ? 'of $of' : 'Rank', style: T.label(c.muted, size: 11)),
+            ]),
+          ]),
         ),
-        const SizedBox(height: 8),
-        Row(children: [
-          Text('${st.weekSessions}/${LevelRules.sessionsPerWeek} this week', style: T.label(c.muted, size: 12)),
-          const Spacer(),
-          if (n != null) Text('Next: ${n.label}', style: T.label(c.muted, size: 12)),
-        ]),
-      ]),
+      ),
     );
   }
 }
@@ -81,7 +106,7 @@ class LibCard extends StatelessWidget {
     button: true,
     child: GestureDetector(
       onTap: () => openLibExercise(context, e),
-      child: Art(library.indexOf(e), height: cardH, border: lime, child: ArtText(e.name, '$dose, ${e.muscle.toLowerCase()}', compact: true)),
+      child: Art(library.indexOf(e), height: cardH, border: lime, quiet: true, child: ArtText(e.name, '$dose · ${e.muscle.toLowerCase()}', compact: true)),
     ),
   );
   }
@@ -173,6 +198,9 @@ const _families = [
 /// Look for the tile at [row], [col] of the page's tile grid. Neighbours side by
 /// side differ by 2 families, above and below by 1, so touching tiles never share
 /// a family; the shade inside the family alternates every few rows.
+/// The tile border: lime on dark tiles, deep green on light ones, so it never vanishes.
+Color tileEdge(Color bg) => bg.computeLuminance() > .35 ? const Color(0xFF1F5A14) : lime;
+
 (Color, Color) tileLook(int row, int col) {
   final f = (row + 2 * col) % 3;
   return _families[f][((row + col) ~/ 3) % 2];
@@ -212,7 +240,7 @@ class LibTileGrid extends StatelessWidget {
         color: bg,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(R.m),
-          side: const BorderSide(color: lime, width: 1.5),
+          side: BorderSide(color: tileEdge(bg), width: 1.5),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -273,7 +301,7 @@ class JumpGrid extends StatelessWidget {
         color: bg,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(R.m),
-          side: const BorderSide(color: lime, width: 1.5),
+          side: BorderSide(color: tileEdge(bg), width: 1.5),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

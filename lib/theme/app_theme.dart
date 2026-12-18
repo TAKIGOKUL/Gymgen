@@ -252,7 +252,9 @@ abstract final class S {
 
 /// Corner radii. Cards 24, sheets and the tab bar 28, controls 16, icon tiles 12.
 abstract final class R {
-  static const xs = 4.0, s = 8.0, m = 12.0, l = 16.0, xl = 24.0, xxl = 28.0, full = 999.0;
+  /// One corner radius for every card, tile and box (the You page tiles set it); tiny
+  /// tags and dots keep [s]/[xs], and pills and circles use [full].
+  static const xs = 4.0, s = 8.0, m = 16.0, l = 16.0, xl = 16.0, xxl = 16.0, full = 999.0;
 }
 
 /// Motion. Toggles 150, cards and sizes 220, fills 300.

@@ -33,7 +33,15 @@ class WatchButton extends StatelessWidget {
     );
   }
 
+  static DateTime? _opening;
+
+  /// Opens [package]. Extra taps while another app is starting are ignored,
+  /// so a slow launch never opens it twice.
   static Future<bool> open(String package) async {
+    final now = DateTime.now();
+    if (_opening != null && now.difference(_opening!) < const Duration(seconds: 2)) return true;
+    _opening = now;
+    HapticFeedback.selectionClick();
     try {
       return await channel.invokeMethod<bool>('open', package) ?? false;
     } on PlatformException {

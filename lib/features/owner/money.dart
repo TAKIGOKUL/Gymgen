@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'desk_dash.dart';
 
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -65,7 +66,11 @@ class _MoneyTabState extends State<MoneyTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: switch (_view) {
-              _View.overview => _overview(context, s, late, soon, paid),
+              _View.overview => [
+                const SizedBox(height: S.gutter),
+                const ActionTiles(),
+                ..._overview(context, s, late, soon, paid),
+              ],
               _View.overdue => [
                 const SizedBox(height: 8),
                 if (late.isEmpty) const Empty('Everyone has paid', 'Late fees show here.'),
@@ -235,6 +240,10 @@ class _MoneyTabState extends State<MoneyTab> {
   List<Widget> _overview(BuildContext context, AppState s, List<Person> late, List<Person> soon, List<Payment> paid) {
     final c = context.c;
     return [
+      const Head('Renewals'),
+      const RenewalsPipeline(),
+      const SizedBox(height: S.gutter),
+      const PayLinkCard(),
       if (late.isNotEmpty) Head('Overdue', action: 'See all', onAction: () => setState(() => _view = _View.overdue)),
       for (final p in late.take(4)) _due(context, s, p, '${-s.dueIn(p)} days late', c.bad),
       Head('Received', action: paid.isEmpty ? null : 'See all', onAction: () => setState(() => _view = _View.received)),

@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../data/catalog.dart';
+
+import '../data/level_workouts.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -77,7 +78,7 @@ class Shell extends StatelessWidget {
         s.go(0);
         if (it != null) showViewers(context, it);
       case 'workout':
-        final w = workouts.where((w) => w.id == arg).firstOrNull;
+        final w = workoutById(arg, s.me.aim);
         if (w != null) push(context, WorkoutPage(w));
     }
   }
@@ -114,7 +115,7 @@ class Shell extends StatelessWidget {
                 child: MediaQuery.removePadding(
                   context: context,
                   removeTop: s.locked,
-                  child: TabPager(key: ValueKey(s.role), tab: s.tab, onTab: s.go, pages: [for (final t in tabs) t.$3]),
+                  child: TabPager(key: ValueKey(s.role), tab: s.tab.clamp(0, tabs.length - 1), onTab: s.go, pages: [for (final t in tabs) t.$3]),
                 ),
               ),
             ],
@@ -134,7 +135,7 @@ class Shell extends StatelessWidget {
                   ),
                 ),
                 child: Container(
-                  margin: EdgeInsets.fromLTRB(S.edge, 24, S.edge, MediaQuery.paddingOf(context).bottom + 12),
+                  margin: EdgeInsets.fromLTRB(S.edge, 24, S.edge, navGap(context)),
                   padding: const EdgeInsets.all(6),
                   decoration: sq(color: c.card, borderRadius: BorderRadius.circular(R.xxl), boxShadow: softShadow),
                   child: LayoutBuilder(
@@ -169,7 +170,11 @@ class Shell extends StatelessWidget {
                                           icon: icon,
                                           selected: i == at,
                                           badge: (label == 'Crew' || label == 'Clients') && s.unread > 0 || label == 'People' && s.requests.isNotEmpty,
-                                          onTap: () => s.go(i),
+                                          onTap: () {
+                                            // Switching tabs never carries an open keyboard along.
+                                            FocusManager.instance.primaryFocus?.unfocus();
+                                            s.go(i);
+                                          },
                                           onHold: s.role == Role.member && label == 'Train'
                                               ? () {
                                                   TrainTab.searchAsked.value = true;

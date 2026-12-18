@@ -1083,7 +1083,7 @@ class _Bubble extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!mine) ...[SizedBox(width: 30, child: first ? Avatar(s.person(m.from), size: 28) : null), const SizedBox(width: 8)],
-          Semantics(label: mine ? 'You' : s.person(m.from).first, child: bubble),
+          Flexible(child: Semantics(label: mine ? 'You' : s.person(m.from).first, child: bubble)),
         ],
       ),
     );

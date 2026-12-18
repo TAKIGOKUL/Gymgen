@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../logic/levels.dart';
+import '../../logic/streak.dart';
+import '../../data/level_workouts.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/catalog.dart';
@@ -189,7 +192,7 @@ class ClientsToday extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('Today', style: T.h1(cream, size: 24)),
-                          Text('${clients.length} clients', style: T.body(soft, size: 13)),
+                          Text(clients.length == 1 ? '1 client' : '${clients.length} clients', style: T.body(soft, size: 13)),
                         ],
                       ),
                     ),
@@ -214,7 +217,8 @@ class ClientsToday extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 SizedBox(
-                  height: 82,
+                  // Two text lines under the face grow with the text size.
+                  height: 58 + MediaQuery.textScalerOf(context).scale(28),
                   child: faces.isEmpty
                       ? Center(child: Text('No RSVPs yet', style: T.label(soft, size: 12)))
                       : ListView(scrollDirection: Axis.horizontal, children: faces),
@@ -310,7 +314,10 @@ class ClientRow extends StatelessWidget {
 
   /// Second line; defaults to today's status.
   final String? sub;
-  const ClientRow(this.p, {super.key, this.sub});
+
+  /// Shows the traffic light, last visit, adherence and next session line.
+  final bool meta;
+  const ClientRow(this.p, {super.key, this.sub, this.meta = false});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
@@ -342,6 +349,7 @@ class ClientRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: unread > 0 ? T.title(c.ink, size: 13) : T.body(last == null ? badge.fg : c.muted, size: 13),
                   ),
+                  if (meta) ClientMeta(p),
                 ],
               ),
             ),
@@ -368,6 +376,53 @@ class ClientRow extends StatelessWidget {
   }
 }
 
+/// Traffic light, last visit, 4-week adherence and the next planned session.
+class ClientMeta extends StatelessWidget {
+  final Person p;
+  const ClientMeta(this.p, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final light = s.lightOf(p);
+    final color = [c.good, c.warm, c.bad][light];
+    final last = p.lastVisit;
+    final next = s.nextSession(p);
+    final away = s.daysAway(p);
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Row(children: [
+        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            [
+              ['On track', 'Slipping', 'Missed 7d'][light],
+              last == null ? 'no visits' : (away == 0 ? 'in today' : '${away}d ago'),
+              '${s.adherence(p)}%',
+              if (next != null) 'next ${next == s.today ? 'today' : dateText(next).split(' ').first}',
+            ].join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: T.label(c.muted, size: 11.5),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// The one-tap check-in message for a client who is slipping.
+const missedYou = 'Missed you this week 💪';
+
+/// Sends [missedYou] to [p] in one tap.
+void quickNudge(BuildContext context, Person p) {
+  final s = context.read<AppState>();
+  s.messageClients(missedYou, to: p);
+  nudgedToday.add('${s.today}|${p.id}');
+  s.say('Sent to ${p.first}');
+}
+
 /// A short message to one client, or the same one to all of them.
 /// Clients nudged today from this device; hides them from Needs until tomorrow.
 final nudgedToday = <String>{};
@@ -375,7 +430,7 @@ final nudgedToday = <String>{};
 void messageSheet(BuildContext context, {Person? to}) {
   final s = context.read<AppState>();
   final text = TextEditingController();
-  const quick = ['See you at the gym today', 'Great session today', 'Missed you this week. All good?', 'Log your sets after each workout'];
+  const quick = [missedYou, 'See you at the gym today', 'Great session today', 'Log your sets after each workout'];
   sheet(context, to == null ? 'Message all clients' : 'Message ${to.first}', (ctx) {
     final c = ctx.c;
     return StatefulBuilder(
@@ -442,11 +497,10 @@ class _ClientPageState extends State<ClientPage> {
     final s = context.watch<AppState>();
     final c = context.c;
     final p = widget.p, st = s.streak(p);
-    final logs = s.logs.where((l) => l.person == p.id).toList().reversed.take(6).toList();
     final (today, todayColor) = clientStatus(s, p, c);
     final bmi = bmiOf(p);
     // Suggestions use health only for the client's own trainer.
-    final suited = s.canSeeHealth(p) ? suitedTo(p) : <Workout>[];
+    final suited = s.canSeeHealth(p) ? suitedTo(p, s.levelFor(p).level) : <Workout>[];
     Widget fact(String label, String value) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -458,7 +512,7 @@ class _ClientPageState extends State<ClientPage> {
     );
     return SubPage(
       title: p.name,
-      subtitle: [if (p.aim.isNotEmpty) '${p.aim}, ${aimWords[p.aim]!.toLowerCase()}', p.level].join(' · '),
+      subtitle: [if (p.aim.isNotEmpty) '${p.aim}, ${aimWords[p.aim]!.toLowerCase()}', s.levelFor(p).level.label].join(' · '),
       actions: [ChatButton(p, round: true)],
       children: [
         const SizedBox(height: 8),
@@ -515,25 +569,34 @@ class _ClientPageState extends State<ClientPage> {
         ],
         const Head('Level'),
         Panel(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          child: Row(
-            children: [
-              Expanded(child: Text('Gets ${levelsOpenTo(p.level).map((l) => l.toLowerCase()).join(' and ')} workouts', style: T.body(c.muted, size: 13))),
-              DropdownButton<String>(
-                value: levels.contains(p.level) ? p.level : levels.first,
-                underline: const SizedBox.shrink(),
-                borderRadius: BorderRadius.circular(R.l),
-                style: T.title(c.ink, size: 15),
-                items: [for (final l in levels) DropdownMenuItem(value: l, child: Text(l))],
-                onChanged: (l) {
-                  if (l == null || l == p.level) return;
-                  s.setLevel(p, l);
-                  s.say('${p.first} moved to $l');
-                },
-              ),
-            ],
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: () {
+            // Earned with level points, not set by hand.
+            final lv = s.levelFor(p);
+            return Row(children: [
+              Expanded(child: Text(lv.level.label, style: T.title(c.ink, size: 16))),
+              Text('${lv.points.round()} pts', style: T.title(c.good, size: 15)),
+            ]);
+          }(),
         ),
+        Head('Program', action: p.program.isEmpty ? 'Build' : 'Edit', onAction: () => programSheet(context, p)),
+        if (p.program.isEmpty)
+          Text('No program yet', style: T.body(c.muted))
+        else
+          for (final (i, id) in p.program.indexed)
+            if (workoutById(id, p.aim) case final w?)
+              Line(
+                lead: Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(color: lime, shape: BoxShape.circle),
+                  child: Text('${i + 1}', style: T.title(onLime, size: 14)),
+                ),
+                title: w.title.replaceAll('\n', ' '),
+                sub: '${w.minutes} min · ${w.exercises.length} moves',
+                onTap: () => push(context, WorkoutPage(w)),
+              ),
         Head('Suited workouts', action: suited.isEmpty ? null : '${suited.length}'),
         if (suited.isEmpty) Text('Nothing in the library fits yet', style: T.body(c.muted)),
         for (final w in suited)
@@ -553,17 +616,119 @@ class _ClientPageState extends State<ClientPage> {
         Text('${st.weeks} week streak, best ${st.best}', style: T.body(c.muted, size: 13)),
         const Head('Muscles trained'),
         BodyMap({for (final m in muscles) m: s.muscleAge(p.id, m)}),
-        const Head('Recent sets'),
-        if (logs.isEmpty) Text('No sets logged yet', style: T.body(c.muted)),
-        for (final l in logs)
-          Line(
-            title: l.exercise,
-            sub: agoText(l.at, s.now),
-            trail: Text('${l.reps} reps', style: T.title(c.ink)),
-          ),
+        const Head('Timeline'),
+        ClientTimeline(p),
       ],
     );
   }
+}
+
+/// The client's days, newest first: sets grouped by exercise, weigh-ins and the trainer's note.
+class ClientTimeline extends StatelessWidget {
+  final Person p;
+  const ClientTimeline(this.p, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final from = s.today.subtract(const Duration(days: 20));
+    final byDay = <DateTime, List<SetLog>>{};
+    for (final l in s.logs.where((l) => l.person == p.id && !dayOf(l.at).isBefore(from))) {
+      byDay.putIfAbsent(dayOf(l.at), () => []).add(l);
+    }
+    final weighs = {for (final b in p.bodyLogs.where((b) => !dayOf(b.at).isBefore(from))) dayOf(b.at): b};
+    final visits = {for (final v in p.visits.where((v) => !dayOf(v).isBefore(from))) dayOf(v)};
+    final days = {...byDay.keys, ...weighs.keys, ...visits}.toList()..sort((a, b) => b.compareTo(a));
+    if (days.isEmpty && p.note.isEmpty) return Text('Nothing in the last 3 weeks', style: T.body(c.muted));
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (p.note.isNotEmpty)
+        Panel(
+          padding: const EdgeInsets.all(12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(Icons.sticky_note_2_outlined, size: 18, color: c.good),
+            const SizedBox(width: 8),
+            Expanded(child: Text(p.note, style: T.body(c.ink, size: 13))),
+          ]),
+        ),
+      for (final (i, d) in days.take(10).indexed)
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(
+              width: 22,
+              child: Column(children: [
+                const SizedBox(height: 16),
+                Container(width: 10, height: 10, decoration: BoxDecoration(color: byDay.containsKey(d) ? lime : c.line, shape: BoxShape.circle)),
+                if (i < days.take(10).length - 1) Expanded(child: Container(width: 2, color: c.line)),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 10, bottom: 10),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(d == s.today ? 'Today' : dateText(d), style: T.title(c.ink, size: 14)),
+                  const SizedBox(height: 3),
+                  if (byDay[d] case final ls?)
+                    for (final e in _group(ls).entries)
+                      Text('${e.key}  ${e.value.length} × ${(e.value.fold(0, (a, l) => a + l.reps) / e.value.length).round()}', style: T.body(c.muted, size: 12.5))
+                  else if (visits.contains(d))
+                    Text('Checked in, no sets logged', style: T.body(c.muted, size: 12.5)),
+                  if (weighs[d] case final b?) Text('Weighed ${b.weightKg} kg', style: T.body(c.good, size: 12.5)),
+                ]),
+              ),
+            ),
+          ]),
+        ),
+    ]);
+  }
+
+  static Map<String, List<SetLog>> _group(List<SetLog> ls) {
+    final m = <String, List<SetLog>>{};
+    for (final l in ls) {
+      m.putIfAbsent(l.exercise, () => []).add(l);
+    }
+    return m;
+  }
+}
+
+/// The trainer picks workouts at the client's level, in order, for their program.
+void programSheet(BuildContext context, Person p) {
+  final s = context.read<AppState>();
+  final all = [
+    for (final l in Level.values.where((l) => (l.index - s.levelFor(p).level.index).abs() <= 1)) ...levelWorkouts(l, p.aim),
+  ];
+  final picked = List.of(p.program);
+  sheet(context, 'Program for ${p.first}', (ctx) {
+    final c = ctx.c;
+    return StatefulBuilder(
+      builder: (ctx, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Tap in the order to do them', style: T.body(c.muted, size: 13)),
+        const SizedBox(height: 10),
+        for (final w in all)
+          Line(
+            lead: Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: picked.contains(w.id) ? lime : c.surface, shape: BoxShape.circle),
+              child: Text(picked.contains(w.id) ? '${picked.indexOf(w.id) + 1}' : '', style: T.title(onLime, size: 13)),
+            ),
+            title: '${w.level} · ${w.title.replaceAll('\n', ' ')}',
+            sub: '${w.minutes} min · ${w.exercises.length} moves',
+            onTap: () => set(() => picked.contains(w.id) ? picked.remove(w.id) : (picked.length < 7 ? picked.add(w.id) : null)),
+          ),
+        const SizedBox(height: 10),
+        AppButton(
+          picked.isEmpty ? 'Clear program' : 'Assign ${picked.length}',
+          expand: true,
+          onTap: () {
+            s.assignProgram(p, picked);
+            Navigator.pop(ctx);
+          },
+        ),
+      ]),
+    );
+  });
 }
 
 /// Opens the private chat with a client. A dot shows an unread message.

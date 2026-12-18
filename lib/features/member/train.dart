@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/catalog.dart';
 import '../../data/coach_lines.dart';
+import '../../data/level_workouts.dart';
 import '../../widgets/confetti.dart';
 import '../../data/library.dart';
 import '../../logic/levels.dart';
@@ -124,9 +125,8 @@ class _TrainTabState extends State<TrainTab> {
     );
 
     final me = s.myLevel.level;
-    final band = bandOf(me);
-    final myWorkouts = workouts.where((w) => w.level == band).toList();
-    final myPrograms = programs.where((p) => p.level == band).toList();
+    final myWorkouts = levelWorkouts(me, s.me.aim);
+    final myPrograms = [levelProgram(me)];
     final saved = myWorkouts.where((w) => s.savedWorkouts.contains(w.id)).toList();
     if (q.isNotEmpty) {
       final w = myWorkouts.where((w) => hit('${w.title} ${w.level} ${w.exercises.map((e) => '${e.name} ${e.muscle}').join(' ')}')).toList();
@@ -203,6 +203,13 @@ class _TrainTabState extends State<TrainTab> {
       children: [
         search,
         filters,
+        if (_view == LibView.exercises && s.me.program.isNotEmpty) ...[
+          const Padding(padding: pad, child: Head('From your trainer', top: 16)),
+          CardGrid(seed: 1, children: [
+            for (final id in s.me.program)
+              if (workoutById(id, s.me.aim) case final w?) WorkoutCard(w, height: cardH),
+          ]),
+        ],
         if (_view == LibView.exercises) ...[
           if (saved.isNotEmpty) ...[
             const Padding(padding: pad, child: Head('Saved', top: 16)),
@@ -295,11 +302,11 @@ class _ProgramCard extends StatelessWidget {
           children: [
             const SizedBox(height: 8),
             Text('${p.blurb} ${p.weeks} weeks, ${p.perWeek} days a week.', style: T.body(context.c.muted)),
-            for (final (i, id) in p.workoutIds.indexed) ...[Head('Day ${i + 1}'), WorkoutCard(workouts.firstWhere((w) => w.id == id))],
+            for (final (i, id) in p.workoutIds.indexed) ...[Head('Day ${i + 1}'), WorkoutCard(workoutById(id, context.read<AppState>().me.aim)!)],
           ],
         ),
       ),
-      child: Art(p.art + 1, height: cardH, border: lime, quiet: true, child: ArtText(p.title, '${p.level}, ${p.weeks} weeks, ${p.perWeek} days a week', compact: true)),
+      child: Art(p.art + 1, height: cardH, border: lime, quiet: true, child: ArtText(p.title, '${p.weeks} wk · ${p.perWeek} days/wk', compact: true)),
     ),
   );
 }
@@ -314,15 +321,29 @@ class ArtText extends StatelessWidget {
   const ArtText(this.title, this.sub, {super.key, this.compact = false});
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.all(compact ? 12 : 18),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.h1(Colors.white, size: compact ? 19 : 28)),
-        SizedBox(height: compact ? 3 : 5),
-        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(Colors.white.withValues(alpha: 0.88), size: compact ? 12.5 : 13.5)),
-      ],
+    padding: EdgeInsets.all(compact ? 11 : 18),
+    child: LayoutBuilder(
+      builder: (context, box) {
+        // Narrow cards shrink the title until it fits whole on two lines, instead of cutting words off.
+        var size = compact ? 19.0 : 28.0;
+        final scaler = MediaQuery.textScalerOf(context);
+        while (compact && size > 14) {
+          final tp = TextPainter(text: TextSpan(text: title, style: T.h1(Colors.white, size: size)), maxLines: 2, textDirection: TextDirection.ltr, textScaler: scaler)
+            ..layout(maxWidth: box.maxWidth);
+          final longestWord = title.split(RegExp(r'\s+')).map((w) => (TextPainter(text: TextSpan(text: w, style: T.h1(Colors.white, size: size)), textDirection: TextDirection.ltr, textScaler: scaler)..layout()).width).fold(0.0, (a, b) => a > b ? a : b);
+          if (!tp.didExceedMaxLines && longestWord <= box.maxWidth) break;
+          size -= 1;
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.h1(Colors.white, size: size)),
+            SizedBox(height: compact ? 3 : 5),
+            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(Colors.white.withValues(alpha: 0.9), size: compact ? 12 : 13.5)),
+          ],
+        );
+      },
     ),
   );
 }
@@ -336,7 +357,7 @@ class WorkoutCard extends StatelessWidget {
     button: true,
     child: GestureDetector(
       onTap: () => push(context, WorkoutPage(w)),
-      child: Art(w.art, height: height, border: lime, quiet: height < 140, child: ArtText(w.title, '${w.minutes} min, ${w.level.toLowerCase()}, ${w.exercises.length} exercises', compact: height < 140)),
+      child: Art(w.art, height: height, border: lime, quiet: height < 140, child: ArtText(w.title, height < 140 ? '${w.minutes} min · ${w.exercises.length} moves' : '${w.minutes} min, ${w.level.toLowerCase()}, ${w.exercises.length} exercises', compact: height < 140)),
     ),
   );
 }
@@ -496,11 +517,13 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   bool _restPaused = false;
   bool _finished = false;
   int _sessionLogged = 0;
+  final _mine = <SetLog>[];
   int _repsDone = 0, _kgMoved = 0;
   final _started = DateTime.now();
 
   /// The exercise just finished, for the rest screen's look back.
   Exercise? _last;
+  int _lastReps = 0, _lastKg = 0;
 
   Exercise get e => widget.w.exercises[_ex];
 
@@ -596,20 +619,20 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     if (choice == 'save') {
       Navigator.pop(context);
     } else if (choice == 'discard') {
-      final s = context.read<AppState>();
-      for (var k = 0; k < _sessionLogged && s.logs.isNotEmpty; k++) {
-        s.logs.removeLast();
-      }
+      context.read<AppState>().unlogSets(_mine);
       Navigator.pop(context);
     }
   }
 
   void _done() {
-    final s = context.read<AppState>()..logSet(e, _reps);
+    final s = context.read<AppState>();
+    _mine.add(s.logSet(e, _reps));
     _sessionLogged++;
     _repsDone += _reps;
     _kgMoved += _reps * _weightKg;
     _last = e;
+    _lastReps = _reps;
+    _lastKg = _weightKg;
     buzz();
     final rest = e.rest;
     if (_set + 1 < e.sets) {
@@ -682,7 +705,15 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: _finished
-                              ? [_Celebrate(sets: total, reps: _repsDone, minutes: DateTime.now().difference(_started).inMinutes, kg: _kgMoved, seed: _started.millisecond)]
+                              ? [() {
+                                  // The whole workout today, including sets saved before the app was reopened.
+                                  final st = context.read<AppState>();
+                                  final names = {for (final x in widget.w.exercises) x.name};
+                                  final today = st.logs.where((l) => l.person == st.meId && names.contains(l.exercise) && dayOf(l.at) == st.today).toList();
+                                  final first = today.isEmpty ? _started : today.map((l) => l.at).reduce((a, b) => a.isBefore(b) ? a : b);
+                                  final reps = today.fold(0, (a, l) => a + l.reps);
+                                  return _Celebrate(sets: total, reps: reps > _repsDone ? reps : _repsDone, minutes: st.now.difference(first).inMinutes, kg: _kgMoved, seed: _started.millisecond);
+                                }()]
                               : resting
                               ? [
                                   Text(_restPaused ? 'Rest (paused)' : 'Rest', style: T.h2(soft)),
@@ -706,10 +737,21 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                                   const SizedBox(height: 14),
                                   Text('Next: ${e.name}, set ${_set + 1} of ${e.sets}', style: T.title(cream, size: 17)),
                                   const SizedBox(height: 22),
+                                  if (_last != null) ...[
+                                    _RestNote(
+                                      icon: Icons.insights_rounded,
+                                      label: 'Last set',
+                                      text: lookBack(name: _last!.name, done: _lastReps, target: _last!.reps, kg: _lastKg, timed: _last!.name == 'Plank'),
+                                    ),
+                                    const SizedBox(height: 10),
+                                  ],
                                   _RestNote(
-                                    label: _last != null && _last != e ? 'Last round' : 'Next round',
-                                    text: tipFor((_last != null && _last != e ? _last! : e).muscle, _sessionLogged + _ex),
+                                    icon: Icons.lightbulb_rounded,
+                                    label: 'Next up',
+                                    text: lookAhead(name: e.name, cue: e.cue, set: _set + 1, sets: e.sets, newExercise: _last != null && _last!.name != e.name),
                                   ),
+                                  const SizedBox(height: 10),
+                                  _RestNote(icon: Icons.self_improvement_rounded, label: 'While you rest', text: restCues[(_sessionLogged + _ex) % restCues.length]),
                                   const SizedBox(height: 12),
                                   _RestQuote(quotes[(_sessionLogged + _started.second) % quotes.length]),
                                 ]
@@ -961,7 +1003,7 @@ class _CardGridState extends State<CardGrid> {
         child: Container(
           height: cardH,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(R.l),
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -970,7 +1012,7 @@ class _CardGridState extends State<CardGrid> {
           ),
           alignment: Alignment.center,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(title, style: T.h1(G.abyss, size: 20).copyWith(fontWeight: FontWeight.w900)),
+            Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.h1(G.abyss, size: 20).copyWith(fontWeight: FontWeight.w900))),
             const SizedBox(width: 6),
             Icon(icon, size: 22, color: G.abyss),
           ]),
@@ -1002,7 +1044,8 @@ class _CardGridState extends State<CardGrid> {
 /// A coaching tip on the rest screen.
 class _RestNote extends StatelessWidget {
   final String label, text;
-  const _RestNote({required this.label, required this.text});
+  final IconData icon;
+  const _RestNote({required this.label, required this.text, this.icon = Icons.lightbulb_rounded});
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
@@ -1013,11 +1056,11 @@ class _RestNote extends StatelessWidget {
       border: Border.all(color: lime.withValues(alpha: .5)),
     ),
     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Icon(Icons.lightbulb_rounded, color: lime, size: 22),
+      Icon(icon, color: lime, size: 22),
       const SizedBox(width: 12),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Tip · $label', style: T.label(lime, size: 12.5)),
+          Text(label, style: T.label(lime, size: 12.5)),
           const SizedBox(height: 4),
           Text(text, style: T.body(cream, size: 17)),
         ]),

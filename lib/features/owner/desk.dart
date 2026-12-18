@@ -85,22 +85,6 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
                   ),
                   const SizedBox(height: 12),
                 ],
-                // One card, three stats split by thin rules: reads as a set.
-                Panel(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: IntrinsicHeight(
-                    child: Row(
-                      children: [
-                        Expanded(child: _stat(context, Icons.people_alt_rounded, '${s.members.length}', 'Members', () => s.go(1))),
-                        VerticalDivider(width: 1, thickness: 1, indent: 12, endIndent: 12, color: c.line),
-                        Expanded(child: _stat(context, Icons.currency_rupee_rounded, '$overdue', 'Overdue', () => s.go(2))),
-                        VerticalDivider(width: 1, thickness: 1, indent: 12, endIndent: 12, color: c.line),
-                        Expanded(child: _stat(context, Icons.campaign_rounded, '${asks.length}', 'Want to join', null)),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: S.gutter),
                 const NotifyBanner(),
                 if (!s.gym.verified) ...[
                   Panel(
@@ -118,6 +102,22 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
                   const SizedBox(height: 12),
                 ],
                 const AttendanceCard(),
+                const SizedBox(height: S.gutter),
+                // One card, three stats split by thin rules: reads as a set.
+                Panel(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        Expanded(child: _stat(context, Icons.people_alt_rounded, '${s.members.length}', 'Members', () => s.go(1))),
+                        VerticalDivider(width: 1, thickness: 1, indent: 12, endIndent: 12, color: c.line),
+                        Expanded(child: _stat(context, Icons.currency_rupee_rounded, '$overdue', 'Overdue', () => s.go(2))),
+                        VerticalDivider(width: 1, thickness: 1, indent: 12, endIndent: 12, color: c.line),
+                        Expanded(child: _stat(context, Icons.campaign_rounded, '${asks.length}', 'Want to join', null)),
+                      ],
+                    ),
+                  ),
+                ),
                 if (asks.isNotEmpty) ...[
                   Head('Wants to join, ${asks.length}'),
                   Panel(

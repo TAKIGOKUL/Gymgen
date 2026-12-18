@@ -349,5 +349,3 @@ String? stateOfPin(String pin) {
   return (5, (t / 5).round());
 }
 
-/// The workout band a level belongs to (catalog workouts and programs use these).
-String bandOf(Level l) => l.index < 2 ? 'Beginner' : (l.index < 4 ? 'Intermediate' : 'Advanced');

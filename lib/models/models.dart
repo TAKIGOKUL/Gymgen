@@ -152,6 +152,9 @@ class Person {
   bool isOwner;
   String? trainerId;
   String plan, note;
+
+  /// Workout ids the trainer assigned, in the order to do them.
+  List<String> program;
   int fee;
   DateTime due;
   final List<DateTime> visits;
@@ -220,6 +223,7 @@ class Person {
     this.approved = true,
     this.trainerId,
     this.note = '',
+    this.program = const [],
     List<DateTime>? visits,
     Map<DateTime, int>? goals,
     Set<DateTime>? pausedWeeks,
@@ -268,6 +272,7 @@ class Person {
     'ok': approved,
     'tid': trainerId,
     'note': note,
+    if (program.isNotEmpty) 'prg': program,
     'age': age,
     'cm': heightCm,
     'kg': weightKg,
@@ -310,6 +315,7 @@ class Person {
         approved: j['ok'],
         trainerId: j['tid'],
         note: j['note'],
+        program: [for (final x in (j['prg'] ?? const []) as List) x as String],
         age: j['age'] as int?,
         heightCm: j['cm'] as int?,
         weightKg: j['kg'] as int?,

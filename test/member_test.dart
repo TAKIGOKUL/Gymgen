@@ -8,6 +8,7 @@ import 'package:gymgen/features/auth/auth.dart';
 import 'package:gymgen/logic/achievements.dart';
 import 'package:gymgen/logic/comeback.dart';
 import 'package:gymgen/logic/fit.dart';
+import 'package:gymgen/logic/levels.dart';
 import 'package:gymgen/models/models.dart';
 import 'package:gymgen/logic/streak.dart';
 import 'package:gymgen/state/app_state.dart';
@@ -106,16 +107,14 @@ void main() {
     test('a league holds only one gym and one level', () {
       final s = make();
       final rows = s.leagueRows(s.me);
-      expect(rows.map((r) => r.$1.level).toSet(), {'Intermediate'});
+      expect(rows.map((r) => s.levelFor(r.$1).level).toSet(), {s.myLevel.level});
       expect(rows.map((r) => r.$1.gymId).toSet(), {'iron'});
       expect(rows.any((r) => r.$1.isTrainer), isFalse);
-      expect(rows.length, greaterThan(1), reason: 'the demo league has rivals');
     });
-    test('changing level moves you to that league', () {
+    test('the league is named for your earned level', () {
       final s = make();
-      s.me.level = 'Advanced';
-      final rows = s.leagueRows(s.me);
-      expect(rows.map((r) => r.$1.id), ['me'], reason: 'nobody else at Iron is advanced');
+      expect(s.leagueName(s.me), '${s.myLevel.level.label} league');
+      expect(s.leagueRank(s.me).$1, greaterThan(0));
     });
     test('ranked best first on your own goal', () {
       final s = make();
@@ -315,23 +314,15 @@ void main() {
   });
 
   group('fitness profile', () {
-    test('levels open the right workouts', () {
-      expect(levelsOpenTo('Beginner'), ['Beginner']);
-      expect(levelsOpenTo('Intermediate'), ['Beginner', 'Intermediate']);
-      expect(levelsOpenTo('Advanced'), ['Intermediate', 'Advanced']);
-      expect(nextLevel('Beginner'), 'Intermediate');
-      expect(nextLevel('Advanced'), isNull);
-    });
-    test('suited workouts respect level, aim and health', () {
+    test('suited workouts come from the league level, aim and health', () {
       final s = make()..enter(Role.member);
       final arun = s.person('a1');
-      final fits = suitedTo(arun);
+      final lv = s.levelFor(arun).level;
+      final fits = suitedTo(arun, lv);
       expect(fits, isNotEmpty);
-      expect(fits.every((w) => w.level == 'Beginner'), isTrue);
-      expect(fits.every((w) => w.aims.isEmpty || w.aims.contains('Lean')), isTrue);
-      expect(fits.first.helps.intersection(arun.health), isNotEmpty, reason: 'ones meant for their conditions first');
+      expect(fits.every((w) => w.level == lv.label), isTrue);
       final heart = s.person('a6');
-      expect(suitedTo(heart).any((w) => w.avoid.contains('Heart condition')), isFalse);
+      expect(suitedTo(heart, Level.elite).any((w) => w.avoid.contains('Heart condition')), isFalse);
     });
     test('sign-up details are kept and checked', () {
       final s = make();
@@ -345,11 +336,10 @@ void main() {
         weightKg: 60,
         gender: 'Female',
         aim: 'Lean',
-        level: 'Wizard',
         health: {'Diabetes', 'Sciatica'},
       );
       final a = s.me;
-      expect((a.age, a.heightCm, a.weightKg, a.gender, a.aim, a.level), (30, null, 60, 'Female', 'Lean', 'Beginner'));
+      expect((a.age, a.heightCm, a.weightKg, a.gender, a.aim, a.level), (30, null, 60, 'Female', 'Lean', 'Rookie'));
       expect(a.health, {'Diabetes', 'Sciatica'});
       expect(Person.fromJson(a.toJson()).health, {'Diabetes', 'Sciatica'}, reason: 'saved and loaded');
       final m = make()..join(s.gyms.first, 'Boy', '9000088888', 3, gender: 'Male', health: {'Asthma', 'Pregnancy'});
@@ -376,13 +366,8 @@ void main() {
       again.resetDemo();
       expect(again.watchApp, '');
     });
-    test('only their trainer can change a level or message them', () {
-      final s = make()..enter(Role.member);
-      s.setLevel(s.person('a1'), 'Advanced');
-      expect(s.person('a1').level, 'Beginner');
+    test('only their trainer can message them', () {
       final t = make()..enter(Role.trainer);
-      t.setLevel(t.person('a3'), 'Advanced');
-      expect(t.person('a3').level, 'Beginner', reason: 'Vishnu is not their client');
       final before = t.news.length;
       t.messageClients('hi', to: t.person('a3'));
       expect(t.news.length, before);

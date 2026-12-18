@@ -189,7 +189,7 @@ class _FacePageState extends State<_FacePage> {
       appBar: AppBar(
         backgroundColor: c.bg,
         title: Text('Your photo', style: T.title(c.ink, size: 18)),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: SafeArea(
         child: Padding(

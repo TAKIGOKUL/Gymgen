@@ -3,7 +3,7 @@ import 'support/seed.dart';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymgen/data/catalog.dart';
+import 'package:gymgen/data/level_workouts.dart';
 import 'package:gymgen/logic/achievements.dart';
 import 'package:gymgen/logic/reminders.dart';
 import 'package:gymgen/logic/streak.dart';
@@ -130,7 +130,7 @@ void main() {
     test('a workout left half done gets a finish-strong nudge', () {
       now = DateTime(2026, 12, 3, 17);
       final s = dev(thisWeek: [DateTime(2026, 12, 3, 16, 50)]);
-      final w = workouts.firstWhere((w) => w.exercises.length >= 3);
+      final w = levelWorkouts(s.myLevel.level, s.me.aim).firstWhere((w) => w.exercises.length >= 3);
       s.logSet(w.exercises[0], 10);
       s.logSet(w.exercises[1], 10);
       now = DateTime(2026, 12, 3, 17, 40);

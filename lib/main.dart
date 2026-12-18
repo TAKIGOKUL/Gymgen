@@ -17,8 +17,15 @@ import 'widgets/surface.dart';
 /// build: without API_URL the app stops at a notice instead of saving locally.
 const cloudUrl = String.fromEnvironment('API_URL');
 
+/// Kept alive so full screen comes back after leaving the app.
+AppLifecycleListener? fullScreenKeeper;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Full screen: status and navigation bars stay hidden; an edge swipe shows them for a moment.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  // Coming back from the camera, share sheet or another app can bring the bars back.
+  fullScreenKeeper = AppLifecycleListener(onResume: () => SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
   if (cloudUrl.isEmpty) {
     runApp(const _NoCloud());
     return;
@@ -51,6 +58,7 @@ class GymGenApp extends StatelessWidget {
           theme: buildTheme(Brightness.light),
           darkTheme: buildTheme(Brightness.dark),
           themeMode: mode,
+          navigatorObservers: [KeyboardCloser()],
           builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
             value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
             child: OrientationGate(child: AppZoom(zoom: zoom, child: child!)),
@@ -113,4 +121,30 @@ class _OrientationGateState extends State<OrientationGate> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Closes the keyboard whenever a page or sheet opens or closes, so it never
+/// stays up over the screen underneath (after a chat or search).
+class KeyboardCloser extends NavigatorObserver {
+  void _close() => FocusManager.instance.primaryFocus?.unfocus();
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _close();
+    // The page underneath restores its last focus (a search box) as it comes
+    // back; clear that too, once now and once the back animation ends.
+    if (previousRoute is ModalRoute) {
+      void clear() {
+        if (previousRoute.isCurrent) _close();
+      }
+
+      WidgetsBinding.instance.addPostFrameCallback((_) => clear());
+      Future.delayed(const Duration(milliseconds: 320), clear);
+    }
+  }
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (previousRoute != null) _close();
+  }
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _close();
 }

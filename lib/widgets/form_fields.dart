@@ -526,6 +526,7 @@ class _PlansInputState extends State<_PlansInput> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(n, style: T.title(c.ink, size: 15)),
+                        Text(switch (widget.draft.planMonths[n] ?? 1) { 1 => '1 month', final m => '$m months' }, style: T.label(c.accent, size: 12)),
                         if (p.trim().isNotEmpty) ...[
                           const SizedBox(height: 4),
                           Text(p.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).join(' · '),
@@ -574,6 +575,7 @@ class _PlansInputState extends State<_PlansInput> {
                             name.text = s;
                             name.selection = TextSelection.collapsed(offset: s.length);
                             _sync();
+                            widget.draft.setPendingMonths(switch (s) { 'Quarterly' => 3, 'Half-yearly' => 6, 'Annual' => 12, _ => 1 });
                           },
                         ),
                     ],
@@ -604,6 +606,15 @@ class _PlansInputState extends State<_PlansInput> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 12),
+                // How long one payment covers, as in the owner's plan editor.
+                Text('Covers', style: T.body(c.muted, size: 13)),
+                const SizedBox(height: 6),
+                ChoiceRow<int>(
+                  options: const [(1, '1 month'), (3, '3 months'), (6, '6 months'), (12, '12 months')],
+                  value: widget.draft.pendingMonths,
+                  onChanged: widget.draft.setPendingMonths,
                 ),
                 const SizedBox(height: 10),
                 TextField(

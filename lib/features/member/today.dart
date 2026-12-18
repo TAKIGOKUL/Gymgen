@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/catalog.dart';
 import '../../logic/streak.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -13,21 +12,25 @@ import '../../widgets/common.dart';
 import 'checkin.dart';
 import 'train.dart';
 import 'instants.dart';
+import 'home_extras.dart';
+import '../../data/level_workouts.dart';
 import 'notifications.dart';
 import 'people.dart';
 import '../../widgets/deck.dart';
 
-/// Next workout in a simple rotation, based on what was trained longest ago.
+/// Next workout at your level, based on what was trained longest ago.
 Workout suggested(AppState s) {
-  if (s.me.visits.length < 6) return workouts.first;
+  final all = levelWorkouts(s.myLevel.level, s.me.aim);
+  Workout of(String kind) => all.firstWhere((w) => w.id.endsWith('-$kind'), orElse: () => all.first);
+  if (s.me.visits.length < 6) return of('full');
   int age(String m) => s.muscleAge(s.meId!, m) ?? 99;
-  final options = [('push', age('Chest')), ('pull', age('Back')), ('legs', age('Legs'))]..sort((a, b) => b.$2 - a.$2);
-  return workouts.firstWhere((w) => w.id == options.first.$1);
+  final upper = [age('Chest'), age('Back'), age('Shoulders')].reduce((a, b) => a > b ? a : b);
+  return age('Legs') > upper ? of('lower') : of('upper');
 }
 
 /// Says why this workout was picked, so the choice can be trusted.
 String? reason(AppState s, Workout w) {
-  final muscle = const {'push': 'Chest', 'pull': 'Back', 'legs': 'Legs'}[w.id];
+  final muscle = w.id.endsWith('-upper') ? 'Chest' : (w.id.endsWith('-lower') ? 'Legs' : null);
   if (muscle == null) return null;
   final age = s.muscleAge(s.meId!, muscle);
   final verb = muscle == 'Legs' ? 'have' : 'has';
@@ -126,7 +129,7 @@ class _TodayTabState extends State<TodayTab> with StoryShelfMixin {
                   padding: pad,
                   child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [PeopleToday(), GymCirclesSection()],
+                    children: [SizedBox(height: 4), BuddyActivity(), GymPost(), PeopleToday(), GymCirclesSection()],
                   ),
                 ),
                 const SizedBox(height: 96),

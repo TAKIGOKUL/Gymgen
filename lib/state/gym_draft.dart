@@ -14,6 +14,13 @@ class GymDraft extends ChangeNotifier {
   };
   final List<(String, int, String)> plans = [];
 
+  /// How many months each plan covers, by plan name; the typed plan uses [pendingMonths].
+  final Map<String, int> planMonths = {};
+  int pendingMonths = 1;
+
+  /// Sets how long the plan being typed covers.
+  void setPendingMonths(int m) => _set(() => pendingMonths = m);
+
   /// A plan currently typed in the plan editor but not yet saved via Save plan.
   (String, int, String) pending = ('', 0, '');
   int _planSync = 0;
@@ -110,7 +117,9 @@ class GymDraft extends ChangeNotifier {
     } else {
       plans.add((n, fee, perks.trim()));
     }
+    planMonths[n] = pendingMonths;
     pending = ('', 0, '');
+    pendingMonths = 1;
     _planSync++;
   });
 
@@ -130,13 +139,14 @@ class GymDraft extends ChangeNotifier {
     commitPendingPlan();
     final item = plans.removeAt(i);
     pending = item;
+    pendingMonths = planMonths[item.$1] ?? 1;
     _planSync++;
   });
 
   /// Added plans plus a fully typed pending one (legacy helper kept for programmatic callers).
   List<(String, int, String)> get allPlans => plans;
 
-  void removePlan(int i) => _set(() => plans.removeAt(i));
+  void removePlan(int i) => _set(() => planMonths.remove(plans.removeAt(i).$1));
   void setTier(String t) => _set(() => tier = t);
 
   void _set(VoidCallback f) {
@@ -213,6 +223,7 @@ class GymDraft extends ChangeNotifier {
     't': text,
     'k': picks,
     'p': [for (final (n, f, pr) in plans) [n, f, pr]],
+    'pm': planMonths,
     'tier': tier,
     'split': splitShift,
     'wknd': weekendDiff,
@@ -231,6 +242,7 @@ class GymDraft extends ChangeNotifier {
       if (t != null) text..clear()..addAll(t);
       if (k != null) picks..clear()..addAll(k);
       plans..clear()..addAll(p);
+      planMonths..clear()..addAll({for (final e in ((m['pm'] as Map?) ?? const {}).entries) '${e.key}': (e.value as num).toInt()});
       if (m['tier'] is String) tier = m['tier'] as String;
       splitShift = m['split'] == true;
       weekendDiff = m['wknd'] == true;

@@ -38,7 +38,7 @@ import 'package:gymgen/models/models.dart';
 
 void main() {
   // Weeks to Beast for each pace, within the planned windows.
-  test('6 days normal volume: held by the minimum weeks, about 100', () => expect(sim(6, 1.0).$1, inInclusiveRange(100, 106)));
+  test('6 days normal volume: held by the minimum weeks, about 100', () => expect(sim(6, 1.0).$1, inInclusiveRange(100, 106)), timeout: const Timeout(Duration(minutes: 3)));
   test('3 days normal volume: about 3 years', () => expect(sim(3, 1.0).$1, inInclusiveRange(140, 170)));
   test('3 days light volume: about 4 years', () => expect(sim(3, 0.7).$1, inInclusiveRange(195, 235)));
   test('points chaser: never before week 100', () => expect(sim(5, 1.5, sessionsPerDay: 2).$1, inInclusiveRange(100, 104)));

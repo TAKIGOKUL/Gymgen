@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../logic/levels.dart';
 import '../../data/onboarding_fields.dart' show weekdays;
 
 import 'package:flutter/services.dart';
@@ -170,7 +171,7 @@ class _JoinScreenState extends State<JoinScreen> {
   int _goal = 3;
   Set<int> _days = {};
   String? _plan;
-  String _gender = '', _aim = '', _level = 'Beginner';
+  String _gender = '', _aim = '';
   String? _photo;
   String? _shot;
   final Set<String> _health = {};
@@ -272,7 +273,6 @@ class _JoinScreenState extends State<JoinScreen> {
       ('days', _trainer ? 'Days you come in' : 'Days a week'),
       ('body', 'About you'),
       if (!_trainer) ('aim', 'Your aim'),
-      if (!_trainer) ('level', 'Experience'),
       ('health', 'Health'),
       ('photo', 'Photo & consent'),
       if (gym.entryFee > 0 && !_trainer) ('fee', 'Entry fee'),
@@ -330,7 +330,7 @@ class _JoinScreenState extends State<JoinScreen> {
         weightKg: int.tryParse(_kg.text),
         gender: _gender,
         aim: _trainer ? '' : _aim,
-        level: _trainer ? '' : _level,
+        level: _trainer ? '' : Level.rookie.label,
         health: _health,
         photo: _photo,
         consent: {if (_faceOk) 'face', if (_healthOk && _health.isNotEmpty) 'health'},
@@ -575,8 +575,6 @@ class _JoinScreenState extends State<JoinScreen> {
                         ],
                       ),
                     ),
-                  ] else if (id == 'level') ...[
-                    Segments(options: [for (final l in levels) (l, l)], value: _level, onChanged: (l) => setState(() => _level = l)),
                   ] else if (id == 'health') ...[
                     Text('Anything your trainer should plan around', style: T.body(c.muted, size: 13)),
                     const SizedBox(height: 12),
@@ -985,11 +983,14 @@ class _SignInScreenState extends State<SignInScreen> {
     final res = await Future.wait([s.signInCloud(phone), _keyboardGone()]);
     final err = res.first;
     if (!mounted) return;
-    setState(() => _busy = false);
     if (err != null) {
-      setState(() => _error = err);
+      setState(() {
+        _busy = false;
+        _error = err;
+      });
       return;
     }
+    // Stays busy while the screen changes, so a second tap cannot sign in twice.
     nav.popUntil((r) => r.isFirst);
     WelcomeScreen.signIn(() => s.signInDemo(phone));
   }

@@ -181,24 +181,18 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
       child: Semantics(
         button: true,
         label: set
-            ? 'Play or pause music. $stateNote. Hold to open ${s.musicLabel}'
-            : 'Play or pause music. $stateNote. Hold to choose your music app',
+            ? 'Open ${s.musicLabel}. $stateNote. Hold to play or pause'
+            : 'Choose your music app',
         excludeSemantics: true,
         child: RawGestureDetector(
           gestures: {
             LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
               () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 350)),
-              (g) => g.onLongPress = open,
+              (g) => g.onLongPress = set ? _toggle : open,
             ),
             TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
               TapGestureRecognizer.new,
-              (g) => g.onTap = () {
-                if (!set) {
-                  open();
-                } else {
-                  _toggle();
-                }
-              },
+              (g) => g.onTap = open,
             ),
           },
           child: ConstrainedBox(
@@ -244,24 +238,6 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
                         child: const Center(
                           child: Icon(Icons.music_note_rounded, color: onLime, size: _iconSize),
                         ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 4,
-                    bottom: 4,
-                    child: Container(
-                      width: 16,
-                      height: 16,
-                      decoration: BoxDecoration(
-                        color: c.isLight ? G.abyss : c.card,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: c.bg, width: 1.5),
-                      ),
-                      child: Icon(
-                        _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                        size: 10,
-                        color: c.isLight ? cream : c.ink,
                       ),
                     ),
                   ),

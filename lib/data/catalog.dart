@@ -7,7 +7,6 @@ const aims = ['Lean', 'Bulk', 'Fit'];
 const aimWords = {'Lean': 'Lose fat', 'Bulk': 'Build muscle', 'Fit': 'Stay fit'};
 
 /// Workout levels, easiest first.
-const levels = ['Beginner', 'Intermediate', 'Advanced'];
 
 /// Health conditions common across all members.
 const commonConditions = [
@@ -62,107 +61,8 @@ const _deadbug = Exercise('Dead bug', 'Core', 3, 10, 45, 'Keep your lower back p
 
 const exercises = [_bench, _incline, _pushup, _ohp, _lateral, _dip, _curl, _row, _pulldown, _deadlift, _squat, _lunge, _plank, _deadbug];
 
-const workouts = [
-  Workout(
-    'first',
-    'First week\nfull body',
-    'Beginner',
-    30,
-    0,
-    'Four simple moves. Leave feeling you could do more.',
-    [_squat, _pushup, _row, _plank],
-    aims: {'Lean', 'Fit'},
-    helps: {'Diabetes', 'High cholesterol', 'High blood pressure'},
-  ),
-  Workout(
-    'push',
-    'Push day',
-    'Intermediate',
-    45,
-    1,
-    'Chest, shoulders and triceps, heavy to light.',
-    [_bench, _ohp, _incline, _lateral, _dip],
-    aims: {'Bulk', 'Fit'},
-    avoid: {'Heart condition', 'High blood pressure', 'Recent surgery', 'Pregnancy'},
-  ),
-  Workout(
-    'pull',
-    'Pull day',
-    'Intermediate',
-    45,
-    2,
-    'Back and biceps with slow lowering.',
-    [_pulldown, _row, _curl, _deadbug],
-    aims: {'Bulk', 'Fit'},
-    avoid: {'Recent surgery'},
-  ),
-  Workout(
-    'legs',
-    'Leg day',
-    'Intermediate',
-    50,
-    3,
-    'Squat, hinge and lunge. Warm up properly.',
-    [_squat, _deadlift, _lunge, _plank],
-    aims: {'Bulk', 'Lean'},
-    avoid: {'Joint or back pain', 'Recent surgery', 'Pregnancy'},
-  ),
-  Workout(
-    'short',
-    'Twenty-minute\nrescue',
-    'Beginner',
-    20,
-    4,
-    'For days you nearly stayed home. It still counts.',
-    [_pushup, _lunge, _plank],
-    aims: {'Lean', 'Fit'},
-    helps: {'Diabetes', 'High cholesterol', 'Thyroid'},
-  ),
-  Workout(
-    'strong',
-    'Heavy five',
-    'Advanced',
-    60,
-    5,
-    'Big lifts with long rests. Use a spotter.',
-    [_squat, _bench, _deadlift, _ohp, _row],
-    aims: {'Bulk'},
-    avoid: {'Heart condition', 'High blood pressure', 'Joint or back pain', 'Recent surgery', 'Pregnancy', 'Asthma'},
-  ),
-];
+// Workouts and programs are built per level in level_workouts.dart.
 
-const programs = [
-  Program('Start strong', 'Beginner', 4, 3, 0, 'Learn the basic lifts and build the habit first.', ['first', 'short', 'first']),
-  Program('Push pull legs', 'Intermediate', 8, 3, 1, 'One focus a day, every muscle every week.', ['push', 'pull', 'legs']),
-  Program('Strength base', 'Advanced', 12, 4, 5, 'Heavy compound lifts with planned easy weeks.', ['strong', 'pull', 'legs', 'push']),
-];
-
-const techniques = [
-  Technique('Squat depth', 'Beginner', 'Legs', [
-    'Feet shoulder-width, toes slightly out.',
-    'Breathe in and brace your stomach.',
-    'Sit between your hips until thighs are level.',
-    'Push the floor away to stand.',
-  ], 'Heels lifting. Widen your stance or lower the weight.'),
-  Technique('Bracing your core', 'Beginner', 'Core', [
-    'Breathe into your belly, not your chest.',
-    'Tighten as if about to be poked.',
-    'Hold through the hard part of the rep.',
-    'Breathe out at the top.',
-  ], 'Sucking the stomach in. Push outward instead.'),
-  Technique('Pull-up from zero', 'Intermediate', 'Back', [
-    'Hang for 30 seconds.',
-    'Pull your shoulders down without bending your arms.',
-    'Jump up and lower for five seconds.',
-    'Use a light band for full reps.',
-  ], 'Kicking. Slow reps build the strength you need.'),
-  Technique('Hip hinge', 'Intermediate', 'Legs', [
-    'Soften your knees.',
-    'Push your hips to the wall behind you.',
-    'Stop when your hamstrings feel tight.',
-    'Drive your hips forward.',
-  ], 'Rounding the back. Shorten the movement.'),
-];
 
 const tips = [
   ('Add one rep before you add weight.', 'Small steps are easier to repeat.'),

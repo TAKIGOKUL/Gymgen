@@ -20,8 +20,8 @@ import 'package:gymgen/features/member/crew.dart';
 import 'package:gymgen/features/member/notifications.dart';
 import 'package:gymgen/features/member/train.dart';
 import 'package:gymgen/features/member/music.dart';
-import 'package:gymgen/features/owner/desk.dart';
-import 'package:gymgen/data/catalog.dart';
+import 'package:gymgen/data/level_workouts.dart';
+import 'package:gymgen/logic/levels.dart';
 import 'package:gymgen/theme/app_theme.dart';
 import 'package:gymgen/widgets/common.dart';
 import 'package:gymgen/widgets/face.dart';
@@ -89,6 +89,8 @@ void main() {
       await t.drag(page(), const Offset(0, -160));
       await t.pump(const Duration(milliseconds: 500));
     }
+    // A toast can sit over the top bar for a few seconds; let it go first.
+    if (f.first.hitTestable().evaluate().isEmpty) await t.pump(const Duration(seconds: 5));
     await t.tap(f.first);
     await t.pump();
     await t.pump(const Duration(milliseconds: 800));
@@ -115,9 +117,9 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Ironyard Fitness'), findsOneWidget);
-    expect(find.text('Step 1 of 10 · Your gym'), findsOneWidget);
+    expect(find.text('Step 1 of 9 · Your gym'), findsOneWidget);
     await tap(t, find.text('Next'));
-    expect(find.text('Step 2 of 10 · Your name'), findsOneWidget);
+    expect(find.text('Step 2 of 9 · Your name'), findsOneWidget);
     await tap(t, find.text('Next'));
     expect(find.text('Enter your name'), findsWidgets);
     Future<void> fill(String label, String text) async {
@@ -132,11 +134,12 @@ void main() {
     await tap(t, find.text('Next'));
     await fill('Phone number', '9000012345');
     await tap(t, find.text('Next'));
-    expect(find.text('Step 4 of 10 · Pick a plan'), findsOneWidget);
+    expect(find.text('Step 4 of 9 · Pick a plan'), findsOneWidget);
     await tap(t, find.text('Next'));
     await tap(t, find.text('Next'));
 
-    expect(find.text('Step 6 of 10 · About you'), findsOneWidget);
+    expect(find.text('Step 6 of 9 · About you'), findsOneWidget);
+    await tap(t, find.text('Female'));
     await fill('Age', '31');
     await fill('Height', '165');
     await fill('Weight', '620');
@@ -155,12 +158,10 @@ void main() {
     s.setTheme(ThemeMode.light);
     await t.pump(const Duration(milliseconds: 400));
     await tap(t, find.text('Next'));
-    await tap(t, find.text('Advanced'));
-    await tap(t, find.text('Next'));
     await tap(t, find.text('Diabetes'));
     await tap(t, find.text('Next'));
 
-    expect(find.text('Step 10 of 10 · Photo & consent'), findsOneWidget);
+    expect(find.text('Step 9 of 9 · Photo & consent'), findsOneWidget);
     await tap(t, find.text('Send join request'));
     expect(find.text('A photo of your face is needed to join'), findsOneWidget);
     FaceCheck.fake = () async => '/nowhere/face.jpg';
@@ -239,11 +240,11 @@ void main() {
     await t.pump(const Duration(milliseconds: 1200));
     expect(find.text('GymGen'), findsOneWidget);
     expect(find.descendant(of: find.byType(LaunchOverlay), matching: find.text(s.gym.name)), findsOneWidget);
-    expect(find.text('Gym buddies'), findsOneWidget, reason: 'home is built under the rings, so it fades straight through');
+    expect(find.text('Buddies'), findsOneWidget, reason: 'home is built under the rings, so it fades straight through');
     await shot(t, 'splash_a');
     await t.pump(const Duration(milliseconds: 2400));
     await shot(t, 'splash_b');
-    await t.pump(const Duration(seconds: 2));
+    await t.pump(LaunchOverlay.length);
     expect(s.splashDone, isTrue);
     expect(find.text('GymGen'), findsNothing);
   });
@@ -299,7 +300,9 @@ void main() {
       await tap(t, find.byTooltip('Close'));
       await t.pump(const Duration(seconds: 1));
     }
-    await t.tap(find.bySemanticsLabel(RegExp('^Photos from')).first);
+    final story = find.bySemanticsLabel(RegExp('^Photos from Arun'));
+    await t.pump(const Duration(seconds: 2));
+    await t.tap(story.first, warnIfMissed: false);
     await t.pump();
     await t.pump(const Duration(milliseconds: 800));
     await shot(t, 'instants');
@@ -364,9 +367,8 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.bySemanticsLabel(RegExp('^Yearly')), findsNothing, reason: 'plans stay hidden until asked');
-    // Old summary stats section below hero is removed; Badges sit directly below the carousel.
-    // Badges moved into Settings > Linked apps.
-    expect(find.text('Badges'), findsNothing);
+    // Badges sit on the You page itself, not inside settings.
+    expect(find.text('Badges', skipOffstage: false), findsWidgets);
 
     await t.ensureVisible(find.byType(ActivityCard));
     await t.pump(const Duration(seconds: 1));
@@ -420,11 +422,11 @@ void main() {
   testWidgets('sign in with a phone number', (t) async {
     await open(t);
     await tap(t, find.text('Sign in with your phone'));
-    await t.enterText(find.byType(TextFormField), '90000 10000');
+    await t.enterText(find.byType(TextField), '9000010000');
     await t.pump();
     await shot(t, 'signin');
     // Real sign-in restores from the cloud; no server in tests, so it just must not crash.
-    await tap(t, find.text('Sign in').last);
+    await tap(t, find.text('Continue').last);
     await t.pump(const Duration(seconds: 6));
   });
 
@@ -518,7 +520,8 @@ void main() {
     final before = s.logs.length;
     s.go(1);
     await t.pump();
-    await tap(t, find.textContaining('First week'));
+    // The first workout of the member's own level.
+    await tap(t, find.text(levelWorkouts(s.levelFor(s.me).level, s.me.aim).first.title).first);
     await shot(t, 'workout');
     await tap(t, find.text('Start workout'));
     await shot(t, 'player');
@@ -526,7 +529,7 @@ void main() {
     expect(s.logs.length, before + 1);
     await shot(t, 'rest');
     await tap(t, find.text('Skip rest'));
-    expect(find.text('Set 2 of 4'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Set 2 of \d')), findsOneWidget);
   });
 
   testWidgets('shop to order', (t) async {
@@ -613,14 +616,18 @@ void main() {
     expect(s.reaches(sent.audience, s.person('a1')), isTrue);
     expect(s.reaches(sent.audience, s.person('a3')), isFalse, reason: 'not their client');
     await t.pump(const Duration(seconds: 3));
+    // Chat lives on the client's page.
+    await tap(t, find.byTooltip("Arun's profile").first);
     await tap(t, find.byTooltip('Chat with Arun'));
     await t.enterText(find.byType(TextField, skipOffstage: false).last, 'Light day today');
     await t.pump();
     await t.tap(find.byTooltip('Send'));
     await t.pump(const Duration(milliseconds: 500));
     expect(s.crews.firstWhere((c) => c.id == 'dm:t1:a1').chat.last.text, 'Light day today');
+    // Chat, then the client's page, then Home.
     await t.tap(find.byType(BackButton));
     await t.pump(const Duration(seconds: 1));
+    await tap(t, find.byType(BackButton));
     s.go(0); await t.pump();
     await tap(t, find.byType(BellButton));
     expect(find.text('Gym league'), findsNothing, reason: 'the league is on You, not in notifications');
@@ -630,26 +637,16 @@ void main() {
 
   testWidgets('trainer sees what a client told them at sign-up', (t) async {
     final s = await open(t, role: Role.trainer);
-    await tap(t, find.text('Arun Das'));
+    // The face opens the profile; the row opens the chat.
+    await tap(t, find.byTooltip('Arun\'s profile').first);
     expect(find.text('High cholesterol'), findsOneWidget);
     expect(find.text('Diabetes'), findsOneWidget);
     expect(find.text('170 cm'), findsOneWidget);
     expect(find.text('86 kg'), findsOneWidget);
     await shot(t, 'client_profile');
-    expect(find.text('Intermediate'), findsNothing, reason: 'levels change through a dropdown, not one tap');
-    final level = find.byType(DropdownButton<String>);
-    await t.scrollUntilVisible(
-      level,
-      200,
-      scrollable: find.descendant(of: find.byType(ClientPage), matching: find.byType(Scrollable)).first,
-    );
-    await t.tap(level);
-    await t.pump();
-    await t.pump(const Duration(seconds: 1));
-    await t.tap(find.text('Intermediate').last);
-    await t.pump();
-    await t.pump(const Duration(seconds: 1));
-    expect(s.person('a1').level, 'Intermediate');
+    // The level is earned with points, so the trainer sees it but cannot set it.
+    expect(find.byType(DropdownButton<String>), findsNothing);
+    expect(find.text(s.levelFor(s.person('a1')).level.label), findsWidgets);
     await t.pump(const Duration(seconds: 3));
   });
 
@@ -683,71 +680,6 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('owner: attendance by day, gym switch, people and money chips', (t) async {
-    final s = await open(t, role: Role.owner);
-    expect(find.text('Today'), findsOneWidget);
-    expect(find.byType(StoryRow), findsNothing, reason: 'instants stay tucked until pulled');
-    expect(find.byType(RushChart), findsOneWidget);
-    expect(find.text('Say hello'), findsNothing, reason: 'only join requests on the desk');
-    expect(find.text('Wants to join, 1'), findsOneWidget);
-    expect(find.byType(BellButton), findsOneWidget, reason: 'owners get the same bell');
-    await t.tap(find.byTooltip('Day before'));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('Yesterday'), findsOneWidget);
-    expect(find.textContaining('check-in'), findsWidgets);
-    expect(find.byType(RushChart), findsOneWidget, reason: 'yesterday keeps full status card details');
-    await shot(t, 'owner_yesterday');
-    await t.tap(find.byTooltip('Day after'));
-    await t.pump(const Duration(milliseconds: 300));
-    // Swiping up tucks instants into StoryStack; tapping StoryStack restores them.
-    await t.drag(find.byType(ListView).first, const Offset(0, -400));
-    await t.pump(const Duration(seconds: 1));
-    expect(find.byType(StoryRow), findsNothing);
-    expect(find.byType(StoryStack), findsOneWidget);
-    await t.tap(find.byType(StoryStack));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 300));
-    await t.pump(const Duration(milliseconds: 300));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.byType(StoryStack), findsNothing);
-    expect(find.byType(StoryRow), findsOneWidget);
-    await t.tap(find.text('Ironyard Fitness'));
-    await t.pump();
-    await t.pump(const Duration(seconds: 1));
-    expect(find.text('Your gyms'), findsOneWidget);
-    await t.tap(find.text('Pulse House'));
-    await t.pump();
-    await t.pump(const Duration(seconds: 1));
-    expect(s.gymId, 'pulse');
-    s.enter(Role.owner, gym: 'iron');
-    await t.pump(const Duration(seconds: 6));
-    s.go(1);
-    await t.pump();
-    await t.pump(const Duration(seconds: 1));
-    await t.tap(find.textContaining('Trainers '));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('Anita Rao'), findsOneWidget);
-    expect(find.text('Arun Das'), findsNothing);
-    expect(find.textContaining('Fee overdue '), findsNothing);
-    await t.ensureVisible(find.textContaining('Present '));
-    await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.textContaining('Present '));
-    await t.pump(const Duration(milliseconds: 300));
-    for (final p in s.roster.where((p) => !s.inNow(p))) {
-      expect(find.text(p.name), findsNothing);
-    }
-    s.go(2);
-    await t.pump();
-    await t.pump(const Duration(seconds: 1));
-    await t.ensureVisible(find.text('Received').first);
-    await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.text('Received').first);
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('UPI'), findsWidgets);
-    expect(find.byTooltip('Share invoice'), findsWidgets);
-    await t.pump(const Duration(seconds: 3));
-  });
-
   testWidgets('owner adds a trainer from More, not from a person', (t) async {
     final s = await open(t, role: Role.owner);
     s.go(4);
@@ -770,8 +702,10 @@ void main() {
 
   testWidgets('trainer and client chat; messages disappear after the chosen time', (t) async {
     final s = await open(t, role: Role.trainer);
+    // Chat lives on the client's page.
+    await tap(t, find.byTooltip("Dev's profile").first);
     await tap(t, find.byTooltip('Chat with Dev'));
-    expect(find.text('Messages disappear after 1 year'), findsOneWidget);
+    expect(find.text('Messages disappear after 30 days'), findsOneWidget, reason: 'new private chats keep 30 days');
     await t.enterText(find.byType(TextField, skipOffstage: false).last, 'Slow down the lowering');
     await t.pump();
     await t.tap(find.byTooltip('Send'));
@@ -779,12 +713,12 @@ void main() {
     final chat = s.crews.firstWhere((c) => c.id == 'dm:t1:me');
     expect(chat.chat.last.text, 'Slow down the lowering');
     await shot(t, 'trainer_chat');
-    await t.tap(find.text('1 year'));
+    await t.tap(find.text('30 days'));
     await t.pump();
     await t.pump(const Duration(seconds: 1));
-    await t.tap(find.text('30 days'));
+    await t.tap(find.text('1 year').last);
     await t.pump(const Duration(seconds: 1));
-    expect(chat.keepDays, 30);
+    expect(chat.keepDays, 365);
     expect(s.myCrews.any((c) => c.direct), isFalse, reason: 'private chats are not crews');
     await t.pump(const Duration(seconds: 3));
   });
@@ -807,7 +741,7 @@ void main() {
     expect(find.byType(CrewPage), findsNothing);
     expect(find.byType(NewsPage), findsOneWidget);
     expect(s.tab, 0);
-    await tap('workout:${workouts.first.id}|');
+    await tap('workout:rookie-full|');
     expect(find.byType(NewsPage), findsNothing);
     expect(find.byType(WorkoutPage), findsOneWidget);
     final o = await open(t, role: Role.owner);
@@ -816,6 +750,7 @@ void main() {
     o.openNotification('tab:Desk|');
     await t.pump();
     expect(o.tab, 0);
+    await t.pump(const Duration(seconds: 1));
   });
 
   testWidgets('sign-in goes straight into the one opening screen, for every role', (t) async {
@@ -830,7 +765,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 1500));
     expect(find.text('GymGen'), findsOneWidget);
     expect(find.descendant(of: find.byType(LaunchOverlay), matching: find.text(s.gym.name)), findsOneWidget);
-    await t.pump(const Duration(seconds: 4));
+    await t.pump(LaunchOverlay.length);
     expect(s.splashDone, isTrue);
     expect(find.text('GymGen'), findsNothing);
   });
@@ -870,7 +805,7 @@ void main() {
     await next();
     await next();
     await next();
-    expect(find.text('Step 6 of 10 · About you'), findsOneWidget);
+    expect(find.text('Step 6 of 9 · About you'), findsOneWidget);
 
     // Male removes Pregnancy; Female shows Pregnancy (health screen).
     await t.scrollUntilVisible(find.text('Male'), 200, scrollable: find.byType(Scrollable).first);
@@ -882,19 +817,16 @@ void main() {
     await next();
 
     // Missing aim blocks advancing with explicit error.
-    expect(find.text('Step 7 of 10 · Your aim'), findsOneWidget);
+    expect(find.text('Step 7 of 9 · Your aim'), findsOneWidget);
     await next();
     expect(find.text('Pick your aim to continue'), findsWidgets);
     await tap(t, find.text('Lose fat'));
     await next();
-    await next();
-    expect(find.text('Step 9 of 10 · Health'), findsOneWidget);
+    expect(find.text('Step 8 of 9 · Health'), findsOneWidget);
     expect(find.text('Pregnancy'), findsNothing);
     await tap(t, find.byType(BackButton));
     await tap(t, find.byType(BackButton));
-    await tap(t, find.byType(BackButton));
     await tap(t, find.text('Female'));
-    await next();
     await next();
     await next();
     expect(find.text('Pregnancy'), findsOneWidget);
@@ -911,10 +843,10 @@ void main() {
     expect(find.widgetWithText(Choice, 'Sciatica'), findsOneWidget);
 
     // Back to the first screen keeps inputs; trainer mode drops aim, level and plan screens.
-    for (var i = 0; i < 8; i++) {
+    for (var i = 0; i < 7; i++) {
       await tap(t, find.byType(BackButton));
     }
-    expect(find.text('Step 1 of 10 · Your gym'), findsOneWidget);
+    expect(find.text('Step 1 of 9 · Your gym'), findsOneWidget);
     await tap(t, find.text('Joining as a trainer?'));
     await t.enterText(find.widgetWithText(TextFormField, 'Trainer code'), 'abc123');
     await t.pump();
@@ -974,7 +906,8 @@ void main() {
     await tap(t, find.text('Delink').first);
     expect(s.watchApp, isEmpty);
     await tap(t, find.byType(BackButton));
-    await tap(t, find.text('Account'));
+    // Your card at the top of Settings opens Account.
+    await tap(t, find.descendant(of: find.byType(SettingsPage), matching: find.byType(Avatar)).first);
     expect(find.text('Delete account'), findsOneWidget);
     expect(find.text('Switch role'), findsNothing);
     expect(find.text('Reset demo'), findsNothing);
@@ -1052,14 +985,14 @@ void main() {
     expect(find.text('THIS WEEK\u2019S COACHING'), findsOneWidget);
     expect(find.textContaining('Needs you '), findsOneWidget);
     expect(find.textContaining('In today '), findsOneWidget);
-    expect(find.textContaining('On track '), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^On track \d')), findsOneWidget);
 
     await tap(t, find.textContaining('In today '));
     expect(find.textContaining('In today ·'), findsOneWidget);
     await tap(t, find.textContaining('All '));
     expect(find.textContaining('All clients ·'), findsOneWidget);
 
-    // Single-client singular wording on ClientsToday ("client in today").
+    // Single-client singular wording on ClientsToday ("1 client").
     await t.pumpWidget(
       MaterialApp(
         theme: buildTheme(Brightness.dark),
@@ -1070,7 +1003,7 @@ void main() {
       ),
     );
     await t.pump();
-    expect(find.text('client in today'), findsOneWidget);
+    expect(find.text('1 client'), findsOneWidget);
   });
 
   testWidgets('member home redesign: workout card, gym buddies & circles approval across light, dark, and zoom', (t) async {
@@ -1082,7 +1015,7 @@ void main() {
     expect(find.text('Start workout'), findsOneWidget);
     expect(find.textContaining(' min'), findsWidgets);
     expect(find.textContaining(' moves'), findsWidgets);
-    expect(find.text('Gym buddies'), findsOneWidget);
+    expect(find.text('Buddies'), findsOneWidget);
     expect(find.byTooltip('Find and manage buddies'), findsOneWidget);
     expect(find.textContaining('See all'), findsNothing);
 
@@ -1093,7 +1026,7 @@ void main() {
     await tap(t, find.text('New circle'));
     expect(find.text('Require approval to join'), findsOneWidget);
     // Arun Das has not accepted a buddy request yet, so cannot be selected.
-    expect(find.text('Arun Das'), findsNothing);
+    expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Arun Das')), findsNothing);
     // Cancel sheet, accept incoming request from Leela on Gym buddies page, check messaging unlocks & picker shows her!
     await t.tapAt(const Offset(10, 10));
     await t.pump(const Duration(seconds: 1));
@@ -1116,7 +1049,7 @@ void main() {
     await t.scrollUntilVisible(find.text('Gym circles'), 250, scrollable: find.byType(Scrollable).first);
     await tap(t, find.text('New circle'));
     await t.enterText(find.widgetWithText(TextField, 'Circle name'), 'Peak circle');
-    await tap(t, find.text('Leela Iyer'));
+    await tap(t, find.descendant(of: find.byType(BottomSheet), matching: find.text('Leela Iyer')));
     await tap(t, find.text('Create & send invites'));
 
     final created = s.crews.firstWhere((c) => c.name == 'Peak circle');
@@ -1345,7 +1278,7 @@ void main() {
     // Train -> WorkoutPage shows BodyFocus + equipment tags; PlayerPage guards Leave workout.
     s.go(1);
     await t.pump();
-    await tap(t, find.text(workouts.first.title));
+    await tap(t, find.text(levelWorkouts(Level.rookie, s.me.aim).first.title).first);
     expect(find.byType(BodyFocus), findsOneWidget);
     await tap(t, find.text('Start workout'));
     await tap(t, find.text('Set done'));

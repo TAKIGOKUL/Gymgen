@@ -55,7 +55,7 @@ class PeopleToday extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 4,
                   children: [
-                    Text('Gym buddies', style: T.h2(c.ink, size: 20)),
+                    Text('Buddies', style: T.h2(c.ink, size: 20)),
                     Tooltip(
                       message: 'Find and manage buddies',
                       child: InkWell(

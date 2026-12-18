@@ -92,6 +92,7 @@ class _PeopleTabState extends State<PeopleTab> {
                       : [
                           p.plan,
                           if (p.trainerId != null) 'with ${s.person(p.trainerId!).first}',
+                          if (p.endsOn != null && p.leftOn == null) 'leaving ${dateText(p.endsOn!)}',
                           if (s.isSlipping(p)) 'away ${s.daysAway(p)} days',
                         ].join(' \u00b7 '),
                   trail: p.isTrainer
