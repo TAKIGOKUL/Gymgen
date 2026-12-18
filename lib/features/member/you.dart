@@ -303,7 +303,7 @@ class _StreakHero extends StatelessWidget {
   const _StreakHero({required this.st, required this.me, required this.sub, required this.onPhoto});
   @override
   Widget build(BuildContext context) {
-    final tags = [me.level, if (!me.isTrainer) me.plan].where((t) => t.isNotEmpty).toList();
+    final tags = [if (!me.isTrainer && !me.isOwner) context.read<AppState>().leagueName(me), if (!me.isTrainer) me.plan].where((t) => t.isNotEmpty).toList();
     final done = st.done.clamp(0, st.goal);
     return Hero2(
       child: Padding(
@@ -1828,14 +1828,14 @@ class _VisitCalendarState extends State<VisitCalendar> {
 }
 
 /// League ranking board: your standing up top, then one plain ranked list.
-/// Top 3 move up a level, bottom 3 move down (only when 8+ are in the league).
+/// Same gym, same training level (Rookie to Beast), ranked by level points.
 /// The leaderboard, opened from the podium button on the You page.
 class LeaguePage extends StatelessWidget {
   const LeaguePage({super.key});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    return SubPage(title: '${s.me.level} league', children: const [SizedBox(height: 8), LeagueBlock()]);
+    return SubPage(title: s.leagueName(s.me), children: const [SizedBox(height: 8), LeagueBlock()]);
   }
 }
 
@@ -1850,13 +1850,12 @@ class LeagueBlock extends StatelessWidget {
     int rank(int score) => 1 + rows.where((r) => r.$2 > score).length;
     final mine = rows.firstWhere((r) => r.$1.id == s.meId);
     final myRank = rank(mine.$2);
-    final zones = rows.length >= 8;
     final up = rows.length > 2 ? rows[2].$2 : mine.$2;
     final gap = (up - mine.$2).clamp(0, 1 << 30);
 
     Widget row((Person, int) r, bool last) {
       final n = rank(r.$2), me = r.$1.id == s.meId;
-      final edge = n <= 3 ? c.good : (zones && n > rows.length - 3 ? c.bad : Colors.transparent);
+      final edge = n <= 3 ? c.good : Colors.transparent;
       return Container(
         decoration: BoxDecoration(
           color: me ? c.accent.withValues(alpha: .14) : null,
@@ -1896,7 +1895,7 @@ class LeagueBlock extends StatelessWidget {
           const SizedBox(height: S.gutter),
           KitSegments(filled: (rows.length - myRank + 1).clamp(0, rows.length), total: rows.length, color: myRank <= 3 ? c.good : c.accent),
           const SizedBox(height: 8),
-          Text(myRank <= 3 ? 'In the top 3. You move up a level this week.' : '$gap pts to reach the top 3.',
+          Text(myRank <= 3 ? 'Top 3' : '$gap pts to top 3',
               style: T.body(c.muted, size: 13)),
         ]),
       ),
@@ -1908,18 +1907,6 @@ class LeagueBlock extends StatelessWidget {
           child: Column(children: [for (var i = 0; i < rows.length; i++) row(rows[i], i == rows.length - 1)]),
         ),
       ),
-      const SizedBox(height: 8),
-      Row(children: [
-        Container(width: 8, height: 8, color: c.good),
-        const SizedBox(width: 6),
-        Text('Moves up', style: T.label(c.muted, size: 12)),
-        if (zones) ...[
-          const SizedBox(width: S.card),
-          Container(width: 8, height: 8, color: c.bad),
-          const SizedBox(width: 6),
-          Text('Moves down', style: T.label(c.muted, size: 12)),
-        ],
-      ]),
     ]);
   }
 }

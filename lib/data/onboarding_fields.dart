@@ -32,7 +32,7 @@ class StepSpec {
 
 /// Field ids, shared by the walkthrough and [AppState.createGym].
 abstract final class F {
-  static const gymName = 'gymName', area = 'area', ownerName = 'ownerName', ownerPhone = 'ownerPhone';
+  static const gymName = 'gymName', gymPhone = 'gymPhone', pin = 'pin', area = 'area', ownerName = 'ownerName', ownerPhone = 'ownerPhone';
   static const partnerName = 'partnerName', partnerPhone = 'partnerPhone', deskPhone = 'deskPhone', email = 'email';
   static const maps = 'maps', instagram = 'instagram', proofKind = 'proofKind', proof = 'proof', photo = 'photo';
   static const opens = 'opens', closes = 'closes', opens2 = 'opens2', closes2 = 'closes2';
@@ -105,10 +105,12 @@ final List<String> facilityOptions = [for (final c in facilityCategories) ...c.i
 const proofKinds = ['GST / Shop license', 'Rent agreement', 'Utility bill', 'Gym storefront photo'];
 
 const onboardingSteps = <StepSpec>[
-  StepSpec('Gym name & area', 'How members will find you on GymGen.', [
+  StepSpec('Your gym', 'How members will find you on GymGen.', [
     FieldSpec(F.gymName, 'Gym name', FieldKind.text, required: true, hint: 'e.g. Iron Temple'),
-    FieldSpec(F.area, 'Area / town', FieldKind.text, required: true, hint: 'e.g. Kakkanad, Kochi'),
-    FieldSpec(F.photo, 'Profile photo', FieldKind.photo),
+    FieldSpec(F.gymPhone, 'Gym phone', FieldKind.phone, required: true),
+    FieldSpec(F.photo, 'Gym image', FieldKind.photo, required: true),
+    FieldSpec(F.area, 'Gym address', FieldKind.text, hint: 'e.g. Kakkanad, Kochi'),
+    FieldSpec(F.pin, 'PIN code', FieldKind.text, hint: '6 digits'),
   ]),
   StepSpec('Owner contact', 'Only GymGen sees this — used to verify and reach you.', [
     FieldSpec(F.ownerName, 'Owner name', FieldKind.text, required: true),

@@ -691,7 +691,7 @@ class _ReviewSummary extends StatelessWidget {
     final c = context.c;
     String or(String v, [String none = '—']) => v.trim().isEmpty ? none : v.trim();
     final sections = <(String, String, List<(String, String)>)>[
-      ('Gym name & area', 'Gym', [('Name', or(draft[F.gymName])), ('Area', or(draft[F.area])), ('Photo', draft[F.photo].isEmpty ? 'None' : 'Added')]),
+      ('Your gym', 'Gym', [('Name', or(draft[F.gymName])), ('Phone', or(draft[F.gymPhone])), ('Image', draft[F.photo].isEmpty ? 'None' : 'Added'), ('Address', or(draft[F.area])), ('PIN code', or(draft[F.pin]))]),
       ('Owner contact', 'Owner', [('Name', or(draft[F.ownerName])), ('Phone', _maskPhone(draft[F.ownerPhone])), ('Email', or(draft[F.email]))]),
       (
         'Partner & links',

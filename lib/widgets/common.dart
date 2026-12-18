@@ -485,10 +485,11 @@ class Head extends StatelessWidget {
   final String text;
   final String? action;
   final VoidCallback? onAction;
-  const Head(this.text, {super.key, this.action, this.onAction});
+  final double top;
+  const Head(this.text, {super.key, this.action, this.onAction, this.top = S.section});
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: S.section, bottom: S.gutter),
+    padding: EdgeInsets.only(top: top, bottom: S.gutter),
     child: Row(
       children: [
         Expanded(child: Text(text, style: T.h2(context.c.ink, size: 20))),

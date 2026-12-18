@@ -238,13 +238,18 @@ class _DeskTabState extends State<DeskTab> with StoryShelfMixin {
       onTap: onTap,
       borderRadius: BorderRadius.circular(R.l),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 20, color: c.accent),
-            const SizedBox(height: 6),
-            Text(n, maxLines: 1, style: T.title(c.ink, size: 22)),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 20, color: c.accent),
+                const SizedBox(width: 6),
+                Text(n, maxLines: 1, style: T.title(c.ink, size: 22)),
+              ],
+            ),
             const SizedBox(height: 2),
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.ink, size: 11)),
           ],

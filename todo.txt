@@ -1,0 +1,92 @@
+GymGen — Training levels & membership: build list
+==================================================
+Decided with the owner on 2026-12-18. Data + logic are DONE (lib/logic/levels.dart,
+AppState hooks, test/levels_sim_test.dart). UI placement will be decided later.
+
+RULES (the source of truth)
+---------------------------
+Levels (running points totals, points carry over):
+  Rookie 0 -> Sprinter 1,400 -> Veteran 3,000 -> Pro 4,200 -> Elite 6,000 -> Beast 8,500
+Minimum weeks in each level (+5 each): Rookie 10, Sprinter 15, Veteran 20, Pro 25, Elite 30
+  -> earliest Beast is week 100.
+Session points:
+  P = 17 x min(avg sets x reps per exercise / V_target, 1.5) x E x M_freq x (1 + streak boost)
+  V_target (Rookie, per exercise): Fit 48, Bulk 40, Lean 36; +10% per level.
+  E = exercises done / level minimum, capped at 1.
+    Rookie and Sprinter: min 4 (recommend 4-5). Veteran and Pro: min 6.
+    Elite and Beast: min 6, recommend 8-10 at most (a tip, never a penalty).
+  M_freq (days trained in the last 7): 3 = 1.00, 4 = 1.05, 5 = 1.10, 6+ = 1.15.
+  Streak boost: +0.5% per week in a row the member hits their own weekly goal, max +10%;
+    a missed week halves it.
+  Up to 2 sessions a day count (a 90-minute gap starts a new one), at most 10 a week.
+  Once the points for the next level are in but its minimum weeks aren't served, new points count half.
+Checked by simulation (test/levels_sim_test.dart):
+  6 days, normal volume = 100 weeks; 3 days, normal = about 2.9 years; 3 days, light = about 4.2 years;
+  points chaser = 100 weeks.
+Goal (Fit / Bulk / Lean) comes from the sign-up aim. Only the member changes it (You page),
+  along with days per week. Changing it never changes the level.
+
+BUILD STEPS
+-----------
+1. LOGIC  [DONE]
+   lib/logic/levels.dart: levelOf() replays a member's sets and point changes into a LevelState
+   (level, points, since, boost, sessions, today/week counts, alerts). Pure and deterministic.
+
+2. DATA  [DONE]
+   - AppState.adjusts (List<PointAdjust>, saved as 'adj'): gym-move charges.
+   - Person.endsOn ('end'): the planned membership end. Person.leftOn ('left'): when it ended.
+   - AppState: levelFor(p), myLevel, chargeGymMove(p, sameGym:), stopMembership(p),
+     undoStopMembership(p), settleEndedMemberships(), leaving, gymState.
+   - Gym setup step 1 now asks for: gym name*, gym phone*, gym image*, address (optional),
+     PIN code (optional, 6 digits). The state comes from the PIN (stateOfPin) and is used for
+     the state ranking.
+   TODO: call settleEndedMemberships() on launch/sync; sync adjusts with the server.
+
+3. YOU PAGE  [UI — placement to decide]
+   - A level card: level name, progress bar (points against the next threshold), earliest unlock
+     date (since + minimum weeks), sessions this week out of 10, exercise minimum for the level,
+     and the streak boost %.
+   - Settings: goal (Fit / Bulk / Lean, from the sign-up aim) and days per week. Only the member
+     can edit them; the trainer can view.
+
+4. ALERTS  [UI]
+   LevelState.alerts + alertText():
+   - dailyCap: "2 sessions today count. More won't add points."
+   - weeklyCap: "10 sessions this week. Rest counts too."
+   - held: "<Next> unlocks on <date>. Points count half until then."
+   - heavyWeek: this week's points are over 1.5x the usual pace (average of the last 4 active weeks).
+   - fewExercises: below the level's exercise minimum.
+   - manyExercises: above the recommended most.
+   Show them on the workout log and the level card. Fast pacers should see the caps and the
+   minimum-weeks date.
+
+5. RANKINGS  [UI + server]
+   - Rookie to Pro: ranked inside the gym only; visible to that gym's members, trainers and owner.
+   - Elite and Beast: public, ranked by gym, by state (e.g. Kerala, from the PIN) and across India.
+   - Order: running points total; ties go to the longer streak.
+   - The public lists need a server endpoint that combines gyms.
+
+6. STOP MEMBERSHIP  [UI]
+   - "Stop membership" in the member's membership settings, next to "Change plan".
+   - Only the member starts it. Never prompt it, and never ask for a date.
+   - It ends on the next payment date if asked at least 5 days before (pay on the 5th -> stop by
+     the 30th of the month before); otherwise the payment date after (stopEndsOn). Show that date
+     before they confirm.
+   - The member sees "Ends on <date>" with Undo until then.
+   - The owner gets a notice; People and Money show "Leaving <date>" (AppState.leaving).
+   - Special cases (moving away, relocating) are settled with the owner directly; billing stays
+     standard month-start.
+
+7. GYM MOVES  [logic done, flow to wire]
+   - Rejoining the same gym: keeps the level, costs 300 points (chargeGymMove sameGym: true).
+   - Switching to another gym: costs 500 points; the level is kept even if the points fall below
+     its start.
+   - TODO: call it from the join flow. Points live on the person id, so a move to another gym must
+     carry the history across by phone.
+
+8. SERVER: RETENTION  [later]
+   - A left member's record (level, points, history) is kept at most 3 years after leftOn
+     (purgeOn), then deleted for good.
+   - Reminders by SMS or email (not urgent yet) at 2 years 6 months and 30 days before the
+     purge (purgeReminders).
+   - Joining any GymGen gym before then keeps the record.

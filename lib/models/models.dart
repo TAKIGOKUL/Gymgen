@@ -199,6 +199,12 @@ class Person {
   /// Blocked from posting Instants through this calendar date.
   DateTime? instantBanUntil;
 
+  /// Membership stop: the day it ends (set by the member, undo clears it).
+  DateTime? endsOn;
+
+  /// The day the membership actually ended. Kept 3 years, then purged.
+  DateTime? leftOn;
+
   /// Body measurement history used to plot BMI changes over time.
   final List<BodyLog> bodyLogs;
   Person({
@@ -280,6 +286,8 @@ class Person {
     'ew': easyWeeks.map(_d).toList(),
     if (dueDay != null) 'dd': dueDay,
     if (instantBanUntil != null) 'ibu': _d(instantBanUntil!),
+    if (endsOn != null) 'end': _d(endsOn!),
+    if (leftOn != null) 'left': _d(leftOn!),
     if (workDays.isNotEmpty) 'wd': (workDays.toList()..sort()),
     if (bodyLogs.isNotEmpty) 'bl': [for (final b in bodyLogs) b.toJson()],
     'v': visits.map(_d).toList(),
@@ -325,6 +333,8 @@ class Person {
       )
       ..dueDay = j['dd'] as int?
       ..instantBanUntil = j['ibu'] == null ? null : _p(j['ibu'])
+      ..endsOn = j['end'] == null ? null : _p(j['end'])
+      ..leftOn = j['left'] == null ? null : _p(j['left'])
       ..workDays = {for (final d in (j['wd'] ?? const []) as List) d as int},
   );
 }

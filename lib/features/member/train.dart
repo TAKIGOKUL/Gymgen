@@ -5,8 +5,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/catalog.dart';
+import '../../data/library.dart';
+import '../../logic/levels.dart';
+import 'library_view.dart';
 import '../../logic/streak.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -24,6 +28,23 @@ class TrainTab extends StatefulWidget {
 
 class _TrainTabState extends State<TrainTab> {
   final _q = TextEditingController();
+  var _view = LibView.exercises;
+  static const _viewKey = 'gymgen.trainView';
+
+  @override
+  void initState() {
+    super.initState();
+    // Reopen the filter the member last used.
+    SharedPreferences.getInstance().then((p) {
+      final i = p.getInt(_viewKey);
+      if (mounted && i != null && i >= 0 && i < LibView.values.length) setState(() => _view = LibView.values[i]);
+    });
+  }
+
+  void _setView(LibView v) {
+    setState(() => _view = v);
+    SharedPreferences.getInstance().then((p) => p.setInt(_viewKey, v.index));
+  }
 
   @override
   void dispose() {
@@ -34,17 +55,22 @@ class _TrainTabState extends State<TrainTab> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final saved = workouts.where((w) => s.savedWorkouts.contains(w.id)).toList();
     final q = _q.text.trim().toLowerCase();
     bool hit(String t) => t.toLowerCase().replaceAll('\n', ' ').contains(q);
     final search = Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      child: SearchBox(hint: 'Search workouts or programs', controller: _q, onChanged: (_) => setState(() {})),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+      child: SearchBox(hint: 'Search exercises, muscles or machines', controller: _q, onChanged: (_) => setState(() {})),
     );
 
+    final me = s.myLevel.level;
+    final band = bandOf(me);
+    final myWorkouts = workouts.where((w) => w.level == band).toList();
+    final myPrograms = programs.where((p) => p.level == band).toList();
+    final saved = myWorkouts.where((w) => s.savedWorkouts.contains(w.id)).toList();
     if (q.isNotEmpty) {
-      final w = workouts.where((w) => hit('${w.title} ${w.level} ${w.exercises.map((e) => '${e.name} ${e.muscle}').join(' ')}')).toList();
-      final p = programs.where((p) => hit('${p.title} ${p.level}')).toList();
+      final w = myWorkouts.where((w) => hit('${w.title} ${w.level} ${w.exercises.map((e) => '${e.name} ${e.muscle}').join(' ')}')).toList();
+      final p = myPrograms.where((p) => hit('${p.title} ${p.level}')).toList();
+      final lib = library.where((e) => e.level == me && hit('${e.name} ${e.muscle} ${e.equipment} ${e.level.label}')).toList();
       return TabPage(
         title: 'Train',
         actions: [MusicButton(showHint: s.tab == 1, active: s.tab == 1)],
@@ -55,36 +81,67 @@ class _TrainTabState extends State<TrainTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (w.isEmpty && p.isEmpty) const Empty('Nothing matches', 'Try a muscle, such as back, or a move, such as squat.'),
+                if (w.isEmpty && p.isEmpty && lib.isEmpty) const Empty('Nothing matches', 'Try a muscle, such as back, or a move, such as squat.'),
                 if (w.isNotEmpty) const Head('Workouts'),
               ],
             ),
           ),
-          if (w.isNotEmpty) Carousel(width: 270, children: [for (final x in w) WorkoutCard(x)]),
+          if (w.isNotEmpty) Carousel(width: cardW, children: [for (final x in w) WorkoutCard(x, height: cardH)]),
           if (p.isNotEmpty) ...[
             const Padding(padding: pad, child: Head('Programs')),
-            Carousel(width: 270, children: [for (final x in p) _ProgramCard(x)]),
+            Carousel(width: cardW, children: [for (final x in p) _ProgramCard(x)]),
           ],
+          if (lib.isNotEmpty) Padding(padding: pad, child: LibGroupList(lib, (e) => '${e.muscle} · ${e.equipment}')),
         ],
       );
     }
+
+    final filters = FilterChips(
+      options: const [(LibView.exercises, 'Exercises'), (LibView.muscles, 'Muscles'), (LibView.machines, 'Machines')],
+      value: _view,
+      onChanged: _setView,
+    );
+    final keys = libKeys(me, muscles: _view == LibView.muscles);
 
     return TabPage(
       title: 'Train',
       actions: [MusicButton(showHint: s.tab == 1, active: s.tab == 1), const TrainerChip()],
       children: [
         search,
-        const SizedBox(height: 13),
-        if (saved.isNotEmpty) ...[
-          const Padding(padding: pad, child: Head('Saved')),
-          Carousel(width: 200, children: [for (final w in saved) WorkoutCard(w, height: 130)]),
+        const SizedBox(height: 12),
+        filters,
+        if (_view == LibView.exercises) ...[
+          if (saved.isNotEmpty) ...[
+            const Padding(padding: pad, child: Head('Saved', top: 16)),
+            Carousel(width: cardW, children: [for (final w in saved) WorkoutCard(w, height: cardH)]),
+          ],
+          Padding(padding: pad, child: Head('Workouts', top: saved.isEmpty ? 16 : S.section)),
+          Carousel(width: cardW, children: [for (final w in myWorkouts) WorkoutCard(w, height: cardH)]),
+          Padding(padding: pad, child: Head('${me.label} exercises')),
+          Carousel(width: cardW, children: [for (final e in library.where((e) => e.level == me)) LibCard(e)]),
+        ] else
+          ...() {
+            var row = 0;
+            return [
+              for (final (i, k) in keys.indexed)
+                () {
+                  final items = library.where((e) => e.level == me && (_view == LibView.muscles ? e.muscle : e.equipment) == k).toList();
+                  final start = row;
+                  row += LibTileGrid.rowsFor(items.length);
+                  return Padding(
+                    padding: pad,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Head(k, top: i == 0 ? 16 : 20),
+                      LibTileGrid(items: items, startRow: start, sub: (e) => _view == LibView.muscles ? e.equipment : e.muscle),
+                    ]),
+                  );
+                }(),
+            ];
+          }(),
+        if (_view == LibView.exercises) ...[
+          const Padding(padding: pad, child: Head('Programs')),
+          Carousel(width: cardW, children: [for (final p in myPrograms) _ProgramCard(p)]),
         ],
-        for (final level in ['Beginner', 'Intermediate', 'Advanced']) ...[
-          Padding(padding: pad, child: Head('$level workouts')),
-          Carousel(width: 270, children: [for (final w in workouts.where((w) => w.level == level)) WorkoutCard(w)]),
-        ],
-        const Padding(padding: pad, child: Head('Programs')),
-        Carousel(width: 270, children: [for (final p in programs) _ProgramCard(p)]),
         const SizedBox(height: S.section),
       ],
     );
@@ -149,24 +206,29 @@ class _ProgramCard extends StatelessWidget {
           ],
         ),
       ),
-      child: Art(p.art + 1, height: 170, child: _ArtText(p.title, '${p.level}, ${p.weeks} weeks, ${p.perWeek} days a week')),
+      child: Art(p.art + 1, height: cardH, child: ArtText(p.title, '${p.level}, ${p.weeks} weeks, ${p.perWeek} days a week', compact: true)),
     ),
   );
 }
 
-class _ArtText extends StatelessWidget {
+/// Compact card size used across the Train page.
+const cardW = 176.0, cardH = 112.0;
+
+/// Title and line over an art card; smaller text on compact cards.
+class ArtText extends StatelessWidget {
   final String title, sub;
-  const _ArtText(this.title, this.sub);
+  final bool compact;
+  const ArtText(this.title, this.sub, {super.key, this.compact = false});
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(18),
+    padding: EdgeInsets.all(compact ? 12 : 18),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        Text(title, style: T.h1(Colors.white, size: 28)),
-        const SizedBox(height: 5),
-        Text(sub, style: T.title(Colors.white.withValues(alpha: 0.88), size: 13.5)),
+        Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.h1(Colors.white, size: compact ? 17 : 28)),
+        SizedBox(height: compact ? 3 : 5),
+        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(Colors.white.withValues(alpha: 0.88), size: compact ? 11 : 13.5)),
       ],
     ),
   );
@@ -181,7 +243,7 @@ class WorkoutCard extends StatelessWidget {
     button: true,
     child: GestureDetector(
       onTap: () => push(context, WorkoutPage(w)),
-      child: Art(w.art, height: height, child: _ArtText(w.title, '${w.minutes} min, ${w.level.toLowerCase()}, ${w.exercises.length} exercises')),
+      child: Art(w.art, height: height, child: ArtText(w.title, '${w.minutes} min, ${w.level.toLowerCase()}, ${w.exercises.length} exercises', compact: height < 140)),
     ),
   );
 }

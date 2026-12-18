@@ -1151,8 +1151,8 @@ class LeagueCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${s.me.level} league', style: T.title(c.ink, size: 16)),
-                  Text('Ranked on weekly goal', style: T.label(c.muted, size: 12)),
+                  Text(s.leagueName(s.me), style: T.title(c.ink, size: 16)),
+                  Text('Ranked on level points', style: T.label(c.muted, size: 12)),
                 ],
               ),
             ),
@@ -1162,7 +1162,8 @@ class LeagueCard extends StatelessWidget {
       );
     }
     final rows = s.leagueRows(s.me);
-    final level = s.me.level;
+    final league = s.leagueName(s.me);
+    final best = rows.isEmpty || rows.first.$2 <= 0 ? 1 : rows.first.$2;
     int rank(int score) => 1 + rows.where((r) => r.$2 > score).length;
     final top = rows.take(LeagueCard.shown).toList();
     final mine = rows.where((r) => r.$1.id == s.meId).firstOrNull;
@@ -1172,7 +1173,7 @@ class LeagueCard extends StatelessWidget {
       final isMe = r.$1.id == s.meId;
       final rk = rank(r.$2);
       final leader = rk == 1;
-      final pct = (r.$2 / 100).clamp(0.0, 1.0);
+      final pct = (r.$2 / best).clamp(0.0, 1.0);
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Container(
@@ -1219,7 +1220,7 @@ class LeagueCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Text('${r.$2}%', style: T.title(isMe || r.$2 >= 100 ? c.good : c.ink, size: 14)),
+              Text('${r.$2} pts', style: T.title(isMe || leader ? c.good : c.ink, size: 14)),
             ],
           ),
         ),
@@ -1247,7 +1248,7 @@ class LeagueCard extends StatelessWidget {
                         children: [
                           Icon(Icons.emoji_events_rounded, size: 14, color: c.good),
                           const SizedBox(width: 4),
-                          Text('$level league', style: T.label(c.good, size: 12)),
+                          Text(league, style: T.label(c.good, size: 12)),
                         ],
                       ),
                     ),
@@ -1283,7 +1284,7 @@ class LeagueCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(R.m),
               onTap: () => sheet(
                 context,
-                '$level league, ${rows.length}',
+                '$league, ${rows.length}',
                 (ctx) => Column(children: [for (final r in rows) row(r)]),
               ),
               child: Padding(

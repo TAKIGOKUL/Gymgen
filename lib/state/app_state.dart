@@ -15,6 +15,7 @@ import '../logic/comeback.dart';
 import '../logic/desk_code.dart';
 import '../logic/fit.dart';
 import '../logic/insights.dart';
+import '../logic/levels.dart';
 import '../logic/reminders.dart';
 import '../logic/streak.dart';
 import '../models/models.dart';
@@ -50,6 +51,7 @@ class AppState extends ChangeNotifier {
       payments = [];
       refunds = [];
       logs = [];
+      adjusts = [];
       claims = [];
       reports = [];
       referrals = [];
@@ -71,6 +73,9 @@ class AppState extends ChangeNotifier {
   /// their name, phone and UTR, since the person record is gone.
   List<Payment> refunds = [];
   late List<SetLog> logs;
+
+  /// Points changes that are not workouts (gym moves).
+  late List<PointAdjust> adjusts;
   List<Instant> instants = [];
   Set<String> friendships = {}, friendAsks = {};
 
@@ -597,18 +602,23 @@ class AppState extends ChangeNotifier {
   /// Members who chose to play in leagues. Nobody is ranked without asking.
   Set<String> leagueIds = {};
 
-  /// The league [p] plays in: members of the same gym at the same level,
-  /// so a beginner never races an advanced lifter. Only people with a few
-  /// visits are ranked, plus [p] themselves. Best first; ties by name.
+  /// The league [p] plays in: members of the same gym at the same training
+  /// level (Rookie to Beast), ranked by level points. Only people who joined
+  /// the league with a few visits are ranked, plus [p] themselves.
   List<(Person, int)> leagueRows(Person p) {
-    final rows = members
-        .where((o) => o.gymId == p.gymId && o.level == p.level && (o.id == p.id || (leagueIds.contains(o.id) && o.visits.length > 5)))
-        .map((o) => (o, score(o)))
-        .toList();
-    if (!rows.any((r) => r.$1.id == p.id)) rows.add((p, score(p)));
+    final lv = levelFor(p).level;
+    final rows = <(Person, int)>[];
+    for (final o in members.where((o) => o.gymId == p.gymId && (o.id == p.id || (leagueIds.contains(o.id) && o.visits.length > 5)))) {
+      final st = levelFor(o);
+      if (st.level == lv) rows.add((o, st.points.round()));
+    }
+    if (!rows.any((r) => r.$1.id == p.id)) rows.add((p, levelFor(p).points.round()));
     rows.sort((a, b) => b.$2 == a.$2 ? a.$1.name.compareTo(b.$1.name) : b.$2 - a.$2);
     return rows;
   }
+
+  /// The league name for [p], e.g. "Rookie league".
+  String leagueName(Person p) => '${levelFor(p).level.label} league';
 
   bool visitedOn(Person p, DateTime d) => p.visits.any((v) => dayOf(v) == dayOf(d));
   bool inNow(Person p) => p.visits.any((v) => !v.isAfter(now) && now.difference(v).inMinutes < 90);
@@ -1407,6 +1417,51 @@ class AppState extends ChangeNotifier {
     }
     instants.removeWhere((i) => now.difference(i.at) > instantLife * 2);
   }
+
+  // ── Training levels (see lib/logic/levels.dart and todo.txt) ───────────
+
+  /// [p]'s level, replayed from their sets and point changes.
+  LevelState levelFor(Person p) =>
+      levelOf(person: p.id, aim: p.aim, goals: p.goals, logs: logs, adjusts: adjusts, now: now, start: p.joined);
+
+  LevelState get myLevel => levelFor(me);
+
+  /// Charges a gym move: rejoining the same gym or switching to another.
+  /// The level never drops, even if the points fall below its start.
+  void chargeGymMove(Person p, {required bool sameGym}) {
+    adjusts.add(PointAdjust(p.id, -(sameGym ? LevelRules.rejoinCost : LevelRules.switchCost), sameGym ? 'rejoin' : 'switch', now));
+    _commit();
+  }
+
+  /// The member stops their membership. Ends on the payment date if asked
+  /// 5+ days before it, else the one after. Returns the end date.
+  DateTime stopMembership(Person p) {
+    p.endsOn = stopEndsOn(now, p.due);
+    _commit();
+    return p.endsOn!;
+  }
+
+  void undoStopMembership(Person p) {
+    p.endsOn = null;
+    _commit();
+  }
+
+  /// Members whose stop date has passed: marked as left (kept 3 years).
+  void settleEndedMemberships() {
+    var changed = false;
+    for (final p in people.where((p) => p.endsOn != null && p.leftOn == null && !now.isBefore(p.endsOn!))) {
+      p.leftOn = p.endsOn;
+      changed = true;
+    }
+    if (changed) _commit();
+  }
+
+  /// Members leaving soon ("Leaving <date>" for the owner).
+  List<Person> get leaving => members.where((p) => p.endsOn != null && p.leftOn == null).toList();
+
+  /// The state this gym ranks in, from its PIN code.
+  String? get gymState => stateOfPin(gym.profile?.text[F.pin] ?? '');
+
 
   // ---- training
   void logSet(Exercise e, int reps) {
@@ -2614,6 +2669,7 @@ class AppState extends ChangeNotifier {
     friendships.removeWhere((f) => f.split('|').contains(p.id));
     friendAsks.removeWhere((k) => k.split('|').contains(p.id));
     logs.removeWhere((l) => l.person == p.id);
+    adjusts.removeWhere((a) => a.person == p.id);
     orders.removeWhere((o) => o.buyer == p.id);
     leagueIds.remove(p.id);
     for (final m in people.where((x) => x.trainerId == p.id)) {
@@ -2706,6 +2762,7 @@ class AppState extends ChangeNotifier {
     payments = [];
     refunds = [];
     logs = [];
+    adjusts = [];
     instants = [];
     friendships = {};
     friendAsks = {};
@@ -2746,6 +2803,7 @@ class AppState extends ChangeNotifier {
           for (final g in gyms) g.id: {'upi': g.upi, 'gst': g.gstin, 'grace': g.grace, 'ref': g.referPct},
         },
         'logs': [for (final x in logs) x.toJson()],
+        'adj': [for (final x in adjusts) x.toJson()],
         'orders': [for (final x in orders) x.toJson()],
         'cart': cart,
         'wish': wish.toList(),
@@ -2818,6 +2876,7 @@ class AppState extends ChangeNotifier {
       blocked = Set<String>.from(j['blocked'] ?? const []);
       secrets = Map<String, String>.from(j['secrets'] ?? const {});
       logs = j['logs'] == null ? [] : list('logs', SetLog.fromJson);
+      adjusts = j['adj'] == null ? [] : list('adj', PointAdjust.fromJson);
       orders = j['orders'] == null ? [] : list('orders', Order.fromJson);
       cart = Map<String, int>.from(j['cart'] ?? const {});
       wish = Set<String>.from(j['wish'] ?? const []);

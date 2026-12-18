@@ -172,6 +172,7 @@ class GymDraft extends ChangeNotifier {
         if (v.isEmpty) return f.required ? 'Required' : null;
     }
     if (f.id == F.upi) return _upiRe.hasMatch(v) ? null : 'Enter a valid UPI ID (e.g. name@bank)';
+    if (f.id == F.pin) return RegExp(r'^[1-9][0-9]{5}$').hasMatch(v) ? null : 'Enter a 6-digit PIN code';
     return switch (f.kind) {
       FieldKind.phone => AppState.validPhone(v) ? null : 'Enter a 10-digit mobile number',
       FieldKind.email => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v) ? null : 'Enter a valid email',
