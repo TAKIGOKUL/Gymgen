@@ -1,0 +1,35 @@
+# Builds an unsigned GymGen.ipa on a GitHub Mac runner.
+# Download it from the run's Artifacts, then sign and install it with Sideloadly or AltStore.
+name: iOS build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build (no code signing)
+        run: >
+          flutter build ios --release --no-codesign
+          --dart-define=API_URL=https://br-autumn-base-biyie59c-api.compute.c-5.ap-southeast-1.aws.neon.tech
+      - name: Package .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr GymGen.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GymGen-ipa
+          path: GymGen.ipa
+          retention-days: 14
