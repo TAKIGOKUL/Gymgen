@@ -31,7 +31,8 @@ class HomeWidgets {
 
   /// What the widgets show, as plain JSON.
   static Map<String, dynamic> snapshot(AppState s) {
-    final out = <String, dynamic>{'signedIn': s.signedIn && s.role == Role.member};
+    final out = <String, dynamic>{'signedIn': s.signedIn && s.role == Role.member, 'role': s.signedIn ? s.role!.name : ''};
+    if (s.signedIn) out.addAll(_timelines(s));
     if (out['signedIn'] == true) {
       final st = s.streak(s.me);
       final monday = addDays(s.today, 1 - s.today.weekday);
@@ -54,6 +55,32 @@ class HomeWidgets {
         for (var i = 0; i < 14; i++)
           {'t': pool[(start + i) * 7919 % pool.length].text, 'a': pool[(start + i) * 7919 % pool.length].author},
       ];
+    }
+    return out;
+  }
+
+  /// Away-Time style tracks. Member: how busy the gym usually is per hour
+  /// (last 4 weeks, same weekday) and who is in now. Owner: today's check-ins.
+  static Map<String, dynamic> _timelines(AppState s) {
+    final out = <String, dynamic>{};
+    final everyone = s.roster;
+    if (s.role == Role.member) {
+      final busy = List<int>.filled(24, 0);
+      for (final p in everyone) {
+        for (final v in p.visits) {
+          final age = s.today.difference(DateTime(v.year, v.month, v.day)).inDays;
+          if (age > 0 && age <= 28 && v.weekday == s.now.weekday) busy[v.hour]++;
+        }
+      }
+      out['crowd'] = {'hours': busy, 'now': everyone.where(s.inNow).length};
+    }
+    if (s.role == Role.owner) {
+      final mins = <int>[
+        for (final p in everyone)
+          for (final v in p.visits)
+            if (v.year == s.today.year && v.month == s.today.month && v.day == s.today.day) v.hour * 60 + v.minute,
+      ]..sort();
+      out['day'] = {'mins': mins, 'inside': everyone.where(s.inNow).length};
     }
     return out;
   }

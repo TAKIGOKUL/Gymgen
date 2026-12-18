@@ -46,21 +46,24 @@
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".StreakNothingWidget" android:exported="true" android:label="Week streak · Dot">
+        <activity android:name=".WidgetSetup" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <receiver android:name=".StreakWidget" android:exported="true" android:label="Week streak">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_streak_nothing_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_streak_info" />
         </receiver>
-        <receiver android:name=".StreakGreenWidget" android:exported="true" android:label="Week streak · Green">
+        <receiver android:name=".QuoteWidget" android:exported="true" android:label="Quote of the day">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_streak_green_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quote_info" />
         </receiver>
-        <receiver android:name=".QuoteNothingWidget" android:exported="true" android:label="Quote · Dot">
+        <receiver android:name=".CrowdWidget" android:exported="true" android:label="Gym crowd">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quote_nothing_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_crowd_info" />
         </receiver>
-        <receiver android:name=".QuoteGreenWidget" android:exported="true" android:label="Quote · Green">
+        <receiver android:name=".DayWidget" android:exported="true" android:label="Owner · today">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quote_green_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_day_info" />
         </receiver>
     </application>
     <!-- Required to query activities that can process text, see:

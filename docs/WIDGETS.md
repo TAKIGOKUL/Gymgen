@@ -42,3 +42,46 @@ House style to match the phone: black rounded tiles, dot-matrix numbers, one red
 
 ## Widgets the user likes (reference set, 18 Dec 2026)
 Sound escapes, Screen time (with usage), Pedometer, Custom battery, Collector, Battery, Away time, Claude (meter), Duet, Contacts, Conversation, Duolingo, Fold, Keep Notes, Photos, Spotify, Trailhead, YouTube Music. Several have their own distinct styles. Study their layouts and sizes before designing the next GymGen widgets.
+
+## Borrowing their UI for GymGen (from the widget picker, 18 Dec 2026)
+| Their widget | What makes it good | GymGen use |
+|---|---|---|
+| Away time (Nothing) | Blue bar blocks fill as time passes | **Week bar**: a block per gym visit, filling toward the weekly goal; or rest-timer blocks between sets |
+| Collector (Nothing) | One cut-out photo sticker | **Progress photo / PR card**: latest gym selfie or badge as a sticker on the home screen |
+| Clock (Nothing) | One big analog hand on a black circle | **Gym hours dial**: hand points to now, an arc shows open hours and the user's usual time |
+| Breathing break (Nothing) | Animated rings, a single action | **Rest-day stretch**: a 1-tap 2-minute mobility routine on rest days |
+| Duolingo 2×1 / 4×2 | Big streak number, checks per day, mascot mood | **Week streak** with day checks; mascot/colour gets anxious when the streak is at risk |
+| Fold 3×3 | Bank balance big, last transaction under a rule | **Membership card**: days left big, last payment and next due below |
+| Fold 2×2 "Today · Weekly · Monthly" | One number, switchable period | **Visits** today/week/month, chosen in widget settings |
+| Claude / Claude Meter | Usage meter vs limit | **Weekly goal meter**: visits used vs goal, with reset day |
+| Claude Duet | Two people side by side | **Buddy duo**: you and your gym buddy's streaks face to face |
+| Keep Notes | Checklist on the home screen | **Today's workout checklist**: tick exercises without opening the app |
+| Trailhead | Points, rank and badges | **League card**: rank and points, gap to next place |
+| Photos | Rotating memories | **On this day**: a past PR or photo from a month ago |
+| Spotify / YouTube Music | Now-playing with controls | **Workout player**: current exercise, set count, next/rest controls |
+| Screen time / Pedometer | Ring of use vs goal | **Activity ring**: steps plus gym minutes this week |
+
+## Customisation plan
+One widget per purpose (Streak, Quote, and later Membership and Buddy). On placement a settings screen picks:
+- Theme: Dot (Nothing black + red) or Green (GymGen)
+- Content: streak shows week dots or a meter; quote filter by athlete, person or character
+Long-press → Reconfigure changes it later.
+
+## Away Time, studied (screenshots 18 Dec 2026)
+- **Anatomy**: a timeline track (a day, left→right) with blue blocks where time was "away", tick marks for the hours, a thin white "now" cursor, a muted label, one big serif number, one blue asterisk accent.
+- **Sizes**: 1×1 dot-matrix number only · 2×1 number + label · 2×2 track + number · 4×2 full track with hour ticks.
+- **Why it works**: one number, one picture of the day, no buttons. Time made visible at a glance.
+
+GymGen uses for the same design:
+1. **Gym time**: track = this week (Mon→Sun); a block for each visit, its width = time spent; cursor = now; number = "4h 10m this week".
+2. **Gym crowd**: track = gym open hours; blocks = busy hours from check-ins; cursor = now → pick a quiet time.
+3. **Rest timer**: track fills during the rest between sets; number = time left.
+4. **Fee cycle**: track = the membership period; filled = days used; number = "12 days left".
+5. **Owner day**: track = today; a block per check-in; number = check-ins today.
+Sizes as theirs: 1×1 number, 2×1 number + label, 2×2 and 4×2 with the track. Accent: GymGen green (or red in Dot style) instead of blue.
+
+## Trailhead, studied (18 Dec 2026)
+- **Ranks 2×2**: rank badge on a curved band at the top, three stacked stats (Badges, Points, Trails) below.
+- **Activity Streaks 2×2**: flame + big week number, "Week Streak" label, mascot filling the bottom half.
+- **Ranks 5×2**: badge, three stat columns, a progress bar from this rank to the next with the next badge riding it, then "Earn 33 more badges and 5,700 more points to reach Ranger".
+GymGen uses: **League/level card** (level badge, visits · points · badges, bar to next level, "3 more visits to reach Gold"); the streak widget gets a character/mascot half in Green style; the owner gets a "Members by level" bar.

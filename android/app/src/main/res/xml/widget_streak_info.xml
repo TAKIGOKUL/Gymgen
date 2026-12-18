@@ -5,7 +5,9 @@
     android:minResizeWidth="110dp" android:minResizeHeight="110dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="3600000"
-    android:initialLayout="@layout/widget_streak_green"
-    android:previewLayout="@layout/widget_streak_green"
+    android:initialLayout="@layout/widget_streak_nothing"
+    android:previewLayout="@layout/widget_streak_nothing"
     android:description="@string/widget_streak_desc"
+    android:configure="app.gymgen.WidgetSetup"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     android:widgetCategory="home_screen" />

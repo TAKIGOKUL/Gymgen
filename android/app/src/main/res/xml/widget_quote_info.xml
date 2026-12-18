@@ -8,4 +8,6 @@
     android:initialLayout="@layout/widget_quote_nothing"
     android:previewLayout="@layout/widget_quote_nothing"
     android:description="@string/widget_quote_desc"
+    android:configure="app.gymgen.WidgetSetup"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     android:widgetCategory="home_screen" />

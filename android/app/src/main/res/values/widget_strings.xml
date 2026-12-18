@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_streak_desc">Your week streak and this week\'s visits</string>
     <string name="widget_quote_desc">A new motivational quote every day</string>
+    <string name="widget_crowd_desc">How busy your gym is through the day (members)</string>
+    <string name="widget_day_desc">Today\'s check-ins at your gym (owners)</string>
 </resources>
