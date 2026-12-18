@@ -726,7 +726,8 @@ class StoryStack extends StatelessWidget {
     final others = s.instantGroups.where((g) => g.first.personId != s.instantId).toList();
     final groups = others.isNotEmpty ? others : (s.role == Role.owner ? s.instantGroups : const <List<Instant>>[]);
     final fresh = groups.any((g) => g.any((i) => !i.seenBy.contains(s.instantId)));
-    if (groups.isEmpty && s.role != Role.owner) return const SizedBox.shrink();
+    // Shown whenever you can post, as a quiet outline when nothing is new.
+    if (groups.isEmpty && s.role != Role.owner && !s.canPostInstant) return const SizedBox.shrink();
     const d = 34.0;
     // A circle inside a ring: brand colours when something is unseen, quiet line otherwise.
     final ring = SweepGradient(

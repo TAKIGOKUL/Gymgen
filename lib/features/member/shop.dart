@@ -84,7 +84,7 @@ class _ShopTabState extends State<ShopTab> {
         padding: pad,
         child: Head(cat, action: all.length > _preview ? 'See all' : null, onAction: () => push(context, CategoryPage(cat))),
       ),
-      Carousel(width: 138, children: [for (final p in all.take(_preview)) _Tile(p)]),
+      Padding(padding: pad, child: _Grid(all.take(_preview).toList())),
     ];
   }
 }

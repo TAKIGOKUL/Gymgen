@@ -182,7 +182,24 @@ class _TrainTabState extends State<TrainTab> {
 
     return NotificationListener<ScrollNotification>(onNotification: _onScroll, child: TabPage(
       title: 'Train',
-      actions: [MusicButton(showHint: s.tab == 1, active: s.tab == 1), const TrainerChip()],
+      actions: [
+        // Like the Instants button on Home: stands in for the hidden search bar.
+        AnimatedSwitcher(
+          duration: M.base,
+          transitionBuilder: (w, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: w)),
+          child: _searchOpen
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: RoundIcon(Icons.search_rounded, tip: 'Search', onTap: () {
+                    setState(() => _searchOpen = true);
+                    _focus.requestFocus();
+                  }),
+                ),
+        ),
+        MusicButton(showHint: s.tab == 1, active: s.tab == 1),
+        const TrainerChip(),
+      ],
       children: [
         search,
         filters,
