@@ -3,6 +3,7 @@ import 'member/checkin.dart';
 import 'member/instants.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../data/catalog.dart';
@@ -163,31 +164,18 @@ class Shell extends StatelessWidget {
                                       child: Semantics(
                                         selected: i == at,
                                         button: true,
-                                        child: InkWell(
-                                          borderRadius: BorderRadius.circular(R.xl),
+                                        child: _TabButton(
+                                          label: label,
+                                          icon: icon,
+                                          selected: i == at,
+                                          badge: (label == 'Crew' || label == 'Clients') && s.unread > 0 || label == 'People' && s.requests.isNotEmpty,
                                           onTap: () => s.go(i),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 8),
-                                            child: Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Badge(
-                                                  isLabelVisible:
-                                                      (label == 'Crew' || label == 'Clients') && s.unread > 0 || label == 'People' && s.requests.isNotEmpty,
-                                                  backgroundColor: c.warm,
-                                                  smallSize: 8,
-                                                  child: Icon(icon, size: 23, color: i == at ? c.good : c.muted),
-                                                ),
-                                                const SizedBox(height: 3),
-                                                Fixed(
-                                                  child: FittedBox(
-                                                    fit: BoxFit.scaleDown,
-                                                    child: Text(label, maxLines: 1, style: T.label(i == at ? c.good : c.muted, size: 11.5)),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
+                                          onHold: s.role == Role.member && label == 'Train'
+                                              ? () {
+                                                  TrainTab.searchAsked.value = true;
+                                                  s.go(i);
+                                                }
+                                              : null,
                                         ),
                                       ),
                                     ),
@@ -351,5 +339,134 @@ class _KeepState extends State<_Keep> with AutomaticKeepAliveClientMixin {
   Widget build(BuildContext context) {
     super.build(context);
     return widget.child;
+  }
+}
+
+
+/// A bottom bar tab. With [onHold], holding it for 0.6 seconds runs [onHold]:
+/// a ring fills while the icon turns into a search icon. The icon also shows
+/// the search icon once shortly after launch, as a hint.
+class _TabButton extends StatefulWidget {
+  final String label;
+  final IconData icon;
+  final bool selected, badge;
+  final VoidCallback onTap;
+  final VoidCallback? onHold;
+  const _TabButton({required this.label, required this.icon, required this.selected, required this.badge, required this.onTap, this.onHold});
+  @override
+  State<_TabButton> createState() => _TabButtonState();
+}
+
+class _TabButtonState extends State<_TabButton> with TickerProviderStateMixin {
+  late final _hold = AnimationController(vsync: this, duration: const Duration(milliseconds: 600), reverseDuration: const Duration(milliseconds: 250))
+    ..addStatusListener(_held);
+  late final _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200));
+  var _fired = false;
+
+  static var _introShown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.onHold != null && !_introShown) {
+      _introShown = true;
+      Future.delayed(const Duration(milliseconds: 1400), () {
+        if (mounted) _intro.forward();
+      });
+    }
+  }
+
+  void _held(AnimationStatus st) {
+    if (st != AnimationStatus.completed) return;
+    _fired = true;
+    HapticFeedback.mediumImpact();
+    widget.onHold!();
+    _hold.reverse();
+  }
+
+  @override
+  void dispose() {
+    _hold.dispose();
+    _intro.dispose();
+    super.dispose();
+  }
+
+  /// 0 shows the tab icon, 1 the search icon.
+  double get _morph {
+    final h = (_hold.value / .6).clamp(0.0, 1.0);
+    final t = _intro.value;
+    final i = t < .25 ? t / .25 : (t < .7 ? 1.0 : 1 - (t - .7) / .3);
+    return Curves.easeInOutCubic.transform(h > i ? h : i.clamp(0.0, 1.0));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final col = widget.selected ? c.good : c.muted;
+    final hold = widget.onHold != null;
+    return InkWell(
+      borderRadius: BorderRadius.circular(R.xl),
+      onTap: () {
+        if (_fired) return;
+        widget.onTap();
+      },
+      onTapDown: hold
+          ? (_) {
+              _fired = false;
+              _hold.forward();
+            }
+          : null,
+      onTapUp: hold ? (_) => _hold.isCompleted ? null : _hold.reverse() : null,
+      onTapCancel: hold ? () => _hold.isCompleted ? null : _hold.reverse() : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Badge(
+              isLabelVisible: widget.badge,
+              backgroundColor: c.warm,
+              smallSize: 8,
+              child: !hold
+                  ? Icon(widget.icon, size: 23, color: col)
+                  : AnimatedBuilder(
+                      animation: Listenable.merge([_hold, _intro]),
+                      builder: (context, _) {
+                        final m = _morph;
+                        return SizedBox.square(
+                          dimension: 23,
+                          child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                            if (_hold.value > 0)
+                              Positioned(
+                                left: -6,
+                                top: -6,
+                                right: -6,
+                                bottom: -6,
+                                child: CircularProgressIndicator(value: _hold.value, strokeWidth: 2.2, color: c.good, backgroundColor: c.good.withValues(alpha: .15)),
+                              ),
+                            Opacity(
+                              opacity: 1 - m,
+                              child: Transform.rotate(angle: m * 1.6, child: Transform.scale(scale: 1 - .6 * m, child: Icon(widget.icon, size: 23, color: col))),
+                            ),
+                            Opacity(
+                              opacity: m,
+                              child: Transform.rotate(angle: (1 - m) * -1.6, child: Transform.scale(scale: .4 + .6 * m, child: Icon(Icons.search_rounded, size: 23, color: m > .5 ? c.good : col))),
+                            ),
+                          ]),
+                        );
+                      },
+                    ),
+            ),
+            const SizedBox(height: 3),
+            Fixed(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(widget.label, maxLines: 1, style: T.label(col, size: 11.5)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

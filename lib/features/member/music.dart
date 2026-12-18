@@ -62,7 +62,7 @@ class _MusicButtonState extends State<MusicButton> with TickerProviderStateMixin
   /// Compact 34.5dp disc inside a >=48dp touch target.
   static const _discSize = 34.5;
   static const _iconSize = 18.0;
-  static const _haloSize = 50.0;
+  static const _haloSize = 58.0;
 
   late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 6));
   late final AnimationController _viz = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
@@ -313,22 +313,32 @@ class _NcsVisualizerPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final maxOut = (size.width / 2) - 1.5;
     final baseR = discRadius + 1.5;
-    final maxSpan = (maxOut - baseR).clamp(2.0, 8.0);
-    final energy = (0.28 + volume * 0.72).clamp(0.28, 1.0);
+    final maxSpan = (maxOut - baseR).clamp(2.0, 10.0);
+    final energy = (0.55 + volume * 0.45).clamp(0.55, 1.0);
 
-    // Subtle soft equalizer halo ring around the disc.
+    // A glow behind the bars, and two rings rippling outward on the beat.
     canvas.drawCircle(
       center,
-      baseR + maxSpan * 0.35 * energy,
+      baseR + maxSpan * 0.5,
       Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = color.withValues(alpha: 0.25),
+        ..color = color.withValues(alpha: 0.22 * energy)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
     );
+    for (final off in [0.0, 0.5]) {
+      final t = ((phase / (2 * math.pi)) * 2 + off) % 1.0;
+      canvas.drawCircle(
+        center,
+        baseR + (maxOut - baseR + 1) * t,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2 * (1 - t) + 0.6
+          ..color = color.withValues(alpha: 0.7 * (1 - t) * energy),
+      );
+    }
 
     final barPaint = Paint()
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = 2.0;
+      ..strokeWidth = 2.8;
 
     for (var i = 0; i < _bars; i++) {
       final a = (i / _bars) * 2 * math.pi + phase * 0.25;
@@ -338,7 +348,7 @@ class _NcsVisualizerPainter extends CustomPainter {
       final level = (0.22 + 0.78 * (0.5 + 0.28 * w1 + 0.22 * w2).clamp(0.0, 1.0)) * energy;
       final r1 = baseR;
       final r2 = baseR + maxSpan * level;
-      barPaint.color = color.withValues(alpha: 0.45 + 0.55 * level);
+      barPaint.color = color.withValues(alpha: (0.7 + 0.3 * level).clamp(0.0, 1.0));
       canvas.drawLine(
         Offset(center.dx + math.cos(a) * r1, center.dy + math.sin(a) * r1),
         Offset(center.dx + math.cos(a) * r2, center.dy + math.sin(a) * r2),

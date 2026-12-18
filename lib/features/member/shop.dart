@@ -193,7 +193,7 @@ class _Hero extends StatelessWidget {
                       tip: 'Wishlist',
                       badge: s.wish.length,
                       onTap: () => push(context, const WishlistPage()),
-                      child: const Icon(Icons.favorite_border_rounded, color: cream, size: 22),
+                      child: const Icon(Icons.favorite_border_rounded, color: cream, size: 24),
                     ),
                     const SizedBox(width: 8),
                     glass(
@@ -204,7 +204,7 @@ class _Hero extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.inventory_2_outlined, color: cream, size: 20),
+                            const Icon(Icons.inventory_2_outlined, color: cream, size: 25),
                             const SizedBox(width: 6),
                             Fixed(child: Text('Orders', style: T.title(cream, size: 15))),
                           ],

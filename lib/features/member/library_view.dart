@@ -21,6 +21,9 @@ String doseOf(LibExercise e, String aim, Level l) {
 /// Train page views of the exercise library.
 enum LibView { exercises, muscles, machines }
 
+/// Exercises at [l], A to Z.
+List<LibExercise> levelLib(Level l) => library.where((e) => e.level == l).toList()..sort((a, b) => a.name.compareTo(b.name));
+
 /// Primary muscles or equipment at [level], most exercises first.
 List<String> libKeys(Level level, {required bool muscles}) {
   String key(LibExercise e) => muscles ? e.muscle : e.equipment;
@@ -78,7 +81,7 @@ class LibCard extends StatelessWidget {
     button: true,
     child: GestureDetector(
       onTap: () => openLibExercise(context, e),
-      child: Art(library.indexOf(e), height: cardH, child: ArtText(e.name, '$dose, ${e.muscle.toLowerCase()}', compact: true)),
+      child: Art(library.indexOf(e), height: cardH, border: lime, child: ArtText(e.name, '$dose, ${e.muscle.toLowerCase()}', compact: true)),
     ),
   );
   }
@@ -209,7 +212,7 @@ class LibTileGrid extends StatelessWidget {
         color: bg,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(R.m),
-          side: bg.computeLuminance() < .02 ? BorderSide(color: Colors.white.withValues(alpha: .12)) : BorderSide.none,
+          side: const BorderSide(color: lime, width: 1.5),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -232,6 +235,67 @@ class LibTileGrid extends StatelessWidget {
                     padding: const EdgeInsets.only(right: 34),
                     child: Text(sub(e), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label(fg.withValues(alpha: .75), size: 11)),
                   ),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    return Column(children: [
+      for (var i = 0; i < items.length; i += 2)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(children: [
+            Expanded(child: tile(i)),
+            const SizedBox(width: 10),
+            Expanded(child: i + 1 < items.length ? tile(i + 1) : const SizedBox()),
+          ]),
+        ),
+    ]);
+  }
+}
+
+/// Search results that open a muscle or machine section: name and exercise count.
+class JumpGrid extends StatelessWidget {
+  final List<(String, int)> items;
+  final ValueChanged<String> onTap;
+  final int startRow;
+  const JumpGrid({super.key, required this.items, required this.onTap, this.startRow = 0});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tile(int i) {
+      final (k, n) = items[i];
+      final (bg, fg) = tileLook(startRow + i ~/ 2, i % 2);
+      return Material(
+        color: bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(R.m),
+          side: const BorderSide(color: lime, width: 1.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => onTap(k),
+          child: SizedBox(
+            height: 64,
+            child: Stack(children: [
+              Positioned(
+                right: -8,
+                bottom: -10,
+                child: Transform.rotate(angle: .42, child: Icon(_iconFor(k), size: 48, color: fg.withValues(alpha: .18))),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Text(k, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(fg, size: 15)),
+                  Row(children: [
+                    Text('$n', style: T.h2(fg, size: 15)),
+                    Text('  exercises', style: T.label(fg.withValues(alpha: .75), size: 11)),
+                    const Spacer(),
+                    Icon(Icons.arrow_forward_rounded, size: 16, color: fg),
+                  ]),
                 ]),
               ),
             ]),

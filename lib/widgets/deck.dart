@@ -186,13 +186,7 @@ class _BellButtonState extends State<BellButton> with SingleTickerProviderStateM
       child: IconButton(
         tooltip: on ? 'Notifications, ${widget.count} new' : 'Notifications',
         onPressed: widget.onTap,
-        style: IconButton.styleFrom(
-          backgroundColor: c.control,
-          elevation: c.isLight ? 3 : 0,
-          shadowColor: const Color(0x8822601F),
-          fixedSize: const Size(48, 48),
-          shape: const CircleBorder(),
-        ),
+        style: glassIcon(context),
         icon: Stack(
           clipBehavior: Clip.none,
           children: [

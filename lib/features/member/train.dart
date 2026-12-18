@@ -8,6 +8,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/catalog.dart';
+import '../../data/coach_lines.dart';
+import '../../widgets/confetti.dart';
 import '../../data/library.dart';
 import '../../logic/levels.dart';
 import 'library_view.dart';
@@ -22,18 +24,53 @@ import '../../widgets/deck.dart';
 
 class TrainTab extends StatefulWidget {
   const TrainTab({super.key});
+
+  /// Set by holding the Train tab: open the page with search ready to type.
+  static final searchAsked = ValueNotifier<bool>(false);
   @override
   State<TrainTab> createState() => _TrainTabState();
 }
 
 class _TrainTabState extends State<TrainTab> {
   final _q = TextEditingController();
+
+  /// The search bar stays hidden until the page is pulled down at the top.
+  var _searchOpen = false;
+  double _pull = 0;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    if (n is OverscrollNotification && n.overscroll < 0 && n.dragDetails != null) {
+      _pull += -n.overscroll;
+      if (!_searchOpen && _pull > 24) setState(() => _searchOpen = true);
+    } else if (n is ScrollUpdateNotification && n.metrics.pixels < 0 && n.dragDetails != null) {
+      if (!_searchOpen && n.metrics.pixels < -24) setState(() => _searchOpen = true);
+    } else if (n is ScrollEndNotification) {
+      _pull = 0;
+    } else if (n is ScrollUpdateNotification && n.metrics.pixels > 80 && _searchOpen && _q.text.isEmpty && !_focus.hasFocus) {
+      setState(() => _searchOpen = false);
+    }
+    return false;
+  }
+  final _focus = FocusNode();
+
+  void _onSearchAsked() {
+    if (!TrainTab.searchAsked.value) return;
+    TrainTab.searchAsked.value = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _searchOpen = true);
+      _focus.requestFocus();
+    });
+  }
   var _view = LibView.exercises;
   static const _viewKey = 'gymgen.trainView';
 
   @override
   void initState() {
     super.initState();
+    TrainTab.searchAsked.addListener(_onSearchAsked);
+    _onSearchAsked();
     // Reopen the filter the member last used.
     SharedPreferences.getInstance().then((p) {
       final i = p.getInt(_viewKey);
@@ -46,8 +83,24 @@ class _TrainTabState extends State<TrainTab> {
     SharedPreferences.getInstance().then((p) => p.setInt(_viewKey, v.index));
   }
 
+  final _sections = <String, GlobalKey>{};
+  GlobalKey _sectionKey(String k) => _sections.putIfAbsent(k, GlobalKey.new);
+
+  /// From search: open the muscle or machine section [k].
+  void _jump(LibView v, String k) {
+    _q.clear();
+    FocusScope.of(context).unfocus();
+    _setView(v);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _sectionKey(k).currentContext;
+      if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
+    });
+  }
+
   @override
   void dispose() {
+    TrainTab.searchAsked.removeListener(_onSearchAsked);
+    _focus.dispose();
     _q.dispose();
     super.dispose();
   }
@@ -57,9 +110,17 @@ class _TrainTabState extends State<TrainTab> {
     final s = context.watch<AppState>();
     final q = _q.text.trim().toLowerCase();
     bool hit(String t) => t.toLowerCase().replaceAll('\n', ' ').contains(q);
-    final search = Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-      child: SearchBox(hint: 'Search exercises, muscles or machines', controller: _q, onChanged: (_) => setState(() {})),
+    final bar = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
+      child: SearchBox(hint: 'Search exercises, muscles or machines', controller: _q, focusNode: _focus, onChanged: (_) => setState(() {})),
+    );
+    final search = ClipRect(
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: _searchOpen || q.isNotEmpty ? bar : const SizedBox(width: double.infinity),
+      ),
     );
 
     final me = s.myLevel.level;
@@ -70,30 +131,46 @@ class _TrainTabState extends State<TrainTab> {
     if (q.isNotEmpty) {
       final w = myWorkouts.where((w) => hit('${w.title} ${w.level} ${w.exercises.map((e) => '${e.name} ${e.muscle}').join(' ')}')).toList();
       final p = myPrograms.where((p) => hit('${p.title} ${p.level}')).toList();
-      final lib = library.where((e) => e.level == me && hit('${e.name} ${e.muscle} ${e.equipment} ${e.level.label}')).toList();
-      return TabPage(
+      final lib = levelLib(me).where((e) => hit('${e.name} ${e.muscle} ${e.equipment} ${e.level.label}')).toList();
+      final mus = libKeys(me, muscles: true).where(hit).toList();
+      final mac = libKeys(me, muscles: false).where(hit).toList();
+      int count(bool m, String k) => library.where((e) => e.level == me && (m ? e.muscle : e.equipment) == k).length;
+      Widget jumps(String title, LibView v, List<String> ks, int rowOff) => Padding(
+            padding: pad,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Head(title, top: 16),
+              JumpGrid(
+                items: [for (final k in ks) (k, count(v == LibView.muscles, k))],
+                startRow: rowOff,
+                onTap: (k) => _jump(v, k),
+              ),
+            ]),
+          );
+      return NotificationListener<ScrollNotification>(onNotification: _onScroll, child: TabPage(
         title: 'Train',
         actions: [MusicButton(showHint: s.tab == 1, active: s.tab == 1)],
         children: [
           search,
+          if (mus.isNotEmpty) jumps('Muscles', LibView.muscles, mus, 0),
+          if (mac.isNotEmpty) jumps('Machines', LibView.machines, mac, LibTileGrid.rowsFor(mus.length)),
           Padding(
             padding: pad,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (w.isEmpty && p.isEmpty && lib.isEmpty) const Empty('Nothing matches', 'Try a muscle, such as back, or a move, such as squat.'),
+                if (w.isEmpty && p.isEmpty && lib.isEmpty && mus.isEmpty && mac.isEmpty) const Empty('Nothing matches', 'Try a muscle, such as back, or a move, such as squat.'),
                 if (w.isNotEmpty) const Head('Workouts'),
               ],
             ),
           ),
-          if (w.isNotEmpty) Carousel(width: cardW, children: [for (final x in w) WorkoutCard(x, height: cardH)]),
+          if (w.isNotEmpty) CardGrid(seed: 3, children: [for (final x in w) WorkoutCard(x, height: cardH)]),
           if (p.isNotEmpty) ...[
             const Padding(padding: pad, child: Head('Programs')),
-            Carousel(width: cardW, children: [for (final x in p) _ProgramCard(x)]),
+            CardGrid(seed: 5, children: [for (final x in p) _ProgramCard(x)]),
           ],
           if (lib.isNotEmpty) Padding(padding: pad, child: LibGroupList(lib, (e) => '${e.muscle} · ${e.equipment}')),
         ],
-      );
+      ));
     }
 
     final filters = FilterChips(
@@ -103,48 +180,47 @@ class _TrainTabState extends State<TrainTab> {
     );
     final keys = libKeys(me, muscles: _view == LibView.muscles);
 
-    return TabPage(
+    return NotificationListener<ScrollNotification>(onNotification: _onScroll, child: TabPage(
       title: 'Train',
       actions: [MusicButton(showHint: s.tab == 1, active: s.tab == 1), const TrainerChip()],
       children: [
         search,
-        const SizedBox(height: 12),
         filters,
         if (_view == LibView.exercises) ...[
           if (saved.isNotEmpty) ...[
             const Padding(padding: pad, child: Head('Saved', top: 16)),
-            Carousel(width: cardW, children: [for (final w in saved) WorkoutCard(w, height: cardH)]),
+            CardGrid(seed: 2, children: [for (final w in saved) WorkoutCard(w, height: cardH)]),
           ],
           Padding(padding: pad, child: Head('Workouts', top: saved.isEmpty ? 16 : S.section)),
-          Carousel(width: cardW, children: [for (final w in myWorkouts) WorkoutCard(w, height: cardH)]),
+          CardGrid(seed: 3, children: [for (final w in myWorkouts) WorkoutCard(w, height: cardH)]),
           Padding(padding: pad, child: Head('${me.label} exercises')),
-          Carousel(width: cardW, children: [for (final e in library.where((e) => e.level == me)) LibCard(e)]),
+          CardGrid(seed: 4, children: [for (final e in levelLib(me)) LibCard(e)]),
         ] else
-          ...() {
+          () {
             var row = 0;
-            return [
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (final (i, k) in keys.indexed)
                 () {
-                  final items = library.where((e) => e.level == me && (_view == LibView.muscles ? e.muscle : e.equipment) == k).toList();
+                  final items = levelLib(me).where((e) => (_view == LibView.muscles ? e.muscle : e.equipment) == k).toList();
                   final start = row;
                   row += LibTileGrid.rowsFor(items.length);
                   return Padding(
                     padding: pad,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Head(k, top: i == 0 ? 16 : 20),
+                      Head(k, key: _sectionKey(k), top: i == 0 ? 16 : 20),
                       LibTileGrid(items: items, startRow: start, sub: (e) => _view == LibView.muscles ? e.equipment : e.muscle),
                     ]),
                   );
                 }(),
-            ];
+            ]);
           }(),
         if (_view == LibView.exercises) ...[
           const Padding(padding: pad, child: Head('Programs')),
-          Carousel(width: cardW, children: [for (final p in myPrograms) _ProgramCard(p)]),
+          CardGrid(seed: 5, children: [for (final p in myPrograms) _ProgramCard(p)]),
         ],
         const SizedBox(height: S.section),
       ],
-    );
+    ));
   }
 }
 
@@ -206,13 +282,13 @@ class _ProgramCard extends StatelessWidget {
           ],
         ),
       ),
-      child: Art(p.art + 1, height: cardH, child: ArtText(p.title, '${p.level}, ${p.weeks} weeks, ${p.perWeek} days a week', compact: true)),
+      child: Art(p.art + 1, height: cardH, border: lime, quiet: true, child: ArtText(p.title, '${p.level}, ${p.weeks} weeks, ${p.perWeek} days a week', compact: true)),
     ),
   );
 }
 
 /// Compact card size used across the Train page.
-const cardW = 176.0, cardH = 112.0;
+const cardH = 112.0;
 
 /// Title and line over an art card; smaller text on compact cards.
 class ArtText extends StatelessWidget {
@@ -226,9 +302,9 @@ class ArtText extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.h1(Colors.white, size: compact ? 17 : 28)),
+        Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.h1(Colors.white, size: compact ? 19 : 28)),
         SizedBox(height: compact ? 3 : 5),
-        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(Colors.white.withValues(alpha: 0.88), size: compact ? 11 : 13.5)),
+        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title(Colors.white.withValues(alpha: 0.88), size: compact ? 12.5 : 13.5)),
       ],
     ),
   );
@@ -243,7 +319,7 @@ class WorkoutCard extends StatelessWidget {
     button: true,
     child: GestureDetector(
       onTap: () => push(context, WorkoutPage(w)),
-      child: Art(w.art, height: height, child: ArtText(w.title, '${w.minutes} min, ${w.level.toLowerCase()}, ${w.exercises.length} exercises', compact: height < 140)),
+      child: Art(w.art, height: height, border: lime, quiet: height < 140, child: ArtText(w.title, '${w.minutes} min, ${w.level.toLowerCase()}, ${w.exercises.length} exercises', compact: height < 140)),
     ),
   );
 }
@@ -403,6 +479,11 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   bool _restPaused = false;
   bool _finished = false;
   int _sessionLogged = 0;
+  int _repsDone = 0, _kgMoved = 0;
+  final _started = DateTime.now();
+
+  /// The exercise just finished, for the rest screen's look back.
+  Exercise? _last;
 
   Exercise get e => widget.w.exercises[_ex];
 
@@ -509,6 +590,9 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void _done() {
     final s = context.read<AppState>()..logSet(e, _reps);
     _sessionLogged++;
+    _repsDone += _reps;
+    _kgMoved += _reps * _weightKg;
+    _last = e;
     buzz();
     final rest = e.rest;
     if (_set + 1 < e.sets) {
@@ -519,6 +603,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _reps = e.reps;
     } else {
       _finished = true;
+      HapticFeedback.heavyImpact();
       s.say('Workout saved');
       setState(() {});
       return;
@@ -580,11 +665,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: _finished
-                              ? [
-                                  Text('Workout done.', style: T.display(cream, size: 48)),
-                                  const SizedBox(height: 12),
-                                  Text('Every set is saved. Your body map is up to date.', style: T.body(soft, size: 16)),
-                                ]
+                              ? [_Celebrate(sets: total, reps: _repsDone, minutes: DateTime.now().difference(_started).inMinutes, kg: _kgMoved, seed: _started.millisecond)]
                               : resting
                               ? [
                                   Text(_restPaused ? 'Rest (paused)' : 'Rest', style: T.h2(soft)),
@@ -607,6 +688,13 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                                   ),
                                   const SizedBox(height: 14),
                                   Text('Next: ${e.name}, set ${_set + 1} of ${e.sets}', style: T.title(cream, size: 17)),
+                                  const SizedBox(height: 22),
+                                  _RestNote(
+                                    label: _last != null && _last != e ? 'Last round' : 'Next round',
+                                    text: tipFor((_last != null && _last != e ? _last! : e).muscle, _sessionLogged + _ex),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _RestQuote(quotes[(_sessionLogged + _started.second) % quotes.length]),
                                 ]
                               : [
                                   Text('Set ${_set + 1} of ${e.sets}', style: T.title(Palette.dark.accent, size: 16)),
@@ -782,4 +870,228 @@ class TrainerChip extends StatelessWidget {
       ],
     );
   });
+}
+
+
+/// Train cards two to a row: five, then a More card the same size that shows the rest.
+class CardGrid extends StatefulWidget {
+  final List<Widget> children;
+  final int seed;
+  const CardGrid({super.key, required this.children, this.seed = 0});
+  @override
+  State<CardGrid> createState() => _CardGridState();
+}
+
+class _CardGridState extends State<CardGrid> {
+  var _open = false;
+  static const _shown = 5;
+
+  /// An opened grid folds back after this long off screen.
+  static const _idle = Duration(minutes: 2);
+  Timer? _watch;
+  var _seen = DateTime.now();
+
+  void _setOpen(bool v) {
+    setState(() => _open = v);
+    _watch?.cancel();
+    if (v) {
+      _seen = DateTime.now();
+      _watch = Timer.periodic(const Duration(seconds: 5), (_) => _check());
+    }
+  }
+
+  bool get _onScreen {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached) return false;
+    final r = box.localToGlobal(Offset.zero) & box.size;
+    return (Offset.zero & MediaQuery.sizeOf(context)).overlaps(r);
+  }
+
+  void _check() {
+    if (!mounted) return;
+    if (_onScreen) {
+      _seen = DateTime.now();
+      return;
+    }
+    if (DateTime.now().difference(_seen) < _idle) return;
+    // Fold without moving what is on screen: if the grid is above, scroll up by what it lost.
+    final box = context.findRenderObject() as RenderBox?;
+    final pos = Scrollable.maybeOf(context)?.position;
+    final above = box != null && box.localToGlobal(Offset.zero).dy < 0;
+    final before = box?.size.height ?? 0;
+    _setOpen(false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final after = (context.findRenderObject() as RenderBox?)?.size.height ?? before;
+      if (above && pos != null && pos.hasPixels) pos.jumpTo((pos.pixels - (before - after)).clamp(pos.minScrollExtent, pos.maxScrollExtent));
+    });
+  }
+
+  @override
+  void dispose() {
+    _watch?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final all = widget.children;
+    final fold = all.length > _shown + 1;
+    Widget toggle(String title, IconData icon) => Semantics(
+      button: true,
+      child: GestureDetector(
+        onTap: () => _setOpen(!_open),
+        child: Container(
+          height: cardH,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [G.bright, G.signature, Color(0xFF1F5A14)],
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(title, style: T.h1(G.abyss, size: 20).copyWith(fontWeight: FontWeight.w900)),
+            const SizedBox(width: 6),
+            Icon(icon, size: 22, color: G.abyss),
+          ]),
+        ),
+      ),
+    );
+    final cards = [
+      ...(fold && !_open ? all.take(_shown) : all),
+      if (fold) _open ? toggle('Less', Icons.keyboard_arrow_up_rounded) : toggle('${all.length - _shown} more', Icons.arrow_forward_rounded),
+    ];
+    return Padding(
+      padding: pad,
+      child: Column(children: [
+        for (var i = 0; i < cards.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(children: [
+              Expanded(child: cards[i]),
+              const SizedBox(width: 10),
+              Expanded(child: i + 1 < cards.length ? cards[i + 1] : const SizedBox()),
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
+
+/// A coaching tip on the rest screen.
+class _RestNote extends StatelessWidget {
+  final String label, text;
+  const _RestNote({required this.label, required this.text});
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: cream.withValues(alpha: .08),
+      borderRadius: BorderRadius.circular(R.l),
+      border: Border.all(color: lime.withValues(alpha: .5)),
+    ),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Icon(Icons.lightbulb_rounded, color: lime, size: 22),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Tip · $label', style: T.label(lime, size: 12.5)),
+          const SizedBox(height: 4),
+          Text(text, style: T.body(cream, size: 17)),
+        ]),
+      ),
+    ]),
+  );
+}
+
+/// A motivation quote on the rest screen.
+class _RestQuote extends StatelessWidget {
+  final (String, String) q;
+  const _RestQuote(this.q);
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('\u201C${q.$1}\u201D', style: T.title(cream.withValues(alpha: .92), size: 17).copyWith(fontStyle: FontStyle.italic, height: 1.35)),
+      const SizedBox(height: 6),
+      Text(q.$2, style: T.label(cream.withValues(alpha: .6), size: 12)),
+    ]),
+  );
+}
+
+/// The finish screen: confetti, a trophy, praise and the session in numbers.
+class _Celebrate extends StatefulWidget {
+  final int sets, reps, minutes, kg, seed;
+  const _Celebrate({required this.sets, required this.reps, required this.minutes, required this.kg, required this.seed});
+  @override
+  State<_Celebrate> createState() => _CelebrateState();
+}
+
+class _CelebrateState extends State<_Celebrate> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (head, line) = praise[widget.seed % praise.length];
+    final pop = CurvedAnimation(parent: _c, curve: Curves.elasticOut);
+    final fade = CurvedAnimation(parent: _c, curve: const Interval(.3, 1, curve: Curves.easeOut));
+    Widget stat(String n, String label) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(color: cream.withValues(alpha: .08), borderRadius: BorderRadius.circular(R.l), border: Border.all(color: lime.withValues(alpha: .4))),
+        child: Column(children: [
+          Text(n, style: T.display(lime, size: 30)),
+          const SizedBox(height: 2),
+          Text(label, style: T.label(cream.withValues(alpha: .75), size: 12)),
+        ]),
+      ),
+    );
+    return Confetti(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        const SizedBox(height: 8),
+        ScaleTransition(
+          scale: pop,
+          child: Container(
+            width: 120,
+            height: 120,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const RadialGradient(colors: [G.bright, G.signature, Color(0xFF1F5A14)]),
+              boxShadow: [BoxShadow(color: lime.withValues(alpha: .45), blurRadius: 40, spreadRadius: 4)],
+            ),
+            child: const Icon(Icons.emoji_events_rounded, size: 68, color: G.abyss),
+          ),
+        ),
+        const SizedBox(height: 24),
+        FadeTransition(
+          opacity: fade,
+          child: Column(children: [
+            Text(head, textAlign: TextAlign.center, style: T.display(cream, size: 40)),
+            const SizedBox(height: 12),
+            Text(line, textAlign: TextAlign.center, style: T.body(cream.withValues(alpha: .85), size: 17)),
+            const SizedBox(height: 28),
+            Row(children: [
+              stat('${widget.sets}', 'Sets'),
+              const SizedBox(width: 10),
+              stat('${widget.reps}', 'Reps'),
+              const SizedBox(width: 10),
+              stat('${widget.minutes < 1 ? 1 : widget.minutes}', 'Min'),
+              if (widget.kg > 0) ...[const SizedBox(width: 10), stat('${widget.kg}', 'Kg')],
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
 }

@@ -53,13 +53,7 @@ class CircleAddButton extends StatelessWidget {
     child: IconButton(
       tooltip: tip,
       onPressed: Taps.wrap('icon:$tip', onTap),
-      style: IconButton.styleFrom(
-        backgroundColor: context.c.control,
-        elevation: context.c.isLight ? 3 : 0,
-        shadowColor: const Color(0x8822601F),
-        fixedSize: const Size(48, 48),
-        shape: squircle(R.l),
-      ),
+      style: glassIcon(context),
       icon: const CircleAddIcon(),
     ),
   );

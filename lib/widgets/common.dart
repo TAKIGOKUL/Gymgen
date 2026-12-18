@@ -458,10 +458,12 @@ class SearchBox extends StatelessWidget {
   final String hint;
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
-  const SearchBox({super.key, required this.hint, required this.controller, required this.onChanged});
+  final FocusNode? focusNode;
+  const SearchBox({super.key, required this.hint, required this.controller, required this.onChanged, this.focusNode});
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
+    focusNode: focusNode,
     onChanged: onChanged,
     textInputAction: TextInputAction.search,
     decoration: InputDecoration(
@@ -636,24 +638,12 @@ class TabPage extends StatelessWidget {
                 ),
               ),
               Expanded(
-                // Cards dissolve into the header instead of being cut off by it.
-                child: RepaintBoundary(
-                  child: ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (r) => LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: const [Color(0x00000000), Color(0xFF000000)],
-                      stops: [0, r.height <= 0 ? 1 : (22 / r.height).clamp(0.0, 1.0)],
-                    ).createShader(r),
-                    child: ListView(
+                child: ListView(
                       controller: controller,
                       physics: physics,
                       padding: EdgeInsets.fromLTRB(0, 10, 0, 24 + (MediaQuery.paddingOf(context).bottom < 100 ? 100 : MediaQuery.paddingOf(context).bottom)),
                       children: children,
                     ),
-                  ),
-                ),
               ),
             ],
           ),
@@ -661,6 +651,20 @@ class TabPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The top bar's frosted square buttons, as on the Shop header.
+ButtonStyle glassIcon(BuildContext context, {Color? fill}) {
+  final light = context.c.isLight;
+  final ink = context.c.ink;
+  return IconButton.styleFrom(
+    backgroundColor: fill ?? (light ? ink.withValues(alpha: .06) : Colors.white.withValues(alpha: .16)),
+    fixedSize: const Size(48, 48),
+    shape: RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(R.l),
+      side: BorderSide(color: light ? ink.withValues(alpha: .14) : Colors.white.withValues(alpha: .28)),
+    ),
+  );
 }
 
 class RoundIcon extends StatelessWidget {
@@ -680,14 +684,8 @@ class RoundIcon extends StatelessWidget {
       child: IconButton(
         tooltip: tip,
         onPressed: Taps.wrap('icon:$tip', onTap),
-        style: IconButton.styleFrom(
-          backgroundColor: context.c.control,
-          elevation: context.c.isLight ? 3 : 0,
-          shadowColor: const Color(0x8822601F),
-          fixedSize: const Size(48, 48),
-          shape: squircle(R.l),
-        ),
-        icon: Icon(icon, size: 21, color: context.c.ink),
+        style: glassIcon(context),
+        icon: Icon(icon, size: 22, color: context.c.ink),
       ),
     ),
   );
@@ -795,10 +793,10 @@ class FastPageRoute<V> extends MaterialPageRoute<V> {
   FastPageRoute({required super.builder, super.fullscreenDialog, super.settings});
 
   @override
-  Duration get transitionDuration => M.base;
+  Duration get transitionDuration => const Duration(milliseconds: 340);
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 190);
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 260);
 }
 
 Future<V?> push<V>(BuildContext context, Widget page) => Navigator.of(context).push<V>(FastPageRoute(builder: (_) => page));
@@ -1012,16 +1010,46 @@ class Art extends StatelessWidget {
 
   /// 0 to 1: the rings rippling outward until the plate fills the screen.
   final double burst;
-  const Art(this.seed, {super.key, this.child, this.height, this.radius = 20, this.grow = 1, this.burst = 0});
+  /// Optional outline drawn over the card's edge.
+  final Color? border;
+
+  /// Darkens the art under the text, for small cards.
+  final bool quiet;
+  const Art(this.seed, {super.key, this.child, this.height, this.radius = 20, this.grow = 1, this.burst = 0, this.border, this.quiet = false});
   @override
-  Widget build(BuildContext context) => ClipRSuperellipse(
+  Widget build(BuildContext context) {
+    final art = _art();
+    if (border == null) return art;
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(radius), side: BorderSide(color: border!, width: 1.5)),
+      ),
+      child: art,
+    );
+  }
+
+  Widget _art() => ClipRSuperellipse(
     borderRadius: BorderRadius.circular(radius),
     child: ConstrainedBox(
       // Grows with large text instead of clipping the title.
       constraints: BoxConstraints(minHeight: height ?? 0, minWidth: double.infinity),
       child: CustomPaint(
         painter: _ArtPainter(seed, grow, burst),
-        child: child == null ? null : Align(alignment: Alignment.bottomLeft, heightFactor: height == double.infinity ? null : 1, child: child),
+        child: child == null
+            ? null
+            : DecoratedBox(
+                decoration: quiet
+                    ? const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomLeft,
+                          end: Alignment.topRight,
+                          colors: [Color(0xCC000000), Color(0x80000000), Color(0x40000000)],
+                        ),
+                      )
+                    : const BoxDecoration(),
+                child: Align(alignment: Alignment.bottomLeft, heightFactor: height == double.infinity ? null : 1, child: child),
+              ),
       ),
     ),
   );

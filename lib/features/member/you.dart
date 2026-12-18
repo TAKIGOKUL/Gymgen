@@ -70,6 +70,16 @@ class _YouTabState extends State<YouTab> {
         const SizedBox(width: 8),
         RoundIcon(Icons.logout_rounded, tip: 'Log out', onTap: s.signOut),
       ],
+      // You and your streak stay put under the top bar.
+      below: Padding(
+        padding: pad,
+        child: _StreakHero(
+          st: st,
+          me: me,
+          sub: [me.isTrainer ? 'Trainer at ${s.gym.name}' : s.gym.name, if (phone.isNotEmpty) phone].join('  ·  '),
+          onPhoto: photo,
+        ),
+      ),
       children: [
         Padding(
           padding: pad,
@@ -77,7 +87,7 @@ class _YouTabState extends State<YouTab> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // 1. Who you are.
-              const SizedBox(height: S.gutter),
+              const SizedBox(height: 4),
               if (s.myComeback case final back?) ...[
                 Panel(
                   color: c.goodBg,
@@ -105,14 +115,7 @@ class _YouTabState extends State<YouTab> {
                 ),
                 const SizedBox(height: S.gutter),
               ],
-              // 2. You and your streak in one highlighted card, numbers under it.
-              _StreakHero(
-                st: st,
-                me: me,
-                sub: [me.isTrainer ? 'Trainer at ${s.gym.name}' : s.gym.name, if (phone.isNotEmpty) phone].join('  ·  '),
-                onPhoto: photo,
-              ),
-              const SizedBox(height: S.gutter),
+              // 2. Numbers under the pinned streak card; they slide away beneath it.
               Row(
                 children: [
                   Expanded(child: _StatTile(Icons.login_rounded, '$visits', 'Check-ins')),
@@ -361,8 +364,15 @@ class _StreakHero extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const Icon(Icons.local_fire_department_rounded, color: ember, size: 48),
-                      Text('${st.weeks}', style: T.number(cream, size: 72).copyWith(height: 1)),
+                      _Flame(key: ValueKey(('flame', context.select<AppState, bool>((s) => s.tab == 3)))),
+                      // Counts up from ten below each time the You tab opens.
+                      TweenAnimationBuilder<int>(
+                        key: ValueKey(('count', context.select<AppState, bool>((s) => s.tab == 3))),
+                        tween: IntTween(begin: st.weeks > 10 ? st.weeks - 10 : 0, end: st.weeks),
+                        duration: const Duration(milliseconds: 1300),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, n, _) => Text('$n', style: T.number(cream, size: 72).copyWith(height: 1)),
+                      ),
                     ],
                   ),
                   Text(st.weeks == 1 ? 'WEEK STREAK' : 'WEEKS STREAK', style: T.label(cream.withValues(alpha: 0.75), size: 9).copyWith(letterSpacing: 1.1)),
@@ -1909,4 +1919,56 @@ class LeagueBlock extends StatelessWidget {
       ),
     ]);
   }
+}
+
+
+/// The streak flame: flares up when the page opens, then flickers.
+class _Flame extends StatefulWidget {
+  const _Flame({super.key});
+  @override
+  State<_Flame> createState() => _FlameState();
+}
+
+class _FlameState extends State<_Flame> with TickerProviderStateMixin {
+  late final _in = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
+  late final _flick = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _in.dispose();
+    _flick.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: Listenable.merge([_in, _flick]),
+    builder: (context, _) {
+      final grow = Curves.elasticOut.transform(_in.value);
+      final f = Curves.easeInOut.transform(_flick.value);
+      return Transform.rotate(
+        angle: (f - .5) * .12,
+        alignment: Alignment.bottomCenter,
+        child: Transform.scale(
+          scale: grow * (0.94 + 0.1 * f),
+          alignment: Alignment.bottomCenter,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: ember.withValues(alpha: .25 + .25 * f), blurRadius: 18 + 8 * f, spreadRadius: -4)],
+            ),
+            child: ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (r) => LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                colors: [ember, Color.lerp(const Color(0xFFFFB13B), const Color(0xFFFFE07A), f)!],
+              ).createShader(r),
+              child: const Icon(Icons.local_fire_department_rounded, size: 48, color: Colors.white),
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }

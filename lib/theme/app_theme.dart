@@ -398,13 +398,13 @@ class _FastSlideTransition extends StatefulWidget {
 
 class _FastSlideTransitionState extends State<_FastSlideTransition> {
   static final _enterTween = Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero);
-  static final _exitTween = Tween<Offset>(begin: Offset.zero, end: const Offset(-0.22, 0));
+  static final _exitTween = Tween<Offset>(begin: Offset.zero, end: const Offset(-0.28, 0));
 
   late CurvedAnimation _primary = _curve(widget.animation);
   late CurvedAnimation _secondary = _curve(widget.secondaryAnimation);
 
   CurvedAnimation _curve(Animation<double> parent) =>
-      CurvedAnimation(parent: parent, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+      CurvedAnimation(parent: parent, curve: Curves.easeOutQuart, reverseCurve: Curves.easeInOutCubic);
 
   @override
   void didUpdateWidget(covariant _FastSlideTransition oldWidget) {
@@ -429,13 +429,28 @@ class _FastSlideTransitionState extends State<_FastSlideTransition> {
   @override
   Widget build(BuildContext context) {
     final dir = Directionality.maybeOf(context);
+    // The new page slides over with a soft edge shadow; the page beneath
+    // drifts back and dims, so depth reads clearly without costly layers.
     return SlideTransition(
       position: _exitTween.animate(_secondary),
       textDirection: dir,
       child: SlideTransition(
         position: _enterTween.animate(_primary),
         textDirection: dir,
-        child: RepaintBoundary(child: widget.child),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(-6, 0))]),
+          child: Stack(fit: StackFit.passthrough, children: [
+            RepaintBoundary(child: widget.child),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _secondary,
+                  builder: (_, _) => _secondary.value == 0 ? const SizedBox.shrink() : ColoredBox(color: Color.fromRGBO(0, 0, 0, .38 * _secondary.value)),
+                ),
+              ),
+            ),
+          ]),
+        ),
       ),
     );
   }
