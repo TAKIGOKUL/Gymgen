@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_streak_desc">Your week streak and this week\'s visits</string>
+    <string name="widget_quote_desc">A new motivational quote every day</string>
+</resources>

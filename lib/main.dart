@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'services/quotes.dart';
+import 'services/home_widgets.dart';
 
 import 'features/auth/auth.dart';
 import 'features/launch.dart';
@@ -35,7 +37,9 @@ Future<void> main() async {
   Grain.warm();
   runApp(GymGenApp(state));
   Taps.record = state.used;
+  Quotes.start(prefs);
   Push.start(state);
+  HomeWidgets.start(state, prefs);
   state.refreshCloud();
 }
 

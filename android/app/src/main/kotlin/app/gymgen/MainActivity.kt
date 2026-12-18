@@ -28,6 +28,11 @@ class MainActivity : FlutterActivity() {
             }
         }
         MethodChannel(engine.dartExecutor.binaryMessenger, "gymgen/system").setMethodCallHandler { call, result ->
+            if (call.method == "updateWidgets") {
+                GymWidget.refreshAll(applicationContext)
+                result.success(true)
+                return@setMethodCallHandler
+            }
             when (call.method) {
                 // Blocks screenshots and screen recording while gym photos are open.
                 "secure" -> {

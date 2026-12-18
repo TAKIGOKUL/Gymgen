@@ -46,6 +46,22 @@
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
+        <receiver android:name=".StreakNothingWidget" android:exported="true" android:label="Week streak · Dot">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_streak_nothing_info" />
+        </receiver>
+        <receiver android:name=".StreakGreenWidget" android:exported="true" android:label="Week streak · Green">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_streak_green_info" />
+        </receiver>
+        <receiver android:name=".QuoteNothingWidget" android:exported="true" android:label="Quote · Dot">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quote_nothing_info" />
+        </receiver>
+        <receiver android:name=".QuoteGreenWidget" android:exported="true" android:label="Quote · Green">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quote_green_info" />
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

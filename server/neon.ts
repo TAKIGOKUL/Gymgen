@@ -8,6 +8,18 @@ export default defineConfig({
     realtime: true,
   },
   auth: true,
+  functions: {
+    api: {
+      name: "gymgen api",
+      source: "src/function.ts",
+      env: {
+        BETTER_AUTH_SECRET: { value: process.env.BETTER_AUTH_SECRET, required: true },
+        BETTER_AUTH_URL: { value: process.env.BETTER_AUTH_URL, required: true },
+        GOOGLE_CLIENT_ID: { value: process.env.GOOGLE_CLIENT_ID, required: false, onUndefined: "skip" },
+        GOOGLE_CLIENT_SECRET: { value: process.env.GOOGLE_CLIENT_SECRET, required: false, onUndefined: "skip" },
+      },
+    },
+  },
   buckets: {
     uploads: { access: "private" },
   },

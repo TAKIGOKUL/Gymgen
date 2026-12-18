@@ -20,7 +20,7 @@ library;
 
 import 'dart:math';
 
-enum Nudge { weekStart, gymDay, missedDay, oneLeft, lastChance, finish }
+enum Nudge { weekStart, gymDay, missedDay, oneLeft, lastChance, finish, firstVisit }
 
 class NudgeTemplate {
   final String id;
@@ -54,6 +54,9 @@ class NudgeFacts {
 }
 
 const nudgeTemplates = [
+  NudgeTemplate('fv.hello', Nudge.firstVisit, '👋 Your first visit', 'Scan the desk code when you walk in, {name}. That starts your streak.'),
+  NudgeTemplate('fv.easy', Nudge.firstVisit, '🌱 Start small today', 'Twenty minutes is plenty for a first visit.'),
+  NudgeTemplate('fv.why', Nudge.firstVisit, '🎯 Day one', 'You joined to {why}. Today is a good day to start.', needs: {'why'}),
   NudgeTemplate('ws.fresh', Nudge.weekStart, '🌅 New week, fresh start', '{goal} visits this week keeps your streak growing. Which days suit you?'),
   NudgeTemplate(
     'ws.streak',

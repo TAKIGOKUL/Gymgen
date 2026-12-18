@@ -15,6 +15,7 @@ import 'instants.dart';
 import 'home_extras.dart';
 import '../../data/level_workouts.dart';
 import 'notifications.dart';
+import '../../services/quotes.dart';
 import 'people.dart';
 import '../../widgets/deck.dart';
 
@@ -129,7 +130,7 @@ class _TodayTabState extends State<TodayTab> with StoryShelfMixin {
                   padding: pad,
                   child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [SizedBox(height: 4), BuddyActivity(), GymPost(), PeopleToday(), GymCirclesSection()],
+                    children: [SizedBox(height: 4), BuddyActivity(), GymPost(), PeopleToday(), GymCirclesSection(), QuoteLine()],
                   ),
                 ),
                 const SizedBox(height: 96),
@@ -396,6 +397,32 @@ class StreakPanel extends StatelessWidget {
                 )
               : AppButton('Check in', icon: Icons.qr_code_scanner_rounded, expand: true, lead: true, onTap: () => push(context, const CheckInScreen())),
         ],
+      ),
+    );
+  }
+}
+
+
+/// One quiet line at the bottom of Home: the same quote all day.
+class QuoteLine extends StatelessWidget {
+  const QuoteLine({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = context.c;
+    final q = Quotes.ofTheDay(s.visitedOn(s.me, s.now) ? Moment.finishWorkout : (s.now.hour < 11 ? Moment.morning : Moment.gymDay), s.today);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 28, 4, 0),
+      child: Semantics(
+        label: 'Quote: ${q.text}, ${q.author}',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('“${q.text}”', style: T.body(c.muted, size: 13).copyWith(fontStyle: FontStyle.italic, height: 1.4)),
+            const SizedBox(height: 6),
+            Text('— ${q.author}', style: T.label(c.muted, size: 11)),
+          ],
+        ),
       ),
     );
   }

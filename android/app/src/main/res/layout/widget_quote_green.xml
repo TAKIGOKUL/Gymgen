@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_green" android:orientation="vertical" android:padding="18dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="QUOTE OF THE DAY" android:textColor="#CCE8CD" android:textSize="10sp" android:letterSpacing="0.12" android:fontFamily="monospace" />
+        <ImageView android:layout_width="9dp" android:layout_height="9dp" android:src="@drawable/widget_lime_dot" />
+    </LinearLayout>
+    <TextView android:id="@+id/quote_text" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:gravity="center_vertical" android:text="Do or do not. There is no try." android:textColor="#FFFFFF"
+        android:textSize="17sp" android:maxLines="4" android:ellipsize="end" android:lineSpacingMultiplier="1.08" android:fontFamily="sans-serif-medium" />
+    <TextView android:id="@+id/quote_author" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="— YODA" android:textColor="#CCE8CD" android:textSize="11sp" android:letterSpacing="0.1" android:fontFamily="monospace" />
+</LinearLayout>

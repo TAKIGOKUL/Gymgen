@@ -326,8 +326,14 @@ class _StreakHero extends StatelessWidget {
           padding: const EdgeInsets.only(top: 14),
           child: Row(
             children: [
-              for (final m in marks) ...[RingBadge(number: '${m.n}', label: m.label, won: true, size: 52), const SizedBox(width: 12)],
-              const Spacer(),
+              // Coins shrink to fit at large text or app sizes instead of overflowing.
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(children: [for (final m in marks) ...[RingBadge(number: '${m.n}', label: m.label, won: true, size: 52), const SizedBox(width: 12)]]),
+                ),
+              ),
               Icon(Icons.chevron_right_rounded, color: cream.withValues(alpha: 0.8)),
             ],
           ),

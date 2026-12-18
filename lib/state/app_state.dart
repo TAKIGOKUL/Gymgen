@@ -19,6 +19,7 @@ import '../logic/levels.dart';
 import '../models/classes.dart';
 import '../data/level_workouts.dart';
 import '../logic/reminders.dart';
+import '../logic/notify_rank.dart';
 import '../logic/streak.dart';
 import '../models/models.dart';
 
@@ -1038,11 +1039,14 @@ class AppState extends ChangeNotifier {
             AlertKind.streak,
             nudge: nudge.id,
             route: nudge.route,
+            progress: nudge.kind == Nudge.finish ? (habitNudgeProgress ?? 0) : null,
+            actions: [('Resume workout', nudge.route)],
           ),
         );
       }
       if (st.goal > 0 && st.perfect) {
-        out.add(Alert('g:$week', '🎉 Weekly goal done', '${st.done} of ${st.goal} visits this week. Nice work.', AlertKind.streak, route: 'tab:You'));
+        out.add(Alert('g:$week', '🎉 Weekly goal done', '${st.done} of ${st.goal} visits this week. Nice work.', AlertKind.streak,
+            route: 'tab:You', art: (emoji: '🔥', number: '${st.done}/${st.goal}', caption: st.weeks >= 2 ? '${st.weeks + 1}-week streak in reach' : 'visits this week')));
       }
     }
     if (role == Role.member) {
@@ -1056,6 +1060,7 @@ class AppState extends ChangeNotifier {
         out.add(Alert('ra:${r.id}', 'Referral offer to approve', '${r.name} joined on ${person(r.from).first}\'s invite.', AlertKind.news, route: 'tab:Desk'));
       }
     }
+    out.addAll(_journeyAlerts());
     bool wanted(Alert a) => switch (a.kind) {
       AlertKind.message => buddyAlerts,
       AlertKind.news => gymAlerts,
@@ -1064,10 +1069,65 @@ class AppState extends ChangeNotifier {
     return out.where((a) => !alerted.contains(a.key) && wanted(a)).toList();
   }
 
+  /// The rest of the journey: joining, first visit, milestones, buddies,
+  /// fees, and the desk work owners and trainers act on.
+  List<Alert> _journeyAlerts() {
+    final out = <Alert>[];
+    final day = today.millisecondsSinceEpoch;
+    if (role == Role.member) {
+      out.add(Alert('ap:$meId', "✅ You're in at ${gym.name}", me.visits.isEmpty ? 'Scan the desk code on your first visit to start your streak.' : 'Welcome back.', AlertKind.news, route: 'checkin'));
+      if (me.visits.length == 1 && visitedOn(me, now)) {
+        out.add(Alert('lv:first:$meId', '🎉 First visit done', 'One down. Come back this week and your streak begins.', AlertKind.streak,
+            route: 'tab:You', art: (emoji: '🎉', number: '1', caption: 'first visit done')));
+      }
+      for (final b in badgesOf(me).where((b) => b.earned)) {
+        out.add(Alert('b:${b.id}:${b.tier}', '🏅 New badge: ${b.title}', b.what, AlertKind.streak,
+            route: 'tab:You', art: (emoji: '🏅', number: '${b.value}', caption: b.title)));
+      }
+      // A buddy at the gym right now: only while it is still useful.
+      for (final b in buddies.where((b) => b.visits.any((v) => now.difference(v).inMinutes.abs() < 90))) {
+        out.add(Alert('bd:${b.id}:$day', '💪 ${b.first} is at the gym', 'Join them if you can.', AlertKind.message,
+            route: 'checkin', avatar: b.initialsOnly ? null : b.photo, actions: const [('Check in', 'checkin')]));
+      }
+      if (overdue(me) && !lapsed(me)) {
+        out.add(Alert('od:${dayOf(me.due).millisecondsSinceEpoch}', '🗓️ Fee due for ${me.plan}', '₹${money(amountDue(me))}. Pay by UPI in the app.', AlertKind.news,
+            route: 'pay', actions: const [('Pay now', 'pay')]));
+      }
+    } else if (role == Role.owner) {
+      for (final r in requests) {
+        out.add(Alert('rq:${r.id}', '🙋 ${r.name} wants to join', 'Approve them from the desk.', AlertKind.news,
+            route: 'tab:Desk', avatar: r.initialsOnly ? null : r.photo, actions: const [('Review', 'tab:Desk')]));
+      }
+      for (final c in gymClaims) {
+        out.add(Alert('cl:${c.id}', '💸 Payment to confirm', '${person(c.personId).name} paid ₹${money(c.amount)} for ${c.plan}.', AlertKind.news,
+            route: 'tab:Money', actions: const [('Confirm', 'tab:Money')]));
+      }
+      if (now.hour >= 20 && !quietHour(now)) {
+        final came = roster.where((p) => visitedOn(p, now)).length;
+        if (came > 0) {
+          out.add(Alert('ds:$day', '📊 Today at ${gym.name}', '$came check-ins.', AlertKind.news,
+              route: 'tab:Desk', art: (emoji: '📊', number: '$came', caption: 'check-ins today')));
+        }
+      }
+    } else if (role == Role.trainer) {
+      for (final c in clientsOf(meId!)) {
+        out.add(Alert('tc:${c.id}', '🤝 New client: ${c.name}', 'Say hello and set their first plan.', AlertKind.news, route: 'tab:Clients'));
+      }
+    }
+    return out;
+  }
+
+  /// What this person taps, per kind of update (see notify_rank.dart).
+  Map<Topic, TopicStats> topicStats = {};
+  void _topicShown(String key) => topicStats.putIfAbsent(topicOf(key), TopicStats.new).shown++;
+
   /// Remembers alerts as shown, so each one pops up once.
   void markAlerted(Iterable<Alert> list) {
     if (list.isEmpty) return;
     alerted.addAll(list.map((a) => a.key));
+    for (final a in list) {
+      _topicShown(a.key);
+    }
     for (final a in list.where((a) => a.nudge.isNotEmpty)) {
       nudgeSent(a.nudge);
     }
@@ -2538,8 +2598,13 @@ class AppState extends ChangeNotifier {
   void openNotification(String? payload) {
     if (payload == null || payload.isEmpty) return;
     final [route, ...rest] = payload.split('|');
-    final nudge = rest.join('|');
+    final nudge = rest.isEmpty ? '' : rest.first;
+    final key = rest.length > 1 ? rest[1] : nudge;
     if (nudge.isNotEmpty) nudgeOpened(nudge);
+    if (key.isNotEmpty) {
+      topicStats.putIfAbsent(topicOf(key), TopicStats.new).opened++;
+      _save();
+    }
     if (route.isNotEmpty) {
       openTo = route;
       notifyListeners();
@@ -2582,6 +2647,9 @@ class AppState extends ChangeNotifier {
   }
 
   /// The one habit reminder that fits this moment, or null. Hopeful only.
+  /// How far the unfinished workout got, for the notification's progress bar.
+  int? habitNudgeProgress;
+
   ({Nudge kind, String id, String title, String body, String route})? get habitNudge {
     if (_quiet) return null;
     final st = streak(me), f = nudgeFacts();
@@ -2612,6 +2680,7 @@ class AppState extends ChangeNotifier {
         final left = w.exercises.where((e) => !done.contains(e.name)).length;
         if (left > 0) {
           final pct = ((w.exercises.length - left) / w.exercises.length * 100).round();
+          habitNudgeProgress = pct;
           return say(Nudge.finish, NudgeFacts(name: me.first, workout: w.title.replaceAll('\n', ' '), goal: st.goal, left: left, pct: pct), 'workout:${w.id}');
         }
       }
@@ -2649,6 +2718,21 @@ class AppState extends ChangeNotifier {
           body: '₹${money(amountDue(me))} for ${me.plan}. Pay by UPI in the app and ${gymOf(me).name} confirms it.',
           route: 'pay',
         ));
+        continue;
+      }
+      // The day after the due date, once, plainly.
+      if (!me.isTrainer && d.difference(dayOf(me.due)).inDays == 1 && fee.isAfter(now)) {
+        picks.add((rank: -1, id: 'fee.late', at: fee, title: '🗓️ Fee due for ${me.plan}', body: '₹${money(amountDue(me))}. Pay by UPI in the app.', route: 'pay'));
+        continue;
+      }
+      // Approved but never came: two gentle invitations, then silence.
+      if (me.visits.isEmpty) {
+        final joined = daysAway(me);
+        if (at.isAfter(now) && i < 2 && joined < 14 && intentOf(me, d).$1 != Going.rest) {
+          final f = nudgeFacts(day: d, done: 0, toKeep: 0, daysLeft: 0);
+          final t = pickNudge(Nudge.firstVisit, f, nudgeStats, now, Random(d.millisecondsSinceEpoch ~/ 1000));
+          picks.add((rank: 1, id: t.id, at: at, title: fillNudge(t.title, f), body: fillNudge(t.body, f), route: 'checkin'));
+        }
         continue;
       }
       // A day they said they rest is never nagged: rest days cost nothing.
@@ -2702,7 +2786,7 @@ class AppState extends ChangeNotifier {
     // Weekly cap: keep the most useful ones in each week.
     final kept = <({int rank, String id, DateTime at, String title, String body, String route})>[];
     for (final w in {for (final p in picks) weekOf(p.at)}) {
-      final room = max(0, maxPushesPerWeek - pushed.where((t) => weekOf(t) == w).length);
+      final room = max(0, habitCap(topicStats, maxPushesPerWeek) - pushed.where((t) => weekOf(t) == w).length);
       final inWeek = picks.where((p) => weekOf(p.at) == w).toList()..sort((a, b) => a.rank - b.rank);
       kept.addAll(inWeek.where((p) => p.rank < 0));
       kept.addAll(inWeek.where((p) => p.rank >= 0).take(room));
@@ -2716,6 +2800,7 @@ class AppState extends ChangeNotifier {
   void planNudges(Iterable<({String id, DateTime at})> next) {
     for (final p in plannedNudges.where((p) => !p.at.isAfter(now))) {
       nudgeSent(p.id, p.at);
+      _topicShown(p.id);
     }
     plannedNudges = next.where((p) => p.at.isAfter(now)).toList();
     _save();
@@ -3034,6 +3119,7 @@ class AppState extends ChangeNotifier {
         'nudges': nudges.toList(),
         'badgesShared': badgesShared.toList(),
         'nudgeStats': nudgeStats.map((k, v) => MapEntry(k, v.toJson())),
+        'topicStats': topicStats.map((k, v) => MapEntry(k.name, v.toJson())),
         'lastNudge': [lastNudgeId, lastNudgeAt?.toIso8601String()],
         'planned': [
           for (final p in plannedNudges) [p.id, p.at.toIso8601String()],
@@ -3115,6 +3201,10 @@ class AppState extends ChangeNotifier {
       savedWorkouts = Set<String>.from(j['saved'] ?? const []);
       nudges = Set<String>.from(j['nudges'] ?? const []);
       badgesShared = Set<String>.from(j['badgesShared'] ?? const []);
+      topicStats = {
+        for (final e in ((j['topicStats'] ?? {}) as Map).entries)
+          if (Topic.values.any((t) => t.name == e.key)) Topic.values.byName(e.key as String): TopicStats.fromJson(e.value as Map),
+      };
       nudgeStats = {for (final e in ((j['nudgeStats'] ?? {}) as Map).entries) e.key as String: NudgeStats.fromJson(Map<String, dynamic>.from(e.value))};
       if (j['lastNudge'] case [String id, String? at]) {
         lastNudgeId = id;
@@ -3207,10 +3297,18 @@ class Alert {
 
   /// Where a tap on it opens: 'tab:You', 'chat:crewId', 'news', 'workout:id'.
   final String route;
-  const Alert(this.key, this.title, this.body, this.kind, {this.image, this.nudge = '', this.route = ''});
+
+  /// Rich parts: a drawn picture card, a progress bar (0-100), a person's
+  /// photo on the right, and buttons as (label, route).
+  final ({String emoji, String number, String caption})? art;
+  final int? progress;
+  final String? avatar;
+  final List<(String, String)> actions;
+  const Alert(this.key, this.title, this.body, this.kind,
+      {this.image, this.nudge = '', this.route = '', this.art, this.progress, this.avatar, this.actions = const []});
 
   /// What the notification carries back when tapped.
-  String get payload => '$route|$nudge';
+  String get payload => '$route|$nudge|$key';
 }
 
 /// What happened when a member scanned the desk code.

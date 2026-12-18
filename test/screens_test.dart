@@ -1089,7 +1089,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('music button: 75% disc spins clockwise with NCS visualizer while playing and taps to pause/resume', (t) async {
+  testWidgets('music button: 75% disc spins clockwise with NCS visualizer while playing and holds to pause/resume', (t) async {
     var playing = false;
     Music.testState = () async => (playing: playing, volume: 0.8);
     addTearDown(() => Music.testState = null);
@@ -1110,7 +1110,7 @@ void main() {
     final disc = t.getSize(find.descendant(of: find.byType(MusicButton), matching: find.byType(RotationTransition)));
     expect(disc.width, closeTo(34.5, 0.1));
     expect(disc.height, closeTo(34.5, 0.1));
-    expect(find.bySemanticsLabel(RegExp('Play or pause music.*Paused')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Open .*Paused.*Hold to play or pause')), findsOneWidget);
     final rot0 = t.widget<RotationTransition>(find.descendant(of: find.byType(MusicButton), matching: find.byType(RotationTransition))).turns.value;
     expect(rot0, 0.0);
 
@@ -1118,16 +1118,16 @@ void main() {
     playing = true;
     await t.pump(const Duration(milliseconds: 700));
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.bySemanticsLabel(RegExp('Play or pause music.*Playing')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Open .*Playing.*Hold to play or pause')), findsOneWidget);
     final rot1 = t.widget<RotationTransition>(find.descendant(of: find.byType(MusicButton), matching: find.byType(RotationTransition))).turns.value;
     expect(rot1, greaterThan(0.0));
 
-    // Single tap toggles pause/resume and announces state.
+    // Holding toggles pause/resume and announces state; a tap opens the app.
     playing = false;
-    await t.tap(find.byType(MusicButton));
+    await t.longPress(find.byType(MusicButton));
     await t.pump(const Duration(milliseconds: 450));
     expect(find.text('Music paused'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('Play or pause music.*Paused')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Open .*Paused.*Hold to play or pause')), findsOneWidget);
     // Clear snackbar/poll timers cleanly.
     await t.pump(const Duration(seconds: 3));
   });
